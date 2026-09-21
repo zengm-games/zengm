@@ -1,0 +1,9 @@
+
+added 12 packages, and audited 13 packages in 4s
+
+1 package is looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+EXIT=0
+render/node_modules/pixi.js/package.json

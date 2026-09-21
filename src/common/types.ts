@@ -619,6 +619,7 @@ export type GameAttributesLeague = {
 	goatFormula?: string;
 	goatSeasonFormula?: string;
 	godMode: boolean;
+	zengm2d: "off" | "authoritative" | "userOnly";
 	godModeInPast: boolean;
 	gracePeriodEnd: number;
 	groupScheduleSeries: boolean;

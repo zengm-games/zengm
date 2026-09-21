@@ -1,0 +1,133 @@
+{
+  "schema": "zengm2d.metrics.v1",
+  "backend": "reference_trainer (stdlib, sans numpy)",
+  "datasetId": "basket-v1",
+  "datasetSha256": {
+    "train": "1a317499abd5fff671245b4272470038c9835aa81c01ba9fe0939998d19072c5",
+    "val": "b865229adb0bd2cf48805390ded104a676e513c7696a21875b31eec31d02496c",
+    "test": "38fa3b1f90190ce24f7f50dc643e7412c485870364a3ec357598ddf11d360d77"
+  },
+  "engineVersion": "1.0.0",
+  "featureSchema": "zengm2d.feature-schema.v1",
+  "createdAt": "2026-09-20T20:36:47.525244+00:00",
+  "seed": 20260920,
+  "environment": {
+    "python": "3.14.7",
+    "numpy": null,
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O"
+  },
+  "policy": {
+    "accuracy": 0.77,
+    "baselineAccuracy": 0.33583812499999754,
+    "gain": 0.4341618750000025,
+    "epochs": 20,
+    "architecture": "132 -> 40 (relu) -> 32 (relu) -> 10 (softmax)",
+    "samples": 4000,
+    "history": [
+      {
+        "epoch": 1,
+        "loss": 1.1846919264048332,
+        "valLoss": 1.2051022475271194
+      },
+      {
+        "epoch": 2,
+        "loss": 1.0369671447935138,
+        "valLoss": 1.0532997983987304
+      },
+      {
+        "epoch": 3,
+        "loss": 0.9466961232467347,
+        "valLoss": 0.9380036601344749
+      },
+      {
+        "epoch": 4,
+        "loss": 0.8993664553706332,
+        "valLoss": 0.8876003492623539
+      },
+      {
+        "epoch": 5,
+        "loss": 0.8457626988929843,
+        "valLoss": 0.8377261439535378
+      },
+      {
+        "epoch": 6,
+        "loss": 0.8077011682066199,
+        "valLoss": 0.7950796252679566
+      },
+      {
+        "epoch": 7,
+        "loss": 0.7840432074373617,
+        "valLoss": 0.772008303139053
+      },
+      {
+        "epoch": 8,
+        "loss": 0.7653027825872403,
+        "valLoss": 0.7642589261643455
+      },
+      {
+        "epoch": 9,
+        "loss": 0.748712246214785,
+        "valLoss": 0.7296496400955778
+      },
+      {
+        "epoch": 10,
+        "loss": 0.7137197480045046,
+        "valLoss": 0.7091867041389386
+      },
+      {
+        "epoch": 11,
+        "loss": 0.6874307691783119,
+        "valLoss": 0.6939814439399412
+      },
+      {
+        "epoch": 12,
+        "loss": 0.6687283840509662,
+        "valLoss": 0.6774286219885748
+      },
+      {
+        "epoch": 13,
+        "loss": 0.6528765107996599,
+        "valLoss": 0.6681500526795456
+      },
+      {
+        "epoch": 14,
+        "loss": 0.6350619097881107,
+        "valLoss": 0.6536467926985428
+      },
+      {
+        "epoch": 15,
+        "loss": 0.62048734862613,
+        "valLoss": 0.6426565143328854
+      },
+      {
+        "epoch": 16,
+        "loss": 0.6071201481607118,
+        "valLoss": 0.6405887085265918
+      },
+      {
+        "epoch": 17,
+        "loss": 0.6014727001546867,
+        "valLoss": 0.6395689656660041
+      },
+      {
+        "epoch": 18,
+        "loss": 0.6076954227388645,
+        "valLoss": 0.6544584074743297
+      },
+      {
+        "epoch": 19,
+        "loss": 0.5912418289097635,
+        "valLoss": 0.6284125394086726
+      },
+      {
+        "epoch": 20,
+        "loss": 0.56607391226144,
+        "valLoss": 0.6083254776976329
+      }
+    ]
+  },
+  "note": "Repli documente : le chemin nominal est TensorFlow (ml/train/train_policy.py).",
+  "acceptance": {
+    "policyGainAtLeast005": true
+  }
+}

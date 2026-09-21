@@ -1,0 +1,27 @@
+{
+  "schema": "zengm2d.policy-eval.v1",
+  "label": "imitation v2 vs RL competitif (60 ep)",
+  "games": 30,
+  "modelA": "ml/models/policy-v2/weights/weights.json",
+  "modelB": "ml/models/policy-rl-competitive/weights/weights.json",
+  "wins": {
+    "A": 24,
+    "B": 6,
+    "draws": 0
+  },
+  "avgScores": {
+    "A": [
+      110.0,
+      114.9
+    ],
+    "B": [
+      99.6,
+      95.8
+    ]
+  },
+  "fallbacks": {
+    "A": 0,
+    "B": 0
+  },
+  "createdAt": "2026-09-21T00:46:02.564110+00:00"
+}

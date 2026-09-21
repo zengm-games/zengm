@@ -1,0 +1,7 @@
+# Artefacts regenerables du sous-projet zengm2d
+ml/.venv/
+__pycache__/
+*.pyc
+render/demo/dist/
+persistence/data/records/trajectory/
+node_modules/

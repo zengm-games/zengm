@@ -491,6 +491,8 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 	gameOver: false,
 	godMode: false,
 	godModeInPast: false,
+	// Moteur de match 2D zengm2d : desactive par defaut (comportement natif).
+	zengm2d: "off" as "off" | "authoritative" | "userOnly",
 	salaryCap: 150000, // [thousands of dollars]
 	minPayroll: 95000, // [thousands of dollars]
 	luxuryPayroll: 168000, // [thousands of dollars]

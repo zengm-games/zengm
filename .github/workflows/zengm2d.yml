@@ -1,0 +1,75 @@
+name: zengm2d
+
+on:
+  push:
+    paths: ["zengm2d/**", ".github/workflows/zengm2d.yml"]
+  pull_request:
+    paths: ["zengm2d/**", ".github/workflows/zengm2d.yml"]
+  workflow_dispatch:
+
+jobs:
+  engine-tests:
+    name: Moteur (tests + determinisme + calibration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Tests du moteur
+        working-directory: zengm2d/engine
+        run: node --test
+      - name: Temps de simulation (budget < 3 s par match)
+        working-directory: zengm2d/engine
+        run: node cli.ts simulate --games 10 --json > /tmp/sim.json && node -e "const d=require('/tmp/sim.json'); if (d.medianSimMs > 3000) { console.error('trop lent', d.medianSimMs); process.exit(1); } console.log('mediane', d.medianSimMs, 'ms');"
+      - name: Determinisme (20 matchs x2)
+        working-directory: zengm2d/engine
+        run: node cli.ts replay --seed zengm2d:ci:1
+      - name: Calibration statistique
+        working-directory: zengm2d/engine
+        run: node tools/calibrate.mjs --games 60
+
+  render-check:
+    name: Rendu (tests + construction navigateur)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Tests du rendu
+        working-directory: zengm2d/render
+        run: node --test
+      - name: Construction du paquet navigateur
+        working-directory: zengm2d/render
+        run: node tools/build-demo.mjs
+
+  ml-pipeline:
+    name: Pipeline ML (dataset + repli sans TensorFlow)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests du pipeline
+        working-directory: zengm2d/ml
+        run: python3 -m unittest discover -s tests -v
+      - name: Generation du dataset
+        working-directory: zengm2d
+        run: python3 ml/data/generate_dataset.py --games 4 --dataset-id ci-v1 --out /tmp/ds
+      - name: Entrainement de reference (sans TensorFlow)
+        working-directory: zengm2d
+        run: python3 ml/ref/reference_trainer.py --dataset-dir /tmp/ds/ci-v1 --out /tmp/models --name ci --max-samples 600 --epochs 3
+
+  integration-tests:
+    name: Integration ZenGM (adaptateur + persistance)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Tests d'integration et de persistance
+        working-directory: zengm2d/integration
+        run: node --test

@@ -1,0 +1,30 @@
+{
+  "schema": "zengm2d.history-verification.v1",
+  "generatedAt": "2026-09-20T21:27:36.457Z",
+  "journal": {
+    "count": 6,
+    "firstMatchId": "m_1970-01-01_lg0_g0_c7ae11bf",
+    "firstScore": [
+      162,
+      155
+    ]
+  },
+  "replay": {
+    "tick": 180,
+    "score": [
+      0,
+      0
+    ],
+    "players": 10,
+    "fps": 59.9,
+    "playing": true,
+    "period": 1,
+    "pausedTick": 185.996,
+    "stillPaused": 185.996,
+    "restarted": 0,
+    "pauseWorks": true,
+    "restartWorks": true
+  },
+  "errors": [],
+  "conclusion": "conforme"
+}

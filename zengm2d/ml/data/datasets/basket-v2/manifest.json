@@ -1,0 +1,66 @@
+{
+  "schema": "zengm2d.dataset.v1",
+  "datasetId": "basket-v2",
+  "engineVersion": "1.0.0",
+  "featureSchema": "zengm2d.feature-schema.v1",
+  "actions": 10,
+  "featureCount": 134,
+  "seedBase": 1000,
+  "games": 20,
+  "stride": 24,
+  "samples": 17438,
+  "split": {
+    "train": {
+      "samples": 12228,
+      "games": 14
+    },
+    "val": {
+      "samples": 2640,
+      "games": 3
+    },
+    "test": {
+      "samples": 2570,
+      "games": 3
+    }
+  },
+  "gameIndexes": {
+    "train": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "val": [
+      14,
+      15,
+      16
+    ],
+    "test": [
+      17,
+      18,
+      19
+    ]
+  },
+  "sha256": {
+    "train": "8e36e53e36be8aec67c61590e25f9db891aefa17738bc741deb9f8a5d228f301",
+    "val": "9dad323d5b83a74579e5c56b27b03c38ea669fd5c81154bab3fc6b1943e64c0b",
+    "test": "a0cc28a21ef05279bf1c20da6d9aa9ad154acda207225248bf7d19b12b055614"
+  },
+  "rawSha256": "d89696222007e68ad5823a3d4425bdde071eca38909bfd43774cf90d56c18c07",
+  "createdAt": "2026-09-20T23:50:59.916117+00:00",
+  "leakage": "aucun match n'apparait dans deux jeux de donnees (separation par gameIndex)",
+  "engineRun": {
+    "command": "node /Users/mac/projects/games/zengm/zengm2d/engine/cli.ts generate-dataset --games 20 --seed-base 1000 --stride 24 --out /Users/mac/projects/games/zengm/zengm2d/ml/data/raw/seed-1000-games-20.jsonl",
+    "stdout": "Dataset ecrit : /Users/mac/projects/games/zengm/zengm2d/ml/data/raw/seed-1000-games-20.jsonl\nMatchs : 20, echantillons : 17438 (sur 215324 decisions ; sous-echantillonnage 1/24 des actions \"continuer\")\nFeatures : zengm2d.feature-schema.v2 (10 actions)"
+  }
+}

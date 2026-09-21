@@ -1,0 +1,22 @@
+{
+  "games": 30,
+  "observations": 60,
+  "policy": "neural-policy-v1 (garde-fou de rythme)",
+  "means": {
+    "pts": 120.967,
+    "fga": 99,
+    "fg": 44.717,
+    "tpa": 33.817,
+    "tp": 11.55,
+    "fta": 27.05,
+    "ft": 19.983,
+    "orb": 12.25,
+    "drb": 39.383,
+    "ast": 27.167,
+    "stl": 11.217,
+    "blk": 5.717,
+    "tov": 16.283,
+    "pf": 23.033,
+    "poss": 114.935
+  }
+}

@@ -79,6 +79,7 @@ export default defineConfig({
 					...configDefaults.exclude,
 					...footballTests,
 					...baseballTests,
+					"zengm2d/**",
 				],
 			}),
 			makeProject("football", "node", {

@@ -44,6 +44,7 @@ import {
 import { isSport } from "../../../common/sportFunctions.ts";
 import { last } from "../../../common/utils.ts";
 import { advStats } from "../../util/advStats.ts";
+import { zengm2dResult } from "./zengm2dBridge.ts";
 
 /**
  * Play one or more days of games.
@@ -388,6 +389,39 @@ const play = async (
 			}
 		} else {
 			baseInjuryRate = g.get("injuryRate");
+		}
+
+		// Mode moteur 2D (zengm2d) : "authoritative" simule tous les matchs avec
+		// le moteur deterministe + IA ; "userOnly" seulement les equipes
+		// utilisateur. Defaut : moteur GameSim natif, comportement inchange.
+		const zengm2dMode = g.get("zengm2d");
+		const userTids = g.get("userTids");
+		const zengm2dApplies =
+			!allStarGame &&
+			(zengm2dMode === "authoritative" ||
+				(zengm2dMode === "userOnly" &&
+					(userTids.includes(teams[0].id) || userTids.includes(teams[1].id))));
+		if (zengm2dApplies) {
+			try {
+				return zengm2dResult({
+					gid,
+					day,
+					teams,
+					homeCourtFactor,
+					neutralSite: neutralSite || allStarGame,
+				});
+			} catch (error) {
+				// Repli automatique : jamais de match perdu a cause du moteur 2D.
+				logEvent(
+					{
+						type: "error",
+						text: `Moteur 2D indisponible pour ce match, repli sur la simulation standard : ${(error as Error).message}`,
+						showNotification: true,
+						saveToDb: false,
+					},
+					conditions,
+				);
+			}
 		}
 
 		return new GameSim({

@@ -1,0 +1,92 @@
+dataset basket-v2 : train (12228, 134), val (2640, 134), test (2570, 134)
+Epoch 1/30
+48/48 - 1s - 13ms/step - accuracy: 0.4603 - loss: 1.4796 - val_accuracy: 0.6659 - val_loss: 1.0974
+Epoch 2/30
+48/48 - 0s - 2ms/step - accuracy: 0.6672 - loss: 1.0102 - val_accuracy: 0.6670 - val_loss: 0.9386
+Epoch 3/30
+48/48 - 0s - 2ms/step - accuracy: 0.6778 - loss: 0.9047 - val_accuracy: 0.6807 - val_loss: 0.8676
+Epoch 4/30
+48/48 - 0s - 2ms/step - accuracy: 0.6867 - loss: 0.8476 - val_accuracy: 0.6909 - val_loss: 0.8195
+Epoch 5/30
+48/48 - 0s - 2ms/step - accuracy: 0.6991 - loss: 0.7989 - val_accuracy: 0.7015 - val_loss: 0.7817
+Epoch 6/30
+48/48 - 0s - 3ms/step - accuracy: 0.7038 - loss: 0.7659 - val_accuracy: 0.7083 - val_loss: 0.7571
+Epoch 7/30
+48/48 - 0s - 2ms/step - accuracy: 0.7112 - loss: 0.7347 - val_accuracy: 0.7193 - val_loss: 0.7297
+Epoch 8/30
+48/48 - 0s - 2ms/step - accuracy: 0.7183 - loss: 0.7063 - val_accuracy: 0.7356 - val_loss: 0.6996
+Epoch 9/30
+48/48 - 0s - 2ms/step - accuracy: 0.7305 - loss: 0.6783 - val_accuracy: 0.7462 - val_loss: 0.6720
+Epoch 10/30
+48/48 - 0s - 2ms/step - accuracy: 0.7483 - loss: 0.6579 - val_accuracy: 0.7542 - val_loss: 0.6471
+Epoch 11/30
+48/48 - 0s - 3ms/step - accuracy: 0.7610 - loss: 0.6317 - val_accuracy: 0.7636 - val_loss: 0.6275
+Epoch 12/30
+48/48 - 0s - 2ms/step - accuracy: 0.7661 - loss: 0.6187 - val_accuracy: 0.7822 - val_loss: 0.6110
+Epoch 13/30
+48/48 - 0s - 2ms/step - accuracy: 0.7716 - loss: 0.6051 - val_accuracy: 0.7822 - val_loss: 0.6032
+Epoch 14/30
+48/48 - 0s - 2ms/step - accuracy: 0.7771 - loss: 0.5994 - val_accuracy: 0.7750 - val_loss: 0.6000
+Epoch 15/30
+48/48 - 0s - 2ms/step - accuracy: 0.7815 - loss: 0.5854 - val_accuracy: 0.7917 - val_loss: 0.5829
+Epoch 16/30
+48/48 - 0s - 2ms/step - accuracy: 0.7863 - loss: 0.5776 - val_accuracy: 0.7977 - val_loss: 0.5792
+Epoch 17/30
+48/48 - 0s - 2ms/step - accuracy: 0.7856 - loss: 0.5708 - val_accuracy: 0.7928 - val_loss: 0.5716
+Epoch 18/30
+48/48 - 0s - 2ms/step - accuracy: 0.7906 - loss: 0.5642 - val_accuracy: 0.7958 - val_loss: 0.5656
+Epoch 19/30
+48/48 - 0s - 2ms/step - accuracy: 0.7933 - loss: 0.5563 - val_accuracy: 0.7989 - val_loss: 0.5586
+Epoch 20/30
+48/48 - 0s - 2ms/step - accuracy: 0.7915 - loss: 0.5541 - val_accuracy: 0.8000 - val_loss: 0.5591
+Epoch 21/30
+48/48 - 0s - 2ms/step - accuracy: 0.7946 - loss: 0.5476 - val_accuracy: 0.8034 - val_loss: 0.5493
+Epoch 22/30
+48/48 - 0s - 2ms/step - accuracy: 0.7948 - loss: 0.5456 - val_accuracy: 0.8038 - val_loss: 0.5479
+Epoch 23/30
+48/48 - 0s - 2ms/step - accuracy: 0.7964 - loss: 0.5405 - val_accuracy: 0.8015 - val_loss: 0.5425
+Epoch 24/30
+48/48 - 0s - 2ms/step - accuracy: 0.7984 - loss: 0.5328 - val_accuracy: 0.7989 - val_loss: 0.5433
+Epoch 25/30
+48/48 - 0s - 2ms/step - accuracy: 0.8028 - loss: 0.5307 - val_accuracy: 0.8015 - val_loss: 0.5385
+Epoch 26/30
+48/48 - 0s - 2ms/step - accuracy: 0.8058 - loss: 0.5218 - val_accuracy: 0.7996 - val_loss: 0.5377
+Epoch 27/30
+48/48 - 0s - 2ms/step - accuracy: 0.8044 - loss: 0.5228 - val_accuracy: 0.8023 - val_loss: 0.5312
+Epoch 28/30
+48/48 - 0s - 2ms/step - accuracy: 0.8045 - loss: 0.5201 - val_accuracy: 0.8064 - val_loss: 0.5260
+Epoch 29/30
+48/48 - 0s - 2ms/step - accuracy: 0.8037 - loss: 0.5130 - val_accuracy: 0.8080 - val_loss: 0.5212
+Epoch 30/30
+48/48 - 0s - 3ms/step - accuracy: 0.8048 - loss: 0.5100 - val_accuracy: 0.8015 - val_loss: 0.5242
+Epoch 1/30
+48/48 - 1s - 10ms/step - loss: 1.3468 - mae: 1.0633 - val_loss: 1.2119 - val_mae: 1.0258
+Epoch 2/30
+48/48 - 0s - 1ms/step - loss: 1.2938 - mae: 1.0559 - val_loss: 1.2039 - val_mae: 1.0154
+Epoch 3/30
+48/48 - 0s - 2ms/step - loss: 1.2832 - mae: 1.0493 - val_loss: 1.2179 - val_mae: 1.0310
+Epoch 4/30
+48/48 - 0s - 2ms/step - loss: 1.2768 - mae: 1.0456 - val_loss: 1.2248 - val_mae: 1.0337
+Epoch 5/30
+48/48 - 0s - 2ms/step - loss: 1.2682 - mae: 1.0398 - val_loss: 1.2368 - val_mae: 1.0398
+Epoch 6/30
+48/48 - 0s - 2ms/step - loss: 1.2602 - mae: 1.0344 - val_loss: 1.2529 - val_mae: 1.0475
+Epoch 7/30
+48/48 - 0s - 2ms/step - loss: 1.2505 - mae: 1.0284 - val_loss: 1.2612 - val_mae: 1.0503
+{
+  "policyGainAtLeast005": true,
+  "valueMaeBelowBaseline": true
+}
+{
+  "accuracy": 0.8077821011673152,
+  "baselineAccuracy": 0.3301420211791992,
+  "gain": 0.477640079988116,
+  "macroF1": 0.38357203106247817,
+  "meanKl": 0.5362074971199036
+}
+{
+  "mae": 1.0668585300445557,
+  "baselineMae": 1.0862168073654175,
+  "gainRelative": 0.017821743495034542
+}
+Modeles et fiche ecrits dans /Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v2

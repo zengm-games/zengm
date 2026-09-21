@@ -1,0 +1,196 @@
+? Verifying lockfile against supply-chain policies (976 entries)...
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +845
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+   ╭──────────────────────────────────────────────────────────────────────╮
+   │                                                                      │
+   │                 Update available! 11.27.0 → 12.5.1.                  │
+   │                 Changelog: https://pnpm.io/v/12.5.1                  │
+   │   To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -   │
+   │                                                                      │
+   ╰──────────────────────────────────────────────────────────────────────╯
+
+Progress: resolved 845, reused 0, downloaded 2, added 0
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/mac/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 845, reused 0, downloaded 52, added 52
+Progress: resolved 845, reused 0, downloaded 110, added 108
+Progress: resolved 845, reused 0, downloaded 158, added 158
+Progress: resolved 845, reused 0, downloaded 229, added 227
+Progress: resolved 845, reused 0, downloaded 288, added 287
+Progress: resolved 845, reused 0, downloaded 341, added 323
+Progress: resolved 845, reused 0, downloaded 415, added 413
+Progress: resolved 845, reused 0, downloaded 489, added 486
+Progress: resolved 845, reused 0, downloaded 559, added 559
+Progress: resolved 845, reused 0, downloaded 670, added 667
+Progress: resolved 845, reused 0, downloaded 790, added 788
+Progress: resolved 845, reused 0, downloaded 845, added 843
+Progress: resolved 845, reused 0, downloaded 845, added 844
+✓ Lockfile passes supply-chain policies (976 entries in 16.3s)
+Progress: resolved 845, reused 0, downloaded 845, added 845
+Progress: resolved 845, reused 0, downloaded 845, added 845, done
+
+dependencies:
++ @bugsnag/browser 8.10.0
++ @bugsnag/plugin-react 8.9.0
++ @dnd-kit/core 6.3.1
++ @dnd-kit/sortable 10.0.0
++ @dumbmatter/idb 8.0.3
++ @tanstack/react-virtual 3.14.13
++ @uiw/color-convert 2.10.3
++ @uiw/react-color-editable-input 2.10.3
++ @uiw/react-color-editable-input-rgba 2.10.3
++ @uiw/react-color-hue 2.10.3
++ @uiw/react-color-saturation 2.10.3
++ @uiw/react-color-swatch 2.10.3
++ @visx/axis 4.0.0
++ @visx/curve 4.0.0
++ @visx/event 4.0.0
++ @visx/group 4.0.0
++ @visx/responsive 4.0.0
++ @visx/scale 4.0.0
++ @visx/shape 4.0.0
++ @visx/text 4.0.0
++ @visx/tooltip 4.0.0
++ ajv 8.20.0
++ bootstrap 5.3.8
++ clsx 2.1.1
++ confetti-js 0.0.18
++ d3-dsv 3.0.1
++ dompurify 3.4.15
++ dropbox 10.46.0
++ facesjs 5.0.3
++ fast-deep-equal 3.1.3
++ flag-icons 7.5.0
++ framer-motion 13.3.0
++ html2canvas 1.4.1
++ json-web-streams 1.1.0
++ just-clone 6.2.0
++ match-sorter 8.3.0
++ nanoevents 10.0.0
++ promise-worker-bi 6.0.1
++ react 19.3.0
++ react-addons-text-content 0.0.4
++ react-bootstrap 2.10.10
++ react-confirm 0.5.0
++ react-dom 19.3.0
++ react-select 5.10.2
++ streamsaver 2.0.6
++ use-local-storage-state 20.0.0
++ use-sync-external-store 1.7.0
++ workbox-core 7.4.1
++ workbox-precaching 7.4.1
++ workbox-routing 7.4.1
++ workbox-strategies 7.4.1
++ workbox-window 7.4.1
++ zod 4.6.5
++ zustand 5.0.15
+
+devDependencies:
++ @babel/core 8.0.5
++ @babel/plugin-syntax-jsx 8.0.1
++ @babel/plugin-syntax-typescript 8.0.3
++ @nkzw/eslint-config 3.3.0
++ @restart/ui 1.9.4
++ @types/d3-dsv 3.0.7
++ @types/d3-scale 4.0.9
++ @types/google-publisher-tag 1.20260907.0
++ @types/gtag.js 0.0.20
++ @types/html-minifier-terser 7.0.2
++ @types/node 26.6.1
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ @types/streamsaver 2.0.5
++ @types/stripe-checkout 1.0.7
++ @types/stripe-v2 2.0.6
++ @types/wicg-file-system-access 2023.10.7
++ @vitest/browser-playwright 5.0.1
++ browserslist 4.29.0
++ cheerio 1.2.0
++ chokidar 5.0.0
++ cloudflare 7.1.0
++ concurrently 10.0.5
++ conditional-type-checks 1.0.6
++ eslint 10.10.0
++ eslint-plugin-import-zod 1.2.1
++ eslint-plugin-jsx-a11y 6.10.2
++ fake-indexeddb 6.2.5
++ get-port 7.2.0
++ globals 17.12.0
++ html-minifier-terser 7.2.0
++ husky 9.1.7
++ lightningcss 1.33.0
++ lint-staged 17.5.1
++ oxfmt 0.68.0
++ playwright 1.63.0
++ purgecss 8.0.0
++ rolldown 1.2.8
++ rollup-plugin-blacklist 1.0.1
++ rollup-plugin-visualizer 7.1.1
++ sass-embedded 1.78.0
++ typescript <- @typescript/typescript6 6.0.2
++ typescript-7 <- typescript 7.0.2
++ vitest 5.0.1
++ workbox-build 7.4.1
+
+. postinstall$ playwright install
+. postinstall: Downloading Chrome for Testing 153.0.8010.12 (playwright chromium v1243) from https://cdn.playwright.dev/builds/cft/153.0.8010.12/mac-arm64/chrome-mac-arm64.zip
+. postinstall: |                                                                                |   0% of 182.1 MiB
+. postinstall: |■■■■■■■■                                                                        |  10% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■                                                                |  20% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 182.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 182.1 MiB
+. postinstall: Chrome for Testing 153.0.8010.12 (playwright chromium v1243) downloaded to /Users/mac/Library/Caches/ms-playwright/chromium-1243
+. postinstall: Downloading Chrome Headless Shell 153.0.8010.12 (playwright chromium-headless-shell v1243) from https://cdn.playwright.dev/builds/cft/153.0.8010.12/mac-arm64/chrome-headless-shell-mac-arm64.zip
+. postinstall: |                                                                                |   0% of 94.3 MiB
+. postinstall: |■■■■■■■■                                                                        |  10% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■                                                                |  20% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 94.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 94.3 MiB
+. postinstall: Chrome Headless Shell 153.0.8010.12 (playwright chromium-headless-shell v1243) downloaded to /Users/mac/Library/Caches/ms-playwright/chromium_headless_shell-1243
+. postinstall: Downloading Firefox 155.0 (playwright firefox v1543) from https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1543/firefox-mac-arm64.zip
+. postinstall: |                                                                                |   0% of 104.3 MiB
+. postinstall: |■■■■■■■■                                                                        |  10% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■                                                                |  20% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 104.3 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 104.3 MiB
+. postinstall: Firefox 155.0 (playwright firefox v1543) downloaded to /Users/mac/Library/Caches/ms-playwright/firefox-1543
+. postinstall: Downloading WebKit 26.6 (playwright webkit v2359) from https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2359/webkit-mac-26-arm64.zip
+. postinstall: |                                                                                |   0% of 78.1 MiB
+. postinstall: |■■■■■■■■                                                                        |  10% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■                                                                |  20% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 78.1 MiB
+. postinstall: |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 78.1 MiB
+. postinstall: WebKit 26.6 (playwright webkit v2359) downloaded to /Users/mac/Library/Caches/ms-playwright/webkit-2359
+. postinstall: Done
+. prepare$ husky
+. prepare: Done
+Done in 20m 9.2s using pnpm v11.27.0
+EXIT=0

@@ -1,0 +1,13 @@
+{
+	"schema": "zengm2d.switch-verification.v1",
+	"generatedAt": "2026-09-20T23:20:00Z",
+	"tool": "sonde Playwright inline (_dbg7) + captures verify-switch",
+	"results": [
+		{ "name": "La vue tactique est active par défaut", "ok": true },
+		{ "name": "Bascule vers Simulation (moteur Pixi recréé, play-by-play animé)", "ok": true, "detail": "« Période 1 — 0-0 — 711 s » affiché" },
+		{ "name": "Retour à la vue tactique intacte (moteur conservé)", "ok": true, "detail": "classe simulation-mode retiré, canvas tactique visible" },
+		{ "name": "Re-bascule Simulation (2e création propre)", "ok": true, "detail": "captures 12/13" }
+	],
+	"errors": [],
+	"conclusion": "conforme"
+}

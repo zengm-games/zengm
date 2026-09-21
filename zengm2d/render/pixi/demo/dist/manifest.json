@@ -1,0 +1,160 @@
+{
+  "schema": "zengm2d.pixi-bundle.v1",
+  "builtAt": "2026-09-21T00:47:18.684Z",
+  "pixi": "8.21.0",
+  "files": [
+    {
+      "target": "vendor/pixi.mjs",
+      "bytes": 2170677
+    },
+    {
+      "target": "pixi/courtTheme.js",
+      "bytes": 308
+    },
+    {
+      "target": "pixi/engine2d.js",
+      "bytes": 10723
+    },
+    {
+      "target": "pixi/hud.js",
+      "bytes": 3684
+    },
+    {
+      "target": "pixi/main.js",
+      "bytes": 4699
+    },
+    {
+      "target": "pixi/parquet.js",
+      "bytes": 7434
+    },
+    {
+      "target": "pixi/playback.js",
+      "bytes": 1795
+    },
+    {
+      "target": "pixi/tactic-ui.js",
+      "bytes": 21259
+    },
+    {
+      "target": "pixi/tacticApp.js",
+      "bytes": 13903
+    },
+    {
+      "target": "pixi/tacticDraw.js",
+      "bytes": 7053
+    },
+    {
+      "target": "pixi/tacticModel.js",
+      "bytes": 5550
+    },
+    {
+      "target": "pixi/tacticStore.js",
+      "bytes": 3004
+    },
+    {
+      "target": "pixi/theme.js",
+      "bytes": 920
+    },
+    {
+      "target": "engine/src/adapter.js",
+      "bytes": 3994
+    },
+    {
+      "target": "engine/src/attributes.js",
+      "bytes": 4504
+    },
+    {
+      "target": "engine/src/boxscore.js",
+      "bytes": 4951
+    },
+    {
+      "target": "engine/src/canonicalJson.js",
+      "bytes": 1424
+    },
+    {
+      "target": "engine/src/court.js",
+      "bytes": 3951
+    },
+    {
+      "target": "engine/src/errors.js",
+      "bytes": 1089
+    },
+    {
+      "target": "engine/src/events.js",
+      "bytes": 1641
+    },
+    {
+      "target": "engine/src/features.js",
+      "bytes": 3488
+    },
+    {
+      "target": "engine/src/index.js",
+      "bytes": 1583
+    },
+    {
+      "target": "engine/src/neuralNet.js",
+      "bytes": 2674
+    },
+    {
+      "target": "engine/src/physics.js",
+      "bytes": 3900
+    },
+    {
+      "target": "engine/src/policy/heuristic.js",
+      "bytes": 7081
+    },
+    {
+      "target": "engine/src/policy/heuristicFallback.js",
+      "bytes": 147
+    },
+    {
+      "target": "engine/src/policy/movement.js",
+      "bytes": 2508
+    },
+    {
+      "target": "engine/src/policy/neural.js",
+      "bytes": 3288
+    },
+    {
+      "target": "engine/src/policy/policy.js",
+      "bytes": 2517
+    },
+    {
+      "target": "engine/src/rng.js",
+      "bytes": 3957
+    },
+    {
+      "target": "engine/src/sha256.js",
+      "bytes": 2801
+    },
+    {
+      "target": "engine/src/shooting.js",
+      "bytes": 3282
+    },
+    {
+      "target": "engine/src/simulation.js",
+      "bytes": 69616
+    },
+    {
+      "target": "engine/src/sportConfig.js",
+      "bytes": 1143
+    },
+    {
+      "target": "engine/src/synthetic.js",
+      "bytes": 2693
+    },
+    {
+      "target": "engine/src/tacticConstraints.js",
+      "bytes": 4568
+    },
+    {
+      "target": "engine/src/trajectory.js",
+      "bytes": 1082
+    },
+    {
+      "target": "engine/src/types.js",
+      "bytes": 5064
+    }
+  ],
+  "totalBytes": 2393955
+}

@@ -1,0 +1,23 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		// Projet composite reference par ../tsconfig.web.json : le pont
+		// src/worker/core/game/zengm2dBridge.ts consomme engine/src.
+		"composite": true,
+		"noEmit": false,
+		"emitDeclarationOnly": true,
+		"outDir": ".types",
+
+		// Le moteur tourne dans un Web/Shared Worker : TextEncoder et DataView
+		// sont disponibles, mais es2025 seul ne declare pas TextEncoder.
+		"lib": ["es2025", "dom"],
+		"types": [],
+
+		// Sous-projet autonome ecrit en TS standard : il ne suit pas les options
+		// ultra strictes du depot (cf. noUncheckedIndexedAccess du tsconfig.base).
+		"noUncheckedIndexedAccess": false,
+		"noUnusedLocals": false,
+		"noFallthroughCasesInSwitch": false
+	},
+	"include": ["engine/src"]
+}

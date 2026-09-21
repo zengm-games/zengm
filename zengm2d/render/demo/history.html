@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>zengm2d — historique des matchs</title>
+		<style>
+			body { margin: 0; background: #0a0e14; color: #e9eef5; font: 14px/1.5 system-ui, sans-serif; }
+			header { display: flex; gap: 16px; align-items: baseline; padding: 14px 20px; background: #121821; border-bottom: 1px solid #26313f; }
+			header h1 { font-size: 16px; margin: 0; }
+			header a { color: #93a3b6; font-size: 12px; text-decoration: none; margin-left: auto; }
+			main { padding: 16px 20px; }
+			table { width: 100%; border-collapse: collapse; font-size: 13px; }
+			th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+			th { color: #93a3b6; font-weight: 500; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+			td.num { font-variant-numeric: tabular-nums; }
+			tr:hover { background: rgba(255,255,255,0.03); cursor: pointer; }
+			tr.selected { background: rgba(126,224,129,0.08); }
+			.meta { color: #93a3b6; font-size: 12px; margin-top: 4px; }
+			.viewer { display: none; margin-top: 16px; }
+			.viewer.visible { display: block; }
+			#court { display: block; width: 100%; height: 58vh; min-height: 360px; background: #0d1117; border: 1px solid #26313f; border-radius: 10px; }
+			.controls { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+			button { background: #182130; color: #e9eef5; border: 1px solid #26313f; border-radius: 7px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+			button:hover { border-color: #3a4a5e; }
+			.status { color: #93a3b6; font-size: 12.5px; }
+			.warn { color: #f3b95f; }
+		</style>
+	</head>
+	<body>
+		<header>
+			<h1>Historique des matchs simulés</h1>
+			<span class="meta">zengm2d.matchrecord.v1</span>
+			<a href="index.html">← Démo</a>
+		</header>
+		<main>
+			<table id="journal">
+				<thead>
+					<tr>
+						<th>Match</th><th>Date</th><th>Domicile</th><th>Score</th><th>Extérieur</th>
+						<th>OT</th><th>Politique</th><th>Moteur</th><th>Modèle</th><th>Rejouable</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+			<p id="empty" class="warn" style="display: none">Aucun match enregistré. Lancez <code>node tools/export-history.mjs</code>.</p>
+			<section id="viewer" class="viewer">
+				<div class="controls">
+					<button id="btn-play">Lecture</button>
+					<button id="btn-pause">Pause</button>
+					<button data-speed="0.25">x0.25</button>
+					<button data-speed="1">x1</button>
+					<button data-speed="4">x4</button>
+					<button id="btn-restart">Rejouer depuis le début</button>
+					<input id="scrub" type="range" min="0" max="1000" value="0" style="flex: 1" aria-label="Position" />
+				</div>
+				<canvas id="court" width="1280" height="640"></canvas>
+				<p class="status" id="status"></p>
+			</section>
+		</main>
+		<script type="module">
+			
+			const tbody = document.querySelector("#journal tbody");
+			const statusEl = document.getElementById("status");
+			let renderer = null;
+			let current = null;
+
+			const setStatus = (message, warn = false) => {
+				statusEl.textContent = message;
+				statusEl.className = warn ? "status warn" : "status";
+			};
+
+			const loadJournal = async () => {
+				const response = await fetch("../../persistence/data/records/journal.json");
+				if (!response.ok) {
+					document.getElementById("empty").style.display = "block";
+					return [];
+				}
+				return (await response.json()).entries ?? [];
+			};
+
+			const renderRow = (entry) => {
+				const row = document.createElement("tr");
+				row.dataset.matchId = entry.matchId;
+				row.innerHTML =
+					`<td class="num">${entry.matchId.slice(0, 26)}…</td>` +
+					`<td class="num">${new Date(entry.date).toLocaleString("fr-FR")}</td>` +
+					`<td>${entry.homeAbbrev}</td>` +
+					`<td class="num"><strong>${entry.score[0]} – ${entry.score[1]}</strong></td>` +
+					`<td>${entry.awayAbbrev}</td>` +
+					`<td class="num">${entry.overtimes}</td>` +
+					`<td>${entry.modelVersion === "none" ? "heuristic-v1" : entry.policyId}</td>` +
+					`<td class="num">${entry.engineVersion}</td>` +
+					`<td class="num">${entry.modelVersion === "none" ? "—" : entry.modelVersion}</td>` +
+					`<td>${entry.replayable ? "✓" : "—"}</td>`;
+				row.addEventListener("click", () => select(entry, row));
+				return row;
+			};
+
+			const select = async (entry, row) => {
+				document.querySelectorAll("tr.selected").forEach((element) => element.classList.remove("selected"));
+				row.classList.add("selected");
+				document.getElementById("viewer").classList.add("visible");
+				try {
+					const response = await fetch(`../../persistence/data/records/${entry.matchId}.json`);
+					if (!response.ok) {
+						setStatus(`Enregistrement introuvable (${response.status})`, true);
+						return;
+					}
+					const record = await response.json();
+					const trajectoryResponse = await fetch(`../../persistence/data/records/${record.trajectoryRef}`);
+					if (!trajectoryResponse.ok) {
+						setStatus("Trajectoire non enregistrée pour ce match (relancez avec --with-trajectory)", true);
+						return;
+					}
+					const trajectory = await trajectoryResponse.json();
+					const { RecordedPlayback } = await import("./dist/render/src/playback.js");
+					const { MatchRenderer } = await import("./dist/render/src/renderer.js");
+					const { NBA_CONFIG } = await import("./dist/engine/src/sportConfig.js");
+					renderer?.destroy();
+					const source = new RecordedPlayback(
+						trajectory,
+						record.events,
+						{
+							seed: record.seed,
+							engineVersion: record.engineVersion,
+							modelVersion: record.modelVersion,
+							policyId: record.policyId,
+							home: { tid: record.teams.home.tid, abbrev: record.teams.home.abbrev, name: record.teams.home.abbrev },
+							away: { tid: record.teams.away.tid, abbrev: record.teams.away.abbrev, name: record.teams.away.abbrev },
+						},
+					);
+					current = record;
+					renderer = new MatchRenderer({ canvas: document.getElementById("court"), source, cfg: NBA_CONFIG, speed: 2 });
+					renderer.start();
+					setStatus(
+						`Relecture de ${record.matchId} — ${trajectory.length} frames, hash ${record.simHash.slice(0, 26)}…, ` +
+							`${record.events.length} événements`,
+					);
+				} catch (error) {
+					setStatus(`Echec de la relecture : ${error.message}`, true);
+				}
+			};
+
+			document.getElementById("btn-play").addEventListener("click", () => renderer?.play());
+			document.getElementById("btn-pause").addEventListener("click", () => renderer?.pause());
+			document.getElementById("btn-restart").addEventListener("click", () => renderer?.restart());
+			for (const button of Array.from(document.querySelectorAll("[data-speed]"))) {
+				button.addEventListener("click", () => renderer?.setSpeed(Number(button.dataset.speed)));
+			}
+			document.getElementById("scrub").addEventListener("input", (event) => {
+				if (renderer && current) {
+					renderer.seekTick(Math.round((Number(event.target.value) / 1000) * renderer.source.maxTick));
+				}
+			});
+
+			const entries = await loadJournal();
+			for (const entry of entries) {
+				tbody.appendChild(renderRow(entry));
+			}
+			if (entries.length === 0) {
+				document.getElementById("empty").style.display = "block";
+			}
+			window.zengm2dHistory = { entries, get renderer() { return renderer; }, get current() { return current; } };
+			setStatus(`${entries.length} match(s) dans le journal`);
+		</script>
+	</body>
+</html>

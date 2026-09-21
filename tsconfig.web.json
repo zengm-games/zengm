@@ -12,5 +12,6 @@
 			"wicg-file-system-access"
 		]
 	},
-	"include": ["common", "src"]
+	"include": ["common", "src"],
+	"references": [{ "path": "./zengm2d" }]
 }

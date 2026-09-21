@@ -1,0 +1,4 @@
+# Pipeline d'apprentissage zengm2d (Python 3.11+ ; verifie ici sous 3.13)
+tensorflow>=2.16
+tensorflowjs>=4.20
+numpy>=1.26

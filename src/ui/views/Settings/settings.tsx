@@ -2543,6 +2543,19 @@ export const settings: Setting[] = (
 			],
 		},
 		{
+			category: "General",
+			key: "zengm2d",
+			name: "2D Game Engine (zengm2d)",
+			type: "select",
+			description:
+				"Simulate games with the built-in 2D deterministic engine driven by the trained AI model, instead of the default statistical engine. \"User teams only\" applies it to your teams' games; \"All games\" to the entire league. Watch the resulting 2D replay from any played game box score when enabled.",
+			values: [
+				{ key: "off", value: "Off (default engine)" },
+				{ key: "userOnly", value: "User teams only" },
+				{ key: "authoritative", value: "All games" },
+			],
+		},
+		{
 			category: "Injuries",
 			key: "stopOnInjuryGames",
 			name: "Stop On Injury",

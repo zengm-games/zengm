@@ -1,0 +1,249 @@
+/** Types partages du moteur (spec sections 8, 9, 10, 13). */
+import type { EngineAttributes } from "./attributes.ts";
+import type { MatchEvent } from "./events.ts";
+import type { SportConfig } from "./sportConfig.ts";
+export type TeamSide = 0 | 1;
+export type PlayerInjury = {
+    gamesRemaining: number;
+    playingThrough?: boolean;
+};
+export type PlayerInput = {
+    pid: number;
+    name: string;
+    pos?: string;
+    jerseyNumber?: number;
+    /** 15 ratings ZenGM, ordre RATINGS de src/common/constants.basketball.ts */
+    ratings: number[];
+    injury?: PlayerInjury;
+    /** Bonus/malus externe (forme, fatigue) : multiplicateur 0.9 - 1.1 */
+    formFactor?: number;
+};
+export type TeamInput = {
+    tid: number;
+    abbrev: string;
+    name?: string;
+    players: PlayerInput[];
+};
+export type PlayerStats = {
+    min: number;
+    pts: number;
+    fg: number;
+    fga: number;
+    tp: number;
+    tpa: number;
+    ft: number;
+    fta: number;
+    orb: number;
+    drb: number;
+    ast: number;
+    stl: number;
+    blk: number;
+    tov: number;
+    pf: number;
+    plusMinus: number;
+};
+export type TeamStats = {
+    pts: number;
+    fg: number;
+    fga: number;
+    tp: number;
+    tpa: number;
+    ft: number;
+    fta: number;
+    orb: number;
+    drb: number;
+    ast: number;
+    stl: number;
+    blk: number;
+    tov: number;
+    pf: number;
+    poss: number;
+};
+export type PlayerRatingStats = {
+    pts: number;
+    ast: number;
+    reb: number;
+};
+export type BoxScorePlayer = PlayerStats & {
+    pid: number;
+    name: string;
+    pos: string;
+    jerseyNumber: number;
+    injured: boolean;
+    injuryGamesRemaining: number;
+    startedGame: boolean;
+    gameScore: number;
+};
+export type BoxScoreTeam = TeamStats & {
+    tid: number;
+    abbrev: string;
+    name: string;
+    players: BoxScorePlayer[];
+    foulsByPeriod: number[];
+};
+export type AdvancedTeamStats = {
+    poss: number;
+    ortg: number;
+    drtg: number;
+    netRtg: number;
+    pace: number;
+    eFgPct: number;
+    tsPct: number;
+    tovPct: number;
+    orbPct: number;
+    astPct: number;
+    ftr: number;
+    threePar: number;
+    ptsPerPoss: number;
+};
+export type AdvancedStats = {
+    teams: [AdvancedTeamStats, AdvancedTeamStats];
+    fourFactors: [
+        {
+            eFgPct: number;
+            tovPct: number;
+            orbPct: number;
+            ftr: number;
+        },
+        {
+            eFgPct: number;
+            tovPct: number;
+            orbPct: number;
+            ftr: number;
+        }
+    ];
+    leadChanges: number;
+    ties: number;
+    largestLead: [number, number];
+    pointsInPaint: [number, number];
+    fastBreakPoints: [number, number];
+    secondChancePoints: [number, number];
+    benchPoints: [number, number];
+};
+export type TrajectoryPlayer = {
+    pid: number;
+    team: TeamSide;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    jersey: number;
+    state: string;
+};
+export type TrajectoryFrame = {
+    tick: number;
+    gameClock: number;
+    period: number;
+    score: [number, number];
+    possession: TeamSide | null;
+    shotClock: number;
+    clockFrozen: boolean;
+    players: TrajectoryPlayer[];
+    ball: {
+        x: number;
+        y: number;
+        z: number;
+        holderId: number | null;
+    };
+};
+export type SimulationPerformance = {
+    simMs: number;
+    ticks: number;
+    decisions: number;
+    fallbacks: number;
+    policyMs: number;
+};
+export type MatchOptions = {
+    seed: string;
+    home: TeamInput;
+    away: TeamInput;
+    config?: SportConfig;
+    policy?: any;
+    fallbackPolicy?: any;
+    /** "none" (defaut) | "full" | nombre = ne garder qu'une frame sur n ticks */
+    recordTrajectory?: "none" | "full" | number;
+    /**
+     * Calcule le vecteur de features a chaque point de decision. Desactive par
+     * defaut (cout inutile en simulation pure) ; obligatoire pour generer un
+     * dataset d'apprentissage.
+     */
+    recordFeatures?: boolean;
+    league?: {
+        lid?: number;
+        season?: number;
+        gid?: number;
+        day?: number;
+        phase?: number;
+    };
+    /** Contraintes tactiques issues de la vue tactique (spec J8). */
+    tactic?: import("./tacticConstraints.ts").TacticConstraints;
+    engineVersion?: string;
+    modelVersion?: string;
+    neutralSite?: boolean;
+};
+export type InjuryReport = {
+    pid: number;
+    team: TeamSide;
+    kind: string;
+    gamesRemaining: number;
+    newThisGame: boolean;
+};
+export type MatchResult = {
+    schema: "zengm2d.match.v1";
+    seed: string;
+    engineVersion: string;
+    modelVersion: string;
+    policyId: string;
+    policyVersion: string;
+    policyFallbacks: number;
+    score: [number, number];
+    scoreByPeriod: Array<[number, number]>;
+    overtimes: number;
+    events: MatchEvent[];
+    boxScore: {
+        teams: [BoxScoreTeam, BoxScoreTeam];
+        overtimes: number;
+        scoreByPeriod: Array<[number, number]>;
+    };
+    advancedStats: AdvancedStats;
+    injuries: InjuryReport[];
+    trajectory?: TrajectoryFrame[];
+    trajectoryMode: string;
+    simHash: string;
+    performance: SimulationPerformance;
+    config: {
+        sport: string;
+        periodSeconds: number;
+        foulOutLimit: number;
+        shotClock: number;
+    };
+};
+export type SimPlayer = {
+    pid: number;
+    team: TeamSide;
+    idx: number;
+    name: string;
+    pos: string;
+    jersey: number;
+    attrs: EngineAttributes;
+    ratings: number[];
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    onCourt: boolean;
+    playedThisGame: boolean;
+    startedGame: boolean;
+    fouls: number;
+    injured: boolean;
+    injuryGamesRemaining: number;
+    secondsPlayed: number;
+    secondsThisStint: number;
+    staminaNow: number;
+    stat: PlayerStats;
+    targetX: number;
+    targetY: number;
+    role: string;
+    state: string;
+    rotationTarget: number;
+};

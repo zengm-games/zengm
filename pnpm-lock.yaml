@@ -162,6 +162,9 @@ importers:
       '@nkzw/eslint-config':
         specifier: 3.3.0
         version: 3.3.0(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(supports-color@11.0.0))(supports-color@11.0.0))(@typescript/typescript6@6.0.2)(eslint@10.16.0(supports-color@11.0.0))(supports-color@11.0.0))(@typescript-eslint/utils@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(supports-color@11.0.0))(supports-color@11.0.0))(@typescript/typescript6@6.0.2)(eslint@10.16.0(supports-color@11.0.0))(supports-color@11.0.0)
+      '@oxc-project/types':
+        specifier: 0.161.0
+        version: 0.161.0
       '@restart/ui':
         specifier: 1.9.4
         version: 1.9.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -249,6 +252,9 @@ importers:
       lint-staged:
         specifier: 17.6.3
         version: 17.6.3
+      oxc-walker:
+        specifier: 1.1.1
+        version: 1.1.1(@oxc-project/types@0.161.0)(rolldown@1.4.0)
       oxfmt:
         specifier: 0.81.0
         version: 0.81.0
@@ -3780,6 +3786,20 @@ packages:
   own-keys@1.0.2:
     resolution: {integrity: sha512-19YVAg7T+WTrxggPukVq7DjTv6+PJ867TmhCvBsYwmbFCsZd344rq2Ld1p0wo8f8Qrrhgp82c6FJRqdXWtSEhg==}
     engines: {node: '>= 0.4'}
+
+  oxc-walker@1.1.1:
+    resolution: {integrity: sha512-Hwd7dq28zu/Er99+bpWp16CGwFrhyalJh0W3JOB7XpPvgWo3MqMi2ksWGKuzzA9zt50mJ2pIUwR5lpAdZ9ACNQ==}
+    peerDependencies:
+      '@oxc-project/types': '>=0.98.0'
+      oxc-parser: '>=0.98.0'
+      rolldown: '>=1.0.0'
+    peerDependenciesMeta:
+      '@oxc-project/types':
+        optional: true
+      oxc-parser:
+        optional: true
+      rolldown:
+        optional: true
 
   oxfmt@0.81.0:
     resolution: {integrity: sha512-EIuSGUDB9hoHgppuQzTKI3DI1UJzPFTUrf3GGPqSef1tbdY1UNHsy240cOsPDxHFdvW6PJLr3WHS2RG1qvnd8Q==}
@@ -8393,6 +8413,11 @@ snapshots:
       get-intrinsic: 1.3.0
       object-keys: 1.1.1
       safe-push-apply: 1.0.0
+
+  oxc-walker@1.1.1(@oxc-project/types@0.161.0)(rolldown@1.4.0):
+    optionalDependencies:
+      '@oxc-project/types': 0.161.0
+      rolldown: 1.4.0
 
   oxfmt@0.81.0:
     dependencies:

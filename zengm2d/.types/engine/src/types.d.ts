@@ -1,6 +1,7 @@
 /** Types partages du moteur (spec sections 8, 9, 10, 13). */
 import type { EngineAttributes } from "./attributes.ts";
 import type { MatchEvent } from "./events.ts";
+import type { CoverageKind } from "./defensiveProfile.ts";
 import type { ZoneKey } from "./possessionMemory.ts";
 import type { SportConfig } from "./sportConfig.ts";
 export type TeamSide = 0 | 1;
@@ -237,8 +238,19 @@ export type MatchResult = {
         team: TeamSide;
         zone: ZoneKey;
         screened: boolean;
+        /** Couverture decidee par la defense sur l'ecran (null hors PnR). */
+        coverage: CoverageKind | null;
+        /** Nee d'une contre-attaque ? */
+        transition: boolean;
+        /** Prolongee par un rebond offensif ? */
+        extended: boolean;
         points: number;
     }[];
+    /**
+     * Profil des deux defenses, appris des possessions jouees. Lecture seule :
+     * hors `simHash`, donc sans effet sur l'identite d'un rejeu.
+     */
+    defensiveProfiles: [Record<string, unknown>, Record<string, unknown>];
     injuries: InjuryReport[];
     trajectory?: TrajectoryFrame[];
     trajectoryMode: string;

@@ -1,6 +1,7 @@
 import { EventLog } from "./events.ts";
 import { PossessionMemory, type ZoneKey } from "./possessionMemory.ts";
 import type { MatchPolicy, MoveIntent } from "./policy/policy.ts";
+import { DefensiveProfile, type CoverageKind } from "./defensiveProfile.ts";
 import { Rng } from "./rng.ts";
 import { type ShotType } from "./shooting.ts";
 import { type SportConfig } from "./sportConfig.ts";
@@ -11,7 +12,7 @@ import type { InjuryReport, MatchOptions, MatchResult, SimPlayer, TeamSide, Team
  * Version du comportement du moteur. Un rejeu est une RE-SIMULATION a partir du
  * descripteur : toute modification qui change le deroulement d'un match (decisions,
  * mouvement, physique, regles) doit la faire monter, sinon `checkReplayable` laisse-
- * rait rejouer un match qui ne correspond plus a son box score enregistré.
+ * rait rejouer un match qui ne correspond plus a son box score enregistre.
  * 1.1.0 : coupes sans ballon et reaction defensive (`policy/movement.ts`) +
  * constantes statistiques re-calibrees qui en decoulent.
  * 1.2.0 : ecran sans ballon (poseur qui s'etablit et tient, coureur qui double
@@ -114,6 +115,32 @@ export declare const TUNING: {
         lateClockSeconds: number;
         /** Tilt de style par equipe, stable tout au long du match. */
         identityGain: number;
+        /**
+         * Ancres du profil adverse (`defensiveProfile.ts`). Les rendements par plan sont
+         * ceux de `baselinePoints` ci-dessus, mesures sur 9 384 possessions. Les trois
+         * autres (place, transition, prolongation, couverture) sont mesurees sur 60 matchs,
+         * 21 000 possessions, par `tools/defensive-profile.mjs`. Le capteur n'est
+         * encore consomme nulle part : ces valeurs ne servent qu'a semer les EWMA et a
+         * rendre le journal lisible. Une preference de matchup lue sans ancre propre
+         * comparait une zone au melange global — l'erreur deja commise cote memoire
+         * (cercle favorise de +2,9 pt sans rien avoir observe).
+         */
+        profileAnchors: {
+            zone: {
+                threePointer: number;
+                atRim: number;
+                lowPost: number;
+                midRange: number;
+            };
+            coverage: {
+                drop: number;
+                switch: number;
+                ice: number;
+            };
+            transition: number;
+            set: number;
+            extended: number;
+        };
     };
     turnoverPerDecision: number;
     turnoverMix: {
@@ -203,7 +230,7 @@ export declare const TUNING: {
      * 0,966 : composee sur les ~210 passes d'un match et plafonnee a 0,995 en haut
      * de l'echelle, elle donnait un ratio d'echec de 12,1x entre un cinq a 20 et un
      * cinq a 90 en `pss`, soit un etalement de TO% de 2,31x — les deux tiers des
-     * balles perdues du premier sortaient de ses passes manquées, et `pss`
+     * balles perdues du premier sortaient de ses passes manquees, et `pss`
      * devenait le rating le plus puissant du moteur (pts +13,6 %, fta +28,6 %).
      * Ici le talent deplace le taux d'echec lui-meme : ratio de 2,6x par passe,
      * 1,28x sur les balles perdues du match (1,17x seulement sur un ecart realiste
@@ -218,7 +245,7 @@ export declare const TUNING: {
     moveRefreshTicks: number;
     /**
      * Fatigue, en points de stamina par seconde. `staminaNow` se vidait depuis la
-     * version 1.0 sans jamais etre lu nulle part, et sans récupération : les deux
+     * version 1.0 sans jamais etre lu nulle part, et sans recuperation : les deux
      * a la fois. Depuis 1.6.0, le solde restant borne l'acceleration
      * (`physics.fatigueMultiplier`), et le banc rend de la stamina. Regles : le
      * drain est inverse de `endu`, la recovery ne l'est PAS (un joueur peu adroit
@@ -348,11 +375,27 @@ export declare class MatchSimulation {
     possessionLive: boolean;
     /** Tilt de style par camp, stable sur tout le match. */
     teamIdentity: [Record<ZoneKey, number>, Record<ZoneKey, number>];
+    /** Profil de chaque defense, vu par l'attaque d'en face (observation seule). */
+    defensiveProfiles: [DefensiveProfile, DefensiveProfile];
+    /** Couverture decidee sur l'ecran de la possession en cours ; null hors PnR. */
+    coveragePlanned: CoverageKind | null;
+    /** La possession en cours est-elle nee d'une contre-attaque ? */
+    possessionWasTransition: boolean;
+    /**
+     * L'ecran sur ballon VouLU par le plan de possession. `ballScreenPlanned` est
+     * remise a false des que le tir part (`resolveShot`), ce qui ferait passer une
+     * possession Ecrannee pour non ecrannee au reglement : le journal et le profil
+     * ont besoin de l'intention, pas de l'etat rez.
+     */
+    possessionScreenPlanned: boolean;
     /** Journal des plans de possession joues (lecture du style, pas du hash). */
     possessionPlan: {
         team: TeamSide;
         zone: ZoneKey;
         screened: boolean;
+        coverage: CoverageKind | null;
+        transition: boolean;
+        extended: boolean;
         points: number;
     }[];
     /** Fin de la chute filet apres panier (mode "drop") ; null sinon. */

@@ -1,0 +1,320 @@
+{
+	"schema": "zengm2d.kinematics-compare.v1",
+	"real": {
+		"games": 12,
+		"seconds": 123231.4,
+		"source": "SportVU 2015-16 (github linouk23/NBA-Player-Movements)"
+	},
+	"engine": {
+		"games": 6,
+		"seconds": 17357.7,
+		"source": "moteur zengm2d (trajectoires `cli.ts simulate --trajectory \u2026`)"
+	},
+	"method": "pourcentiles calcules PAR POSSESSION (un evenement SportVU), puis mediane inter-possessions de chaque pourcentile, etalement min/max conserve. Les possessions de moins de 2 s sont exclues.",
+	"clipped": {
+		"reel": {
+			"samples": 24225086,
+			"speed": 3462,
+			"accel": 13784,
+			"speedPct": 0.0143,
+			"accelPct": 0.0569
+		},
+		"moteur": {
+			"samples": 4230100,
+			"speed": 3473,
+			"accel": 5410,
+			"speedPct": 0.0821,
+			"accelPct": 0.1279
+		}
+	},
+	"rows": [
+		{
+			"metric": "speed_mps",
+			"quantile": "p50",
+			"reel": 1.419,
+			"moteur": 1.047,
+			"ecart": -0.371,
+			"rapport": 0.738
+		},
+		{
+			"metric": "speed_mps",
+			"quantile": "p90",
+			"reel": 3.655,
+			"moteur": 3.626,
+			"ecart": -0.029,
+			"rapport": 0.992
+		},
+		{
+			"metric": "speed_mps",
+			"quantile": "p99",
+			"reel": 4.932,
+			"moteur": 3.878,
+			"ecart": -1.053,
+			"rapport": 0.786
+		},
+		{
+			"metric": "speed_mps",
+			"quantile": "max",
+			"reel": 5.529,
+			"moteur": 3.973,
+			"ecart": -1.556,
+			"rapport": 0.719
+		},
+		{
+			"metric": "accel_mps2",
+			"quantile": "p50",
+			"reel": 0.0,
+			"moteur": 0.082,
+			"ecart": 0.082,
+			"rapport": 0.0
+		},
+		{
+			"metric": "accel_mps2",
+			"quantile": "p90",
+			"reel": 1.722,
+			"moteur": 1.627,
+			"ecart": -0.096,
+			"rapport": 0.944
+		},
+		{
+			"metric": "accel_mps2",
+			"quantile": "p99",
+			"reel": 3.9,
+			"moteur": 4.105,
+			"ecart": 0.204,
+			"rapport": 1.052
+		},
+		{
+			"metric": "accel_mps2",
+			"quantile": "max",
+			"reel": 6.379,
+			"moteur": 5.587,
+			"ecart": -0.792,
+			"rapport": 0.876
+		},
+		{
+			"metric": "decel_mps2",
+			"quantile": "p50",
+			"reel": 0.018,
+			"moteur": 0.0,
+			"ecart": -0.018,
+			"rapport": 0.0
+		},
+		{
+			"metric": "decel_mps2",
+			"quantile": "p90",
+			"reel": 1.637,
+			"moteur": 1.325,
+			"ecart": -0.312,
+			"rapport": 0.809
+		},
+		{
+			"metric": "decel_mps2",
+			"quantile": "p99",
+			"reel": 3.962,
+			"moteur": 6.2,
+			"ecart": 2.238,
+			"rapport": 1.565
+		},
+		{
+			"metric": "decel_mps2",
+			"quantile": "max",
+			"reel": 6.878,
+			"moteur": 8.628,
+			"ecart": 1.751,
+			"rapport": 1.255
+		},
+		{
+			"metric": "turn_rate_radps",
+			"quantile": "p50",
+			"reel": 0.428,
+			"moteur": 0.375,
+			"ecart": -0.052,
+			"rapport": 0.878
+		},
+		{
+			"metric": "turn_rate_radps",
+			"quantile": "p90",
+			"reel": 1.769,
+			"moteur": 1.695,
+			"ecart": -0.074,
+			"rapport": 0.958
+		},
+		{
+			"metric": "turn_rate_radps",
+			"quantile": "p99",
+			"reel": 5.128,
+			"moteur": 7.669,
+			"ecart": 2.54,
+			"rapport": 1.495
+		},
+		{
+			"metric": "turn_rate_radps",
+			"quantile": "max",
+			"reel": 14.493,
+			"moteur": 15.27,
+			"ecart": 0.777,
+			"rapport": 1.054
+		},
+		{
+			"metric": "distance_per_minute_m",
+			"quantile": "p50",
+			"reel": 102.603,
+			"moteur": 102.234,
+			"ecart": -0.369,
+			"rapport": 0.996
+		},
+		{
+			"metric": "distance_per_minute_m",
+			"quantile": "p90",
+			"reel": 134.548,
+			"moteur": 137.812,
+			"ecart": 3.264,
+			"rapport": 1.024
+		},
+		{
+			"metric": "distance_per_minute_m",
+			"quantile": "p99",
+			"reel": 136.284,
+			"moteur": 138.676,
+			"ecart": 2.392,
+			"rapport": 1.018
+		},
+		{
+			"metric": "distance_per_minute_m",
+			"quantile": "max",
+			"reel": 136.284,
+			"moteur": 138.676,
+			"ecart": 2.392,
+			"rapport": 1.018
+		},
+		{
+			"metric": "nearest_teammate_m",
+			"quantile": "p50",
+			"reel": 3.979,
+			"moteur": 2.824,
+			"ecart": -1.155,
+			"rapport": 0.71
+		},
+		{
+			"metric": "nearest_teammate_m",
+			"quantile": "p90",
+			"reel": 6.926,
+			"moteur": 5.307,
+			"ecart": -1.62,
+			"rapport": 0.766
+		},
+		{
+			"metric": "nearest_teammate_m",
+			"quantile": "p99",
+			"reel": 9.439,
+			"moteur": 6.638,
+			"ecart": -2.801,
+			"rapport": 0.703
+		},
+		{
+			"metric": "nearest_teammate_m",
+			"quantile": "max",
+			"reel": 9.993,
+			"moteur": 7.063,
+			"ecart": -2.93,
+			"rapport": 0.707
+		},
+		{
+			"metric": "offense_hull_area_m2",
+			"quantile": "p50",
+			"reel": 45.139,
+			"moteur": 26.513,
+			"ecart": -18.626,
+			"rapport": 0.587
+		},
+		{
+			"metric": "offense_hull_area_m2",
+			"quantile": "p90",
+			"reel": 75.993,
+			"moteur": 36.343,
+			"ecart": -39.65,
+			"rapport": 0.478
+		},
+		{
+			"metric": "offense_hull_area_m2",
+			"quantile": "p99",
+			"reel": 85.646,
+			"moteur": 40.696,
+			"ecart": -44.95,
+			"rapport": 0.475
+		},
+		{
+			"metric": "offense_hull_area_m2",
+			"quantile": "max",
+			"reel": 86.183,
+			"moteur": 41.119,
+			"ecart": -45.064,
+			"rapport": 0.477
+		},
+		{
+			"metric": "containment_m",
+			"quantile": "p50",
+			"reel": 2.198,
+			"moteur": 2.372,
+			"ecart": 0.173,
+			"rapport": 1.079
+		},
+		{
+			"metric": "containment_m",
+			"quantile": "p90",
+			"reel": 4.608,
+			"moteur": 4.661,
+			"ecart": 0.053,
+			"rapport": 1.011
+		},
+		{
+			"metric": "containment_m",
+			"quantile": "p99",
+			"reel": 7.1,
+			"moteur": 6.15,
+			"ecart": -0.949,
+			"rapport": 0.866
+		},
+		{
+			"metric": "containment_m",
+			"quantile": "max",
+			"reel": 7.806,
+			"moteur": 6.362,
+			"ecart": -1.444,
+			"rapport": 0.815
+		},
+		{
+			"metric": "ball_handler_separation_m",
+			"quantile": "p50",
+			"reel": 0.488,
+			"moteur": 0.0,
+			"ecart": -0.488,
+			"rapport": 0.0
+		},
+		{
+			"metric": "ball_handler_separation_m",
+			"quantile": "p90",
+			"reel": 1.374,
+			"moteur": 0.525,
+			"ecart": -0.849,
+			"rapport": 0.382
+		},
+		{
+			"metric": "ball_handler_separation_m",
+			"quantile": "p99",
+			"reel": 2.487,
+			"moteur": 2.755,
+			"ecart": 0.268,
+			"rapport": 1.108
+		},
+		{
+			"metric": "ball_handler_separation_m",
+			"quantile": "max",
+			"reel": 2.871,
+			"moteur": 3.268,
+			"ecart": 0.397,
+			"rapport": 1.138
+		}
+	]
+}

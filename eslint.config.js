@@ -39,6 +39,12 @@ export default defineConfig(
 		"build/",
 		"public/upgrade-50/",
 		"tools/playoff-seed-odds-winning.js",
+		// zengm2d est un sous-projet autonome (style et outillage propres, verifie
+		// par sa propre CI et par son projet TypeScript zengm2d/tsconfig.json).
+		// Il contient aussi des bundles tiers (pixi.js) sur lesquels ESLint plante.
+		"zengm2d/",
+		// Environnements Python (TensorFlow/MLX) : JS vendu par pip, hors perimetre.
+		".venv/",
 	]),
 	{ files: ["**/*.{js,jsx,ts,tsx}"] },
 	...nkzw,

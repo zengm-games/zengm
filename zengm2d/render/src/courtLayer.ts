@@ -1,8 +1,19 @@
 /** Terrain de basket 2D a l'echelle FIBA/NBA (spec section 3). */
-import { HOOP_X_INSET, PAINT_DEPTH, PAINT_WIDTH, CENTER_CIRCLE_RADIUS } from "../../engine/src/court.ts";
+import {
+	HOOP_X_INSET,
+	PAINT_DEPTH,
+	PAINT_WIDTH,
+	CENTER_CIRCLE_RADIUS,
+} from "../../engine/src/court.ts";
 import type { SportConfig } from "../../engine/src/sportConfig.ts";
+import { BACKBOARD_HALF, hoopMarkings, RIM_RADIUS } from "./courtLines.ts";
 import type { CanvasContextLike } from "./context.ts";
-import { toScreenX, toScreenY, type CourtTransform, type Viewport } from "./geometry.ts";
+import {
+	toScreenX,
+	toScreenY,
+	type CourtTransform,
+	type Viewport,
+} from "./geometry.ts";
 import { THEME, TAU } from "./theme.ts";
 
 export const drawCourt = (
@@ -33,7 +44,12 @@ export const drawCourt = (
 	const paintDepth = PAINT_DEPTH * s;
 	ctx.fillStyle = THEME.paint;
 	ctx.fillRect(x0, y0 + (height - paintHeight) / 2, paintDepth, paintHeight);
-	ctx.fillRect(x1 - paintDepth, y0 + (height - paintHeight) / 2, paintDepth, paintHeight);
+	ctx.fillRect(
+		x1 - paintDepth,
+		y0 + (height - paintHeight) / 2,
+		paintDepth,
+		paintHeight,
+	);
 
 	// Cercle central
 	ctx.beginPath();
@@ -55,54 +71,65 @@ export const drawCourt = (
 	ctx.stroke();
 
 	for (const hoop of [0, 1] as const) {
-		const hoopX = hoop === 0 ? HOOP_X_INSET : cfg.courtLength - HOOP_X_INSET;
-		const hx = toScreenX(transform, hoopX);
-		const hy = toScreenY(transform, cfg.courtWidth / 2);
-		const direction = hoop === 0 ? 1 : -1;
+		// Marquage partage (metres monde) : mem geometrie que le renderer PixiJS.
+		const m = hoopMarkings(hoop, {
+			length: cfg.courtLength,
+			width: cfg.courtWidth,
+			hoopInset: HOOP_X_INSET,
+			threePointRadius: cfg.threePointRadius,
+			paintDepth: PAINT_DEPTH,
+			paintWidth: PAINT_WIDTH,
+		});
+		const hx = toScreenX(transform, m.hoopX);
+		const hy = toScreenY(transform, m.arc.cy);
 
 		// Raquette (contour)
 		ctx.strokeRect(
-			hoop === 0 ? x0 : x1 - paintDepth,
-			y0 + (height - paintHeight) / 2,
-			paintDepth,
-			paintHeight,
+			toScreenX(transform, m.paint.x),
+			toScreenY(transform, m.paint.y),
+			m.paint.w * s,
+			m.paint.h * s,
 		);
 
 		// Cercle des lancers francs
 		ctx.beginPath();
-		ctx.arc(hx + direction * (4.6 - HOOP_X_INSET) * s, hy, 1.8 * s, 0, TAU);
+		ctx.arc(toScreenX(transform, m.freeThrowX), hy, 1.8 * s, 0, TAU);
 		ctx.stroke();
 
-		// Arc a 3 points : portion circulaire + lignes droites
-		const radius = cfg.threePointRadius * s;
-		const cornerY = Math.max(y0, hy - radius);
-		const cornerY2 = Math.min(y1, hy + radius);
-		const startAngle = Math.acos(Math.min(1, (4.6 - HOOP_X_INSET) * s / radius)) || 0;
+		// Arc a 3 points : corners horizontaux + portion circulaire bombant
+		// vers le milieu du terrain.
 		ctx.beginPath();
-		if (direction > 0) {
-			ctx.moveTo(x0, cornerY);
-			ctx.lineTo(hx + Math.cos(Math.PI - startAngle) * radius, cornerY);
-			ctx.arc(hx, hy, radius, Math.PI - startAngle, Math.PI + startAngle, false);
-			ctx.lineTo(x0, cornerY2);
-		} else {
-			ctx.moveTo(x1, cornerY);
-			ctx.lineTo(hx + Math.cos(-startAngle) * radius, cornerY);
-			ctx.arc(hx, hy, radius, -startAngle, startAngle, false);
-			ctx.lineTo(x1, cornerY2);
+		for (const corner of m.corners) {
+			ctx.moveTo(
+				toScreenX(transform, corner.fromX),
+				toScreenY(transform, corner.y),
+			);
+			ctx.lineTo(
+				toScreenX(transform, corner.toX),
+				toScreenY(transform, corner.y),
+			);
 		}
+		ctx.arc(hx, hy, m.arc.radius * s, m.arc.startAngle, m.arc.endAngle, false);
 		ctx.stroke();
 
 		// Cercle du panier
 		ctx.beginPath();
-		ctx.arc(hx, hy, 0.23 * s, 0, TAU);
-		ctx.strokeStyle = hoop === highlight?.attackHoop ? THEME.possession : THEME.lines;
+		ctx.arc(hx, hy, RIM_RADIUS * s, 0, TAU);
+		ctx.strokeStyle =
+			hoop === highlight?.attackHoop ? THEME.possession : THEME.lines;
 		ctx.stroke();
 		ctx.strokeStyle = THEME.lines;
 
-		// Panneau
+		// Panneau (entre l'arceau et la ligne de fond)
 		ctx.beginPath();
-		ctx.moveTo(hx + direction * 0.4 * s, hy - 0.9 * s);
-		ctx.lineTo(hx + direction * 0.4 * s, hy + 0.9 * s);
+		ctx.moveTo(
+			toScreenX(transform, m.backboardX),
+			toScreenY(transform, m.arc.cy - BACKBOARD_HALF),
+		);
+		ctx.lineTo(
+			toScreenX(transform, m.backboardX),
+			toScreenY(transform, m.arc.cy + BACKBOARD_HALF),
+		);
 		ctx.stroke();
 	}
 

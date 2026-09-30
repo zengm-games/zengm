@@ -4,13 +4,98 @@
  * Elle enveloppe un modele exporte (JSON de poids, ou adaptateur TF.js via
  * `setForward`) et retombe sur la politique heuristique des que l'inference
  * echoue ou depasse le budget : le match ne s'interrompt jamais (spec section 14).
+ *
+ * Schema v3 : `PASS_TO_<k>` choisit le destinataire par slot (ordre
+ * `passTargets`), ce qui leve le plafond structurel du PASS global (le
+ * destinataire n'etait plus choisi par le modele mais par une regle fixe).
+ *
+ * `explore` : exploration pour les rollouts d'entrainement (RL/DAgger). Par
+ * defaut l'inference est un argmax masque deterministe ; en exploration on
+ * tire dans la softmax masquee (temperature) via le canal rng de la vue,
+ * deterministicement pour un (seed, tick, decideur) donne. Jamais en match
+ * officiel : ce reglage ne quitte pas le harnais d'entrainement.
  */
-import { ACTIONS } from "../features.ts";
+import { ACTIONS, PASS_SLOT_COUNT, passSlotOf } from "../features.ts";
 import type { NeuralNet } from "../neuralNet.ts";
 import { HeuristicPolicy } from "./heuristic.ts";
-import type { ActionDecision, MatchPolicy, MoveIntent, PolicyView } from "./policy.ts";
+import type {
+	ActionDecision,
+	MatchPolicy,
+	MoveIntent,
+	PolicyView,
+} from "./policy.ts";
+import { passTargets } from "./policy.ts";
 
 export type PolicyForward = (input: number[]) => number[];
+
+export type ExploreOptions = {
+	/** Probabilite de tirer une action legale uniformement (au lieu de la softmax). */
+	epsilon: number;
+	/** Temperature de la softmax masquee (1 = logits tels quels). */
+	temperature: number;
+};
+
+/** Argmax masque deterministe (premier index en cas d'egalite). */
+const maskedArgmax = (output: number[], actionMask: number[]): number => {
+	let best = -1;
+	let bestValue = -Infinity;
+	for (let i = 0; i < output.length; i++) {
+		if (actionMask[i] !== 1) {
+			continue;
+		}
+		if (output[i] > bestValue) {
+			bestValue = output[i];
+			best = i;
+		}
+	}
+	return best;
+};
+
+/** Tirage dans la distribution masquee (exploration d'entrainement). */
+const maskedSample = (
+	output: number[],
+	actionMask: number[],
+	explore: ExploreOptions,
+	rng: { next(): number; bool(p: number): boolean },
+): number => {
+	const legal: number[] = [];
+	for (let i = 0; i < output.length; i++) {
+		if (actionMask[i] === 1) {
+			legal.push(i);
+		}
+	}
+	if (legal.length === 0) {
+		return -1;
+	}
+	if (explore.epsilon > 0 && rng.bool(explore.epsilon)) {
+		return legal[
+			Math.min(legal.length - 1, Math.floor(rng.next() * legal.length))
+		];
+	}
+	const temperature = explore.temperature > 0 ? explore.temperature : 1;
+	let max = -Infinity;
+	for (const i of legal) {
+		const v = output[i] / temperature;
+		if (v > max) {
+			max = v;
+		}
+	}
+	let sum = 0;
+	const weights: number[] = [];
+	for (const i of legal) {
+		const w = Math.exp(output[i] / temperature - max);
+		weights.push(w);
+		sum += w;
+	}
+	let draw = rng.next() * sum;
+	for (let k = 0; k < legal.length; k++) {
+		draw -= weights[k];
+		if (draw <= 0) {
+			return legal[k];
+		}
+	}
+	return legal[legal.length - 1];
+};
 
 export class NeuralPolicy implements MatchPolicy {
 	id: string;
@@ -21,6 +106,7 @@ export class NeuralPolicy implements MatchPolicy {
 	fallback: HeuristicPolicy;
 	inferenceErrors: number;
 	maxInferenceMs: number;
+	explore: ExploreOptions | null;
 
 	constructor(options: {
 		net?: NeuralNet | null;
@@ -28,6 +114,7 @@ export class NeuralPolicy implements MatchPolicy {
 		version?: string;
 		id?: string;
 		maxInferenceMs?: number;
+		explore?: ExploreOptions | null;
 	}) {
 		this.id = options.id ?? "neural-policy-v1";
 		this.version = options.version ?? "1.0.0";
@@ -37,6 +124,7 @@ export class NeuralPolicy implements MatchPolicy {
 		this.fallback = new HeuristicPolicy();
 		this.inferenceErrors = 0;
 		this.maxInferenceMs = options.maxInferenceMs ?? 8;
+		this.explore = options.explore ?? null;
 	}
 
 	onInferenceError(): void {
@@ -47,30 +135,28 @@ export class NeuralPolicy implements MatchPolicy {
 		return this.fallback.move(view);
 	}
 
+	/** Distribution brute du reseau (harnais d'entrainement : log-probas RL). */
+	probabilities(view: PolicyView): number[] {
+		if (!this.net && !this.forwardFn) {
+			throw new Error("aucun modele charge");
+		}
+		const output = this.forwardFn
+			? this.forwardFn(view.features)
+			: this.net!.forward(view.features);
+		if (!output || output.length !== ACTIONS.length) {
+			throw new Error("sortie de modele invalide");
+		}
+		return output;
+	}
+
 	decide(view: PolicyView): ActionDecision[] {
 		try {
-			const input = view.features;
-			let output: number[] | null = null;
-			if (this.forwardFn) {
-				output = this.forwardFn(input);
-			} else if (this.net) {
-				output = this.net.forward(input);
-			}
-			if (!output || output.length !== ACTIONS.length) {
-				throw new Error("sortie de modele invalide");
-			}
-			// Masquage des actions impossibles, puis argmax deterministe.
-			let best = -1;
-			let bestValue = -Infinity;
-			for (let i = 0; i < output.length; i++) {
-				if (view.actionMask[i] !== 1) {
-					continue;
-				}
-				if (output[i] > bestValue) {
-					bestValue = output[i];
-					best = i;
-				}
-			}
+			const output = this.probabilities(view);
+			// Masquage des actions impossibles, puis argmax deterministe — ou tirage
+			// masque en mode exploration (entrainement uniquement).
+			const best = this.explore
+				? maskedSample(output, view.actionMask, this.explore, view.rng)
+				: maskedArgmax(output, view.actionMask);
 			if (best < 0) {
 				throw new Error("aucune action valide apres masquage");
 			}
@@ -86,24 +172,26 @@ export class NeuralPolicy implements MatchPolicy {
 								: "midRange";
 				return [{ pid: view.handlerPid ?? -1, action, shotType }];
 			}
-			if (action === "PASS") {
-				// Destinataire : partenaire le plus proche du panier adverse.
-				let bestPid: number | undefined;
-				let bestDist = Infinity;
-				for (const mate of view.players) {
-					if (!mate.onCourt || mate.pid === view.handlerPid) {
-						continue;
-					}
-					if (mate.team !== view.possession) {
-						continue;
-					}
-					const d = Math.hypot(mate.x - view.hoop.x, mate.y - view.hoop.y);
-					if (d < bestDist) {
-						bestDist = d;
-						bestPid = mate.pid;
-					}
+			const slot = passSlotOf(action);
+			if (slot >= 0) {
+				// Destinataire designe par le reseau via le slot (schema v3).
+				const targets = passTargets(
+					view.players,
+					view.possession,
+					view.handlerPid,
+				);
+				const targetPid = targets[slot];
+				if (targetPid === undefined) {
+					throw new Error(`slot de passe ${slot} sans destinataire`);
 				}
-				return [{ pid: view.handlerPid ?? -1, action, targetPid: bestPid }];
+				// Garde-fou : le slot choisi etait masque (destinataire indisponible
+				// au moment du masque) — le masque et `passTargets` peuvent diverger
+				// si un coequipier a ete remplace entre les deux. Jamais en pratique
+				// (meme tick), mais le repli explicite protege les replays.
+				if (slot >= Math.min(targets.length, PASS_SLOT_COUNT)) {
+					throw new Error(`slot de passe ${slot} hors limites`);
+				}
+				return [{ pid: view.handlerPid ?? -1, action, targetPid }];
 			}
 			return [{ pid: view.handlerPid ?? -1, action }];
 		} catch (error) {

@@ -6,6 +6,8 @@
 	"ignorePatterns": [
 		"data/real-player-*.json",
 		"**/realSchedules*.json",
-		"CLA-*.md"
+		"CLA-*.md",
+		"zengm2d/.types/**",
+		"zengm2d/render/pixi/demo/dist/**"
 	]
 }

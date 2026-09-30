@@ -12,8 +12,22 @@ const makeNet = (): NeuralNetJson => ({
 	outputSize: 2,
 	featureSchema: "test",
 	layers: [
-		{ weights: [[1, 0], [0, 1]], bias: [-0.5, -0.5], activation: "relu" },
-		{ weights: [[1, 0], [0, 1]], bias: [0, 0], activation: "softmax" },
+		{
+			weights: [
+				[1, 0],
+				[0, 1],
+			],
+			bias: [-0.5, -0.5],
+			activation: "relu",
+		},
+		{
+			weights: [
+				[1, 0],
+				[0, 1],
+			],
+			bias: [0, 0],
+			activation: "softmax",
+		},
 	],
 });
 
@@ -39,7 +53,9 @@ test("sortie lineaire conserve la somme des entrees", () => {
 test("erreurs de dimension et de schema", () => {
 	const net = NeuralNet.fromJson(makeNet());
 	assert.throws(() => net.forward([1, 2, 3]), /taille/);
-	assert.throws(() => NeuralNet.fromJson({ ...makeNet(), schema: "autre" as "zengm2d.nn.v1" }));
+	assert.throws(() =>
+		NeuralNet.fromJson({ ...makeNet(), schema: "autre" as "zengm2d.nn.v1" }),
+	);
 	assert.throws(() => NeuralNet.fromJson({ ...makeNet(), layers: [] }));
 });
 
@@ -72,6 +88,7 @@ test("vecteur de features : taille et bornes", () => {
 			vx: 1,
 			vy: -1,
 			attrs,
+			stamina: 80,
 		});
 	}
 	const features = buildFeatureVector({
@@ -109,13 +126,22 @@ test("vecteur de features : taille et bornes", () => {
 		},
 	});
 	assert.equal(features.length, FEATURE_COUNT);
-	// Schema v2 (J7) : 132 + 2 signaux de rythme (possessionElapsed, plannedShotAt).
-	assert.equal(features.length, 134);
-	assert.ok(Number.isFinite(features[132]), "possessionElapsed manquant");
-	assert.ok(Number.isFinite(features[133]), "plannedShotAt manquant");
+	// Schema v3 : 10 joueurs x 13 (stamina courante ajoutee) + contexte 14, et le
+	// PASS est eclate en 4 actions PASS_TO_0..3 (13 actions au total).
+	assert.equal(features.length, 144);
+	assert.ok(Number.isFinite(features[142]), "possessionElapsed manquant");
+	assert.ok(Number.isFinite(features[143]), "plannedShotAt manquant");
+	// La stamina courante est la 13e feature joueur (schema v3).
+	assert.equal(features[12], 0.8, "stamina dynamique absente du vecteur");
 	for (const value of features) {
-		assert.ok(Number.isFinite(value), "valeur non finie dans le vecteur de features");
-		assert.ok(value >= -1.0000001 && value <= 1.0000001, `valeur hors bornes : ${value}`);
+		assert.ok(
+			Number.isFinite(value),
+			"valeur non finie dans le vecteur de features",
+		);
+		assert.ok(
+			value >= -1.0000001 && value <= 1.0000001,
+			`valeur hors bornes : ${value}`,
+		);
 	}
-	assert.equal(ACTIONS.length, 10);
+	assert.equal(ACTIONS.length, 13);
 });

@@ -1,0 +1,22 @@
+/*
+ * Source Tailwind v4 pour la migration Bootstrap → Tailwind.
+ *
+ * Règles de coexistence (voir MIGRATION-TAILWIND.md à la racine du repo) :
+ *  - prefix `tw:` obligatoire dans les className (ex: "tw:flex tw:p-4") :
+ *    Bootstrap 5 et Tailwind partagent des noms de classes (p-2, mb-3,
+ *    text-center…), le préfixe évite toute collision ;
+ *  - `source(none)` + @source explicites : seuls src/ui et src/common sont
+ *    scannés (le worker ne contient pas de className) ;
+ *  - le preflight est retiré et les utilities dé-layerées par le build
+ *    (tools/build/buildCss.ts) : Bootstrap reste la base non-layerée, les
+ *    utilities tw: gagnent par ordre de source (chargées après le thème).
+ */
+
+@import "tailwindcss" prefix(tw) source(none);
+
+@source "../../src/ui";
+@source "../../src/common";
+
+/* Le thème sombre de l'app est choisi via localStorage (voir index.html),
+ * pas via prefers-color-scheme : variante par classe .dark sur <html>. */
+@custom-variant dark (&:where(.dark, .dark *));

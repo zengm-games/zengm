@@ -4,7 +4,7 @@
  * Ces constantes sont le coeur du calibrage statistique : elles sont regroupees
  * ici pour etre ajustables et documentees.
  */
-                                                        
+import { fatigueDepletion,                       } from "./attributes.js";
                                                     
 
                                                                                                
@@ -23,10 +23,13 @@ export const SHOT_BASE = {
 
 /** Poids de la contestation par zone (plus faible sur les tirs exterieurs). */
 export const CONTEST_WEIGHT = {
-	atRim: 0.1,
-	lowPost: 0.08,
-	midRange: 0.07,
-	threePointer: 0.05,
+	// Recales apres le fix defensif 1.10.0 : le defenseur goal-side conteste
+	// reellement (conteste moyenne en hausse), le poids par unite de conteste
+	// baisse d'autant pour tenir les references de tir.
+	atRim: 0.07,
+	lowPost: 0.056,
+	midRange: 0.049,
+	threePointer: 0.035,
 	putBack: 0.1,
 	tipIn: 0.1,
 };
@@ -42,16 +45,29 @@ export const shooterRatingFor = (shotType          , a                  )       
 };
 
 /**
+ * Perte d'adresse maximale a plat (points de pourcentage de probabilite de
+ * reussite), a la meme forme convexe que l'acceleration. Indispensable et non
+ * decoratif : sans ce terme, la fatigue ne faisait que ralentir l'attaque, qui
+ * se refugiasit alors sur le tir exterieur — mesure du 26/09, une equipe a `endu`
+ * 20 tirait plus de trois points et les mettait mieux (tpa 35,6 / 37,0 % contre
+ * 34,0 / 32,4 % a `endu` 90) et marquait donc PLUS de points. Ralentir sans
+ * devenir moins efficace, dans ce moteur, c'etait un gain.
+ */
+export const FATIGUE_SHOOT_PENALTY = 0.08;
+
+/**
  * Probabilite de reussite.
  * - adresse du tireur : +/- 9 points de pourcentage sur toute l'echelle (0..100)
  * - distance : penalite au-dela de la distance nominale de la zone
  * - contestation : 0 = libre, 1 = tres conteste (-12 points de pourcentage)
+ * - fatigue : jusqu'a -8 points de pourcentage a plat (loi convexe)
  */
 export const shotMakeProbability = (
 	shotType          ,
 	attrs                  ,
 	distToHoop        ,
 	contest        ,
+	staminaNow        ,
 	cfg             ,
 )         => {
 	const base = SHOT_BASE[shotType];
@@ -68,6 +84,7 @@ export const shotMakeProbability = (
 	}
 
 	p -= Math.min(1, contest) * CONTEST_WEIGHT[shotType];
+	p -= FATIGUE_SHOOT_PENALTY * fatigueDepletion(staminaNow);
 
 	if (p < 0.02) {
 		return 0.02;
@@ -79,8 +96,8 @@ export const shotMakeProbability = (
 };
 
 /** Probabilite de lancer franc reussi. Cible de ligue : ~0.78. */
-export const freeThrowProbability = (attrs                  )         => {
-	const p = 0.68 + 0.0013 * attrs.freeThrow;
+export const freeThrowProbability = (attrs                  , staminaNow        )         => {
+	const p = 0.68 + 0.0013 * attrs.freeThrow - FATIGUE_SHOOT_PENALTY * fatigueDepletion(staminaNow);
 	return Math.min(0.95, Math.max(0.4, p));
 };
 
@@ -93,7 +110,11 @@ export const blockProbability = (
 	if (!blocker || contest < 0.35) {
 		return 0;
 	}
-	const base = shotType === "threePointer" ? 0.024 : 0.088;
+	// Le base interieur est cale sur ~5 contres par match : il suit la frequence
+	// des tirs pris dans la raquette, donc se re-mesure quand le mouvement des
+	// attaquants change (voir tools/calibrate.mjs).
+	// Recale apres le fix defensif 1.10.0 (contrees plus contestees) : ~5/match.
+	const base = shotType === "threePointer" ? 0.02 : 0.089;
 	const skill = (blocker.blocking - 50) / 50;
 	return Math.max(0, Math.min(0.22, base * (1 + skill) * contest));
 };

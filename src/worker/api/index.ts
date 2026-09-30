@@ -36,6 +36,10 @@ import {
 	season,
 } from "../core/index.ts";
 import { idb } from "../db/index.ts";
+import layaBridge, {
+	type LayaLogResult,
+	type LayaLogSnapshot,
+} from "../core/gm/layaBridge.ts";
 import {
 	achievement,
 	g,
@@ -1924,6 +1928,18 @@ const getLeagueName = () => {
 
 const getLeagues = () => {
 	return idb.meta.getAll("leagues");
+};
+
+/**
+ * Journal des decisions GM Laya (voir core/gm/layaLog.ts). Renvoie un journal
+ * vide pour les sports sans couche GM vivants.
+ */
+const getLayaGmLog = (): LayaLogResult => {
+	const log: LayaLogSnapshot = layaBridge
+		? layaBridge.getLog()
+		: { passes: [], notices: [] };
+
+	return { ...log, enabled: g.get("laya") === "on" };
 };
 
 const getNegotiationProps = async (pid: number) => {
@@ -5344,6 +5360,7 @@ const api = {
 		getDefaultTragicDeaths,
 		getDiamondInfo,
 		getJerseyNumberConflict,
+		getLayaGmLog,
 		getLeagueInfo,
 		getLeagueName,
 		getLeagues,

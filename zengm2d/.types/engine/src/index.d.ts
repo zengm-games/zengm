@@ -9,6 +9,8 @@ export { FEATURE_SCHEMA, FEATURE_COUNT, ACTION_COUNT, ACTIONS, buildFeatureVecto
 export { NeuralNet, type NeuralNetJson, type NeuralLayer } from "./neuralNet.ts";
 export { HeuristicPolicy, heuristicPolicy } from "./policy/heuristic.ts";
 export { NeuralPolicy, type PolicyForward } from "./policy/neural.ts";
+export { buildNeuralPolicy, createPolicy, POLICY_SELECTIONS, policyIdForSelection, resetPolicyCache, selectionForPolicyId, type PolicySelection, } from "./policy/selection.ts";
+export { loadNeuralWeights, NEURAL_POLICY_ID, NEURAL_POLICY_WEIGHTS_PATH, } from "./policy/weights.ts";
 export type { ActionDecision, MatchPolicy, MoveIntent, PolicyView } from "./policy/policy.ts";
 export { canonicalJson } from "./canonicalJson.ts";
 export { sha256Hex } from "./sha256.ts";

@@ -15,40 +15,60 @@ const options = (index: number) => ({
 
 test("shot clock : jamais plus de 24 s, jamais negatif sans violation", () => {
 	for (let game = 0; game < 4; game++) {
-		const result = simulateMatch({ ...options(game), recordTrajectory: "full" });
+		const result = simulateMatch({
+			...options(game),
+			recordTrajectory: "full",
+		});
 		assert.ok(result.trajectory);
 		for (const frame of result.trajectory) {
 			assert.ok(
 				frame.shotClock <= fastConfig.shotClock + 1e-6,
 				`tick ${frame.tick}: shot clock ${frame.shotClock} > ${fastConfig.shotClock}`,
 			);
-			assert.ok(frame.shotClock >= -0.05, `tick ${frame.tick}: shot clock negatif (${frame.shotClock})`);
+			assert.ok(
+				frame.shotClock >= -0.05,
+				`tick ${frame.tick}: shot clock negatif (${frame.shotClock})`,
+			);
 		}
 	}
 });
 
 test("les violations de shot clock sont rares et tracees", () => {
 	const result = simulateMatch(options(3));
-	const violations = result.events.filter((e) => e.type === "TURNOVER" && e.data?.kind === "shotClock");
+	const violations = result.events.filter(
+		(e) => e.type === "TURNOVER" && e.data?.kind === "shotClock",
+	);
 	const possessions = result.events.filter((e) => e.type === "INBOUND").length;
-	assert.ok(violations.length <= possessions * 0.06, `${violations.length} violations pour ${possessions} possessions`);
+	assert.ok(
+		violations.length <= possessions * 0.06,
+		`${violations.length} violations pour ${possessions} possessions`,
+	);
 });
 
 test("prolongations : periodes supplementaires de 5 minutes", () => {
-	// On cherche une graine qui produit une prolongation en forcant l'egalite
-	// artificielle n'est pas possible : on balaie des graines reelles.
-	let found = false;
-	for (let index = 0; index < 60 && !found; index++) {
+	// Forcer l'egalite artificielle n'est pas possible : on balaie des graines
+	// reelles. Le balayage est assez large pour ne pas dependre du hasard d'une
+	// fenetre de 60 graines (c'est ce qui rendait ce test fragile : le taux mesure
+	// sur cette config est de 6,5 %, voir tools/ot-rate.mjs). Ce que le test
+	// verifie, ce sont les REGLES d'une prolongation, pas leur probabilite.
+	let checked = 0;
+	for (let index = 0; index < 300 && checked < 3; index++) {
 		const result = simulateMatch(options(index));
-		if (result.overtimes > 0) {
-			found = true;
-			assert.equal(result.scoreByPeriod.length, 4 + result.overtimes);
-			const overtime = result.events.find((e) => e.type === "OVERTIME_START");
-			assert.ok(overtime, "OVERTIME_START absent malgre des prolongations");
-			assert.ok(overtime.period >= 5);
+		if (result.overtimes === 0) {
+			continue;
 		}
+		checked++;
+		assert.equal(result.scoreByPeriod.length, 4 + result.overtimes);
+		const overtime = result.events.find((e) => e.type === "OVERTIME_START");
+		assert.ok(overtime, "OVERTIME_START absent malgre des prolongations");
+		assert.ok(overtime.period >= 5);
+		// Pas de match nul a la fin, quelle que soit la duree du supplement.
+		assert.notEqual(result.score[0], result.score[1]);
 	}
-	assert.ok(found, "aucune prolongation trouvee sur 60 matchs (peu probable)");
+	assert.ok(
+		checked >= 3,
+		`seulement ${checked} prolongation(s) sur 300 graines de cette config`,
+	);
 });
 
 test("fautes de tir : 2 ou 3 lancers francs consecutifs", () => {
@@ -62,13 +82,19 @@ test("fautes de tir : 2 ou 3 lancers francs consecutifs", () => {
 				streak++;
 			} else {
 				if (previousType === "FREE_THROW") {
-					assert.ok(streak === 1 || streak === 2 || streak === 3, `sequence de ${streak} lancers francs`);
+					assert.ok(
+						streak === 1 || streak === 2 || streak === 3,
+						`sequence de ${streak} lancers francs`,
+					);
 				}
 				streak = 1;
 				lastShooter = event.playerId;
 			}
 		} else if (previousType === "FREE_THROW" && event.type !== "MAKE") {
-			assert.ok(streak === 1 || streak === 2 || streak === 3, `sequence de ${streak} lancers francs`);
+			assert.ok(
+				streak === 1 || streak === 2 || streak === 3,
+				`sequence de ${streak} lancers francs`,
+			);
 			streak = 0;
 		}
 		previousType = event.type;
@@ -85,8 +111,16 @@ test("remplacements : 5 joueurs par equipe en permanence", () => {
 		for (const player of frame.players) {
 			byTeam[player.team]++;
 		}
-		assert.equal(byTeam[0], 5, `tick ${frame.tick}: ${byTeam[0]} joueurs cote 0`);
-		assert.equal(byTeam[1], 5, `tick ${frame.tick}: ${byTeam[1]} joueurs cote 1`);
+		assert.equal(
+			byTeam[0],
+			5,
+			`tick ${frame.tick}: ${byTeam[0]} joueurs cote 0`,
+		);
+		assert.equal(
+			byTeam[1],
+			5,
+			`tick ${frame.tick}: ${byTeam[1]} joueurs cote 1`,
+		);
 	}
 });
 
@@ -115,7 +149,11 @@ test("changement de cote a la mi-temps", () => {
 	const ballFirst = firstHalf.ball.x;
 	const ballLast = secondHalf.ball.x;
 	assert.ok(ballFirst > 0 && ballLast > 0);
-	const firstPeriodEvents = result.events.filter((e) => e.period === 1 && e.type === "SHOT" && e.pos);
-	const thirdPeriodEvents = result.events.filter((e) => e.period === 3 && e.type === "SHOT" && e.pos);
+	const firstPeriodEvents = result.events.filter(
+		(e) => e.period === 1 && e.type === "SHOT" && e.pos,
+	);
+	const thirdPeriodEvents = result.events.filter(
+		(e) => e.period === 3 && e.type === "SHOT" && e.pos,
+	);
 	assert.ok(firstPeriodEvents.length > 0 && thirdPeriodEvents.length > 0);
 });

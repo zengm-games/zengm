@@ -493,6 +493,13 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 	godModeInPast: false,
 	// Moteur de match 2D zengm2d : desactive par defaut (comportement natif).
 	zengm2d: "off" as "off" | "authoritative" | "userOnly",
+	// Politique du moteur 2D : heuristique (calibree, defaut), modele entraine
+	// (zengm2d/ml/models/policy-v4, schema v3 — actions PASS_TO_0..3 et stamina dynamique — infere en TypeScript pur dans le worker ; les poids dont le schema de features ne correspond pas au moteur sont refuses au chargement, avec repli heuristique), ou variante RL dense experimentale (policy-rl-v4 ; 38,5 % de win rate mesure contre l'heuristique — pas promue, proposee pour comparaison visuelle).
+	zengm2dPolicy: "heuristic" as "heuristic" | "neural" | "neural-rl",
+	// Couche laya (GM vivants + fil narratif) : desactivee par defaut. Necessite
+	// le serveur GM local (zengm2d/gm/serve.py) ; sinon repli silencieux.
+	laya: "off" as "off" | "on",
+	layaPhaseStory: {} as Record<string, boolean>,
 	salaryCap: 150000, // [thousands of dollars]
 	minPayroll: 95000, // [thousands of dollars]
 	luxuryPayroll: 168000, // [thousands of dollars]

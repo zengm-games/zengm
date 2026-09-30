@@ -1,0 +1,23 @@
+{
+	"schema": "zengm2d.policy-eval.v3",
+	"label": "dure-v7ep160",
+	"games": 200,
+	"workers": 5,
+	"confrontations": 400,
+	"model": "ml/models/policy-ab-v7ep160/weights/weights.json",
+	"opponent": "heuristic-v1",
+	"wins": {
+		"model": 190,
+		"opponent": 210,
+		"draws": 0
+	},
+	"winRate": 0.475,
+	"avgMargin": -1.98,
+	"seeds": 200,
+	"winRateSe": 0.0245,
+	"winRateCi95": [0.427, 0.523],
+	"marginSe": 0.83,
+	"fallbacks": 0,
+	"note": "miroir : chaque graine est jouee des deux cotes (avantage du terrain annule)",
+	"createdAt": "2026-09-29T17:53:13.617063+00:00"
+}

@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ml"))
 
+import engine_meta  # noqa: E402
 from ref.reference_trainer import augment_features  # noqa: E402
 
 
@@ -53,9 +54,9 @@ class TestPipeline(unittest.TestCase):
 
     def test_manifest_coherent(self) -> None:
         manifest = json.loads((self.dataset_dir / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schema"], "zengm2d.dataset.v1")
-        self.assertEqual(manifest["featureSchema"], "zengm2d.feature-schema.v1")
-        self.assertEqual(manifest["featureCount"], 134)
+        self.assertEqual(manifest["schema"], "zengm2d.dataset.v2")
+        self.assertEqual(manifest["featureSchema"], engine_meta.feature_schema())
+        self.assertEqual(manifest["featureCount"], engine_meta.feature_count())
         for name in ("train", "val", "test"):
             digest = sha256_file(self.dataset_dir / f"{name}.jsonl")
             self.assertEqual(manifest["sha256"][name], digest, f"empreinte {name} invalide")
@@ -76,18 +77,18 @@ class TestPipeline(unittest.TestCase):
         with (self.dataset_dir / "train.jsonl").open(encoding="utf-8") as handle:
             for line in handle:
                 sample = json.loads(line)
-                self.assertEqual(len(sample["features"]), 134)
-                self.assertEqual(len(sample["label"]), 10)
+                self.assertEqual(len(sample["features"]), engine_meta.feature_count())
+                self.assertEqual(len(sample["label"]), engine_meta.action_count())
                 self.assertEqual(sum(sample["label"]), 1)
-                self.assertEqual(len(sample["mask"]), 10)
+                self.assertEqual(len(sample["mask"]), engine_meta.action_count())
                 self.assertIsInstance(sample["possessionPoints"], (int, float))
                 total += 1
         self.assertEqual(total, manifest["split"]["train"]["samples"])
 
     def test_features_derivees(self) -> None:
-        augmented = augment_features([0.1] * 132)
-        self.assertEqual(len(augmented), 142)
-        for value in augmented[132:]:
+        augmented = augment_features([0.1] * engine_meta.feature_count())
+        self.assertEqual(len(augmented), engine_meta.feature_count() + 10)
+        for value in augmented[engine_meta.feature_count():]:
             self.assertIsInstance(value, float)
 
     def test_entrainement_bout_en_bout(self) -> None:
@@ -121,12 +122,12 @@ class TestPipeline(unittest.TestCase):
         self.assertIn("acceptance", metrics)
         weights = json.loads((models_dir / "ci" / "weights" / "weights.json").read_text(encoding="utf-8"))
         self.assertEqual(weights["schema"], "zengm2d.nn.v1")
-        self.assertEqual(weights["inputSize"], 134)
-        self.assertEqual(weights["outputSize"], 10)
+        self.assertEqual(weights["inputSize"], engine_meta.feature_count())
+        self.assertEqual(weights["outputSize"], engine_meta.action_count())
         self.assertEqual(len(weights["layers"]), 3)
         first = weights["layers"][0]
         self.assertEqual(len(first["weights"]), 16)
-        self.assertEqual(len(first["weights"][0]), 134)
+        self.assertEqual(len(first["weights"][0]), engine_meta.feature_count())
         self.assertEqual(len(first["bias"]), 16)
 
 

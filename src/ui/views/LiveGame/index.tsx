@@ -22,6 +22,10 @@ import { DEFAULT_SPORT_STATE as DEFAULT_SPORT_STATE_BASEBALL } from "../../util/
 import { DEFAULT_SPORT_STATE as DEFAULT_SPORT_STATE_FOOTBALL } from "../../util/processLiveGameEvents.football.tsx";
 import { processLiveGameEvents } from "../../util/processLiveGameEvents.ts";
 import {
+	initialPaceFromSchedule,
+	PaceEstimator,
+} from "../../util/liveGamePace.ts";
+import {
 	BoxScoreWrapper,
 	HeadlineScoreLive,
 } from "../../components/BoxScoreWrapper.tsx";
@@ -32,8 +36,19 @@ import {
 	type FastForward,
 } from "../../components/PlayPauseNext.tsx";
 import { Confetti } from "./Confetti.tsx";
+import Match2DComponent from "./Match2D.basketball.tsx";
 import { BoxScoreRow } from "../../components/BoxScoreRow.tsx";
 import { getPeriodName } from "../../../common/getPeriodName.ts";
+
+/**
+ * Visionneuse 2D : basket uniquement (le moteur zengm2d n'existe que pour le
+ * basket). `bySport` est remplace statiquement au build, donc les autres sports
+ * n'embarquent ni le composant ni le moteur.
+ */
+const Match2D = bySport<typeof Match2DComponent | undefined>({
+	basketball: Match2DComponent,
+	default: undefined,
+});
 
 type PlayerRowProps = {
 	exhibition?: boolean;
@@ -282,6 +297,14 @@ export const LiveGame = (props: View<"liveGame">) => {
 	});
 	const speedRef = useRef(Number.parseInt(speed));
 	const [playIndex, setPlayIndex] = useState(-1);
+	// Horloge de la visionneuse 2D : le play-by-play est l'horloge de reference
+	// (tick moteur) et fournit son rythme mesure (ticks par seconde murale), sans
+	// lequel le rendu se fige a chaque arret (voir liveGamePace.ts).
+	const [match2dClock, setMatch2dClock] = useState<{
+		tick: number;
+		pace: number | null;
+	}>({ tick: 0, pace: null });
+	const match2dPace = useRef(new PaceEstimator());
 	const [started, setStarted] = useState(false);
 	const [confetti, setConfetti] = useState<{
 		colors?: [string, string, string];
@@ -350,6 +373,17 @@ export const LiveGame = (props: View<"liveGame">) => {
 			quarters.current = output.quarters;
 			possessionChange.current = output.possessionChange;
 			sportState.current = output.sportState;
+			if (output.tick !== undefined) {
+				// Un arret du play-by-play : on en profite pour mesurer le rythme
+				// reel (ticks moteur par seconde murale) qui pilote le rendu 2D.
+				const tick = output.tick;
+				const pace = match2dPace.current.push(tick, performance.now());
+				setMatch2dClock((prev) =>
+					prev.tick === tick && prev.pace === pace
+						? prev
+						: { tick, pace: pace ?? prev.pace },
+				);
+			}
 
 			if (text !== undefined) {
 				let outs;
@@ -512,6 +546,13 @@ export const LiveGame = (props: View<"liveGame">) => {
 	const startLiveGame = useCallback(
 		(events2: any[]) => {
 			events.current = events2;
+			// Rythme initial : deduit du calendrier complet du play-by-play, pour
+			// que la visionneuse 2D soit synchrone des la premiere image.
+			match2dPace.current.clear();
+			setMatch2dClock({
+				tick: 0,
+				pace: initialPaceFromSchedule(events2, speedToMs(speedRef.current)),
+			});
 			setTimeout(() => {
 				processToNextPause();
 				setPlayIndex((prev) => prev + 1);
@@ -532,6 +573,9 @@ export const LiveGame = (props: View<"liveGame">) => {
 		const speed = event.target.value;
 		setSpeed(speed);
 		speedRef.current = Number.parseInt(speed);
+		// Nouveau rythme de play-by-play : la fenetre de mesure repart de zero
+		// (le dernier rythme connu sert de valeur d'attente).
+		match2dPace.current.reset();
 	};
 
 	const handlePause = useCallback(() => {
@@ -969,6 +1013,20 @@ export const LiveGame = (props: View<"liveGame">) => {
 		useState<HTMLElement | null>(null);
 	const isStuck = useIsStuck(liveGameStickyDiv);
 
+	// Descripteur de rejeu 2D : present uniquement si ce match a ete simule par
+	// le moteur zengm2d dans le worker (sinon la visionneuse n'est pas affichee).
+	const zengm2dDescriptor: any = (props as any).zengm2d;
+	const match2dTeams = zengm2dDescriptor
+		? {
+				home: boxScore.current.teams?.find(
+					(t: any) => t.tid === zengm2dDescriptor.home?.tid,
+				),
+				away: boxScore.current.teams?.find(
+					(t: any) => t.tid === zengm2dDescriptor.away?.tid,
+				),
+			}
+		: undefined;
+
 	// Needs to return actual div, not fragment, for AutoAffix!!!
 	return (
 		<div>
@@ -1073,6 +1131,38 @@ export const LiveGame = (props: View<"liveGame">) => {
 								</div>
 							</div>
 						</div>
+					) : null}
+					{/* Visionneuse 2D : basket uniquement, et seulement si ce match a
+					    ete simule par le moteur zengm2d (descripteur present). */}
+					{Match2D && zengm2dDescriptor ? (
+						<Match2D
+							className="mb-3"
+							descriptor={zengm2dDescriptor}
+							homeAbbrev={match2dTeams?.home?.abbrev ?? "HOM"}
+							awayAbbrev={match2dTeams?.away?.abbrev ?? "AWY"}
+							homeName={
+								match2dTeams?.home?.region && match2dTeams?.home?.name
+									? `${match2dTeams.home.region} ${match2dTeams.home.name}`
+									: undefined
+							}
+							awayName={
+								match2dTeams?.away?.region && match2dTeams?.away?.name
+									? `${match2dTeams.away.region} ${match2dTeams.away.name}`
+									: undefined
+							}
+							homeColor={match2dTeams?.home?.colors?.[0]}
+							awayColor={match2dTeams?.away?.colors?.[0]}
+							homeLogo={
+								match2dTeams?.home?.imgURLSmall ?? match2dTeams?.home?.imgURL
+							}
+							awayLogo={
+								match2dTeams?.away?.imgURLSmall ?? match2dTeams?.away?.imgURL
+							}
+							paused={paused}
+							speed={Number.parseInt(speed)}
+							targetTick={match2dClock.tick}
+							tickPace={match2dClock.pace}
+						/>
 					) : null}
 					{boxScore.current.gid >= 0 ? (
 						<BoxScoreWrapper

@@ -1,0 +1,19 @@
+{
+	"schema": "zengm2d.gm-batch-bench.v1",
+	"backend": "laya",
+	"modelVersion": "aac6fef/laya-multilingual-mlx",
+	"modelLoadSeconds": 1.39,
+	"contextsPerBatch": 30,
+	"passes": 3,
+	"latencyMsPerBatch": {
+		"median": 3930.7,
+		"min": 3920.0,
+		"max": 3954.2
+	},
+	"perDecisionMs": 131.02,
+	"sources": ["guarded", "laya"],
+	"deterministic": true,
+	"budgetMs": 5000,
+	"note": "Seuil 5 s : le cout encodeur est par item (~34 ms x 4 questions), le batch amortit le tokenisation/prefixes et un seul aller-retour HTTP ; mesure 2026-09-21, compile=True sans gain. Passe ligue = 1 fois par 7 jours simules, non bloquante.",
+	"conclusion": "conforme"
+}

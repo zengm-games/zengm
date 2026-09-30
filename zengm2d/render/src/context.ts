@@ -12,8 +12,24 @@ export type CanvasContextLike = {
 	closePath(): void;
 	moveTo(x: number, y: number): void;
 	lineTo(x: number, y: number): void;
-	arc(x: number, y: number, radius: number, start: number, end: number): void;
-	ellipse(x: number, y: number, rx: number, ry: number, rotation: number, start: number, end: number): void;
+	arc(
+		x: number,
+		y: number,
+		radius: number,
+		start: number,
+		end: number,
+		/** Sens de parcours (comme CanvasRenderingContext2D.arc). */
+		counterclockwise?: boolean,
+	): void;
+	ellipse(
+		x: number,
+		y: number,
+		rx: number,
+		ry: number,
+		rotation: number,
+		start: number,
+		end: number,
+	): void;
 	rect(x: number, y: number, w: number, h: number): void;
 	fill(): void;
 	stroke(): void;

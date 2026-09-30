@@ -1,7 +1,26 @@
 # Artefacts regenerables du sous-projet zengm2d
 ml/.venv/
+gm/.venv/
 __pycache__/
 *.pyc
+*.log
 render/demo/dist/
 persistence/data/records/trajectory/
 node_modules/
+
+# Datasets d'imitation et rolls-out bruts : regeneres par `ml/data/generate_dataset.py`
+# (semences consignees dans chaque manifest) — 700 Mo de JSON ne se committent pas.
+ml/data/datasets/
+ml/data/raw/
+
+# Echantillons de tracking SportVU telecharges pour le referentiel cinematique (ne jamais committer)
+ml/data/tracking/
+
+# Trajectoires de demo regenerables : `render/pixi/tools/build-pixi.mjs` les recree et
+# la garde de version du meta les refuserait si le moteur avait bouge. Les deux gros
+# fichiers (34 et 38 Mo) ne sont pas dans le depot ; `trajectory.json`, lui, y etait deja.
+render/pixi/demo/trajectory-neural.json
+render/pixi/demo/trajectory-neural.meta.json
+render/pixi/demo/trajectory-rl.json
+render/pixi/demo/trajectory-rl.meta.json
+render/pixi/trajectory.json

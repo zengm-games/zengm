@@ -10,7 +10,41 @@
  *   zone               -> zone d'attaque privilegiee (bonus de qualite de tir)
  *   texte              -> consigne libre (informatif, journalise)
  */
-                                                                        
+/**
+ * Element de dessin attendu en entree. Le moteur ne depend PAS de la couche de
+ * rendu (aucun import de render/) : ce type minimal est structurellement
+ * compatible avec `DrawElement` de la vue tactique (`render/pixi/src/tacticModel.ts`),
+ * qui reste la source de verite pour l'edition des schemas.
+ */
+                           
+	   
+			               
+			              
+			                   
+			                                        
+	   
+	   
+			              
+			                   
+			                                        
+	   
+	   
+			             
+			                   
+			          
+			          
+			          
+			          
+	   
+	                                                      
+
+/**
+ * Bonus (en metres) applique a la portee de tir credible quand le porteur se
+ * trouve dans une zone d'attaque dessinee (J8). Expose ici pour que la
+ * simulation (calcul de `inAttackZoneBonus`) et les politiques (choix du type de
+ * tir) partagent exactement la meme valeur.
+ */
+export const ZONE_ATTACK_BONUS_M = 0.8;
 
                                  
 	                                                                                 
@@ -33,7 +67,9 @@
  * Les coordonnees de la vue tactique sont deja en metres, meme repere que la
  * simulation (x 0..28.65, y 0..15.24) : aucune transformation necessaire.
  */
-export const constraintsFromDrawings = (drawings               )                    => {
+export const constraintsFromDrawings = (
+	drawings                 ,
+)                    => {
 	const result                    = {
 		runs: [],
 		dribbles: [],

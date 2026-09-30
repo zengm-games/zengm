@@ -1,0 +1,195 @@
+{
+	"schema": "zengm2d.calibration.v1",
+	"games": 200,
+	"samplesPerKey": 400,
+	"tolerance": 0.1,
+	"failures": 5,
+	"policy": {
+		"selection": "neural",
+		"id": "neural-policy-v1",
+		"kind": "neural",
+		"fallbacks": 0
+	},
+	"medianSimMs": 744.44,
+	"maxSimMs": 1624.71,
+	"generatedAt": "2026-09-26T01:48:07.090Z",
+	"nodeVersion": "v24.3.0",
+	"machine": {
+		"platform": "darwin",
+		"arch": "arm64",
+		"cpus": "Apple M1",
+		"totalMemGb": 16
+	},
+	"rows": [
+		{
+			"stat": "pts",
+			"engineMean": 109.0175,
+			"refMean": 112,
+			"devPct": 2.66,
+			"engineSigma": 12.5669,
+			"refSigma": 12,
+			"sigmaDevPct": 4.7,
+			"ok": true
+		},
+		{
+			"stat": "fga",
+			"engineMean": 93.0375,
+			"refMean": 89,
+			"devPct": 4.54,
+			"engineSigma": 5.2627,
+			"refSigma": 8,
+			"sigmaDevPct": 34.2,
+			"ok": true
+		},
+		{
+			"stat": "fgPct",
+			"engineMean": 0.4285,
+			"refMean": 0.475,
+			"devPct": 9.79,
+			"engineSigma": 0.0512,
+			"refSigma": 0.045,
+			"sigmaDevPct": 13.9,
+			"ok": true
+		},
+		{
+			"stat": "tpa",
+			"engineMean": 33.1625,
+			"refMean": 35,
+			"devPct": 5.25,
+			"engineSigma": 5.0696,
+			"refSigma": 7,
+			"sigmaDevPct": 27.6,
+			"ok": true
+		},
+		{
+			"stat": "tpPct",
+			"engineMean": 0.3292,
+			"refMean": 0.36,
+			"devPct": 8.56,
+			"engineSigma": 0.083,
+			"refSigma": 0.06,
+			"sigmaDevPct": 38.4,
+			"ok": true
+		},
+		{
+			"stat": "fta",
+			"engineMean": 24.6975,
+			"refMean": 22,
+			"devPct": 12.26,
+			"engineSigma": 7.5651,
+			"refSigma": 7,
+			"sigmaDevPct": 8.1,
+			"ok": false
+		},
+		{
+			"stat": "ftPct",
+			"engineMean": 0.7484,
+			"refMean": 0.78,
+			"devPct": 4.06,
+			"engineSigma": 0.0911,
+			"refSigma": 0.07,
+			"sigmaDevPct": 30.1,
+			"ok": true
+		},
+		{
+			"stat": "orb",
+			"engineMean": 11.47,
+			"refMean": 10.5,
+			"devPct": 9.24,
+			"engineSigma": 3.2549,
+			"refSigma": 3.5,
+			"sigmaDevPct": 7,
+			"ok": true
+		},
+		{
+			"stat": "drb",
+			"engineMean": 38.735,
+			"refMean": 33.5,
+			"devPct": 15.63,
+			"engineSigma": 5.1812,
+			"refSigma": 4.5,
+			"sigmaDevPct": 15.1,
+			"ok": false
+		},
+		{
+			"stat": "ast",
+			"engineMean": 23.65,
+			"refMean": 26,
+			"devPct": 9.04,
+			"engineSigma": 4.2429,
+			"refSigma": 5,
+			"sigmaDevPct": 15.1,
+			"ok": true
+		},
+		{
+			"stat": "stl",
+			"engineMean": 7.675,
+			"refMean": 7.5,
+			"devPct": 2.33,
+			"engineSigma": 2.7458,
+			"refSigma": 2.5,
+			"sigmaDevPct": 9.8,
+			"ok": true
+		},
+		{
+			"stat": "blk",
+			"engineMean": 6.9875,
+			"refMean": 5,
+			"devPct": 39.75,
+			"engineSigma": 2.5539,
+			"refSigma": 2,
+			"sigmaDevPct": 27.7,
+			"ok": false
+		},
+		{
+			"stat": "tov",
+			"engineMean": 13.795,
+			"refMean": 13.5,
+			"devPct": 2.19,
+			"engineSigma": 3.8312,
+			"refSigma": 3.5,
+			"sigmaDevPct": 9.5,
+			"ok": true
+		},
+		{
+			"stat": "pf",
+			"engineMean": 22.1475,
+			"refMean": 20,
+			"devPct": 10.74,
+			"engineSigma": 4.3515,
+			"refSigma": 3.5,
+			"sigmaDevPct": 24.3,
+			"ok": false
+		},
+		{
+			"stat": "poss",
+			"engineMean": 106.2294,
+			"refMean": 99,
+			"devPct": 7.3,
+			"engineSigma": 3.931,
+			"refSigma": 6,
+			"sigmaDevPct": 34.5,
+			"ok": true
+		},
+		{
+			"stat": "tsPct",
+			"engineMean": 0.5247,
+			"refMean": 0.58,
+			"devPct": 9.53,
+			"engineSigma": 0.0571,
+			"refSigma": 0.045,
+			"sigmaDevPct": 26.8,
+			"ok": true
+		},
+		{
+			"stat": "eFgPct",
+			"engineMean": 0.4871,
+			"refMean": 0.545,
+			"devPct": 10.62,
+			"engineSigma": 0.0592,
+			"refSigma": 0.045,
+			"sigmaDevPct": 31.6,
+			"ok": false
+		}
+	]
+}

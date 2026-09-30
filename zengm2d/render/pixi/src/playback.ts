@@ -1,16 +1,29 @@
 /** Source de lecture : trajectoire enregistree, interpolation entre frames. */
 import type { TrajectoryFrame } from "./engine2d.ts";
 
-export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const lerp = (a: number, b: number, t: number): number =>
+	a + (b - a) * t;
 
-export const interpolate = (a: TrajectoryFrame, b: TrajectoryFrame, t: number): TrajectoryFrame => ({
+export const interpolate = (
+	a: TrajectoryFrame,
+	b: TrajectoryFrame,
+	t: number,
+): TrajectoryFrame => ({
 	...a,
 	tick: lerp(a.tick, b.tick, t),
 	gameClock: lerp(a.gameClock, b.gameClock, t),
 	shotClock: lerp(a.shotClock, b.shotClock, t),
 	players: a.players.map((player, index) => {
 		const next = b.players[index] ?? player;
-		return { ...player, x: lerp(player.x, next.x, t), y: lerp(player.y, next.y, t) };
+		// La vitesse est interpolée aussi : c'est elle qui donne le cap et la
+		// foulée des avatars, une vitesse en marches d'escalier se verrait.
+		return {
+			...player,
+			x: lerp(player.x, next.x, t),
+			y: lerp(player.y, next.y, t),
+			vx: lerp(player.vx, next.vx, t),
+			vy: lerp(player.vy, next.vy, t),
+		};
 	}),
 	ball: {
 		x: lerp(a.ball.x, b.ball.x, t),
@@ -25,6 +38,13 @@ export class RecordedSource {
 	ticks: number[];
 
 	constructor(frames: TrajectoryFrame[]) {
+		this.frames = [];
+		this.ticks = [];
+		this.setFrames(frames);
+	}
+
+	/** Remplace la trajectoire (selecteur de politique de la demo). */
+	setFrames(frames: TrajectoryFrame[]): void {
 		this.frames = frames.slice().sort((a, b) => a.tick - b.tick);
 		this.ticks = this.frames.map((frame) => frame.tick);
 	}
@@ -55,6 +75,10 @@ export class RecordedSource {
 		if (!next || next.tick === current.tick) {
 			return current;
 		}
-		return interpolate(current, next, (clamped - current.tick) / (next.tick - current.tick));
+		return interpolate(
+			current,
+			next,
+			(clamped - current.tick) / (next.tick - current.tick),
+		);
 	}
 }

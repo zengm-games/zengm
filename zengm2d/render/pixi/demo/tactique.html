@@ -1,306 +1,696 @@
 <!doctype html>
 <html lang="fr">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>zengm2d — vue tactique</title>
-	<style>
-		.view-switch { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-		.view-switch button { border: none; border-radius: 0; padding: 5px 14px; font-size: 12.5px; background: #0f1216; color: var(--muted); }
-		.view-switch button.active { background: var(--accent); color: #111; font-weight: 700; }
-		#simulation-pane { display: none; position: absolute; inset: 0; background: #080808; }
-		#simulation-pane.visible { display: block; }
-		#simulation-canvas { width: 100%; height: 100%; display: block; }
-		body.simulation-mode #court { display: none; }
-		body.simulation-mode #simulation-pane { display: block; }
-		body.simulation-mode aside { display: none; }
-		.sim-controls { position: absolute; bottom: 10px; left: 10px; display: flex; gap: 8px; align-items: center; background: rgba(9,9,9,.8); padding: 6px 10px; border-radius: 8px; }
-	</style>
-	<style>
-		:root {
-			--bg: #0c0e12;
-			--panel: #14171d;
-			--panel-2: #1b2028;
-			--line: #272d37;
-			--text: #eef1f5;
-			--muted: #98a2b0;
-			--accent: #f8f808;
-			--ok: #7ee081;
-			--warn: #f3b95f;
-			--danger: #ff6b6b;
-		}
-		* { box-sizing: border-box; }
-		body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-		header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-		header h1 { font-size: 14px; margin: 0; font-weight: 600; }
-		header .tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid #f8f80855; border-radius: 999px; padding: 2px 8px; }
-		header a { margin-left: auto; color: var(--muted); font-size: 12px; text-decoration: none; }
-		#layout { display: flex; flex: 1; min-height: 0; }
-		#stage { flex: 1; position: relative; min-width: 0; }
-		#court { display: block; width: 100%; height: 100%; touch-action: none; }
-		aside { width: 300px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
-		.card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-		.card h2 { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
-		.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-		button { background: #232935; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
-		button:hover { border-color: #3a4250; }
-		button.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
-		button:disabled { opacity: .45; cursor: default; }
-		.icon-btn { padding: 3px 7px; font-size: 13px; }
-		input[type="text"], input[type="color"], select {
-			background: #0f1216; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 12.5px;
-		}
-		input[type="color"] { padding: 2px; width: 40px; height: 30px; }
-		input[type="range"] { accent-color: var(--accent); }
-		label.field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
-		#schema-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-		#schema-list li { display: flex; align-items: center; gap: 6px; background: #0f1216; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
-		#schema-list li.empty { color: var(--muted); font-size: 12px; border-style: dashed; justify-content: center; }
-		#schema-list .schema-load { flex: 1; text-align: left; background: none; border: none; padding: 2px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-		#schema-list .meta { font-size: 10.5px; color: var(--muted); }
-		#schema-list .schema-actions { display: flex; gap: 3px; }
-		#animation-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
-		#animation-steps li { display: flex; align-items: center; gap: 6px; font-size: 12px; background: #0f1216; border-radius: 5px; padding: 3px 7px; }
-		#animation-steps li.empty { color: var(--muted); border-style: dashed; justify-content: center; }
-		.step-num { background: var(--accent); color: #111; border-radius: 999px; font-weight: 700; font-size: 10px; padding: 1px 6px; }
-		#tool-text-input { width: 100%; margin-top: 4px; }
-		.status { padding: 6px 14px; font-size: 12px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); min-height: 28px; }
-		.status.warn { color: var(--warn); }
-		.status.error { color: var(--danger); }
-		.hidden { display: none !important; }
-		#tool-text-wrap { margin-top: 6px; }
-		.help { font-size: 11px; color: var(--muted); }
-	</style>
-</head>
-<body>
-	<header>
-		<div class="view-switch" role="tablist">
-			<button id="switch-simulation" role="tab" title="Voir le match simulé en 2D">Simulation</button>
-			<button id="switch-tactique" class="active" role="tab" title="Dessiner des schémas tactiques">Tactique</button>
-		</div>
-		<h1>Vue tactique</h1>
-		<span class="tag">PixiJS</span>
-		<span class="tag">Schémas locaux</span>
-		<a href="index.html">← Simulation</a>
-	</header>
-	<div id="layout">
-		<div id="stage">
-			<canvas id="court"></canvas>
-			<div id="simulation-pane">
-				<canvas id="simulation-canvas"></canvas>
-				<div class="sim-controls">
-					<button id="sim-new">Nouveau match</button>
-					<span id="sim-status" style="color:#9a958a;font-size:12px">—</span>
-				</div>
-			</div>
-		</div>
-		<aside>
-			<div class="card">
-				<h2>Schéma</h2>
-				<div class="row">
-					<input type="text" id="board-name" value="Nouveau schéma" style="flex:1" aria-label="Nom du schéma" />
-				</div>
-				<div class="row" style="margin-top:6px">
-					<button id="btn-new">＋ Nouveau</button>
-					<button id="btn-save">💾 Enregistrer</button>
-				</div>
-				<ul id="schema-list" style="margin-top:8px"></ul>
-			</div>
-
-			<div class="card">
-				<h2>Parquet &amp; équipes</h2>
-				<label class="field">Équipe à domicile (teinte le parquet)
-					<div class="row">
-						<input type="text" id="team0-name" value="Équipe Verte" style="flex:1" aria-label="Nom équipe domicile" />
-						<input type="color" id="team0-primary" value="#11725e" aria-label="Couleur équipe domicile" />
-					</div>
-				</label>
-				<label class="field" style="margin-top:6px">Équipe à l'extérieur
-					<div class="row">
-						<input type="text" id="team1-name" value="Équipe Bleue" style="flex:1" aria-label="Nom équipe extérieur" />
-						<input type="color" id="team1-primary" value="#028aee" aria-label="Couleur équipe extérieur" />
-					</div>
-				</label>
-				<label class="field" style="margin-top:6px">Le parquet prend les couleurs de
-					<select id="select-parquet-team">
-						<option value="0">l'équipe à domicile</option>
-						<option value="1">l'équipe à l'extérieur</option>
-					</select>
-				</label>
-			</div>
-
-			<div class="card">
-				<h2>Outils</h2>
-				<div class="row">
-					<button data-tool="select" class="active" title="Sélection / déplacement">⬚ Sélection</button>
-					<button data-tool="fleche-passe" title="Flèche passe">➜ Passe</button>
-					<button data-tool="fleche-dribble" title="Flèche dribble">◌ Dribble</button>
-					<button data-tool="fleche-ecran" title="Flèche écran">⊦ Écran</button>
-					<button data-tool="fleche-deplacement" title="Flèche déplacement">➤ Course</button>
-					<button data-tool="libre" title="Tracé libre">✎ Libre</button>
-					<button data-tool="zone" title="Zone">▭ Zone</button>
-					<button data-tool="texte" title="Texte">T Texte</button>
-					<button data-tool="gomme" title="Gomme">⌫ Gomme</button>
-				</div>
-				<div id="tool-text-wrap">
-					<input type="text" id="tool-text-input" value="Contre-attaque" aria-label="Texte à poser" />
-				</div>
-				<label class="field" style="margin-top:6px">Couleur du tracé
-					<select id="select-draw-team">
-						<option value="0">Équipe à domicile</option>
-						<option value="1">Équipe à l'extérieur</option>
-						<option value="none">Neutre (jaune)</option>
-					</select>
-				</label>
-				<div class="row" style="margin-top:8px">
-					<button id="btn-delete-selected">🗑 Supprimer la sélection</button>
-					<button id="btn-reset-positions">↺ Positions de départ</button>
-					<button id="btn-half-court">⇥ Demi-terrain</button>
-				</div>
-			</div>
-
-			<div class="card">
-				<h2>Animation</h2>
-				<div class="row">
-					<button id="btn-anim-step">＋ Étape</button>
-					<button id="btn-anim-play" disabled>▶ Lecture</button>
-					<button id="btn-anim-clear">Réinitialiser</button>
-				</div>
-				<label class="field" style="margin-top:6px">Vitesse
-					<input type="range" id="anim-speed" min="0.25" max="3" step="0.25" value="1" />
-				</label>
-				<ul id="animation-steps"></ul>
-			</div>
-
-			<div class="card">
-				<h2>Historique &amp; export</h2>
-				<div class="row">
-					<button id="btn-undo" title="Annuler (Ctrl+Z)">↶ Annuler</button>
-					<button id="btn-redo" title="Rétablir (Ctrl+Y)">↷ Rétablir</button>
-				</div>
-				<div class="row" style="margin-top:6px">
-					<button id="btn-export-png">🖼 Export PNG</button>
-					<button id="btn-export-pdf">📄 Export PDF</button>
-				</div>
-				<p class="help" style="margin:8px 0 0">Astuce : pions et ballon se déplacent à la souris ou au doigt. Suppr supprime l'élément sélectionné.</p>
-			</div>
-		</aside>
-	</div>
-	<div class="status" id="tactic-status">Chargement de la vue tactique…</div>
-	<script type="importmap">
-		{ "imports": { "pixi.js": "./dist/vendor/pixi.mjs" } }
-	</script>
-	<script type="module">
-		import "./dist/pixi/tactic-ui.js";
-		startTacticUI().catch((error) => {
-			const element = document.getElementById("tactic-status");
-			element.className = "status error";
-			element.textContent = `Échec du chargement de la vue tactique : ${error.message}`;
-		});
-
-		// ----- Commutateur Simulation <-> Tactique -----
-		const body = document.body;
-		const simCanvas = document.getElementById("simulation-canvas");
-		const simStatus = document.getElementById("sim-status");
-		let simApp = null;
-		let simTickerFn = null;
-
-		const stopSimulation = () => {
-			if (simApp) {
-				if (simTickerFn) {
-					simApp.ticker.remove(simTickerFn);
-					simTickerFn = null;
-				}
-				simApp.destroy(false, { children: true });
-				simApp = null;
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>zengm2d — vue tactique</title>
+		<style>
+			.view-switch {
+				display: flex;
+				gap: 0;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				overflow: hidden;
 			}
-		};
-
-		const startSimulation = async () => {
-			stopSimulation();
-			const { Application, Container, Graphics, Text, TextStyle } = await import("pixi.js");
-			simApp = new Application();
-			await simApp.init({
-				canvas: simCanvas,
-				width: simCanvas.clientWidth,
-				height: simCanvas.clientHeight,
-				background: 0x080808,
-				antialias: true,
-			});
-			const response = await fetch("./trajectory.json");
-			const frames = await response.json();
-			let tickCursor = 0;
-			const findFrame = (tick) => {
-				let low = 0;
-				let high = frames.length - 1;
-				let index = 0;
-				while (low <= high) {
-					const mid = (low + high) >> 1;
-					if (frames[mid].tick <= tick) { index = mid; low = mid + 1; } else { high = mid - 1; }
-				}
-				return frames[index];
-			};
-			const world = new Container();
-			simApp.stage.addChild(world);
-			const scale = Math.min(simCanvas.clientWidth / 28.65, simCanvas.clientHeight / 15.24) * 0.94;
-			const offsetX = (simCanvas.clientWidth - 28.65 * scale) / 2;
-			const offsetY = (simCanvas.clientHeight - 15.24 * scale) / 2;
-			// Terrain minimal : bois + jaune
-			const floor = new Graphics();
-			floor.rect(0, 0, 28.65 * scale, 15.24 * scale).fill(0xb88858);
-			floor.rect(0, 0, 28.65 * scale, 15.24 * scale).stroke({ color: 0xf8f808, width: 2 });
-			floor.moveTo(28.65 * scale / 2, 0).lineTo(28.65 * scale / 2, 15.24 * scale).stroke({ color: 0xf8f808, width: 2 });
-			floor.circle(28.65 * scale / 2, 15.24 * scale / 2, 1.8 * scale).stroke({ color: 0xf8f808, width: 2 });
-			world.position.set(offsetX, offsetY);
-			world.addChild(floor);
-			const balls = {};
-			const playerViews = new Map();
-			for (const frame of frames[0].players) {
-				const team = frame.team === 0 ? 0x11725e : 0x028aee;
-				const g = new Graphics().circle(0, 0, Math.max(8, scale * 0.55)).fill(team).stroke({ color: 0xffffff, width: 2 });
-				const label = new Text({ text: String(frame.jersey), style: new TextStyle({ fontSize: Math.max(8, scale * 0.5), fill: 0xffffff, fontWeight: "700" }) });
-				label.anchor.set(0.5);
-				g.addChild(label);
-				world.addChild(g);
-				playerViews.set(frame.pid, g);
+			.view-switch button {
+				border: none;
+				border-radius: 0;
+				padding: 5px 14px;
+				font-size: 12.5px;
+				background: #0f1216;
+				color: var(--muted);
 			}
-			const ballView = new Graphics().circle(0, 0, Math.max(5, scale * 0.22)).fill(0xd4551e).stroke({ color: 0x7a2c0a, width: 1.5 });
-			world.addChild(ballView);
-			simTickerFn = (ticker) => {
-				tickCursor += ticker.deltaMS / 1000 * 60 * 4;
-				if (tickCursor > frames[frames.length - 1].tick) tickCursor = 0;
-				const frame = findFrame(tickCursor);
-				for (const player of frame.players) {
-					const view = playerViews.get(player.pid);
-					if (view) view.position.set(player.x * scale, player.y * scale);
-				}
-				ballView.position.set(frame.ball.x * scale, frame.ball.y * scale - frame.ball.z * scale * 0.85);
-				simStatus.textContent = `Période ${frame.period} — ${frame.score[0]}-${frame.score[1]} — ${Math.max(0, Math.ceil(frame.gameClock))} s`;
-			};
-			simApp.ticker.add(simTickerFn);
-		};
+			.view-switch button.active {
+				background: var(--accent);
+				color: #111;
+				font-weight: 700;
+			}
+			#simulation-pane {
+				display: none;
+				position: absolute;
+				inset: 0;
+				background: #080808;
+			}
+			#simulation-pane.visible {
+				display: block;
+			}
+			#simulation-canvas {
+				width: 100%;
+				height: 100%;
+				display: block;
+			}
+			body.simulation-mode #court {
+				display: none;
+			}
+			body.simulation-mode #simulation-pane {
+				display: block;
+			}
+			body.simulation-mode aside {
+				display: none;
+			}
+			.sim-controls {
+				position: absolute;
+				bottom: 10px;
+				left: 10px;
+				display: flex;
+				gap: 8px;
+				align-items: center;
+				background: rgba(9, 9, 9, 0.8);
+				padding: 6px 10px;
+				border-radius: 8px;
+			}
+		</style>
+		<style>
+			:root {
+				--bg: #0c0e12;
+				--panel: #14171d;
+				--panel-2: #1b2028;
+				--line: #272d37;
+				--text: #eef1f5;
+				--muted: #98a2b0;
+				--accent: #f8f808;
+				--ok: #7ee081;
+				--warn: #f3b95f;
+				--danger: #ff6b6b;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--text);
+				font:
+					14px/1.45 system-ui,
+					sans-serif;
+				height: 100vh;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+			header {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 8px 14px;
+				background: var(--panel);
+				border-bottom: 1px solid var(--line);
+			}
+			header h1 {
+				font-size: 14px;
+				margin: 0;
+				font-weight: 600;
+			}
+			header .tag {
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--accent);
+				border: 1px solid #f8f80855;
+				border-radius: 999px;
+				padding: 2px 8px;
+			}
+			header a {
+				margin-left: auto;
+				color: var(--muted);
+				font-size: 12px;
+				text-decoration: none;
+			}
+			#layout {
+				display: flex;
+				flex: 1;
+				min-height: 0;
+			}
+			#stage {
+				flex: 1;
+				position: relative;
+				min-width: 0;
+			}
+			#court {
+				display: block;
+				width: 100%;
+				height: 100%;
+				touch-action: none;
+			}
+			aside {
+				width: 300px;
+				background: var(--panel);
+				border-left: 1px solid var(--line);
+				overflow-y: auto;
+				padding: 12px;
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+			}
+			.card {
+				background: var(--panel-2);
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				padding: 10px 12px;
+			}
+			.card h2 {
+				font-size: 10.5px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--muted);
+				margin: 0 0 8px;
+			}
+			.row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+				align-items: center;
+			}
+			button {
+				background: #232935;
+				color: var(--text);
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 6px 10px;
+				font: inherit;
+				font-size: 12.5px;
+				cursor: pointer;
+			}
+			button:hover {
+				border-color: #3a4250;
+			}
+			button.active {
+				background: var(--accent);
+				color: #111;
+				border-color: var(--accent);
+				font-weight: 600;
+			}
+			button:disabled {
+				opacity: 0.45;
+				cursor: default;
+			}
+			.icon-btn {
+				padding: 3px 7px;
+				font-size: 13px;
+			}
+			input[type="text"],
+			input[type="color"],
+			select {
+				background: #0f1216;
+				color: var(--text);
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 5px 8px;
+				font: inherit;
+				font-size: 12.5px;
+			}
+			input[type="color"] {
+				padding: 2px;
+				width: 40px;
+				height: 30px;
+			}
+			input[type="range"] {
+				accent-color: var(--accent);
+			}
+			label.field {
+				display: flex;
+				flex-direction: column;
+				gap: 3px;
+				font-size: 11px;
+				color: var(--muted);
+			}
+			#schema-list {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 5px;
+			}
+			#schema-list li {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				background: #0f1216;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 4px 6px;
+			}
+			#schema-list li.empty {
+				color: var(--muted);
+				font-size: 12px;
+				border-style: dashed;
+				justify-content: center;
+			}
+			#schema-list .schema-load {
+				flex: 1;
+				text-align: left;
+				background: none;
+				border: none;
+				padding: 2px;
+				display: flex;
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 1px;
+			}
+			#schema-list .meta {
+				font-size: 10.5px;
+				color: var(--muted);
+			}
+			#schema-list .schema-actions {
+				display: flex;
+				gap: 3px;
+			}
+			#animation-steps {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+				max-height: 150px;
+				overflow-y: auto;
+			}
+			#animation-steps li {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				font-size: 12px;
+				background: #0f1216;
+				border-radius: 5px;
+				padding: 3px 7px;
+			}
+			#animation-steps li.empty {
+				color: var(--muted);
+				border-style: dashed;
+				justify-content: center;
+			}
+			.step-num {
+				background: var(--accent);
+				color: #111;
+				border-radius: 999px;
+				font-weight: 700;
+				font-size: 10px;
+				padding: 1px 6px;
+			}
+			#tool-text-input {
+				width: 100%;
+				margin-top: 4px;
+			}
+			.status {
+				padding: 6px 14px;
+				font-size: 12px;
+				color: var(--muted);
+				background: var(--panel);
+				border-top: 1px solid var(--line);
+				min-height: 28px;
+			}
+			.status.warn {
+				color: var(--warn);
+			}
+			.status.error {
+				color: var(--danger);
+			}
+			.hidden {
+				display: none !important;
+			}
+			#tool-text-wrap {
+				margin-top: 6px;
+			}
+			.help {
+				font-size: 11px;
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="view-switch" role="tablist">
+				<button
+					id="switch-simulation"
+					role="tab"
+					title="Voir le match simulé en 2D"
+				>
+					Simulation
+				</button>
+				<button
+					id="switch-tactique"
+					class="active"
+					role="tab"
+					title="Dessiner des schémas tactiques"
+				>
+					Tactique
+				</button>
+			</div>
+			<h1>Vue tactique</h1>
+			<span class="tag">PixiJS</span>
+			<span class="tag">Schémas locaux</span>
+			<a href="index.html">← Simulation</a>
+		</header>
+		<div id="layout">
+			<div id="stage">
+				<canvas id="court"></canvas>
+				<div id="simulation-pane">
+					<canvas id="simulation-canvas"></canvas>
+					<div class="sim-controls">
+						<button id="sim-new">Nouveau match</button>
+						<span id="sim-status" style="color: #9a958a; font-size: 12px"
+							>—</span
+						>
+					</div>
+				</div>
+			</div>
+			<aside>
+				<div class="card">
+					<h2>Schéma</h2>
+					<div class="row">
+						<input
+							type="text"
+							id="board-name"
+							value="Nouveau schéma"
+							style="flex: 1"
+							aria-label="Nom du schéma"
+						/>
+					</div>
+					<div class="row" style="margin-top: 6px">
+						<button id="btn-new">＋ Nouveau</button>
+						<button id="btn-save">💾 Enregistrer</button>
+					</div>
+					<ul id="schema-list" style="margin-top: 8px"></ul>
+				</div>
 
-		document.getElementById("switch-tactique").addEventListener("click", () => {
-			body.classList.remove("simulation-mode");
-			document.getElementById("switch-tactique").classList.add("active");
-			document.getElementById("switch-simulation").classList.remove("active");
-			stopSimulation();
-		});
-		document.getElementById("switch-simulation").addEventListener("click", () => {
-			body.classList.add("simulation-mode");
-			document.getElementById("switch-simulation").classList.add("active");
-			document.getElementById("switch-tactique").classList.remove("active");
-			startSimulation().catch((error) => {
-				simStatus.textContent = `Échec de la simulation : ${error.message}`;
+				<div class="card">
+					<h2>Parquet &amp; équipes</h2>
+					<label class="field"
+						>Équipe à domicile (teinte le parquet)
+						<div class="row">
+							<input
+								type="text"
+								id="team0-name"
+								value="Équipe Verte"
+								style="flex: 1"
+								aria-label="Nom équipe domicile"
+							/>
+							<input
+								type="color"
+								id="team0-primary"
+								value="#11725e"
+								aria-label="Couleur équipe domicile"
+							/>
+						</div>
+					</label>
+					<label class="field" style="margin-top: 6px"
+						>Équipe à l'extérieur
+						<div class="row">
+							<input
+								type="text"
+								id="team1-name"
+								value="Équipe Bleue"
+								style="flex: 1"
+								aria-label="Nom équipe extérieur"
+							/>
+							<input
+								type="color"
+								id="team1-primary"
+								value="#028aee"
+								aria-label="Couleur équipe extérieur"
+							/>
+						</div>
+					</label>
+					<label class="field" style="margin-top: 6px"
+						>Le parquet prend les couleurs de
+						<select id="select-parquet-team">
+							<option value="0">l'équipe à domicile</option>
+							<option value="1">l'équipe à l'extérieur</option>
+						</select>
+					</label>
+				</div>
+
+				<div class="card">
+					<h2>Outils</h2>
+					<div class="row">
+						<button
+							data-tool="select"
+							class="active"
+							title="Sélection / déplacement"
+						>
+							⬚ Sélection
+						</button>
+						<button data-tool="fleche-passe" title="Flèche passe">
+							➜ Passe
+						</button>
+						<button data-tool="fleche-dribble" title="Flèche dribble">
+							◌ Dribble
+						</button>
+						<button data-tool="fleche-ecran" title="Flèche écran">
+							⊦ Écran
+						</button>
+						<button data-tool="fleche-deplacement" title="Flèche déplacement">
+							➤ Course
+						</button>
+						<button data-tool="libre" title="Tracé libre">✎ Libre</button>
+						<button data-tool="zone" title="Zone">▭ Zone</button>
+						<button data-tool="texte" title="Texte">T Texte</button>
+						<button data-tool="gomme" title="Gomme">⌫ Gomme</button>
+					</div>
+					<div id="tool-text-wrap">
+						<input
+							type="text"
+							id="tool-text-input"
+							value="Contre-attaque"
+							aria-label="Texte à poser"
+						/>
+					</div>
+					<label class="field" style="margin-top: 6px"
+						>Couleur du tracé
+						<select id="select-draw-team">
+							<option value="0">Équipe à domicile</option>
+							<option value="1">Équipe à l'extérieur</option>
+							<option value="none">Neutre (jaune)</option>
+						</select>
+					</label>
+					<div class="row" style="margin-top: 8px">
+						<button id="btn-delete-selected">🗑 Supprimer la sélection</button>
+						<button id="btn-reset-positions">↺ Positions de départ</button>
+						<button id="btn-half-court">⇥ Demi-terrain</button>
+					</div>
+				</div>
+
+				<div class="card">
+					<h2>Animation</h2>
+					<div class="row">
+						<button id="btn-anim-step">＋ Étape</button>
+						<button id="btn-anim-play" disabled>▶ Lecture</button>
+						<button id="btn-anim-clear">Réinitialiser</button>
+					</div>
+					<label class="field" style="margin-top: 6px"
+						>Vitesse
+						<input
+							type="range"
+							id="anim-speed"
+							min="0.25"
+							max="3"
+							step="0.25"
+							value="1"
+						/>
+					</label>
+					<ul id="animation-steps"></ul>
+				</div>
+
+				<div class="card">
+					<h2>Historique &amp; export</h2>
+					<div class="row">
+						<button id="btn-undo" title="Annuler (Ctrl+Z)">↶ Annuler</button>
+						<button id="btn-redo" title="Rétablir (Ctrl+Y)">↷ Rétablir</button>
+					</div>
+					<div class="row" style="margin-top: 6px">
+						<button id="btn-export-png">🖼 Export PNG</button>
+						<button id="btn-export-pdf">📄 Export PDF</button>
+					</div>
+					<p class="help" style="margin: 8px 0 0">
+						Astuce : pions et ballon se déplacent à la souris ou au doigt. Suppr
+						supprime l'élément sélectionné.
+					</p>
+				</div>
+			</aside>
+		</div>
+		<div class="status" id="tactic-status">Chargement de la vue tactique…</div>
+		<script type="importmap">
+			{ "imports": { "pixi.js": "./dist/vendor/pixi.mjs" } }
+		</script>
+		<script type="module">
+			import "./dist/render/pixi/src/tactic-ui.js";
+			startTacticUI().catch((error) => {
+				const element = document.getElementById("tactic-status");
+				element.className = "status error";
+				element.textContent = `Échec du chargement de la vue tactique : ${error.message}`;
 			});
-		});
-		document.getElementById("sim-new").addEventListener("click", () => {
-			if (body.classList.contains("simulation-mode")) {
-				startSimulation().catch((error) => {
-					simStatus.textContent = `Échec : ${error.message}`;
+
+			// ----- Commutateur Simulation <-> Tactique -----
+			const body = document.body;
+			const simCanvas = document.getElementById("simulation-canvas");
+			const simStatus = document.getElementById("sim-status");
+			let simApp = null;
+			let simTickerFn = null;
+			let simObserver = null;
+
+			const stopSimulation = () => {
+				if (simObserver) {
+					simObserver.disconnect();
+					simObserver = null;
+				}
+				if (simApp) {
+					if (simTickerFn) {
+						simApp.ticker.remove(simTickerFn);
+						simTickerFn = null;
+					}
+					simApp.destroy(false, { children: true });
+					simApp = null;
+				}
+			};
+
+			const startSimulation = async () => {
+				stopSimulation();
+				const { Application, Container, Graphics, Text, TextStyle } =
+					await import("pixi.js");
+				simApp = new Application();
+				await simApp.init({
+					canvas: simCanvas,
+					width: simCanvas.clientWidth,
+					height: simCanvas.clientHeight,
+					background: 0x080808,
+					antialias: true,
 				});
-			}
-		});
-	</script>
-</body>
+				const response = await fetch("./trajectory.json");
+				const frames = await response.json();
+				let tickCursor = 0;
+				const findFrame = (tick) => {
+					let low = 0;
+					let high = frames.length - 1;
+					let index = 0;
+					while (low <= high) {
+						const mid = (low + high) >> 1;
+						if (frames[mid].tick <= tick) {
+							index = mid;
+							low = mid + 1;
+						} else {
+							high = mid - 1;
+						}
+					}
+					return frames[index];
+				};
+				const world = new Container();
+				simApp.stage.addChild(world);
+				// Echelle reprise a chaque taille du canvas : tout ce qui depend du
+				// ratio metre -> pixel se redessine ici, rien n'est fige a l'ouverture.
+				const view = { scale: 0, offsetX: 0, offsetY: 0 };
+				const floor = new Graphics();
+				world.addChild(floor);
+				const playerViews = new Map();
+				for (const frame of frames[0].players) {
+					const team = frame.team === 0 ? 0x11725e : 0x028aee;
+					const g = new Graphics();
+					const label = new Text({
+						text: String(frame.jersey),
+						style: new TextStyle({
+							fontSize: 10,
+							fill: 0xffffff,
+							fontWeight: "700",
+						}),
+					});
+					label.anchor.set(0.5);
+					g.addChild(label);
+					world.addChild(g);
+					playerViews.set(frame.pid, { g, label, team });
+				}
+				const ballView = new Graphics();
+				world.addChild(ballView);
+
+				const relayout = () => {
+					const width = simCanvas.clientWidth;
+					const height = simCanvas.clientHeight;
+					if (width < 2 || height < 2) {
+						return;
+					}
+					const scale = Math.min(width / 28.65, height / 15.24) * 0.94;
+					Object.assign(view, {
+						scale,
+						offsetX: (width - 28.65 * scale) / 2,
+						offsetY: (height - 15.24 * scale) / 2,
+					});
+					world.position.set(view.offsetX, view.offsetY);
+					// Terrain minimal : bois + jaune
+					floor
+						.clear()
+						.rect(0, 0, 28.65 * scale, 15.24 * scale)
+						.fill(0xb88858)
+						.rect(0, 0, 28.65 * scale, 15.24 * scale)
+						.stroke({ color: 0xf8f808, width: 2 })
+						.moveTo((28.65 * scale) / 2, 0)
+						.lineTo((28.65 * scale) / 2, 15.24 * scale)
+						.stroke({ color: 0xf8f808, width: 2 })
+						.circle((28.65 * scale) / 2, (15.24 * scale) / 2, 1.8 * scale)
+						.stroke({ color: 0xf8f808, width: 2 });
+					for (const player of playerViews.values()) {
+						player.g
+							.clear()
+							.circle(0, 0, Math.max(8, scale * 0.55))
+							.fill(player.team)
+							.stroke({ color: 0xffffff, width: 2 });
+						player.label.style.fontSize = Math.max(8, scale * 0.5);
+					}
+					ballView
+						.clear()
+						.circle(0, 0, Math.max(5, scale * 0.22))
+						.fill(0xd4551e)
+						.stroke({ color: 0x7a2c0a, width: 1.5 });
+				};
+				relayout();
+				simObserver = new ResizeObserver(() => {
+					simApp.renderer.resize(simCanvas.clientWidth, simCanvas.clientHeight);
+					relayout();
+				});
+				simObserver.observe(simCanvas);
+				simTickerFn = (ticker) => {
+					tickCursor += (ticker.deltaMS / 1000) * 60 * 4;
+					if (tickCursor > frames[frames.length - 1].tick) tickCursor = 0;
+					const frame = findFrame(tickCursor);
+					for (const player of frame.players) {
+						const pion = playerViews.get(player.pid);
+						if (pion)
+							pion.g.position.set(player.x * view.scale, player.y * view.scale);
+					}
+					ballView.position.set(
+						frame.ball.x * view.scale,
+						frame.ball.y * view.scale - frame.ball.z * view.scale * 0.85,
+					);
+					simStatus.textContent = `Période ${frame.period} — ${frame.score[0]}-${frame.score[1]} — ${Math.max(0, Math.ceil(frame.gameClock))} s`;
+				};
+				simApp.ticker.add(simTickerFn);
+			};
+
+			document
+				.getElementById("switch-tactique")
+				.addEventListener("click", () => {
+					body.classList.remove("simulation-mode");
+					document.getElementById("switch-tactique").classList.add("active");
+					document
+						.getElementById("switch-simulation")
+						.classList.remove("active");
+					stopSimulation();
+				});
+			document
+				.getElementById("switch-simulation")
+				.addEventListener("click", () => {
+					body.classList.add("simulation-mode");
+					document.getElementById("switch-simulation").classList.add("active");
+					document.getElementById("switch-tactique").classList.remove("active");
+					startSimulation().catch((error) => {
+						simStatus.textContent = `Échec de la simulation : ${error.message}`;
+					});
+				});
+			document.getElementById("sim-new").addEventListener("click", () => {
+				if (body.classList.contains("simulation-mode")) {
+					startSimulation().catch((error) => {
+						simStatus.textContent = `Échec : ${error.message}`;
+					});
+				}
+			});
+		</script>
+	</body>
 </html>

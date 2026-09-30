@@ -2,7 +2,11 @@ import { watch } from "chokidar";
 import { parentPort } from "node:worker_threads";
 import { buildCss } from "../build/buildCss.ts";
 
-const filenames = ["build/gen/light.css", "build/gen/dark.css"];
+const filenames = [
+	"build/gen/light.css",
+	"build/gen/dark.css",
+	"build/gen/tailwind.css",
+];
 
 let abortController: AbortController | undefined;
 
@@ -41,7 +45,9 @@ const myBuildCss = async () => {
 	}
 };
 
-const watcher = watch("public/css", {});
+// src/ui and src/common are watched too, because Tailwind scans them for
+// utility classes (see public/css/tailwind.src.css)
+const watcher = watch(["public/css", "src/ui", "src/common"], {});
 watcher.on("change", myBuildCss);
 
 await myBuildCss();

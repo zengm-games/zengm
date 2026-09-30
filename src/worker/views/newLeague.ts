@@ -193,6 +193,8 @@ export const getDefaultSettings = () => {
 		elamMinutes: unwrapGameAttribute(defaultGameAttributes, "elamMinutes"),
 		elamOvertime: unwrapGameAttribute(defaultGameAttributes, "elamOvertime"),
 		elamPoints: unwrapGameAttribute(defaultGameAttributes, "elamPoints"),
+		// Moteur de match 2D zengm2d (off par defaut = moteur natif ZenGM)
+		zengm2d: unwrapGameAttribute(defaultGameAttributes, "zengm2d"),
 		playerMoodTraits: unwrapGameAttribute(
 			defaultGameAttributes,
 			"playerMoodTraits",

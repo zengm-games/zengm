@@ -620,6 +620,14 @@ export type GameAttributesLeague = {
 	goatSeasonFormula?: string;
 	godMode: boolean;
 	zengm2d: "off" | "authoritative" | "userOnly";
+	// Politique de decision du moteur 2D (basket) : regles deterministes
+	// (reference de calibration), modele entraine par imitation (policy-v4,
+	// schema v3) ou variante RL dense (policy-rl-v4, experimentale).
+	zengm2dPolicy: "heuristic" | "neural" | "neural-rl";
+	// Couche laya (GM vivants + fil narratif, basket) : necessite le serveur GM
+	// local (zengm2d/gm/serve.py, Apple Silicon). Off par defaut.
+	laya: "off" | "on";
+	layaPhaseStory: Record<string, boolean>;
 	godModeInPast: boolean;
 	gracePeriodEnd: number;
 	groupScheduleSeries: boolean;
@@ -898,6 +906,7 @@ export type LogEventType =
 	| "screenshot"
 	| "sisyphus"
 	| "sisyphusTeam"
+	| "story"
 	| "success"
 	| "teamContraction"
 	| "teamExpansion"

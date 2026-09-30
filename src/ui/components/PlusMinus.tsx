@@ -20,9 +20,9 @@ export const PlusMinus = ({
 				<span
 					className={
 						children < 0
-							? "text-danger"
+							? "tw:text-red-600 tw:dark:text-red-400"
 							: children > 0
-								? "text-success"
+								? "tw:text-green-600 tw:dark:text-green-400"
 								: undefined
 					}
 				>

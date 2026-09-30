@@ -184,7 +184,8 @@ type Key =
 	| "footballOvertime"
 	| "footballOvertimePlayoffs"
 	| "easterEggPlayers"
-	| "fakeAgeProb";
+	| "fakeAgeProb"
+	| "zengm2d";
 
 export type Settings = Pick<
 	GameAttributesLeague,
@@ -408,6 +409,7 @@ const updateSettings = (inputs: unknown, updateEvents: UpdateEvents) => {
 			footballOvertimePlayoffs: g.get("footballOvertimePlayoffs"),
 			easterEggPlayers: g.get("easterEggPlayers"),
 			fakeAgeProb: g.get("fakeAgeProb"),
+			zengm2d: g.get("zengm2d"),
 
 			// Might as well be undefined, because it will never be saved from this form, only the new league form
 			realDraftRatings: g.get("realDraftRatings") ?? "rookie",

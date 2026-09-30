@@ -32,9 +32,15 @@ except ImportError:  # pragma: no cover
     np = None
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "ml"))
+
+import engine_meta  # noqa: E402
+
 SEED = 20260920
-FEATURE_SCHEMA = "zengm2d.feature-schema.v1"
-ACTION_COUNT = 10
+# Lus dans engine/src/features.ts : jamais de litteral recopie (episode v2).
+FEATURE_SCHEMA = engine_meta.feature_schema()
+ACTION_COUNT = engine_meta.action_count()
+PLAYER_FEATURE_COUNT = int((engine_meta.feature_count() - 14) / 10)
 
 
 def load_split(path: Path, limit: int | None = None):
@@ -54,7 +60,10 @@ def load_split(path: Path, limit: int | None = None):
 
 def matmul(a, b):
     if np is not None:
-        return (a @ b).tolist() if hasattr(a, "tolist") else a @ b
+        # Les entrees viennent parfois de listes simples (chargeur de dataset) :
+        # `list @ list` leve une TypeError, et le repli pur-Python n'est atteint
+        # que quand numpy est absent. On convertit, on ne change pas de methode.
+        return (np.asarray(a, dtype=float) @ np.asarray(b, dtype=float)).tolist()
     rows = len(a)
     cols = len(b[0])
     inner = len(b)
@@ -74,7 +83,7 @@ def matmul(a, b):
 
 def matvec(matrix, vector):
     if np is not None:
-        return (matrix @ vector).tolist()
+        return (np.asarray(matrix, dtype=float) @ np.asarray(vector, dtype=float)).tolist()
     out = []
     for row in matrix:
         total = 0.0
@@ -257,14 +266,18 @@ def augment_features(features):
     """Features derivees pour T2 : forces collectives et termes non lineaires.
 
     L'agregation par equipe rend la valeur de possession beaucoup plus
-    apprenable qu'un vecteur de 132 valeurs brutes, sans changer le schema
-    du dataset (l'augmentation est une etape du modele, pas des donnees).
+    apprenable qu'un vecteur brut, sans changer le schema du dataset
+    (l'augmentation est une etape du modele, pas des donnees). Les offsets
+    suivent PLAYER_FEATURE_COUNT (13 en schema v3), pas un litteral.
     """
     out = list(features)
-    # 12 valeurs par joueur : 7 = tir, 8 = passe, 9 = defense, 10 = rebond,
-    # 11 = endurance ; joueurs 0-4 = equipe 0, 5-9 = equipe 1.
+    pf = PLAYER_FEATURE_COUNT
+    base = 10 * pf
+
+    # Par joueur : 7 = tir, 8 = passe, 9 = defense, 10 = rebond ; joueurs
+    # 0-4 = equipe 0, 5-9 = equipe 1.
     def mean_attr(team, offset):
-        values = [features[team * 60 + index * 12 + offset] for index in range(5)]
+        values = [features[team * 5 * pf + index * pf + offset] for index in range(5)]
         return sum(values) / 5.0
 
     attack0 = mean_attr(0, 7)
@@ -285,9 +298,9 @@ def augment_features(features):
             gap,
             rebound0 - rebound1,
             passing0 - passing1,
-            features[120] ** 2,  # shotClock
-            features[121] ** 2,  # period
-            features[130] * features[131],  # altitude x distance au panier
+            features[base + 0] ** 2,  # shotClock
+            features[base + 1] ** 2,  # period
+            features[base + 10] * features[base + 11],  # altitude x distance au panier
         ]
     )
     return out
@@ -409,7 +422,7 @@ def main() -> int:
             "baselineAccuracy": baseline_accuracy,
             "gain": accuracy - baseline_accuracy,
             "epochs": len(history),
-            "architecture": f"{len(train_x[0])} -> {hidden[0]} (relu) -> {hidden[1]} (relu) -> 10 (softmax)",
+            "architecture": f"{len(train_x[0])} -> {hidden[0]} (relu) -> {hidden[1]} (relu) -> {ACTION_COUNT} (softmax)",
             "samples": len(train_x),
             "history": history,
         },

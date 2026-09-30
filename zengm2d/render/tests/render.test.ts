@@ -7,13 +7,22 @@ import { drawBall } from "../src/ballLayer.ts";
 import { drawCourt } from "../src/courtLayer.ts";
 import { drawHud } from "../src/hudLayer.ts";
 import { drawPlayers } from "../src/playersLayer.ts";
-import { fitCourt, measureViewport, toScreenX, toScreenY } from "../src/geometry.ts";
+import {
+	fitCourt,
+	measureViewport,
+	toScreenX,
+	toScreenY,
+} from "../src/geometry.ts";
 import { PerfMeter } from "../src/perf.ts";
 import { MatchRenderer } from "../src/renderer.ts";
-import { LivePlayback, RecordedPlayback, type MatchMeta } from "../src/playback.ts";
+import {
+	LivePlayback,
+	RecordedPlayback,
+	type MatchMeta,
+} from "../src/playback.ts";
 import { MatchSimulation } from "../../engine/src/simulation.ts";
 import { syntheticTeams } from "../../engine/src/synthetic.ts";
-import { RecordingContext } from "./recordingContext.ts";
+import { RecordingContext } from "../src/recordingContext.ts";
 
 const fixtureFrame = (tick: number, ballX: number): TrajectoryFrame => ({
 	tick,
@@ -61,9 +70,13 @@ test("geometrie : le ratio du terrain est conserve", () => {
 	const ratio = NBA_CONFIG.courtLength / NBA_CONFIG.courtWidth;
 	assert.ok(Math.abs(wide.scale - tall.scale) >= 0);
 	assert.ok(Math.abs(wide.scale - wide.scale) < 1e-9);
-	const widthOnScreen = NBA_CONFIG.courtLength * fitCourt(1600, 400, NBA_CONFIG).scale;
+	const widthOnScreen =
+		NBA_CONFIG.courtLength * fitCourt(1600, 400, NBA_CONFIG).scale;
 	assert.ok(widthOnScreen <= 1600);
-	assert.ok(Math.abs(wide.offsetX * 2 + NBA_CONFIG.courtLength * wide.scale - 1920) < 1e-6);
+	assert.ok(
+		Math.abs(wide.offsetX * 2 + NBA_CONFIG.courtLength * wide.scale - 1920) <
+			1e-6,
+	);
 	assert.ok(ratio > 1.8 && ratio < 2.0);
 });
 
@@ -85,7 +98,9 @@ test("couche terrain : sol, lignes et paniers dessines", () => {
 	assert.ok(ctx.count("strokeRect") >= 3, "limites et raquettes attendues");
 	assert.ok(ctx.count("arc") >= 6, "cercles, arcs et paniers attendus");
 	// Les coordonnees ecran restent dans le viewport.
-	const firstCourt = ctx.calls.find((call) => call.method === "fillRect" && (call.args[2] as number) > 100);
+	const firstCourt = ctx.calls.find(
+		(call) => call.method === "fillRect" && (call.args[2] as number) > 100,
+	);
 	assert.ok(firstCourt);
 	assert.ok((firstCourt.args[0] as number) >= 0);
 });
@@ -115,14 +130,37 @@ test("couche ballon : altitude, ombre et trainee", () => {
 	assert.equal(ctx.count("arc"), 1, "un disque pour le ballon");
 	const moveToIdx = ctx.calls.findIndex((call) => call.method === "moveTo");
 	const lineIdx = ctx.calls.findIndex((call) => call.method === "lineTo");
-	assert.ok(moveToIdx >= 0 && lineIdx > moveToIdx, "trainee de trajectoire attendue");
+	assert.ok(
+		moveToIdx >= 0 && lineIdx > moveToIdx,
+		"trainee de trajectoire attendue",
+	);
 });
 
 test("couche HUD : score, chrono, periode et evenements", () => {
 	const ctx = new RecordingContext();
 	const events: MatchEvent[] = [
-		{ schema: "zengm2d.events.v1", seq: 0, tick: 10, clock: 600, period: 1, type: "MAKE", team: 0, playerId: 3, data: { value: 3 } },
-		{ schema: "zengm2d.events.v1", seq: 1, tick: 40, clock: 590, period: 1, type: "REBOUND", team: 1, playerId: 8, data: { offensive: false } },
+		{
+			schema: "zengm2d.events.v1",
+			seq: 0,
+			tick: 10,
+			clock: 600,
+			period: 1,
+			type: "MAKE",
+			team: 0,
+			playerId: 3,
+			data: { value: 3 },
+		},
+		{
+			schema: "zengm2d.events.v1",
+			seq: 1,
+			tick: 40,
+			clock: 590,
+			period: 1,
+			type: "REBOUND",
+			team: 1,
+			playerId: 8,
+			data: { offensive: false },
+		},
 	];
 	drawHud(
 		ctx,
@@ -142,7 +180,10 @@ test("couche HUD : score, chrono, periode et evenements", () => {
 	assert.ok(texts.includes("10"));
 	assert.ok(texts.includes("8"));
 	assert.ok(texts.includes("20"), "shot clock attendu");
-	assert.ok(texts.some((text) => text.includes("Panier 3 pts")), "dernier evenement attendu");
+	assert.ok(
+		texts.some((text) => text.includes("Panier 3 pts")),
+		"dernier evenement attendu",
+	);
 	assert.ok(texts.some((text) => text.includes("60 fps")));
 });
 
@@ -158,7 +199,11 @@ test("PerfMeter : fps deduit de la mediane", () => {
 });
 
 test("lecture enregistree : interpolation entre deux ticks", () => {
-	const frames = [fixtureFrame(0, 0), fixtureFrame(10, 10), fixtureFrame(20, 20)];
+	const frames = [
+		fixtureFrame(0, 0),
+		fixtureFrame(10, 10),
+		fixtureFrame(20, 20),
+	];
 	const playback = new RecordedPlayback(frames, [], meta);
 	assert.equal(playback.maxTick, 20);
 	assert.equal(playback.frameAtTick(12)?.tick, 10);
@@ -168,14 +213,20 @@ test("lecture enregistree : interpolation entre deux ticks", () => {
 	assert.equal(sample.tick, 10);
 	const atTen = fixtureFrame(10, 10).players[0].x;
 	const atTwenty = fixtureFrame(20, 20).players[0].x;
-	assert.ok(Math.abs(sample.players[0].x - (atTen + (atTwenty - atTen) * 0.5)) < 1e-6);
+	assert.ok(
+		Math.abs(sample.players[0].x - (atTen + (atTwenty - atTen) * 0.5)) < 1e-6,
+	);
 	// Hors bornes : on borne.
 	assert.equal(playback.sampleAt(-5)?.tick, 0);
 	assert.equal(playback.sampleAt(999)?.tick, 20);
 });
 
 test("rendu : avance du tick, pause, vitesse et seek", () => {
-	const playback = new RecordedPlayback([fixtureFrame(0, 0), fixtureFrame(60, 60), fixtureFrame(120, 120)], [], meta);
+	const playback = new RecordedPlayback(
+		[fixtureFrame(0, 0), fixtureFrame(60, 60), fixtureFrame(120, 120)],
+		[],
+		meta,
+	);
 	const ctx = new RecordingContext();
 	const canvas = makeCanvas();
 	const renderer = new MatchRenderer({
@@ -191,13 +242,24 @@ test("rendu : avance du tick, pause, vitesse et seek", () => {
 	// Le delta par frame est borne (250 ms) : pas de saut temporel si l'onglet
 	// est inactif, ce qui est une exigence de la spec (section 14).
 	renderer.step(1000);
-	assert.equal(renderer.snapshot().tickCursor, 15, "delta borne a 250 ms a vitesse x1");
+	assert.equal(
+		renderer.snapshot().tickCursor,
+		15,
+		"delta borne a 250 ms a vitesse x1",
+	);
 	renderer.step(16.7);
-	assert.ok(Math.abs(renderer.snapshot().tickCursor - 16) < 1, "avance d'environ 1 tick par frame");
+	assert.ok(
+		Math.abs(renderer.snapshot().tickCursor - 16) < 1,
+		"avance d'environ 1 tick par frame",
+	);
 	renderer.pause();
 	const paused = renderer.snapshot().tickCursor;
 	renderer.step(1000);
-	assert.equal(renderer.snapshot().tickCursor, paused, "la pause doit figer le curseur");
+	assert.equal(
+		renderer.snapshot().tickCursor,
+		paused,
+		"la pause doit figer le curseur",
+	);
 	renderer.seekTick(0);
 	assert.equal(renderer.snapshot().tickCursor, 0);
 	renderer.setSpeed(16);
@@ -210,7 +272,11 @@ test("rendu : avance du tick, pause, vitesse et seek", () => {
 });
 
 test("rendu : le redimensionnement ne casse pas la lecture", () => {
-	const playback = new RecordedPlayback([fixtureFrame(0, 0), fixtureFrame(60, 60)], [], meta);
+	const playback = new RecordedPlayback(
+		[fixtureFrame(0, 0), fixtureFrame(60, 60)],
+		[],
+		meta,
+	);
 	const canvas = makeCanvas();
 	const renderer = new MatchRenderer({
 		canvas: canvas as never,
@@ -228,8 +294,16 @@ test("rendu : le redimensionnement ne casse pas la lecture", () => {
 	const viewport = renderer.resize();
 	assert.equal(canvas.width, 1800, "largeur du framebuffer avec dpr 2");
 	assert.equal(canvas.height, 1400);
-	assert.equal(renderer.snapshot().tickCursor, tickBefore, "le tick courant doit etre conserve");
-	assert.notEqual(renderer.transform.scale, transformBefore, "l'echelle doit s'adapter");
+	assert.equal(
+		renderer.snapshot().tickCursor,
+		tickBefore,
+		"le tick courant doit etre conserve",
+	);
+	assert.notEqual(
+		renderer.transform.scale,
+		transformBefore,
+		"l'echelle doit s'adapter",
+	);
 	assert.equal(viewport.cssWidth, 900);
 	renderer.step(100);
 	assert.ok(renderer.snapshot().tickCursor > tickBefore);
@@ -262,14 +336,72 @@ test("boucle temps reel : le moteur avance jusqu'a la fin du match", () => {
 	const snapshot = renderer.snapshot();
 	assert.ok(snapshot.tick > 0, "aucune frame rendue");
 	assert.equal(snapshot.players, 10, "10 joueurs doivent etre rendus");
-	assert.ok(ctx.count("fillRect") > 100, "le rendu doit produire des appels de dessin");
+	assert.ok(
+		ctx.count("fillRect") > 100,
+		"le rendu doit produire des appels de dessin",
+	);
+	renderer.destroy();
+});
+
+test("seek live : borne de seek au bord du match, plafond d'avancement laisse ouvert", () => {
+	const { home, away } = syntheticTeams(7, 60);
+	const sim = new MatchSimulation({
+		seed: "zengm2d:render:seeklive",
+		home,
+		away,
+		recordTrajectory: "none",
+		config: { ...NBA_CONFIG, periodSeconds: 60 },
+	});
+	const playback = new LivePlayback(sim, meta);
+	// Le plafond d'avancement DOIT rester ouvert : c'est le rendu qui fait avancer
+	// le moteur, le borner gelerait la partie.
+	assert.ok(playback.maxTick > 1e15, `maxTick ${playback.maxTick}`);
+	playback.advanceTo(240);
+	const edge = sim.tick;
+	assert.equal(
+		playback.seekMaxTick,
+		edge,
+		"la borne de seek est le bord deja simule",
+	);
+	assert.ok(playback.seekMaxTick < playback.maxTick);
+	// Echantillonner au-dela du bord rend la derniere frame disponible, sans jamais
+	// faire simuler la fin du match.
+	const lointaine = playback.sampleAt(Number.MAX_SAFE_INTEGER);
+	assert.ok(
+		lointaine && lointaine.tick <= edge,
+		`frame a ${lointaine?.tick}, bord a ${edge}`,
+	);
+	assert.equal(
+		sim.tick,
+		edge,
+		"un seek ne doit pas faire avancer la simulation",
+	);
+
+	const renderer = new MatchRenderer({
+		canvas: makeCanvas() as never,
+		source: playback,
+		cfg: { ...NBA_CONFIG, periodSeconds: 60 },
+		context: new RecordingContext(),
+		now: () => 0,
+		devicePixelRatio: () => 1,
+	});
+	renderer.seekTick(Number.MAX_SAFE_INTEGER);
+	assert.ok(
+		renderer.tickCursor <= playback.seekMaxTick,
+		`curseur a ${renderer.tickCursor}, borne a ${playback.seekMaxTick}`,
+	);
 	renderer.destroy();
 });
 
 test("le rendu ne modifie jamais la simulation", () => {
 	const { home, away } = syntheticTeams(7, 60);
 	const makeSim = () =>
-		new MatchSimulation({ seed: "zengm2d:render:pure", home, away, recordTrajectory: "none" });
+		new MatchSimulation({
+			seed: "zengm2d:render:pure",
+			home,
+			away,
+			recordTrajectory: "none",
+		});
 	const a = makeSim();
 	const b = makeSim();
 	const renderer = new MatchRenderer({
@@ -287,5 +419,9 @@ test("le rendu ne modifie jamais la simulation", () => {
 	renderer.destroy();
 	const reference = a.run();
 	const withRender = b.run();
-	assert.equal(reference.simHash, withRender.simHash, "le rendu a altere la simulation");
+	assert.equal(
+		reference.simHash,
+		withRender.simHash,
+		"le rendu a altere la simulation",
+	);
 });

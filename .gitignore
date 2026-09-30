@@ -12,3 +12,10 @@
 /foo
 /.vscode
 /tools/names-groups-html
+
+# zengm2d (sous-projet local) : artefacts regenerables
+/zengm2d/.types/
+/zengm2d/.npm-pixi.log
+
+# Plans d agent locaux (outil), comme /.vscode
+/.zcode/

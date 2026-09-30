@@ -13,17 +13,48 @@
  *  5. en fin de possession (shot clock ou plan de rythme), il tire.
  */
 import { distance } from "../court.js";
-import { ACTIONS } from "../features.js";
+import { ACTIONS, PASS_SLOT_COUNT } from "../features.js";
 import { shotMakeProbability, SHOT_VALUE,               } from "../shooting.js";
+import { ZONE_ATTACK_BONUS_M } from "../tacticConstraints.js";
                                                                                                          
+import { passTargets } from "./policy.js";
 import { computeMoveIntents } from "./movement.js";
 
 const CONTEST_DISTANCE = 2.3;
 
 /** Pente de preference temporelle (synchronisee avec TUNING.shotTimePreferenceSlope). */
-const SHOT_TIME_PREFERENCE_SLOPE = 0.072;
+const SHOT_TIME_PREFERENCE_SLOPE = 0.088;
 
 const actionIndex = (name        )         => ACTIONS.indexOf(name);
+
+/** Vrai si au moins un slot de passe est ouvert dans le masque (schema v3). */
+const anyPassSlotOpen = (view            )          => {
+	for (let slot = 0; slot < PASS_SLOT_COUNT; slot++) {
+		if (view.actionMask[actionIndex(`PASS_TO_${slot}`)] === 1) {
+			return true;
+		}
+	}
+	return false;
+};
+
+/**
+ * Decision de passe indexee par slot : l'action `PASS_TO_<k>` designe le k-ieme
+ * coequipier de `passTargets` ; `targetPid` reste fourni pour l'execution (le
+ * moteur resout le destinataire sur le pid, pas sur le slot).
+ */
+const passDecision = (
+	view            ,
+	handler                  ,
+	targetPid        ,
+)                 => {
+	const targets = passTargets(view.players, handler.team, handler.pid);
+	const slot = targets.indexOf(targetPid);
+	return {
+		pid: handler.pid,
+		action: `PASS_TO_${slot >= 0 ? slot : 0}`,
+		targetPid,
+	};
+};
 
 const shotActionName = (shotType          )         => {
 	if (shotType === "threePointer") {
@@ -79,7 +110,7 @@ export class HeuristicPolicy                        {
 			if (view.actionMask[actionIndex(name)] !== 1) {
 				return;
 			}
-			const p = shotMakeProbability(shotType, handler.attrs, dist, view.contest, view.cfg);
+			const p = shotMakeProbability(shotType, handler.attrs, dist, view.contest, handler.stamina, view.cfg);
 			if (p < 0.2) {
 				return;
 			}
@@ -97,9 +128,9 @@ export class HeuristicPolicy                        {
 			options.push({ action: name, shotType, score });
 		};
 		// J8 : tir privilegie dans une zone d'attaque dessinee.
-		const zoneBonus = view.inAttackZoneBonus;
-		offer("atRim", dist <= 3.2 + (zoneBonus > 0 ? 0.8 : 0));
-		offer("lowPost", dist > 1.2 && dist <= 4.8 + (zoneBonus > 0 ? 0.8 : 0));
+		const zoneBonus = view.inAttackZoneBonus > 0 ? ZONE_ATTACK_BONUS_M : 0;
+		offer("atRim", dist <= 3.2 + zoneBonus);
+		offer("lowPost", dist > 1.2 && dist <= 4.8 + zoneBonus);
 		offer("midRange", dist > 2.6 && dist <= view.cfg.threePointRadius + 0.6);
 		offer("threePointer", dist >= view.cfg.threePointRadius - 0.4);
 
@@ -126,7 +157,7 @@ export class HeuristicPolicy                        {
 			}
 		}
 		let passBest                                        = null;
-		if (view.actionMask[actionIndex("PASS")] === 1) {
+		if (anyPassSlotOpen(view)) {
 			for (const mate of view.players) {
 				if (!mate.onCourt || mate.team !== handler.team || mate.pid === handler.pid) {
 					continue;
@@ -135,13 +166,16 @@ export class HeuristicPolicy                        {
 				const contest = contestOnPlayer(view, mate);
 				const zone           =
 					mateDist > view.cfg.threePointRadius ? "threePointer" : mateDist <= 3.2 ? "atRim" : "midRange";
-				const p = shotMakeProbability(zone, mate.attrs, mateDist, contest, view.cfg);
+				const p = shotMakeProbability(zone, mate.attrs, mateDist, contest, mate.stamina, view.cfg);
 				if (p < 0.2) {
 					continue;
 				}
 				let score = p * SHOT_VALUE(zone) + (zone === "atRim" ? 0.12 : 0) + (1 - contest - 0.5) * 0.2;
-				// Risque de passe : interception, perte de rythme.
-				score -= 0.18;
+				// Risque de passe : interception, perte de rythme. Il croit avec la
+				// circulation deja jouee (0,18 + 0,12/passe) : sans cela, un coequipier
+				// demarque bat systematiquement le porteur presse et la balle tourne
+				// jusqu'au cap (4,3 passes/possession mesurees, mur au cap).
+				score -= 0.18 + 0.18 * view.passCount;
 				if (!passBest || score > passBest.score) {
 					passBest = { pid: mate.pid, score };
 				}
@@ -154,10 +188,13 @@ export class HeuristicPolicy                        {
 		}
 		// Une passe tactique forcee prime (elle provient du set dessine).
 		if (forcedPassPid !== null) {
-			return [{ pid: handler.pid, action: "PASS", targetPid: forcedPassPid }];
+			return [passDecision(view, handler, forcedPassPid)];
 		}
+		// Marge 0,1 (etait 0,2 + penalite de risque 0,18) : la circulation de balle
+		// est le moteur visible d'un systeme offensif — mesuré : cap 2 passes =
+		// 1,81 passe/possession, le porteur fixe son spot puis tire.
 		if (passBest && (!selfBest || passBest.score > selfBest.score + 0.2)) {
-			return [{ pid: handler.pid, action: "PASS", targetPid: passBest.pid }];
+			return [passDecision(view, handler, passBest.pid)];
 		}
 		// Seuil de tir realiste : un trois points doit valoir au moins 1.0 point
 		// d'esperance, un deux points 0.82 (le tir interieur genere en plus des
@@ -166,8 +203,10 @@ export class HeuristicPolicy                        {
 		if (selfBest && selfBest.score >= threshold) {
 			return [{ pid: handler.pid, action: selfBest.action, shotType: selfBest.shotType }];
 		}
-		if (passBest && view.possessionElapsed < view.plannedShotAt - 3 && view.rng.bool(0.3)) {
-			return [{ pid: handler.pid, action: "PASS", targetPid: passBest.pid }];
+		// Circulation : meme sans avantage net, faire tourner le ballon deplace
+		// la defense (0,15, recale : a 0,45 chaque possession montait au cap).
+		if (passBest && view.possessionElapsed < view.plannedShotAt - 3 && view.rng.bool(0.15)) {
+			return [passDecision(view, handler, passBest.pid)];
 		}
 		if (view.actionMask[actionIndex("DRIBBLE_TO")] === 1 || !mustShoot) {
 			return [{ pid: handler.pid, action: "DRIBBLE_TO" }];

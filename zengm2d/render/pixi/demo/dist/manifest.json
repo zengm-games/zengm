@@ -1,6 +1,6 @@
 {
   "schema": "zengm2d.pixi-bundle.v1",
-  "builtAt": "2026-09-21T00:47:18.684Z",
+  "builtAt": "2026-09-29T19:11:49.629Z",
   "pixi": "8.21.0",
   "files": [
     {
@@ -8,52 +8,128 @@
       "bytes": 2170677
     },
     {
-      "target": "pixi/courtTheme.js",
+      "target": "render/pixi/src/courtTheme.js",
       "bytes": 308
     },
     {
-      "target": "pixi/engine2d.js",
-      "bytes": 10723
+      "target": "render/pixi/src/engine2d.js",
+      "bytes": 18402
     },
     {
-      "target": "pixi/hud.js",
-      "bytes": 3684
+      "target": "render/pixi/src/hud.js",
+      "bytes": 7511
     },
     {
-      "target": "pixi/main.js",
-      "bytes": 4699
+      "target": "render/pixi/src/main.js",
+      "bytes": 12400
     },
     {
-      "target": "pixi/parquet.js",
-      "bytes": 7434
+      "target": "render/pixi/src/parquet.js",
+      "bytes": 6861
     },
     {
-      "target": "pixi/playback.js",
-      "bytes": 1795
+      "target": "render/pixi/src/playback.js",
+      "bytes": 2209
     },
     {
-      "target": "pixi/tactic-ui.js",
-      "bytes": 21259
+      "target": "render/pixi/src/tactic-ui.js",
+      "bytes": 22586
     },
     {
-      "target": "pixi/tacticApp.js",
+      "target": "render/pixi/src/tacticApp.js",
       "bytes": 13903
     },
     {
-      "target": "pixi/tacticDraw.js",
-      "bytes": 7053
+      "target": "render/pixi/src/tacticDraw.js",
+      "bytes": 8484
     },
     {
-      "target": "pixi/tacticModel.js",
+      "target": "render/pixi/src/tacticModel.js",
       "bytes": 5550
     },
     {
-      "target": "pixi/tacticStore.js",
+      "target": "render/pixi/src/tacticStore.js",
       "bytes": 3004
     },
     {
-      "target": "pixi/theme.js",
+      "target": "render/pixi/src/theme.js",
       "bytes": 920
+    },
+    {
+      "target": "render/src/animationAudit.js",
+      "bytes": 6152
+    },
+    {
+      "target": "render/src/avatar.js",
+      "bytes": 11047
+    },
+    {
+      "target": "render/src/ballLayer.js",
+      "bytes": 2395
+    },
+    {
+      "target": "render/src/clock.js",
+      "bytes": 7298
+    },
+    {
+      "target": "render/src/commentary.js",
+      "bytes": 2334
+    },
+    {
+      "target": "render/src/context.js",
+      "bytes": 1339
+    },
+    {
+      "target": "render/src/courtLayer.js",
+      "bytes": 3656
+    },
+    {
+      "target": "render/src/courtLines.js",
+      "bytes": 3849
+    },
+    {
+      "target": "render/src/courtTheme.js",
+      "bytes": 308
+    },
+    {
+      "target": "render/src/geometry.js",
+      "bytes": 2413
+    },
+    {
+      "target": "render/src/hudLayer.js",
+      "bytes": 6140
+    },
+    {
+      "target": "render/src/main.js",
+      "bytes": 9156
+    },
+    {
+      "target": "render/src/perf.js",
+      "bytes": 2052
+    },
+    {
+      "target": "render/src/pixiRenderer.js",
+      "bytes": 20733
+    },
+    {
+      "target": "render/src/playback.js",
+      "bytes": 6498
+    },
+    {
+      "target": "render/src/playersLayer.js",
+      "bytes": 6397
+    },
+    {
+      "target": "render/src/recordingContext.js",
+      "bytes": 2799
+    },
+    {
+      "target": "render/src/renderer.js",
+      "bytes": 12781
+    },
+    {
+      "target": "render/src/theme.js",
+      "bytes": 526
     },
     {
       "target": "engine/src/adapter.js",
@@ -61,7 +137,7 @@
     },
     {
       "target": "engine/src/attributes.js",
-      "bytes": 4504
+      "bytes": 5456
     },
     {
       "target": "engine/src/boxscore.js",
@@ -73,7 +149,7 @@
     },
     {
       "target": "engine/src/court.js",
-      "bytes": 3951
+      "bytes": 7464
     },
     {
       "target": "engine/src/errors.js",
@@ -85,11 +161,11 @@
     },
     {
       "target": "engine/src/features.js",
-      "bytes": 3488
+      "bytes": 5260
     },
     {
       "target": "engine/src/index.js",
-      "bytes": 1583
+      "bytes": 1984
     },
     {
       "target": "engine/src/neuralNet.js",
@@ -97,27 +173,35 @@
     },
     {
       "target": "engine/src/physics.js",
-      "bytes": 3900
+      "bytes": 7656
     },
     {
       "target": "engine/src/policy/heuristic.js",
-      "bytes": 7081
-    },
-    {
-      "target": "engine/src/policy/heuristicFallback.js",
-      "bytes": 147
+      "bytes": 8630
     },
     {
       "target": "engine/src/policy/movement.js",
-      "bytes": 2508
+      "bytes": 25892
     },
     {
       "target": "engine/src/policy/neural.js",
-      "bytes": 3288
+      "bytes": 6132
     },
     {
       "target": "engine/src/policy/policy.js",
-      "bytes": 2517
+      "bytes": 3684
+    },
+    {
+      "target": "engine/src/policy/selection.js",
+      "bytes": 4592
+    },
+    {
+      "target": "engine/src/policy/weights.js",
+      "bytes": 1988
+    },
+    {
+      "target": "engine/src/possessionMemory.js",
+      "bytes": 5785
     },
     {
       "target": "engine/src/rng.js",
@@ -129,11 +213,11 @@
     },
     {
       "target": "engine/src/shooting.js",
-      "bytes": 3282
+      "bytes": 4608
     },
     {
       "target": "engine/src/simulation.js",
-      "bytes": 69616
+      "bytes": 98575
     },
     {
       "target": "engine/src/sportConfig.js",
@@ -145,7 +229,7 @@
     },
     {
       "target": "engine/src/tacticConstraints.js",
-      "bytes": 4568
+      "bytes": 5537
     },
     {
       "target": "engine/src/trajectory.js",
@@ -153,8 +237,8 @@
     },
     {
       "target": "engine/src/types.js",
-      "bytes": 5064
+      "bytes": 6391
     }
   ],
-  "totalBytes": 2393955
+  "totalBytes": 2607771
 }

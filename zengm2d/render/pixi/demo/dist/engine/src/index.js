@@ -16,6 +16,20 @@ export {
 export { NeuralNet,                                      } from "./neuralNet.js";
 export { HeuristicPolicy, heuristicPolicy } from "./policy/heuristic.js";
 export { NeuralPolicy,                    } from "./policy/neural.js";
+export {
+	buildNeuralPolicy,
+	createPolicy,
+	POLICY_SELECTIONS,
+	policyIdForSelection,
+	resetPolicyCache,
+	selectionForPolicyId,
+	                     
+} from "./policy/selection.js";
+export {
+	loadNeuralWeights,
+	NEURAL_POLICY_ID,
+	NEURAL_POLICY_WEIGHTS_PATH,
+} from "./policy/weights.js";
                                                                                               
 export { canonicalJson } from "./canonicalJson.js";
 export { sha256Hex } from "./sha256.js";
@@ -38,7 +52,6 @@ export {
 	              
 	               
 	             
-	                   
 	             
 	            
 	            
@@ -48,3 +61,10 @@ export {
 	          
 	                
                     
+export {
+	buildBoxScore,
+	createEmptyPlayerStats,
+	createEmptyTeamStats,
+	gameScore,
+	                    
+} from "./boxscore.js";

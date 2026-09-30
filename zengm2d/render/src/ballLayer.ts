@@ -11,11 +11,18 @@ export const drawBall = (
 	transform: CourtTransform,
 	frame: TrajectoryFrame,
 	trail?: TrailPoint[],
+	/**
+	 * Ballon porte : position calculee par la pose (main du porteur + dribble).
+	 * Le moteur place le ballon au centre du porteur, ce qui le dessinerait sous
+	 * le maillot. Absente ou ballon libre : on suit la balistique du moteur.
+	 */
+	held?: { x: number; y: number; z: number },
 ): void => {
 	const s = transform.scale;
-	const sx = toScreenX(transform, frame.ball.x);
-	const sy = toScreenY(transform, frame.ball.y);
-	const altitude = Math.max(0, frame.ball.z);
+	const world = held ?? frame.ball;
+	const sx = toScreenX(transform, world.x);
+	const sy = toScreenY(transform, world.y);
+	const altitude = Math.max(0, world.z);
 	const visualLift = altitude * s;
 	const radius = Math.max(2.5, s * 0.16);
 
@@ -43,7 +50,15 @@ export const drawBall = (
 	const shadowScale = 1 + altitude * 0.35;
 	ctx.globalAlpha = Math.max(0.08, 0.42 - altitude * 0.06);
 	ctx.beginPath();
-	ctx.ellipse(sx, sy, radius * shadowScale, radius * shadowScale * 0.5, 0, 0, TAU);
+	ctx.ellipse(
+		sx,
+		sy,
+		radius * shadowScale,
+		radius * shadowScale * 0.5,
+		0,
+		0,
+		TAU,
+	);
 	ctx.fillStyle = THEME.shadow;
 	ctx.fill();
 	ctx.globalAlpha = 1;

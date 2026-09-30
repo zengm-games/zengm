@@ -29,9 +29,14 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ml" / "export"))
+sys.path.insert(0, str(ROOT / "ml"))
 
-FEATURE_SCHEMA = "zengm2d.feature-schema.v1"
-ACTION_COUNT = 10
+import engine_meta  # noqa: E402
+
+FEATURE_SCHEMA = engine_meta.feature_schema()
+# Schema v3 : l'espace d'actions est lu dans features.ts (PASS_TO_0..3) — ne
+# plus jamais figer un litteral ici (cf. l'episode policy-v2 fantome).
+ACTION_COUNT = engine_meta.action_count()
 SEED = 20260920
 
 
@@ -68,6 +73,44 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def cap_move_share(
+    x: np.ndarray,
+    y: np.ndarray,
+    v: np.ndarray,
+    share: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+    """Plafonne la part des actions de placement du train (HOLD, DRIBBLE_TO).
+
+    Le train d'imitation est sature par le placement : ~76 % des echantillons sont
+    DRIBBLE_TO, et le reseau apprend l'endroit ou se poster en manquant le moment
+    de tirer -- l'accord en jeu sur SHOOT_THREE se mesure a 13-18 % alors que
+    DRIBBLE_TO est a 80 %. Laisser le placement sous un plafond rend les decisions
+    rares a leur poids reel, sans inventer de donnees.
+
+    Seul le train est touche : val et test gardent leur distribution, donc
+    l'exactitude reste comparable d'un run a l'autre.
+    """
+    names = engine_meta.action_names()
+    move = {names.index(name) for name in ("HOLD", "DRIBBLE_TO") if name in names}
+    taken = y.argmax(axis=1)
+    is_move = np.isin(taken, sorted(move))
+    n_move = int(is_move.sum())
+    n_other = int((~is_move).sum())
+    keep_move = min(n_move, int(round(share / (1.0 - share) * n_other)))
+    rng = np.random.default_rng(SEED)
+    move_index = np.flatnonzero(is_move)
+    kept = rng.choice(move_index, size=keep_move, replace=False)
+    keep = np.sort(np.concatenate([kept, np.flatnonzero(~is_move)]))
+    info = {
+        "partAvant": round(n_move / len(taken), 4),
+        "partApres": round(keep_move / len(keep), 4),
+        "echantillonsAvant": int(len(taken)),
+        "echantillonsApres": int(len(keep)),
+        "plafond": share,
+    }
+    return x[keep], y[keep], v[keep], info
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset-dir", type=Path, required=True)
@@ -76,6 +119,12 @@ def main() -> int:
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--patience", type=int, default=5)
+    parser.add_argument(
+        "--cap-move-share",
+        type=float,
+        default=None,
+        help="plafond de part de HOLD/DRIBBLE_TO dans le train (equilibrage des decisions rares)",
+    )
     parser.add_argument("--export-tfjs", action="store_true")
     args = parser.parse_args()
 
@@ -90,7 +139,12 @@ def main() -> int:
     x_train, y_train, v_train = load_split(args.dataset_dir / "train.jsonl")
     x_val, y_val, v_val = load_split(args.dataset_dir / "val.jsonl")
     x_test, y_test, v_test = load_split(args.dataset_dir / "test.jsonl")
+    rebalance = None
+    if args.cap_move_share is not None:
+        x_train, y_train, v_train, rebalance = cap_move_share(x_train, y_train, v_train, args.cap_move_share)
     print(f"dataset {manifest['datasetId']} : train {x_train.shape}, val {x_val.shape}, test {x_test.shape}")
+    if rebalance:
+        print(f"equilibrage train : part placement {rebalance['partAvant']} -> {rebalance['partApres']}, {rebalance['echantillonsAvant']} -> {rebalance['echantillonsApres']} echantillons")
 
     # ---------------- T1 : politique ----------------
     policy = tf.keras.Sequential(
@@ -165,6 +219,7 @@ def main() -> int:
         "featureSchema": FEATURE_SCHEMA,
         "createdAt": datetime.now(timezone.utc).isoformat(),
         "seed": SEED,
+        "trainRebalance": rebalance,
         "environment": {
             "python": sys.version.split()[0],
             "tensorflow": tf.__version__,
@@ -248,14 +303,14 @@ def main() -> int:
         "engineVersion": manifest["engineVersion"],
         "featureSchema": FEATURE_SCHEMA,
         "architecture": {
-            "policy": "134 -> 128 (relu) -> dropout 0.1 -> 64 (relu) -> 10 (softmax)",
-            "value": "134 -> 96 (relu) -> 48 (relu) -> 1 (lineaire)",
+            "policy": f"{engine_meta.feature_count()} -> 128 (relu) -> dropout 0.1 -> 64 (relu) -> {engine_meta.action_count()} (softmax)",
+            "value": f"{engine_meta.feature_count()} -> 96 (relu) -> 48 (relu) -> 1 (lineaire)",
         },
         "training": {"optimizer": "Adam lr=1e-3", "batchSize": args.batch_size, "epochsMax": args.epochs, "earlyStoppingPatience": args.patience},
         "metrics": metrics,
         "weights": {"engine": f"{args.name}/weights/weights.json", "tfjs": f"{args.name}/tfjs/model.json" if args.export_tfjs else None},
         "reproduce": [
-            f"python ml/data/generate_dataset.py --games {manifest['games']} --seed-base {manifest['seedBase']} --dataset-id {manifest['datasetId']}",
+            f"python ml/data/generate_dataset.py --games {manifest.get('games', '?')} --seed-base {manifest.get('seedBase', '?')} --dataset-id {manifest['datasetId']}",
             f"python ml/train/train_policy.py --dataset-dir ml/data/datasets/{manifest['datasetId']} --name {args.name}",
         ],
     }

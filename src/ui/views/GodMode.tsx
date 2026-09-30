@@ -1,9 +1,160 @@
 import clsx from "clsx";
+import { useEffect, useState } from "react";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { helpers } from "../util/helpers.ts";
 import { toWorker } from "../util/toWorker.ts";
-import { DAILY_SCHEDULE } from "../../common/constants.ts";
+import { DAILY_SCHEDULE, PHASE, PHASE_TEXT } from "../../common/constants.ts";
+import { LAYA_GM_PASS_EVERY_N_DAYS } from "../../common/layaGm.ts";
+import { isSport } from "../../common/sportFunctions.ts";
 import { useLocal } from "../util/local.ts";
+import type { LayaLogResult } from "../../worker/core/gm/layaLog.ts";
+
+const sourceBadge = (source: "laya" | "rules") =>
+	source === "laya" ? (
+		<span className="badge text-bg-success">laya</span>
+	) : (
+		<span className="badge text-bg-warning">rules</span>
+	);
+
+/**
+ * Journal des decisions GM Laya (basket) : montre ce que les GM IA ont decide a
+ * chaque passe, et les incidents (serveur muet). Le serveur Python garde l'audit
+ * complet dans zengm2d/gm/data/gm-decisions.jsonl ; ici c'est la vue cote jeu.
+ */
+const LayaGmLogCard = () => {
+	const [log, setLog] = useState<LayaLogResult>();
+
+	const refresh = async () => {
+		setLog(await toWorker("main", "getLayaGmLog", undefined));
+	};
+
+	useEffect(() => {
+		void refresh();
+	}, []);
+
+	const passes = log?.passes ?? [];
+	const notices = log?.notices ?? [];
+	const latest = passes[0];
+	const enabled = log?.enabled ?? false;
+
+	return (
+		<div className="card mt-3">
+			<div className="card-body">
+				<div className="d-flex align-items-center justify-content-between">
+					<h3 className="card-title mb-0">Laya GM Decisions</h3>
+					<button className="btn btn-sm btn-secondary" onClick={refresh}>
+						Refresh
+					</button>
+				</div>
+
+				<p className="card-text mt-2">
+					Background decisions taken by the AI general managers (Laya layer).
+					Strategy, trade focus, cap move and rotation are decided in batch
+					every {LAYA_GM_PASS_EVERY_N_DAYS} sim days; <code>rules</code> means
+					that team's decision was rejected and the built-in fallback was used
+					instead. Decisions changing a team's strategy also appear in the news
+					feed.
+				</p>
+
+				{!enabled ? (
+					<p className="text-warning">
+						The Laya GM layer is currently off (or no league is loaded). Enable
+						the <a href={helpers.leagueUrl(["settings"])}>Laya GM Layer</a>{" "}
+						setting to let AI GMs decide on their own.
+					</p>
+				) : null}
+
+				{latest === undefined ? (
+					<p className="text-body-secondary mb-0">
+						No GM pass recorded yet in this session. Passes happen while
+						simulating {PHASE_TEXT[PHASE.REGULAR_SEASON]} games - advance a few
+						days and refresh.
+					</p>
+				) : (
+					<>
+						<p className="mb-1">
+							<strong>Last pass:</strong> {latest.season} day {latest.day} (
+							{helpers.upperCaseFirstLetter(latest.phaseText)}) - {latest.teams}{" "}
+							AI teams evaluated, {latest.decisions.length} decisions applied at{" "}
+							{new Date(latest.timestamp).toLocaleString()}
+						</p>
+						<div className="table-responsive">
+							<table className="table table-sm table-striped mb-0">
+								<thead>
+									<tr>
+										<th>Team</th>
+										<th>Source</th>
+										<th>Strategy</th>
+										<th>Trade focus</th>
+										<th>Cap move</th>
+										<th>Rotation</th>
+										<th>Note</th>
+									</tr>
+								</thead>
+								<tbody>
+									{latest.decisions.map((d) => (
+										<tr key={d.tid}>
+											<td>
+												<a href={helpers.leagueUrl(["roster", d.abbrev])}>
+													{d.abbrev}
+												</a>
+											</td>
+											<td>{sourceBadge(d.source)}</td>
+											<td>
+												{d.strategy}
+												{d.changedStrategy ? " (changed)" : ""}
+											</td>
+											<td>{d.tradeFocus}</td>
+											<td>{d.capMove}</td>
+											<td>{d.rotation}</td>
+											<td className="text-body-secondary">{d.note ?? ""}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+
+						{passes.length > 1 ? (
+							<details className="mt-2">
+								<summary>
+									Earlier passes ({passes.length - 1}) -{" "}
+									{passes
+										.slice(1)
+										.map((p) => `${p.season} d${p.day}`)
+										.join(", ")}
+								</summary>
+								<ul className="mt-2 mb-0">
+									{passes.slice(1).map((p, i) => (
+										<li key={`${p.timestamp}-${i}`}>
+											Season {p.season}, day {p.day} (
+											{helpers.upperCaseFirstLetter(p.phaseText)}) :{" "}
+											{p.decisions.length}/{p.teams} decisions,{" "}
+											{p.decisions.filter((d) => d.source === "rules").length}{" "}
+											fallback(s)
+										</li>
+									))}
+								</ul>
+							</details>
+						) : null}
+					</>
+				)}
+
+				{notices.length > 0 ? (
+					<div className="mt-2">
+						<strong>Incidents</strong>
+						<ul className="mb-0">
+							{notices.map((n, i) => (
+								<li key={`${n.timestamp}-${i}`} className="text-body-secondary">
+									{new Date(n.timestamp).toLocaleTimeString()} - {n.text}
+								</li>
+							))}
+						</ul>
+					</div>
+				) : null}
+			</div>
+		</div>
+	);
+};
 
 const GodMode = () => {
 	const { godMode } = useLocal(["godMode"]);
@@ -152,6 +303,8 @@ const GodMode = () => {
 					</div>
 				</div>
 			</div>
+
+			{isSport("basketball") ? <LayaGmLogCard /> : null}
 		</div>
 	);
 };

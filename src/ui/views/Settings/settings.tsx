@@ -2542,19 +2542,77 @@ export const settings: Setting[] = (
 				{ key: String(DIFFICULTY.Insane), value: "Insane" },
 			],
 		},
-		{
-			category: "General",
-			key: "zengm2d",
-			name: "2D Game Engine (zengm2d)",
-			type: "select",
-			description:
-				"Simulate games with the built-in 2D deterministic engine driven by the trained AI model, instead of the default statistical engine. \"User teams only\" applies it to your teams' games; \"All games\" to the entire league. Watch the resulting 2D replay from any played game box score when enabled.",
-			values: [
-				{ key: "off", value: "Off (default engine)" },
-				{ key: "userOnly", value: "User teams only" },
-				{ key: "authoritative", value: "All games" },
-			],
-		},
+		// Le moteur 2D n'existe que pour le basket (dispatch bySport du pont) :
+		// ne pas proposer le reglage aux autres sports.
+		...(isSport("basketball")
+			? [
+					{
+						category: "General" as const,
+						key: "zengm2d",
+						name: "2D Game Engine (zengm2d)",
+						type: "string" as const,
+						description:
+							'Simulate games with the deterministic 2D engine (zengm2d: players, ball, shot zones, fatigue) instead of the default statistical engine. "User teams only" applies to your teams\' games, "All games" to the whole league. Games simulated this way get a live 2D view during live sim, and their play-by-play and box score come from the 2D engine. God mode forced results, Elam ending games, and All-Star games always use the default engine.',
+						values: [
+							{ key: "off", value: "Off (default engine)" },
+							{ key: "userOnly", value: "User teams only" },
+							{ key: "authoritative", value: "All games" },
+						],
+						stringify: (value: string | undefined) => {
+							return value === undefined ? "off" : value;
+						},
+						parse: (value: string) => {
+							return value;
+						},
+					},
+					{
+						category: "General" as const,
+						key: "zengm2dPolicy",
+						name: "2D Engine AI (zengm2d)",
+						type: "string" as const,
+						description:
+							'Which AI calls the shots inside the 2D engine. "Built-in rules" is the deterministic, calibrated policy (all 17 team stats within ±10% of reference basketball on measured runs). "Trained model" (policy-v4) replaces those decisions with the neural network trained in this repo — it picks its pass recipients itself (PASS_TO_0..3) and sees live fatigue (schema v3); measured on 200 games under engine 1.10.0 (real goal-side defense): 13 of 17 stats within ±10% (worst gaps: blocks +30%, free throws +15%, fouls +14%) and a 51% win rate in mirrored head-to-head against the rules policy (parity). "RL-trained (experimental)" (policy-rl-v4) is the same network after 312 dense-reinforcement episodes under the previous engine generation — kept for comparison. All models are fully deterministic (same seed, same match) and fall back to built-in rules if weights are missing or rejected by the schema guard. Only used when the 2D engine is active; the live 2D view always replays the model that simulated the match.',
+						values: [
+							{ key: "heuristic", value: "Built-in rules (default)" },
+							{ key: "neural", value: "Trained model (policy-v4)" },
+							{
+								key: "neural-rl",
+								value: "RL-trained (experimental, policy-rl-v4)",
+							},
+						],
+						stringify: (value: string | undefined) => {
+							return value === undefined ? "heuristic" : value;
+						},
+						parse: (value: string) => {
+							return value;
+						},
+					},
+				]
+			: []),
+		// Couche laya : basket uniquement (dispatch bySport du pont GM).
+		// Ne pas proposer le reglage aux autres sports.
+		...(isSport("basketball")
+			? [
+					{
+						category: "General" as const,
+						key: "laya",
+						name: "Laya GM Layer",
+						type: "string" as const,
+						description:
+							'AI general managers decide strategy, trade focus and cap moves in batch every 7 sim days, and notable games get auto-written news stories. Requires the local GM server (Apple Silicon): run "cd zengm2d/gm && .venv/bin/python serve.py" then set this to "On". Without the server, the game runs exactly as usual.',
+						values: [
+							{ key: "off", value: "Off (default)" as string },
+							{ key: "on", value: "On (local GM server)" },
+						],
+						stringify: (value: string | undefined) => {
+							return value === undefined ? "off" : value;
+						},
+						parse: (value: string) => {
+							return value;
+						},
+					},
+				]
+			: []),
 		{
 			category: "Injuries",
 			key: "stopOnInjuryGames",

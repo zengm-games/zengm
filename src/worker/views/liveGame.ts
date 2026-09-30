@@ -23,12 +23,18 @@ export const boxScoreToLiveSim = async ({
 	confetti,
 	playByPlay,
 	teamSeasonOverrides,
+	zengm2d,
 }: {
 	allStars: AllStars | undefined;
 	boxScore: Game;
 	confetti: boolean;
 	playByPlay: any[];
 	teamSeasonOverrides?: [TeamSeasonOverride, TeamSeasonOverride];
+	/**
+	 * Descripteur de rejeu du moteur 2D (basket uniquement). Permet a l'UI
+	 * d'afficher la visionneuse 2D du match regarde en direct.
+	 */
+	zengm2d?: any;
 }) => {
 	const otl = g.get("otl", "current");
 
@@ -174,6 +180,7 @@ export const boxScoreToLiveSim = async ({
 		initialBoxScore,
 		otl,
 		quarterLength: g.get("quarterLength"),
+		zengm2d,
 	};
 };
 
@@ -246,6 +253,7 @@ const updatePlayByPlay = async (
 			boxScore,
 			confetti,
 			playByPlay: inputs.playByPlay,
+			zengm2d: inputs.zengm2d,
 		});
 	}
 };

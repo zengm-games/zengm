@@ -25,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engine"
 ML = ROOT / "ml"
 DEFAULT_OUT = ML / "data" / "datasets"
+sys.path.insert(0, str(ML))
+
+import engine_meta  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
@@ -43,7 +46,7 @@ def engine_version() -> str:
     return "inconnue"
 
 
-def run_engine(games: int, seed_base: int, raw_path: Path, stride: int) -> dict:
+def run_engine(games: int, seed_base: int, raw_path: Path, stride: int, engine_args: list[str]) -> dict:
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     command = [
         "node",
@@ -57,6 +60,7 @@ def run_engine(games: int, seed_base: int, raw_path: Path, stride: int) -> dict:
         str(stride),
         "--out",
         str(raw_path),
+        *engine_args,
     ]
     print("$", " ".join(command))
     completed = subprocess.run(command, cwd=ENGINE, capture_output=True, text=True)
@@ -111,10 +115,29 @@ def main() -> int:
     parser.add_argument("--stride", type=int, default=24)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--keep-raw", action="store_true")
+    # Modes avances (DAgger / RL) : passes tels quels au CLI du moteur.
+    parser.add_argument("--rollout-policy", choices=["heuristic", "neural"], default="heuristic")
+    parser.add_argument("--weights", type=Path, default=None, help="poids du rollout neural")
+    parser.add_argument("--label", choices=["heuristic", "none"], default="heuristic")
+    parser.add_argument("--keep-all", action="store_true", help="desactive filtres et sous-echantillonnage (RL)")
+    parser.add_argument("--explore-epsilon", type=float, default=0.0)
+    parser.add_argument("--explore-temperature", type=float, default=1.0)
+    parser.add_argument("--learn-side", choices=["both", "home", "away"], default="both")
+    parser.add_argument("--mirror", action="store_true", help="rejoue chaque graine en inversant les cotes")
     args = parser.parse_args()
 
+    engine_args = ["--rollout-policy", args.rollout_policy, "--label", args.label,
+                   "--learn-side", args.learn_side, "--explore-epsilon", str(args.explore_epsilon),
+                   "--explore-temperature", str(args.explore_temperature)]
+    if args.weights:
+        engine_args += ["--weights", str(args.weights)]
+    if args.keep_all:
+        engine_args.append("--keep-all")
+    if args.mirror:
+        engine_args.append("--mirror")
+
     raw_path = ML / "data" / "raw" / f"seed-{args.seed_base}-games-{args.games}.jsonl"
-    engine_run = run_engine(args.games, args.seed_base, raw_path, args.stride)
+    engine_run = run_engine(args.games, args.seed_base, raw_path, args.stride, engine_args)
     if not raw_path.exists() or raw_path.stat().st_size == 0:
         raise SystemExit("le moteur n'a produit aucun echantillon")
 
@@ -130,15 +153,20 @@ def main() -> int:
         counts[name] = {"samples": count, "games": game_count}
 
     manifest = {
-        "schema": "zengm2d.dataset.v1",
+        "schema": "zengm2d.dataset.v2",
         "datasetId": args.dataset_id,
         "engineVersion": engine_version(),
-        "featureSchema": "zengm2d.feature-schema.v1",
-        "actions": 10,
-        "featureCount": 134,
+        "featureSchema": engine_meta.feature_schema(),
+        "actions": engine_meta.action_count(),
+        "featureCount": engine_meta.feature_count(),
         "seedBase": args.seed_base,
         "games": args.games,
         "stride": args.stride,
+        "rolloutPolicy": args.rollout_policy,
+        "labelMode": args.label,
+        "keepAll": args.keep_all,
+        "mirror": args.mirror,
+        "weights": str(args.weights) if args.weights else None,
         "samples": sum(c["samples"] for c in counts.values()),
         "split": counts,
         "gameIndexes": {"train": split["train"], "val": split["val"], "test": split["test"]},

@@ -19,6 +19,8 @@ export type PolicyPlayerView = {
 	vy: number;
 	attrs: EngineAttributes;
 	fouls: number;
+	/** Reserve d'effort [0..100] : la decision doit evaluer la meme adresse que le tir. */
+	stamina: number;
 	onCourt: boolean;
 	assignedManPid: number | null;
 };
@@ -39,6 +41,10 @@ export type PolicyView = {
 	possessionElapsed: number;
 	/** Instant de tir vise par le plan de possession (secondes de jeu). */
 	plannedShotAt: number;
+	/** Passes deja jouees dans la possession (pas dans le vecteur de features). */
+	passCount: number;
+	/** Ecran sur ballon planifie pour cette possession (PnR, decision moteur). */
+	ballScreen: boolean;
 	/** Affectation des emplacements de spacing (pid -> position cible). */
 	spotAssignments: Record<number, Vec2>;
 	/** Zone de tir visee par la possession (pilote le deplacement du porteur). */
@@ -68,6 +74,25 @@ export type ActionDecision = {
 	targetX?: number;
 	targetY?: number;
 };
+
+/**
+ * Destinataires de passe indexes par slot (schema v3).
+ *
+ * L'index d'un `PASS_TO_<k>` est defini ici une seule fois : coequiipers sur le
+ * terrain, porteur exclu, tries par pid croissant. La construction du masque
+ * (`simulation.ts`), la politique heuristique, la politique neuronale et
+ * l'export dataset passent tous par cette fonction — sinon une meme action
+ * designerait deux joueurs differents selon le code chemin.
+ */
+export const passTargets = (
+	players: readonly PolicyPlayerView[],
+	team: TeamSide,
+	handlerPid: number | null,
+): number[] =>
+	players
+		.filter((p) => p.onCourt && p.team === team && p.pid !== handlerPid)
+		.map((p) => p.pid)
+		.sort((a, b) => a - b);
 
 export type MoveIntent = {
 	pid: number;

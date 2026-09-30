@@ -11,10 +11,15 @@ Ce format permet une inference sans `@tensorflow/tfjs` (mode degrade garanti).
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-def keras_to_json(model, name: str, version: str, dataset_id: str, metrics: dict | None = None, feature_schema: str = "zengm2d.feature-schema.v1") -> dict:
+import engine_meta  # noqa: E402
+
+
+def keras_to_json(model, name: str, version: str, dataset_id: str, metrics: dict | None = None, feature_schema: str = engine_meta.feature_schema()) -> dict:
     layers = []
     for layer in model.layers:
         weights = layer.get_weights()

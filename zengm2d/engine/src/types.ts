@@ -1,6 +1,7 @@
 /** Types partages du moteur (spec sections 8, 9, 10, 13). */
 import type { EngineAttributes } from "./attributes.ts";
 import type { MatchEvent } from "./events.ts";
+import type { ZoneKey } from "./possessionMemory.ts";
 import type { SportConfig } from "./sportConfig.ts";
 
 export type TeamSide = 0 | 1;
@@ -128,6 +129,13 @@ export type TrajectoryPlayer = {
 	vy: number;
 	jersey: number;
 	state: string;
+	/**
+	 * Reserve d'effort [0..100] a cet instant. Purement descendante : elle ne
+	 * revient jamais dans la simulation (le hash du match ne la couvre pas), elle
+	 * sert au rendu pour que la fatigue se voie — foulee plus courte, moins de
+	 * monte-du-corps, torse en avant, respiration plus forte a l'arret.
+	 */
+	stamina: number;
 };
 
 export type TrajectoryFrame = {
@@ -156,6 +164,14 @@ export type MatchOptions = {
 	away: TeamInput;
 	config?: SportConfig;
 	policy?: any;
+	/**
+	 * Politiques par camp (entrainement/evaluation head-to-head). Par defaut les
+	 * deux camps utilisent `policy`. Le mouvement collectif (`move`) reste orchestre
+	 * par la politique du camp en possession — il est partage et deterministe
+	 * (spec J4), donc identique d'une politique a l'autre en pratique.
+	 */
+	policyHome?: any;
+	policyAway?: any;
 	fallbackPolicy?: any;
 	/** "none" (defaut) | "full" | nombre = ne garder qu'une frame sur n ticks */
 	recordTrajectory?: "none" | "full" | number;
@@ -165,9 +181,21 @@ export type MatchOptions = {
 	 * dataset d'apprentissage.
 	 */
 	recordFeatures?: boolean;
-	league?: { lid?: number; season?: number; gid?: number; day?: number; phase?: number };
+	league?: {
+		lid?: number;
+		season?: number;
+		gid?: number;
+		day?: number;
+		phase?: number;
+	};
 	/** Contraintes tactiques issues de la vue tactique (spec J8). */
 	tactic?: import("./tacticConstraints.ts").TacticConstraints;
+	/**
+	 * Blessures : probabilite par joueur et par minute de jeu. Par defaut la
+	 * valeur calibree de `TUNING.injuryPerPlayerMinute` ; permettre de la
+	 * surcharger laisse l'appelant (ZenGM) appliquer son propre reglage.
+	 */
+	injuryPerPlayerMinute?: number;
 	engineVersion?: string;
 	modelVersion?: string;
 	neutralSite?: boolean;
@@ -193,14 +221,34 @@ export type MatchResult = {
 	scoreByPeriod: Array<[number, number]>;
 	overtimes: number;
 	events: MatchEvent[];
-	boxScore: { teams: [BoxScoreTeam, BoxScoreTeam]; overtimes: number; scoreByPeriod: Array<[number, number]> };
+	boxScore: {
+		teams: [BoxScoreTeam, BoxScoreTeam];
+		overtimes: number;
+		scoreByPeriod: Array<[number, number]>;
+	};
 	advancedStats: AdvancedStats;
+	/**
+	 * Plans de possession joues, dans l'ordre : ce que chaque camp a voulu jouer
+	 * et ce que ca lui a rapporte. Champ de lecture (style d'equipe, audit du GM),
+	 * hors `simHash` — il ne change pas l'identite d'un rejeu.
+	 */
+	possessionPlan: {
+		team: TeamSide;
+		zone: ZoneKey;
+		screened: boolean;
+		points: number;
+	}[];
 	injuries: InjuryReport[];
 	trajectory?: TrajectoryFrame[];
 	trajectoryMode: string;
 	simHash: string;
 	performance: SimulationPerformance;
-	config: { sport: string; periodSeconds: number; foulOutLimit: number; shotClock: number };
+	config: {
+		sport: string;
+		periodSeconds: number;
+		foulOutLimit: number;
+		shotClock: number;
+	};
 };
 
 export type SimPlayer = {

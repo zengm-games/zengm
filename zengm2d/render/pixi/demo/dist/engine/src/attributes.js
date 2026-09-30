@@ -72,8 +72,11 @@ const clamp100 = (value        )         => Math.min(100, Math.max(0, value));
  * - rebounding  : rebonds                     <- 0.6*reb + 0.2*stre + 0.2*jmp
  * - fouling     : tendance a faire faute      <- 100 - 0.6*diq - 0.4*stre
  * - offenseIQ   : qualite de decision         <- 0.6*oiq + 0.4*diq
+ * - defenseIQ   : lecture defensive           <- 0.5*diq + 0.3*oiq + 0.2*spd
  * - passing     : qualite de passe            <- pss
- * - stamina     : resistance a l'effort       <- 0.7*endu + 0.3*stre
+ * - endurance   : reserve d'effort            <- endu (drain et recuperation,
+ *                 voir TUNING.stamina* ; le solde borne l'acceleration via
+ *                 `physics.fatigueMultiplier` depuis 1.6.0)
  * - height      : taille (m) approx. 1.72 + hgt/100 * 0.44
  */
 export const deriveEngineAttributes = (ratings          )                   => {
@@ -111,6 +114,22 @@ export const deriveEngineAttributes = (ratings          )                   => {
 		stealing: clamp100(0.5 * diq + 0.3 * spd + 0.2 * drb),
 		fouling: clamp100(100 - 0.6 * diq - 0.4 * stre),
 	};
+};
+
+/**
+ * Forme de la fatigue, partagee par tout ce qu'elle abime (acceleration dans
+ * `physics`, adresse dans `shooting`). Exposant > 1 = loi convexe : la reserve
+ * compte, la performance tient tant qu'il reste du gaz puis s'effondre. Une loi
+ * lineaire faisait payer le meme prix a un joueur frais qui recule d'un cran et
+ * a un joueur vide qui recule du meme cran.
+ */
+export const FATIGUE_CURVATURE = 2;
+
+/** Part [0..1] de performance emportee par la fatigue, a la forme prescrite. */
+export const fatigueDepletion = (staminaNow        )         => {
+	const value = Number.isFinite(staminaNow) ? staminaNow : 100;
+	const depleted = Math.max(0, Math.min(1, (100 - value) / 100));
+	return depleted ** FATIGUE_CURVATURE;
 };
 
 /** Vitesse maximale du joueur (m/s), spec section 6.1. */

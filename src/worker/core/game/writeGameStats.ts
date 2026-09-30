@@ -351,7 +351,7 @@ export const gameSimToBoxScore = async (results: GameResults, att: number) => {
 	}
 
 	// We want text at the beginning, because adding game information is redundant when attached to the box score. Later notify about events
-	for (const clutchPlay of results.clutchPlays) {
+	for (const clutchPlay of results.clutchPlays ?? []) {
 		// @ts-expect-error
 		gameStats.clutchPlays.push(`${clutchPlay.text}.`);
 	}
@@ -578,7 +578,7 @@ const writeGameStats = async (
 		};
 	}
 
-	for (const clutchPlay of results.clutchPlays) {
+	for (const clutchPlay of results.clutchPlays ?? []) {
 		const indTeam = clutchPlay.tids[0] === results.team[0].id ? 0 : 1;
 		const indOther = indTeam === 0 ? 1 : 0;
 		const won = indTeam === tw;

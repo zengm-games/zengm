@@ -1,5 +1,6 @@
 import { idb } from "../../db/index.ts";
 import { g, local } from "../../util/index.ts";
+import type { LayaTradeHint } from "../../../common/layaGm.ts";
 import isUntradable from "./isUntradable.ts";
 import makeItWork from "./makeItWork.ts";
 import processTrade from "./processTrade.ts";
@@ -28,14 +29,32 @@ const getAITids = async () => {
 		.map((t) => t.tid);
 };
 
-const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
+const attempt = async (
+	valueChangeCalculator: ValueChangeCalculator,
+	gmHints?: Record<number, LayaTradeHint>,
+) => {
 	const aiTids = await getAITids();
 
 	if (aiTids.length === 0) {
 		return false;
 	}
 
-	const tid = choice(aiTids);
+	// Biais laya GM (reglage "laya") : privilegier les equipes dont la direction
+	// veut bouger (tradeFocus != none, ou clear_space au-dessus de la taxe).
+	const activeTids =
+		gmHints === undefined
+			? []
+			: aiTids.filter((tid2) => {
+					const hint = gmHints[tid2];
+					return (
+						hint !== undefined &&
+						(hint.tradeFocus !== "none" || hint.capMove === "clear_space")
+					);
+				});
+	const tid =
+		activeTids.length > 0 && Math.random() < 0.6
+			? choice(activeTids)
+			: choice(aiTids);
 	const otherTids = aiTids.filter((tid2) => tid !== tid2);
 
 	if (otherTids.length === 0) {
@@ -59,14 +78,23 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 	const pids: number[] = [];
 	const dpids: number[] = [];
 
-	if ((r < 0.7 || draftPicks.length === 0) && players.length > 0) {
+	// Biais laya GM : un GM en quete de choix de draft (tradeFocus "picks")
+	// cible davantage les picks ; sinon comportement natif.
+	const picksPreferred = gmHints?.[tid]?.tradeFocus === "picks";
+	const playerThreshold = picksPreferred ? 0.35 : 0.7;
+	const picksThreshold = picksPreferred ? 0.75 : 0.85;
+
+	if ((r < playerThreshold || draftPicks.length === 0) && players.length > 0) {
 		// Weight by player value - good player more likely to be in trade
 		const p = choice(players, (p) => p.value);
 		if (!p) {
 			return false;
 		}
 		pids.push(p.pid);
-	} else if ((r < 0.85 || players.length === 0) && draftPicks.length > 0) {
+	} else if (
+		(r < picksThreshold || players.length === 0) &&
+		draftPicks.length > 0
+	) {
 		dpids.push(choice(draftPicks).dpid);
 	} else {
 		// Weight by player value - good player more likely to be in trade
@@ -143,7 +171,7 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 
 const DEFAULT_NUM_TEAMS = 30;
 
-const betweenAiTeams = async () => {
+const betweenAiTeams = async (gmHints?: Record<number, LayaTradeHint>) => {
 	if (g.get("forceHistoricalRosters")) {
 		return false;
 	}
@@ -167,7 +195,7 @@ const betweenAiTeams = async () => {
 		const valueChangeCalculator = new ValueChangeCalculator();
 
 		for (let i = 0; i < numAttempts; i++) {
-			const tradeTids = await attempt(valueChangeCalculator);
+			const tradeTids = await attempt(valueChangeCalculator, gmHints);
 			if (tradeTids) {
 				// Don't need to recompute draft pick value
 				valueChangeCalculator.invalidateCache({ teams: tradeTids });

@@ -1,0 +1,148 @@
+/**
+ * Tests de l'horloge de lecture partagee (Canvas + PixiJS).
+ *
+ * Le defaut corrige : un rendu cale sur `speed * ticksPerSecond` atteint le
+ * plafond du play-by-play en une ou deux images puis reste **fige** jusqu'a
+ * l'arret suivant (~85 % du temps mesure au reglage par defaut). L'horloge doit
+ * donc suivre le rythme reel du play-by-play et, quand le plafond est atteint,
+ * ralentir sans jamais s'arreter.
+ */
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { PlaybackClock } from "../src/clock.ts";
+
+const FRAME_MS = 1000 / 60;
+
+/** Simule un pas de temps de `count` images en retournant la suite des ticks. */
+const frames = (
+	clock: PlaybackClock,
+	count: number,
+	maxTick = Number.MAX_SAFE_INTEGER,
+) => {
+	const ticks: number[] = [];
+	for (let i = 0; i < count; i++) {
+		ticks.push(clock.step(FRAME_MS, maxTick).tick);
+	}
+	return ticks;
+};
+
+test("lecture libre : le curseur avance a speed * ticksPerSecond", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, speed: 2 });
+	const step = clock.step(1000);
+	assert.equal(step.tick, 120);
+	assert.equal(step.pinned, false);
+	assert.equal(step.seek, false);
+});
+
+test("lecture libre : bornee par la fin du match", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, speed: 16 });
+	assert.equal(clock.step(1000, 600).tick, 600);
+});
+
+test("rythme mesure : le curseur suit le play-by-play, pas la vitesse demandee", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, speed: 4, pace: 240 });
+	clock.setTargetTick(0);
+	let pbp = 0;
+	for (let i = 0; i < 60; i++) {
+		// Le play-by-play avance de 4 ticks par image, soit 240 ticks/s murales
+		// (contre 4 x 60 = 2400 ticks/s si on le calait sur `speed`).
+		pbp += 4;
+		clock.setTargetTick(pbp);
+		clock.step(FRAME_MS);
+	}
+	assert.ok(Math.abs(clock.cursor - 240) <= 1, `curseur : ${clock.cursor}`);
+	assert.ok(
+		Math.abs(clock.cursor - pbp) <= 1,
+		"le curseur ne suit pas le play-by-play",
+	);
+});
+
+test("rythme mesure : le retard est rattrape mais l'avance reste bornee", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
+	clock.setTargetTick(600);
+	const step = clock.step(1000, 100000);
+	// 600 ticks de retard : rattrapage borne (x6 au maximum), puis plafond a
+	// 6 s de jeu d'avance sur le play-by-play (leadSeconds par defaut).
+	assert.equal(step.tick, 600 + 360);
+	assert.equal(step.pinned, true);
+});
+
+test("un arret long ne fige plus le rendu (reprise au ralenti bornee)", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
+	clock.setTargetTick(0);
+	let pbp = 0;
+	for (let i = 0; i < 60; i++) {
+		pbp += 4;
+		clock.setTargetTick(pbp);
+		clock.step(FRAME_MS);
+	}
+	const aligned = clock.cursor;
+
+	// Le play-by-play ne fournit plus aucun arret pendant 4 s murales (temps
+	// mort, arbitrage video, fin de periode).
+	const ticks = frames(clock, 240);
+	const deltas = ticks.map(
+		(tick, index) => tick - (index === 0 ? aligned : ticks[index - 1]!),
+	);
+	assert.ok(
+		deltas.every((delta) => delta >= 0),
+		"le curseur recule",
+	);
+	// Le rendu ne s'immobilise pas : au pire un maintien de 250 ms (pinGraceMs)
+	// au plafond d'avance, puis reprise au ralenti (45 % du rythme).
+	const held = deltas.filter((delta) => delta === 0).length;
+	assert.ok(held <= 20, `images figees : ${held}`);
+	assert.ok(
+		clock.cursor > aligned + 300,
+		`curseur immobile : ${clock.cursor - aligned}`,
+	);
+	// Jamais plus de 15 s de jeu d'avance sur le play-by-play.
+	assert.ok(clock.cursor <= aligned + 15 * 60 + 1);
+	assert.ok(clock.pinnedMs > 0, "le plafond n'a pas ete atteint");
+});
+
+test("un arret suivant relance le rendu au rythme plein", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
+	clock.setTargetTick(0);
+	frames(clock, 60);
+	const before = clock.cursor;
+	// Arret long puis nouvel arret du play-by-play 8 s de jeu plus loin.
+	frames(clock, 120);
+	clock.setTargetTick(before + 8 * 60);
+	const ticks = frames(clock, 30);
+	const last = ticks.at(-1)!;
+	assert.ok(last > before, "le rendu ne repart pas");
+	assert.ok(
+		last - before > 30 * 2,
+		`rythme de reprise trop lent : ${last - before}`,
+	);
+});
+
+test("les sauts repositionnent le curseur (avance rapide, rembobinage)", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
+	clock.seek(3000);
+	assert.equal(clock.cursor, 3000);
+	// Retour en arriere de plus de 20 s de jeu : repositionnement immediat.
+	assert.equal(clock.setTargetTick(1200), true);
+	assert.equal(clock.cursor, 1200);
+	// Petit pas en avant : simple rattrapage, sans repositionnement.
+	assert.equal(clock.setTargetTick(1300), false);
+	assert.equal(clock.cursor, 1200);
+});
+
+test("setPace(null) retablit la lecture libre calibree sur speed", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, speed: 1, pace: 240 });
+	assert.equal(clock.step(1000).tick, 240);
+	clock.setPace(null);
+	assert.equal(clock.step(1000).tick, 240 + 60);
+	clock.setPace(0);
+	assert.equal(clock.step(1000).tick, 240 + 120);
+});
+
+test("setSpeed borne la vitesse de lecture libre", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60 });
+	clock.setSpeed(100);
+	assert.equal(clock.step(1000).tick, 16 * 60);
+	clock.setSpeed(0);
+	assert.equal(clock.step(1000).tick, 16 * 60 + 0.25 * 60);
+});

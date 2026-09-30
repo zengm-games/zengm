@@ -1,24 +1,39 @@
 {
-  "schema": "zengm2d.pixi-verification.v1",
-  "generatedAt": "2026-09-21T00:49:26.828Z",
-  "browser": "153.0.8010.12",
-  "display": {
-    "fps": 59.9,
-    "frames": 121,
-    "tick": 1092,
-    "maxTick": 174880
-  },
-  "interactions": {
-    "paused": 1108,
-    "stillPaused": 1108,
-    "pauseWorks": true,
-    "speedWorks": true
-  },
-  "unexpectedErrors": [],
-  "expectedErrors": [
-    "Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "Failed to load resource: the server responded with a status of 404 (Not Found)"
-  ],
-  "conclusion": "conforme"
+	"schema": "zengm2d.pixi-verification.v1",
+	"generatedAt": "2026-09-29T19:14:09.216Z",
+	"browser": "153.0.8010.12",
+	"display": {
+		"fps": 59.9,
+		"frames": 121,
+		"tick": 1040,
+		"maxTick": 176826
+	},
+	"interactions": {
+		"paused": 1088,
+		"stillPaused": 1088,
+		"pauseWorks": true,
+		"speedWorks": true
+	},
+	"animation": {
+		"players": 10,
+		"samples": 151,
+		"maxTurnRateDegreesPerGameSecond": 949,
+		"strideWhileStopped": 0,
+		"cyclesSeen": 192.2,
+		"animatedPlayers": 10,
+		"feetFrozen": 0,
+		"nonFinite": 0,
+		"poseNotApplied": 0,
+		"dribbleSamples": 121,
+		"dribbleSpread": 0.69,
+		"feetJudgedPlayers": 10,
+		"feetFrozenDiagnostics": []
+	},
+	"unexpectedErrors": [],
+	"expectedErrors": [
+		"Failed to load resource: the server responded with a status of 404 (Not Found)",
+		"Failed to load resource: the server responded with a status of 404 (Not Found)",
+		"Failed to load resource: the server responded with a status of 404 (Not Found)"
+	],
+	"conclusion": "conforme"
 }

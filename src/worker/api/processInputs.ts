@@ -490,6 +490,8 @@ const liveGame = (params: RouteParams<"liveGame">, ctxBBGM: any) => {
 		fromAction: boolean;
 		gid?: number;
 		playByPlay?: any[];
+		// Descripteur de rejeu du moteur 2D (basket uniquement)
+		zengm2d?: any;
 	} = {
 		fromAction: !!ctxBBGM.fromAction,
 	};
@@ -497,6 +499,10 @@ const liveGame = (params: RouteParams<"liveGame">, ctxBBGM: any) => {
 	if (ctxBBGM.playByPlay !== undefined) {
 		obj.gid = ctxBBGM.gidOneGame;
 		obj.playByPlay = ctxBBGM.playByPlay;
+	}
+
+	if (ctxBBGM.zengm2d !== undefined) {
+		obj.zengm2d = ctxBBGM.zengm2d;
 	}
 
 	return obj;

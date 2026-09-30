@@ -418,6 +418,9 @@ const processLiveGameEvents = ({
 	let text;
 	let t: 0 | 1 | undefined;
 	let textOnly = false;
+	// Tick moteur du dernier evenement consomme : pilote l'horloge de la
+	// visionneuse 2D (present sur les plays produits par le moteur zengm2d).
+	let tick: number | undefined;
 
 	while (!stop && events.length > 0) {
 		const e = events.shift();
@@ -521,6 +524,9 @@ const processLiveGameEvents = ({
 		} else if (e.type !== "init") {
 			text = getText(e, boxScore);
 			t = actualT;
+			if (eAny.tick !== undefined) {
+				tick = eAny.tick;
+			}
 			textOnly =
 				e.type === "gameOver" ||
 				e.type === "period" ||
@@ -579,6 +585,7 @@ const processLiveGameEvents = ({
 		t,
 		text,
 		textOnly,
+		tick,
 	};
 };
 

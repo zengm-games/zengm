@@ -48,7 +48,12 @@ cd zengm2d/render/pixi && node tools/verify-pixi.mjs --gpu
 2. **Fond transparent** obligatoire (sinon le sprite masque le terrain).
 3. **Point de pivot centré** : le code applique `anchor.set(0.5)` — un sprite conçu
    centré (joueur au milieu de l'image) s'alignera parfaitement.
-4. Si vous ajoutez un slot (ex. `hoop`, `coach`), ajoutez-le dans `SPRITE_SLOTS`
+4. **Un sprite n'est jamais pivoté** : l'animation applique la position et la montée
+   du buste, mais garde votre dessin droit (`engine2d.ts: updateAvatar`, branche
+   `parts.texture`). L'orientation par la vélocité n'est appliquée qu'au rendu
+   vectoriel — si vous voulez des avatars qui tournent, fournissez un sprite par
+   orientation et dites-le, c'est un cas à traiter à part.
+5. Si vous ajoutez un slot (ex. `hoop`, `coach`), ajoutez-le dans `SPRITE_SLOTS`
    puis utilisez `tryLoadSprite` + `Assets.load` — jamais de `readFileSync` dans le
    navigateur.
 
@@ -56,4 +61,6 @@ cd zengm2d/render/pixi && node tools/verify-pixi.mjs --gpu
 
 - `zengm2d/engine/**` (moteur de simulation, IA, RL) — aucune dépendance aux sprites.
 - `zengm2d/ml/**` (entraînement, checkpoints, évaluation).
-- `render/pixi/src/playback.ts` (interpolation temporelle).
+- **Tout ce qui retourne dans la simulation** : le rendu lit des frames, il n'en
+  écrit jamais. (`render/pixi/src/playback.ts` interpole désormais `vx/vy` en plus de
+  `x/y` parce que l'animation en a besoin — c'est toujours du lecture seule.)

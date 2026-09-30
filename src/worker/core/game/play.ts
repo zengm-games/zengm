@@ -36,6 +36,7 @@ import type {
 } from "../../../common/types.ts";
 import allowForceTie from "../../../common/allowForceTie.ts";
 import getWinner from "../../../common/getWinner.ts";
+import layaBridge from "../gm/layaBridge.ts";
 import { setLiveSimRatingsStatsPopoverPlayers } from "./setLiveSimRatingsStatsPopoverPlayers.ts";
 import {
 	getOneUpcomingGame,
@@ -44,8 +45,7 @@ import {
 import { isSport } from "../../../common/sportFunctions.ts";
 import { last } from "../../../common/utils.ts";
 import { advStats } from "../../util/advStats.ts";
-import { zengm2dResult } from "./zengm2dBridge.ts";
-
+import zengm2dBridge from "./zengm2dBridge.ts";
 /**
  * Play one or more days of games.
  *
@@ -283,15 +283,36 @@ const play = async (
 
 			// Do this stuff after injuries, so autoSign knows the injury status of players for the next game
 			const phase = g.get("phase");
+
+			// Couche laya (GM vivants + fil narratif, basket uniquement via bySport) :
+			// decisions en batch et articles avant le travail IA existant, pour que
+			// les strategies mises a jour influencent la journee. Reglage "laya".
+			// Aucune erreur ne peut remonter : la journee ne depend pas du serveur GM.
+			if (layaBridge) {
+				try {
+					await layaBridge.runDay(results);
+				} catch (error) {
+					logEvent(
+						{
+							type: "error",
+							text: `Laya GM layer skipped: ${(error as Error).message}`,
+							showNotification: false,
+							saveToDb: false,
+						},
+						conditions,
+					);
+				}
+			}
+
 			if (
 				phase === PHASE.REGULAR_SEASON ||
 				phase === PHASE.AFTER_TRADE_DEADLINE
 			) {
 				await freeAgents.decreaseDemands();
-				await freeAgents.autoSign();
+				await freeAgents.autoSign(layaBridge?.getAutoSignHints());
 			}
 			if (phase === PHASE.REGULAR_SEASON) {
-				await trade.betweenAiTeams();
+				await trade.betweenAiTeams(layaBridge?.getTradeHints());
 			}
 		}
 
@@ -328,6 +349,10 @@ const play = async (
 					raw = {
 						gidOneGame,
 						playByPlay: result.playByPlay,
+						// Descripteur de rejeu du moteur 2D (basket uniquement, absent
+						// pour les autres sports et pour les matchs simules par le
+						// moteur natif).
+						zengm2d: result.zengm2d,
 					};
 					url = helpers.leagueUrl(["live_game"]);
 				}
@@ -347,11 +372,12 @@ const play = async (
 		}
 	};
 
-	const getResult = ({
+	const getResult = async ({
 		gid,
 		day,
 		teams,
 		doPlayByPlay = false,
+		forceWin = false,
 		homeCourtFactor = 1,
 		neutralSite = false,
 	}: {
@@ -359,6 +385,7 @@ const play = async (
 		day: number | undefined;
 		teams: [any, any];
 		doPlayByPlay?: boolean;
+		forceWin?: boolean;
 		homeCourtFactor?: number;
 		neutralSite?: boolean;
 	}) => {
@@ -391,24 +418,36 @@ const play = async (
 			baseInjuryRate = g.get("injuryRate");
 		}
 
-		// Mode moteur 2D (zengm2d) : "authoritative" simule tous les matchs avec
-		// le moteur deterministe + IA ; "userOnly" seulement les equipes
-		// utilisateur. Defaut : moteur GameSim natif, comportement inchange.
+		// Mode moteur 2D (zengm2d). `zengm2dBridge` est undefined hors basket.
+		// Il est ecarte quand une simulation 2D ne serait pas fidele :
+		//  - match force (god mode) : la boucle relance des milliers de simulations ;
+		//  - fin de match Elam : non implementee par le moteur 2D ;
+		//  - All-Star Game : equipes speciales, non gerees par le pont.
+		// Le match regarde en direct est supporte : le play-by-play est traduit
+		// depuis le moteur 2D (texte + canal `stat`), et la visionneuse 2D de l'UI
+		// rejoue le meme match a l'identique.
 		const zengm2dMode = g.get("zengm2d");
 		const userTids = g.get("userTids");
 		const zengm2dApplies =
+			zengm2dBridge !== undefined &&
+			zengm2dMode !== "off" &&
 			!allStarGame &&
+			!forceWin &&
+			!g.get("elam") &&
 			(zengm2dMode === "authoritative" ||
-				(zengm2dMode === "userOnly" &&
-					(userTids.includes(teams[0].id) || userTids.includes(teams[1].id))));
-		if (zengm2dApplies) {
+				userTids.includes(teams[0].id) ||
+				userTids.includes(teams[1].id));
+		if (zengm2dApplies && zengm2dBridge) {
 			try {
-				return zengm2dResult({
+				return await zengm2dBridge({
 					gid,
 					day,
 					teams,
 					homeCourtFactor,
-					neutralSite: neutralSite || allStarGame,
+					neutralSite,
+					// Match regarde en direct : le play-by-play est traduit depuis le
+					// moteur 2D, donc le texte et le box score restent synchronises.
+					doPlayByPlay,
 				});
 			} catch (error) {
 				// Repli automatique : jamais de match perdu a cause du moteur 2D.
@@ -504,11 +543,12 @@ const play = async (
 						}
 					}
 
-					const result = getResult({
+					const result = await getResult({
 						gid: game.gid,
 						day: game.day,
 						teams: helpers.deepCopy(teamsInput), // So stats start at 0 each time
 						doPlayByPlay,
+						forceWin: true,
 						homeCourtFactor,
 					});
 
@@ -575,7 +615,7 @@ const play = async (
 					(g.get("neutralSite") === "playoffs" ||
 						(g.get("neutralSite") === "finals" && game.finals));
 
-				const result = getResult({
+				const result = await getResult({
 					gid: game.gid,
 					day: game.day,
 					teams: teamsInput,

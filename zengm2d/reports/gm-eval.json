@@ -1,0 +1,129 @@
+{
+	"schema": "zengm2d.gm-eval.v1",
+	"backend": "laya",
+	"modelVersion": "aac6fef/laya-multilingual-mlx",
+	"loadError": null,
+	"scenarios": [
+		{
+			"scenario": "contender_riche",
+			"record": "50-18",
+			"winPct": 0.735,
+			"overTax": false,
+			"injured": 0,
+			"decision": {
+				"strategy": "contend",
+				"tradeFocus": "star",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			},
+			"baseline": {
+				"strategy": "contend",
+				"tradeFocus": "star",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			},
+			"agreesWithRules": true,
+			"source": "guarded",
+			"latencyMs": 212.28
+		},
+		{
+			"scenario": "contender_pauvre",
+			"record": "46-22",
+			"winPct": 0.676,
+			"overTax": true,
+			"injured": 2,
+			"decision": {
+				"strategy": "contend",
+				"tradeFocus": "none",
+				"capMove": "stand_pat",
+				"rotation": "win_now"
+			},
+			"baseline": {
+				"strategy": "contend",
+				"tradeFocus": "depth",
+				"capMove": "stand_pat",
+				"rotation": "win_now"
+			},
+			"agreesWithRules": false,
+			"source": "laya",
+			"latencyMs": 113.14
+		},
+		{
+			"scenario": "reconstruction_jeune",
+			"record": "12-58",
+			"winPct": 0.171,
+			"overTax": false,
+			"injured": 1,
+			"decision": {
+				"strategy": "rebuild",
+				"tradeFocus": "none",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			},
+			"baseline": {
+				"strategy": "rebuild",
+				"tradeFocus": "picks",
+				"capMove": "stand_pat",
+				"rotation": "develop_youth"
+			},
+			"agreesWithRules": false,
+			"source": "laya",
+			"latencyMs": 113.02
+		},
+		{
+			"scenario": "effectif_decime",
+			"record": "28-40",
+			"winPct": 0.412,
+			"overTax": false,
+			"injured": 4,
+			"decision": {
+				"strategy": "retool",
+				"tradeFocus": "depth",
+				"capMove": "extend_core",
+				"rotation": "develop_youth"
+			},
+			"baseline": {
+				"strategy": "retool",
+				"tradeFocus": "depth",
+				"capMove": "extend_core",
+				"rotation": "develop_youth"
+			},
+			"agreesWithRules": true,
+			"source": "guarded",
+			"latencyMs": 114.61
+		},
+		{
+			"scenario": "fin_de_saison_mediane",
+			"record": "34-34",
+			"winPct": 0.5,
+			"overTax": false,
+			"injured": 1,
+			"decision": {
+				"strategy": "contend",
+				"tradeFocus": "none",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			},
+			"baseline": {
+				"strategy": "retool",
+				"tradeFocus": "picks",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			},
+			"agreesWithRules": false,
+			"source": "laya",
+			"latencyMs": 113.67
+		}
+	],
+	"distinctDecisions": 5,
+	"reproducible": true,
+	"latencyMs": {
+		"median": 113.67,
+		"p95": 114.61,
+		"max": 212.28,
+		"budgetMs": 1000.0
+	},
+	"peakRssMb": 1108.5,
+	"businessViolations": [],
+	"conclusion": "conforme"
+}

@@ -1,0 +1,200 @@
+{
+	"schema": "zengm2d.policy-calibration-comparison.v1",
+	"generatedAt": "2026-09-25",
+	"protocol": "zengm2d/engine/tools/calibrate.mjs --games 200 --seed-base 1000 (syntheticTeams(7, 60))",
+	"tolerance": 0.1,
+	"games": 200,
+	"heuristic": {
+		"policy": {
+			"selection": "heuristic",
+			"id": "heuristic-v1",
+			"kind": "heuristic",
+			"fallbacks": 0
+		},
+		"failures": 0,
+		"medianSimMs": 348.96
+	},
+	"neural": {
+		"policy": {
+			"selection": "neural",
+			"id": "neural-policy-v1",
+			"kind": "neural",
+			"fallbacks": 0
+		},
+		"failures": 6,
+		"medianSimMs": 651.16
+	},
+	"comparison": [
+		{
+			"stat": "pts",
+			"reference": 112,
+			"heuristicMean": 110.835,
+			"heuristicDevPct": 1.04,
+			"neuralMean": 111.3325,
+			"neuralDevPct": 0.6,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "fga",
+			"reference": 89,
+			"heuristicMean": 89.2775,
+			"heuristicDevPct": 0.31,
+			"neuralMean": 92.755,
+			"neuralDevPct": 4.22,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "fgPct",
+			"reference": 0.475,
+			"heuristicMean": 0.4625,
+			"heuristicDevPct": 2.62,
+			"neuralMean": 0.4397,
+			"neuralDevPct": 7.44,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "tpa",
+			"reference": 35,
+			"heuristicMean": 32.71,
+			"heuristicDevPct": 6.54,
+			"neuralMean": 33.4375,
+			"neuralDevPct": 4.46,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "tpPct",
+			"reference": 0.36,
+			"heuristicMean": 0.3441,
+			"heuristicDevPct": 4.43,
+			"neuralMean": 0.3341,
+			"neuralDevPct": 7.21,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "fta",
+			"reference": 22,
+			"heuristicMean": 22.2625,
+			"heuristicDevPct": 1.19,
+			"neuralMean": 24.8175,
+			"neuralDevPct": 12.81,
+			"heuristicOk": true,
+			"neuralOk": false
+		},
+		{
+			"stat": "ftPct",
+			"reference": 0.78,
+			"heuristicMean": 0.7642,
+			"heuristicDevPct": 2.03,
+			"neuralMean": 0.7567,
+			"neuralDevPct": 2.98,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "orb",
+			"reference": 10.5,
+			"heuristicMean": 10.9625,
+			"heuristicDevPct": 4.4,
+			"neuralMean": 11.7825,
+			"neuralDevPct": 12.21,
+			"heuristicOk": true,
+			"neuralOk": false
+		},
+		{
+			"stat": "drb",
+			"reference": 33.5,
+			"heuristicMean": 34.02,
+			"heuristicDevPct": 1.55,
+			"neuralMean": 37.2375,
+			"neuralDevPct": 11.16,
+			"heuristicOk": true,
+			"neuralOk": false
+		},
+		{
+			"stat": "ast",
+			"reference": 26,
+			"heuristicMean": 24.86,
+			"heuristicDevPct": 4.38,
+			"neuralMean": 24.07,
+			"neuralDevPct": 7.42,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "stl",
+			"reference": 7.5,
+			"heuristicMean": 7.8825,
+			"heuristicDevPct": 5.1,
+			"neuralMean": 9.765,
+			"neuralDevPct": 30.2,
+			"heuristicOk": true,
+			"neuralOk": false
+		},
+		{
+			"stat": "blk",
+			"reference": 5,
+			"heuristicMean": 4.665,
+			"heuristicDevPct": 6.7,
+			"neuralMean": 6.0925,
+			"neuralDevPct": 21.85,
+			"heuristicOk": true,
+			"neuralOk": false
+		},
+		{
+			"stat": "tov",
+			"reference": 13.5,
+			"heuristicMean": 13.345,
+			"heuristicDevPct": 1.15,
+			"neuralMean": 15.1575,
+			"neuralDevPct": 12.28,
+			"heuristicOk": true,
+			"neuralOk": false
+		},
+		{
+			"stat": "pf",
+			"reference": 20,
+			"heuristicMean": 20.9475,
+			"heuristicDevPct": 4.74,
+			"neuralMean": 22,
+			"neuralDevPct": 10,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "poss",
+			"reference": 99,
+			"heuristicMean": 101.4555,
+			"heuristicDevPct": 2.48,
+			"neuralMean": 107.0497,
+			"neuralDevPct": 8.13,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "tsPct",
+			"reference": 0.58,
+			"heuristicMean": 0.5593,
+			"heuristicDevPct": 3.56,
+			"neuralMean": 0.5373,
+			"neuralDevPct": 7.36,
+			"heuristicOk": true,
+			"neuralOk": true
+		},
+		{
+			"stat": "eFgPct",
+			"reference": 0.545,
+			"heuristicMean": 0.5258,
+			"heuristicDevPct": 3.52,
+			"neuralMean": 0.5,
+			"neuralDevPct": 8.26,
+			"heuristicOk": true,
+			"neuralOk": true
+		}
+	],
+	"conclusion": "heuristic-v1 est la reference calibree (0/17 hors tolerance). neural-policy-v1 (policy-v2) reste utilisable en option mais sort de la tolerance sur 6/17 stats (stl +30%, blk +21%, tov +12%, fta +12%, orb +12%, drb +11%) : plus de possessions, plus de pertes de balle et de tirs manques, donc plus de rebonds et de contres. Le total de points reste juste (-0,6%). Conclusion : garder heuristic par defaut ; recalibrer le modele avant de changer."
+}

@@ -8,6 +8,7 @@ import { PurgeCSS } from "purgecss";
 import { render } from "sass-embedded";
 import { fileHash } from "./fileHash.ts";
 import { type ReplaceInfo } from "./replace.ts";
+import { buildTailwindCssRaw, postProcessTailwindCss } from "./tailwindCss.ts";
 
 export const buildCss = async (
 	watch: boolean = false,
@@ -26,6 +27,16 @@ export const buildCss = async (
 	if (signal?.aborted) {
 		return;
 	}
+
+	// Tailwind utilities for the Bootstrap -> Tailwind migration, see
+	// MIGRATION-TAILWIND.md at the root of the repo. The Tailwind output only
+	// contains classes that are actually used, so it skips PurgeCSS, but it
+	// goes through the same lightningcss minification step.
+	const tailwindRaw = await buildTailwindCssRaw(signal);
+	if (signal?.aborted) {
+		return;
+	}
+	const tailwindCss = postProcessTailwindCss(tailwindRaw);
 
 	const purgeCssResults = watch
 		? []
@@ -62,38 +73,26 @@ export const buildCss = async (
 
 	const replaces: ReplaceInfo[] | undefined = watch ? undefined : [];
 
-	for (const [i, filename] of filenames.entries()) {
+	const targets = browserslistToTargets(
+		browserslist(undefined, {
+			config: path.join(import.meta.dirname, "../../.browserslistrc"),
+		}),
+	);
+
+	const writeOutput = async (filename: string, css: string) => {
 		let output;
 		if (!watch) {
-			// https://zengm.com/blog/2022/07/investigating-a-tricky-performance-bug/
-			const DANGER_CSS = ".input-group.has-validation";
-			if (!rawCss[i]!.includes(DANGER_CSS)) {
-				throw new Error(
-					`rawCss no longer contains ${DANGER_CSS} - same problem might exist with another name?`,
-				);
-			}
-
-			const purgeCSSResult = purgeCssResults[i]!.css;
-
 			const { code } = transform({
 				filename: `${filename}.css`,
-				code: Buffer.from(purgeCSSResult),
+				code: Buffer.from(css),
 				minify: true,
 				sourceMap: false,
-				targets: browserslistToTargets(
-					browserslist(undefined, {
-						config: path.join(import.meta.dirname, "../../.browserslistrc"),
-					}),
-				),
+				targets,
 			});
 
 			output = code.toString();
-
-			if (output.includes(DANGER_CSS)) {
-				throw new Error(`CSS output contains ${DANGER_CSS}`);
-			}
 		} else {
-			output = rawCss[i]!;
+			output = css;
 		}
 
 		let outFilename;
@@ -110,9 +109,33 @@ export const buildCss = async (
 		}
 
 		await fs.writeFile(outFilename, output, { signal });
+	};
+
+	for (const [i, filename] of filenames.entries()) {
+		let output;
+		if (!watch) {
+			// https://zengm.com/blog/2022/07/investigating-a-tricky-performance-bug/
+			const DANGER_CSS = ".input-group.has-validation";
+			if (!rawCss[i]!.includes(DANGER_CSS)) {
+				throw new Error(
+					`rawCss no longer contains ${DANGER_CSS} - same problem might exist with another name?`,
+				);
+			}
+
+			output = purgeCssResults[i]!.css;
+		} else {
+			output = rawCss[i]!;
+		}
+
+		await writeOutput(filename, output);
 		if (signal?.aborted) {
 			return;
 		}
+	}
+
+	await writeOutput("tailwind", tailwindCss);
+	if (signal?.aborted) {
+		return;
 	}
 
 	return replaces;

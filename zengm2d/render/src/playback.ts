@@ -24,6 +24,13 @@ export interface PlaybackSource {
 	readonly meta: MatchMeta;
 	readonly events: MatchEvent[];
 	readonly maxTick: number;
+	/**
+	 * Dernier tick que la source peut reellement rendre : le domaine d'une barre
+	 * de position. En live, `maxTick` vaut Number.MAX_SAFE_INTEGER parce que c'est
+	 * le rendu qui fait avancer le moteur ; s'en servir comme borne de seek fait
+	 * courir toute la fin du match au moteur (1 200 ticks par frame).
+	 */
+	readonly seekMaxTick: number;
 	readonly finished: boolean;
 	frameAtTick(tick: number): TrajectoryFrame | null;
 	sampleAt(tick: number): TrajectoryFrame | null;
@@ -31,7 +38,11 @@ export interface PlaybackSource {
 	eventsUpTo(tick: number): MatchEvent[];
 }
 
-const interpolateFrames = (a: TrajectoryFrame, b: TrajectoryFrame, t: number): TrajectoryFrame => {
+const interpolateFrames = (
+	a: TrajectoryFrame,
+	b: TrajectoryFrame,
+	t: number,
+): TrajectoryFrame => {
 	const players = a.players.map((player, index) => {
 		const next = b.players[index] ?? player;
 		return {
@@ -66,7 +77,11 @@ export class RecordedPlayback implements PlaybackSource {
 	frames: TrajectoryFrame[];
 	ticks: number[];
 
-	constructor(frames: TrajectoryFrame[], events: MatchEvent[], meta: MatchMeta) {
+	constructor(
+		frames: TrajectoryFrame[],
+		events: MatchEvent[],
+		meta: MatchMeta,
+	) {
 		this.frames = frames.slice().sort((a, b) => a.tick - b.tick);
 		this.ticks = this.frames.map((f) => f.tick);
 		this.events = events;
@@ -75,6 +90,10 @@ export class RecordedPlayback implements PlaybackSource {
 
 	get maxTick(): number {
 		return this.ticks.length > 0 ? this.ticks[this.ticks.length - 1] : 0;
+	}
+
+	get seekMaxTick(): number {
+		return this.maxTick;
 	}
 
 	get finished(): boolean {
@@ -152,6 +171,12 @@ export class LivePlayback implements PlaybackSource {
 		return this.finished ? this.sim.tick : Number.MAX_SAFE_INTEGER;
 	}
 
+	get seekMaxTick(): number {
+		// Le bord live : rien n'est simule au-dela, et le tampon ne conserve que
+		// `capacity` frames en arriere.
+		return this.sim.tick;
+	}
+
 	get finished(): boolean {
 		return this.sim.finished;
 	}
@@ -181,7 +206,10 @@ export class LivePlayback implements PlaybackSource {
 		}
 	}
 
-	private nearest(tick: number): { current: TrajectoryFrame | null; next: TrajectoryFrame | null } {
+	private nearest(tick: number): {
+		current: TrajectoryFrame | null;
+		next: TrajectoryFrame | null;
+	} {
 		let current: TrajectoryFrame | null = null;
 		let next: TrajectoryFrame | null = null;
 		for (const frame of this.buffer) {
@@ -196,7 +224,12 @@ export class LivePlayback implements PlaybackSource {
 
 	frameAtTick(tick: number): TrajectoryFrame | null {
 		const { current } = this.nearest(Math.floor(tick));
-		return current ?? (this.buffer.length > 0 ? this.buffer[this.buffer.length - 1] : this.sim.currentFrame());
+		return (
+			current ??
+			(this.buffer.length > 0
+				? this.buffer[this.buffer.length - 1]
+				: this.sim.currentFrame())
+		);
 	}
 
 	sampleAt(tick: number): TrajectoryFrame | null {
@@ -207,7 +240,8 @@ export class LivePlayback implements PlaybackSource {
 		if (!next) {
 			return current;
 		}
-		const ratio = (tick - current.tick) / Math.max(1e-6, next.tick - current.tick);
+		const ratio =
+			(tick - current.tick) / Math.max(1e-6, next.tick - current.tick);
 		return interpolateFrames(current, next, Math.max(0, Math.min(1, ratio)));
 	}
 

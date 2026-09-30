@@ -4,13 +4,21 @@
  */
 import { leagueToMatchInputs } from "../../engine/src/adapter.ts";
 import { NBA_CONFIG } from "../../engine/src/sportConfig.ts";
-import { MatchSimulation } from "../../engine/src/simulation.ts";
+import {
+	ENGINE_VERSION,
+	MatchSimulation,
+} from "../../engine/src/simulation.ts";
 import { syntheticLeague } from "../../engine/src/synthetic.ts";
 import type { MatchResult } from "../../engine/src/types.ts";
 import { NeuralNet } from "../../engine/src/neuralNet.ts";
 import { NeuralPolicy } from "../../engine/src/policy/neural.ts";
 import { HeuristicPolicy } from "../../engine/src/policy/heuristic.ts";
-import { LivePlayback, RecordedPlayback, type MatchMeta, type PlaybackSource } from "./playback.ts";
+import {
+	LivePlayback,
+	RecordedPlayback,
+	type MatchMeta,
+	type PlaybackSource,
+} from "./playback.ts";
 import { MatchRenderer } from "./renderer.ts";
 
 type DemoApi = {
@@ -62,7 +70,9 @@ const api: DemoApi = {
 		if (!renderer || !source) {
 			return;
 		}
-		renderer.seekTick(Math.round(source.maxTick * Math.max(0, Math.min(1, fraction))));
+		renderer.seekTick(
+			Math.round(source.seekMaxTick * Math.max(0, Math.min(1, fraction))),
+		);
 	},
 	resize: () => renderer?.resize(),
 	snapshot: () => renderer?.snapshot() ?? null,
@@ -78,10 +88,15 @@ function status(message: string, kind = "info") {
 	statusEl.className = `status ${kind}`;
 }
 
-function buildMeta(homeAbbrev: string, awayAbbrev: string, seed: string, policyId: string): MatchMeta {
+function buildMeta(
+	homeAbbrev: string,
+	awayAbbrev: string,
+	seed: string,
+	policyId: string,
+): MatchMeta {
 	return {
 		seed,
-		engineVersion: "1.0.0",
+		engineVersion: ENGINE_VERSION,
 		modelVersion: policyId === "neural-policy-v1" ? "policy-v1" : "none",
 		policyId,
 		home: { tid: 0, abbrev: homeAbbrev, name: homeAbbrev },
@@ -89,7 +104,12 @@ function buildMeta(homeAbbrev: string, awayAbbrev: string, seed: string, policyI
 	};
 }
 
-function makeSimulation(seed: string, policy: HeuristicPolicy | NeuralPolicy, leagueSeed = 7, overall = 62): MatchSimulation {
+function makeSimulation(
+	seed: string,
+	policy: HeuristicPolicy | NeuralPolicy,
+	leagueSeed = 7,
+	overall = 62,
+): MatchSimulation {
 	// Une "sauvegarde de ligue" minimale passe par l'adaptateur : c'est le meme
 	// chemin que pour une vraie ligue ZenGM.
 	const league = syntheticLeague(leagueSeed, overall);
@@ -113,12 +133,20 @@ function simulateHeadless(seed: string): MatchResult {
 function startLiveMatch(options: Record<string, unknown> = {}) {
 	const seed = (options.seed as string) ?? `zengm2d:demo:${Date.now()}`;
 	const speed = (options.speed as number) ?? 4;
-	const policy = (options.policy as HeuristicPolicy | NeuralPolicy) ?? new HeuristicPolicy();
+	const policy =
+		(options.policy as HeuristicPolicy | NeuralPolicy) ?? new HeuristicPolicy();
 	renderer?.destroy();
-	sim = makeSimulation(seed, policy, (options.leagueSeed as number) ?? 7, (options.overall as number) ?? 62);
+	sim = makeSimulation(
+		seed,
+		policy,
+		(options.leagueSeed as number) ?? 7,
+		(options.overall as number) ?? 62,
+	);
 	source = new LivePlayback(sim, buildMeta("HOM", "AWY", seed, policy.id));
 	renderer = new MatchRenderer({
-		canvas: canvas as unknown as Parameters<typeof MatchRenderer>[0]["canvas"],
+		canvas: canvas as unknown as ConstructorParameters<
+			typeof MatchRenderer
+		>[0]["canvas"],
 		source,
 		cfg: config,
 		speed,
@@ -129,11 +157,15 @@ function startLiveMatch(options: Record<string, unknown> = {}) {
 	api.source = source;
 	api.sim = sim;
 	renderer.start();
-	status(`Match en direct — seed ${seed} — politique ${policy.id} — vitesse x${speed}`);
+	status(
+		`Match en direct — seed ${seed} — politique ${policy.id} — vitesse x${speed}`,
+	);
 	void options;
 }
 
-async function loadNeuralPolicy(url: string): Promise<{ ok: boolean; message: string }> {
+async function loadNeuralPolicy(
+	url: string,
+): Promise<{ ok: boolean; message: string }> {
 	try {
 		const response = await fetch(url);
 		if (!response.ok) {
@@ -142,8 +174,15 @@ async function loadNeuralPolicy(url: string): Promise<{ ok: boolean; message: st
 		const json = await response.json();
 		const net = NeuralNet.fromJson(json);
 		const policy = new NeuralPolicy({ net, version: json.version ?? "1.0.0" });
-		startLiveMatch({ seed: `zengm2d:neural:${json.version ?? "1"}`, policy, speed: 4 });
-		return { ok: true, message: `Modele ${json.name} v${json.version} charge (${json.layers.length} couches)` };
+		startLiveMatch({
+			seed: `zengm2d:neural:${json.version ?? "1"}`,
+			policy,
+			speed: 4,
+		});
+		return {
+			ok: true,
+			message: `Modele ${json.name} v${json.version} charge (${json.layers.length} couches)`,
+		};
 	} catch (error) {
 		const message = `Modele indisponible (${(error as Error).message}) : repli sur heuristic-v1`;
 		startLiveMatch({ seed: "zengm2d:neural:fallback", speed: 4 });
@@ -157,10 +196,27 @@ function renderBoxScore(result: MatchResult) {
 		return;
 	}
 	const rows: string[] = [];
-	const header = ["Joueur", "MIN", "PTS", "REB", "AST", "STL", "BLK", "TO", "PF", "FG", "3P", "LF"];
-	rows.push(`<h3>Box score — ${result.simHash.slice(0, 18)}… — ${result.policyId}</h3>`);
+	const header = [
+		"Joueur",
+		"MIN",
+		"PTS",
+		"REB",
+		"AST",
+		"STL",
+		"BLK",
+		"TO",
+		"PF",
+		"FG",
+		"3P",
+		"LF",
+	];
+	rows.push(
+		`<h3>Box score — ${result.simHash.slice(0, 18)}… — ${result.policyId}</h3>`,
+	);
 	for (const team of result.boxScore.teams) {
-		rows.push(`<h4>${team.abbrev} — ${team.pts} pts — possession ${team.poss.toFixed(1)}</h4>`);
+		rows.push(
+			`<h4>${team.abbrev} — ${team.pts} pts — possession ${team.poss.toFixed(1)}</h4>`,
+		);
 		rows.push("<table><thead><tr>");
 		rows.push(header.map((h) => `<th>${h}</th>`).join(""));
 		rows.push("</tr></thead><tbody>");
@@ -178,12 +234,26 @@ function renderBoxScore(result: MatchResult) {
 }
 
 function wireControls() {
-	document.getElementById("btn-play")?.addEventListener("click", () => api.play());
-	document.getElementById("btn-pause")?.addEventListener("click", () => api.pause());
-	document.getElementById("btn-slower")?.addEventListener("click", () => api.setSpeed(Math.max(0.25, (renderer?.speed ?? 1) / 2)));
-	document.getElementById("btn-faster")?.addEventListener("click", () => api.setSpeed(Math.min(16, (renderer?.speed ?? 1) * 2)));
+	document
+		.getElementById("btn-play")
+		?.addEventListener("click", () => api.play());
+	document
+		.getElementById("btn-pause")
+		?.addEventListener("click", () => api.pause());
+	document
+		.getElementById("btn-slower")
+		?.addEventListener("click", () =>
+			api.setSpeed(Math.max(0.25, (renderer?.speed ?? 1) / 2)),
+		);
+	document
+		.getElementById("btn-faster")
+		?.addEventListener("click", () =>
+			api.setSpeed(Math.min(16, (renderer?.speed ?? 1) * 2)),
+		);
 	for (const button of Array.from(document.querySelectorAll("[data-speed]"))) {
-		button.addEventListener("click", () => api.setSpeed(Number((button as HTMLElement).dataset.speed)));
+		button.addEventListener("click", () =>
+			api.setSpeed(Number((button as HTMLElement).dataset.speed)),
+		);
 	}
 	document.getElementById("btn-headless")?.addEventListener("click", () => {
 		const started = performance.now();
@@ -192,11 +262,16 @@ function wireControls() {
 		result = output;
 		api.result = output;
 		renderBoxScore(output);
-		status(`Simulation sans rendu : ${output.score[0]}-${output.score[1]} en ${elapsed.toFixed(0)} ms (${output.performance.ticks} ticks)`);
+		status(
+			`Simulation sans rendu : ${output.score[0]}-${output.score[1]} en ${elapsed.toFixed(0)} ms (${output.performance.ticks} ticks)`,
+		);
 	});
 	document.getElementById("btn-replay")?.addEventListener("click", () => {
 		if (!result) {
-			status("Lancez d'abord une simulation pour disposer d'un enregistrement", "warn");
+			status(
+				"Lancez d'abord une simulation pour disposer d'un enregistrement",
+				"warn",
+			);
 			return;
 		}
 		const recorded = simulateWithTrajectory(result.seed);
@@ -208,7 +283,9 @@ function wireControls() {
 		renderer?.destroy();
 		source = playback;
 		renderer = new MatchRenderer({
-			canvas: canvas as unknown as Parameters<typeof MatchRenderer>[0]["canvas"],
+			canvas: canvas as unknown as ConstructorParameters<
+				typeof MatchRenderer
+			>[0]["canvas"],
 			source,
 			cfg: config,
 			speed: 2,
@@ -218,18 +295,26 @@ function wireControls() {
 		api.renderer = renderer;
 		api.source = source;
 		renderer.start();
-		status(`Relecture du match enregistre (${recorded.trajectory?.length ?? 0} frames decimees)`);
+		status(
+			`Relecture du match enregistre (${recorded.trajectory?.length ?? 0} frames decimees)`,
+		);
 	});
-	scrub?.addEventListener("input", () => api.seekFraction(Number(scrub.value) / 1000));
+	scrub?.addEventListener("input", () =>
+		api.seekFraction(Number(scrub.value) / 1000),
+	);
 	window.addEventListener("resize", () => {
 		api.resize();
-		status(`Redimensionnement : ${canvas.clientWidth}x${canvas.clientHeight} — tick courant conserve`);
+		status(
+			`Redimensionnement : ${canvas.clientWidth}x${canvas.clientHeight} — tick courant conserve`,
+		);
 	});
 }
 
 function simulateWithTrajectory(seed: string): MatchResult {
 	const simulation = makeSimulation(seed, new HeuristicPolicy());
-	(simulation as unknown as { trajectoryMode: string | number }).trajectoryMode = 6;
+	(
+		simulation as unknown as { trajectoryMode: string | number }
+	).trajectoryMode = 6;
 	return simulation.run();
 }
 

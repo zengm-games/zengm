@@ -50,11 +50,13 @@ le test qui parlait faux, pas la loi :
 | **60 matchs** | **2,29**     | **[1,51 ; 4,18]** | **1,81**     | **[1,18 ; 3,39]** |
 
 A 20 matchs, l'intervalle de confiance couvre la borne : n'importe quelle loi de jeu
-fait osciller le test pour du bruit de graines. A 60, la borne basse de l'IC est au-
-dessus de 1,5 et le ratio 1.13.0 est **superieur** a celui de 1.12.1 — le talent filtre
-toujours, il filtre meme mieux. L'echantillon du test passe donc de 20 a 60 matchs et
-**la borne reste a 1,5**. L'outil qui produit ces chiffres est dans
-`tools/steal-attribution.mjs`, pour que la prochaine loi neuve ne rejoue pas l'enquete.
+fait osciller le test pour du bruit de graines (moteur mesure, le meme ratio passe de
+1,14 a 1,40 en changeant seulement le plafond de 0,09 a 0,18). A 60, la borne basse de
+l'IC est au-dessus de 1,5 et les deux intervalles 1.12.1 / 1.13.0 se recouvrent —
+**aucune degradation du filtre n'est demontrable**, ce qui est exactement ce que le test
+doit garantir. L'echantillon passe donc de 20 a 60 matchs et **la borne reste a 1,5**.
+L'outil qui produit ces chiffres est dans `tools/steal-attribution.mjs`, pour que la
+prochaine loi neuve ne rejoue pas l'enquete.
 
 L'autre rouge etait `minutes : 240 par equipe` : la graine de test finissait desormais
 en prolongation (265 minutes). Ce que le test garantit est la comptabilite des minutes,

@@ -44,6 +44,15 @@ const ALPHA = 0.12;
 const CREDIT_HALF = 8;
 /** Plafond du log-facteur de matchup, exprime en log (0,3 = x1,35 au grand max). */
 export const MATCHUP_CLIP = 0.3;
+/** Plafond du facteur de couverture (trois options seulement). */
+export const COVERAGE_CLIP = 0.12;
+/**
+ * Ecart de points/possession concades qui donne le facteur de couverture
+ * plein. Plus serre que le matchup offensif : une defense n'a que trois
+ * leviers, et un quart de point par possession est deja un ecart enorme.
+ */
+const COVERAGE_FULL_GAP = 0.25;
+const COVERAGE_GAIN = COVERAGE_CLIP / COVERAGE_FULL_GAP;
 /** Ecart de points/possession qui donne le facteur plein. */
 const MATCHUP_FULL_GAP = 0.35;
 /** Pente : un ecart de MATCHUP_FULL_GAP vaut exactement MATCHUP_CLIP. */
@@ -120,6 +129,23 @@ export class DefensiveProfile {
 
 	concedesCoverage(coverage: CoverageKind): number {
 		return this.byCoverage[coverage].value;
+	}
+
+	/**
+	 * Log-facteur « cette couverture me reussit mieux qu'ailleurs » : ecart a
+	 * l'ancre DE CETTE couverture, credite du volume observe, plafonne. Le signe
+	 * est l'inverse du matchup offensif (ici on minorise ce qu'on concede), et le
+	 * plafond a la meme raison : une defense qui aurait trouve la solution
+	 * parfaite cesseroit d'etre lisible — elle serait previsible.
+	 */
+	coverageBias(coverage: CoverageKind): number {
+		const seen = this.byCoverage[coverage];
+		const credit = seen.n / (seen.n + CREDIT_HALF);
+		const gap = this.anchors.coverage[coverage] - seen.value;
+		return (
+			Math.max(-COVERAGE_CLIP, Math.min(COVERAGE_CLIP, COVERAGE_GAIN * gap)) *
+			credit
+		);
 	}
 
 	get coverageCount(): Record<CoverageKind, number> {

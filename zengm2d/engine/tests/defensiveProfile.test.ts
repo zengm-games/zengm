@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { Rng } from "../src/rng.ts";
 import assert from "node:assert/strict";
 import {
+	COVERAGE_CLIP,
 	DefensiveProfile,
 	ICE_MIN_OFF_AXIS_M,
 	MATCHUP_CLIP,
@@ -251,4 +252,91 @@ test("ICE ne se decide que sur un ecran lateral, sinon drop", () => {
 	assert.equal(coverageLegalForGeometry("drop", 0), "drop");
 	assert.equal(coverageLegalForGeometry("switch", 0), "switch");
 	assert.equal(coverageLegalForGeometry("switch", 7), "switch");
+});
+
+test("memoire defensive : une couverture jugee sur sa propre ancre", () => {
+	// Une couverture qui tient SON rendement de ligue ne recoit aucun renfort —
+	// sans cette ancre propre, le drop (le plus joue) se renforce lui-meme par
+	// construction et la defense se fige. C'est la meme erreur, corrigee deux fois
+	// dans ce projet : memoire de possession d'abord, couverture ensuite.
+	const profile = new DefensiveProfile(ANCHORS);
+	for (let i = 0; i < 40; i++) {
+		profile.record({
+			zone: "atRim",
+			coverage: "drop",
+			points: ANCHORS.coverage.drop,
+			transition: false,
+			extended: false,
+		});
+	}
+	assert.ok(
+		Math.abs(profile.coverageBias("drop")) < 1e-9,
+		String(profile.coverageBias("drop")),
+	);
+	// Mieux que l'ancre -> on renforce ; moins bien -> on lache. Signes opposes au
+	// matchup offensif, puisqu'ici on minorise ce qu'on CONCEDE.
+	const bonne = new DefensiveProfile(ANCHORS);
+	const mauvaise = new DefensiveProfile(ANCHORS);
+	for (let i = 0; i < 40; i++) {
+		bonne.record({
+			zone: "atRim",
+			coverage: "switch",
+			points: ANCHORS.coverage.switch - 0.6,
+			transition: false,
+			extended: false,
+		});
+		mauvaise.record({
+			zone: "atRim",
+			coverage: "switch",
+			points: ANCHORS.coverage.switch + 0.6,
+			transition: false,
+			extended: false,
+		});
+	}
+	assert.ok(
+		bonne.coverageBias("switch") > 0,
+		String(bonne.coverageBias("switch")),
+	);
+	assert.ok(
+		mauvaise.coverageBias("switch") < 0,
+		String(mauvaise.coverageBias("switch")),
+	);
+	// Et le plafond tient meme sur une experience extreme : la memoire ne doit
+	// jamais transformer une defense en automate predictable.
+	assert.ok(Math.abs(bonne.coverageBias("switch")) <= COVERAGE_CLIP + 1e-9);
+	assert.ok(Math.abs(mauvaise.coverageBias("switch")) <= COVERAGE_CLIP + 1e-9);
+});
+
+test("memoire defensive : aucune experience, aucun renfort", () => {
+	const profile = new DefensiveProfile(ANCHORS);
+	assert.equal(profile.coverageBias("drop"), 0);
+	assert.equal(profile.coverageBias("ice"), 0);
+});
+
+test("un tilt de memoire deplace les volumes sans supprimer une couverture", () => {
+	// Le tirage est la seule facon de juger une loi a 3 options avec un
+	// echantillon maitrise (±0,35 pt sur 20 000 tirages).
+	const priors = { drop: 0.68, switch: 0.2, ice: 0.12 };
+	const rng = new Rng("zengm2d:test:coverage-memory-law");
+	const counts = { drop: 0, switch: 0, ice: 0 };
+	const tilt = { drop: COVERAGE_CLIP, switch: -COVERAGE_CLIP, ice: 0 };
+	for (let i = 0; i < 20000; i++) counts[pickCoverage(rng, priors, tilt)] += 1;
+	// Comparaison a la valeur ANALYTIQUE de la loi (prior x exp(tilt) normalise),
+	// pas a une borne a l'oeil : 20 000 tirages donnent un echantillonnage de
+	// ±0,35 pt, donc un ecart de 1 pt est un defect de loi, pas du bruit.
+	const expected: Record<string, number> = {};
+	let sum = 0;
+	for (const coverage of ["drop", "switch", "ice"]) {
+		expected[coverage] = priors[coverage] * Math.exp(tilt[coverage]);
+		sum += expected[coverage];
+	}
+	for (const coverage of ["drop", "switch", "ice"]) {
+		const got = counts[coverage] / 20000;
+		assert.ok(
+			Math.abs(got - expected[coverage] / sum) < 0.01,
+			`${coverage}: ${got.toFixed(4)} attendu ${(expected[coverage] / sum).toFixed(4)}`,
+		);
+		// Preferrer une autre option ne supprime jamais une couverture.
+		assert.ok(got > 0.02, `${coverage} a disparu: ${got}`);
+	}
 });

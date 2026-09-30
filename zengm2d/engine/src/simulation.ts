@@ -153,8 +153,20 @@ import type {
  * par `tid`) — voir `possessionMemory.ts`. Le mouvement est intact, le nombre de
  * tirages RNG par possession aussi. Les decisions changent : un rejeu est une
  * re-simulation, et la calibration 200 matchs doit etre relue.
+ * 1.12.0 : la DEFENSE choisit sa couverture sur ecran — drop / switch / glace —
+ * sur prior de ligue x tilt d'identite par franchise, avec une regle de geometrie
+ * (on ne glace pas un pick central, `ICE_MIN_OFF_AXIS_M`). Le drop seul existait
+ * (6 520 possessions observees, switch et glace a zero) ; les trois placements
+ * sont desormais joues et ont leur grade dans la grammaire des roles du rendu.
+ * 1.12.1 : ce choix est pilote par la MEMOIRE DEFENSIVE en plus de l'identite —
+ * chaque defence renforce la couverture qui lui concede le moins par rapport a ce
+ * que CE plan concede en ligue, plafonne a ±0,3 de log (une defense qui aurait
+ * trouve la solution parfaite serait previsible, donc exploitable). La boucle
+ * attaque -> resultat -> observation -> adaptation defensive est fermee cote
+ * defense. Un tirage RNG par possession comme avant ; les matchs divergent, un
+ * rejeu est une re-simulation, calibration 200 matchs relue aux deux politiques.
  */
-export const ENGINE_VERSION = "1.12.0";
+export const ENGINE_VERSION = "1.12.1";
 
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
@@ -1827,11 +1839,20 @@ export class MatchSimulation {
 		// La couverture est celle de la DEFENSE, donc du camp qui n'a pas le ballon.
 		// Le tirage est consomme MEME sans ecran : la consommation du RNG reste
 		// uniforme par possession, et la comparaison avant/apres reste lisible.
-		const coverage = pickCoverage(
-			rng,
-			TUNING.coveragePriors,
-			this.coverageIdentity[team === 0 ? 1 : 0],
-		);
+		// 1.12.1 : la defense apprend de CE qu'elle concède avec chaque couverture
+		// contre cette attaque. Sans ca, elle appliquait sa preference d'identite
+		// pendant quarante minutes, quel que soit le resultat — de la memoire sans
+		// boucle. Le facteur est plafonné ±0,3 de log pour la meme raison qu'en
+		// attaque : une defense qui aurait trouve la solution parfaite devient
+		// previsible, donc exploitable.
+		const defenceTeam = team === 0 ? 1 : 0;
+		const defenceProfile = this.defensiveProfiles[defenceTeam];
+		const identity = this.coverageIdentity[defenceTeam];
+		const coverage = pickCoverage(rng, TUNING.coveragePriors, {
+			drop: identity.drop + defenceProfile.coverageBias("drop"),
+			switch: identity.switch + defenceProfile.coverageBias("switch"),
+			ice: identity.ice + defenceProfile.coverageBias("ice"),
+		});
 		// ICE n'existe que sur un ecran lateral ; sur un pick central, drop.
 		const handlerPlayer =
 			this.handlerPid === null

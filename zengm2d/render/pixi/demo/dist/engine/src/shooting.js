@@ -7,7 +7,13 @@
 import { fatigueDepletion,                       } from "./attributes.js";
                                                     
 
-                                                                                               
+                      
+	         
+	           
+	            
+	                
+	           
+	          
 
 export const SHOT_VALUE = (shotType          )        =>
 	shotType === "threePointer" ? 3 : 2;
@@ -34,7 +40,10 @@ export const CONTEST_WEIGHT = {
 	tipIn: 0.1,
 };
 
-export const shooterRatingFor = (shotType          , a                  )         => {
+export const shooterRatingFor = (
+	shotType          ,
+	a                  ,
+)         => {
 	if (shotType === "threePointer") {
 		return a.threeShooting;
 	}
@@ -96,8 +105,14 @@ export const shotMakeProbability = (
 };
 
 /** Probabilite de lancer franc reussi. Cible de ligue : ~0.78. */
-export const freeThrowProbability = (attrs                  , staminaNow        )         => {
-	const p = 0.68 + 0.0013 * attrs.freeThrow - FATIGUE_SHOOT_PENALTY * fatigueDepletion(staminaNow);
+export const freeThrowProbability = (
+	attrs                  ,
+	staminaNow        ,
+)         => {
+	const p =
+		0.68 +
+		0.0013 * attrs.freeThrow -
+		FATIGUE_SHOOT_PENALTY * fatigueDepletion(staminaNow);
 	return Math.min(0.95, Math.max(0.4, p));
 };
 
@@ -127,5 +142,8 @@ export const shootingFoulProbability = (
 )         => {
 	const base = shotType === "threePointer" ? 0.058 : 0.135;
 	const fouling = defender ? (defender.fouling - 50) / 50 : 0;
-	return Math.max(0.01, Math.min(0.3, base * (1 + 0.35 * fouling) * (0.7 + 0.6 * contest)));
+	return Math.max(
+		0.01,
+		Math.min(0.3, base * (1 + 0.35 * fouling) * (0.7 + 0.6 * contest)),
+	);
 };

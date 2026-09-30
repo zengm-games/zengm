@@ -21,7 +21,12 @@ import { Rng } from "./rng.js";
 
                                                                         
 
-export const ZONE_KEYS            = ["threePointer", "atRim", "lowPost", "midRange"];
+export const ZONE_KEYS            = [
+	"threePointer",
+	"atRim",
+	"lowPost",
+	"midRange",
+];
 
                                 
 	              
@@ -68,7 +73,8 @@ export class PossessionMemory {
 	}
 
 	record(entry                  )       {
-		this.byZone[entry.zone] += SUCCESS_ALPHA * (entry.points - this.byZone[entry.zone]);
+		this.byZone[entry.zone] +=
+			SUCCESS_ALPHA * (entry.points - this.byZone[entry.zone]);
 		this.plays[entry.zone] += 1;
 		this.total += 1;
 	}
@@ -86,7 +92,10 @@ export class PossessionMemory {
 		// n/(n+k) : deux possessions ne fondent pas un plan de match.
 		const credit = plays / (plays + SUCCESS_CREDIT_HALF);
 		const gap = this.byZone[zone] - this.baseline[zone];
-		return Math.max(-SUCCESS_CLIP, Math.min(SUCCESS_CLIP, SUCCESS_GAIN * gap)) * credit;
+		return (
+			Math.max(-SUCCESS_CLIP, Math.min(SUCCESS_CLIP, SUCCESS_GAIN * gap)) *
+			credit
+		);
 	}
 }
 
@@ -97,7 +106,11 @@ export class PossessionMemory {
  * consommation du RNG ne change pas de forme, ce qui limite la divergence d'un
  * match a l'autre et garde la comparaison avant/apres lisible.
  */
-export const pickZoneWithPlan = (rng     , priors                         , logFactors                         )          => {
+export const pickZoneWithPlan = (
+	rng     ,
+	priors                         ,
+	logFactors                         ,
+)          => {
 	let total = 0;
 	const weights           = [];
 	for (const zone of ZONE_KEYS) {
@@ -131,7 +144,10 @@ export const neutralLogFactors = ()                          => ({
  * equipes differentes non. Borne a ±gain en log : assez pour rendre une identite
  * lisible et mesurable, pas assez pour deplacer les moyennes de ligue.
  */
-export const identityForTeam = (tid        , gain        )                          => {
+export const identityForTeam = (
+	tid        ,
+	gain        ,
+)                          => {
 	const rng = new Rng(`zengm2d:identity:${tid}`);
 	const factors = neutralLogFactors();
 	for (const zone of ZONE_KEYS) {

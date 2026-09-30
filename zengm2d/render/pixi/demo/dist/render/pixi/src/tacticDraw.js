@@ -6,20 +6,47 @@ import { Container, Graphics, Text, TextStyle } from "pixi.js";
                                                     
 import { REF_THEME } from "./theme.js";
 
-                                                                                                                                                   
+                      
+	          
+	                
+	                  
+	                
+	                      
+	         
+	        
+	         
+	          
 
-export const ARROW_STYLE                                                                                                = {
-	passe: { color: 0xffd166, dash: [14, 10], head: 12, width: 3, label: "Passe" },
+export const ARROW_STYLE         
+	       
+	                                                                             
+  = {
+	passe: {
+		color: 0xffd166,
+		dash: [14, 10],
+		head: 12,
+		width: 3,
+		label: "Passe",
+	},
 	dribble: { color: 0x7ee081, dash: [], head: 10, width: 3, label: "Dribble" },
 	ecran: { color: 0xff6b6b, dash: [4, 6], head: 0, width: 5, label: "Écran" },
-	deplacement: { color: 0x8ec5ff, dash: [], head: 12, width: 3, label: "Déplacement" },
+	deplacement: {
+		color: 0x8ec5ff,
+		dash: [],
+		head: 12,
+		width: 3,
+		label: "Déplacement",
+	},
 };
 
                              
 	                 
   
 
-const teamColor = (team              , teams                                            )         => {
+const teamColor = (
+	team              ,
+	teams                                            ,
+)         => {
 	if (team === null) {
 		return REF_THEME.lineBright;
 	}
@@ -115,14 +142,23 @@ export const renderElement = (
 			if (style.head > 0) {
 				const head = style.head;
 				g.moveTo(last.x * scale, last.y * scale);
-				g.lineTo(last.x * scale - head * Math.cos(angle - 0.45), last.y * scale - head * Math.sin(angle - 0.45));
+				g.lineTo(
+					last.x * scale - head * Math.cos(angle - 0.45),
+					last.y * scale - head * Math.sin(angle - 0.45),
+				);
 				g.moveTo(last.x * scale, last.y * scale);
-				g.lineTo(last.x * scale - head * Math.cos(angle + 0.45), last.y * scale - head * Math.sin(angle + 0.45));
+				g.lineTo(
+					last.x * scale - head * Math.cos(angle + 0.45),
+					last.y * scale - head * Math.sin(angle + 0.45),
+				);
 				g.stroke({ color: style.color, width: style.width, alpha: 0.95 });
 			}
 			if (element.arrow === "dribble") {
 				// Cercle de possession au depart du dribble
-				g.circle(pts[0].x * scale, pts[0].y * scale, 6).stroke({ color: style.color, width: 2 });
+				g.circle(pts[0].x * scale, pts[0].y * scale, 6).stroke({
+					color: style.color,
+					width: 2,
+				});
 			}
 		}
 	} else if (element.kind === "libre") {
@@ -132,13 +168,23 @@ export const renderElement = (
 		}
 		g.stroke({ color, width: 3, alpha: 0.9 });
 	} else if (element.kind === "zone") {
-		g.rect(element.x * scale, element.y * scale, element.w * scale, element.h * scale)
+		g.rect(
+			element.x * scale,
+			element.y * scale,
+			element.w * scale,
+			element.h * scale,
+		)
 			.fill({ color, alpha: 0.18 })
 			.stroke({ color, width: 2.5, alpha: 0.9 });
 	} else if (element.kind === "texte") {
 		const text = new Text({
 			text: element.text,
-			style: new TextStyle({ fontFamily: "system-ui, sans-serif", fontSize: Math.max(13, scale * 0.5), fontWeight: "600", fill: color }),
+			style: new TextStyle({
+				fontFamily: "system-ui, sans-serif",
+				fontSize: Math.max(13, scale * 0.5),
+				fontWeight: "600",
+				fill: color,
+			}),
 		});
 		text.name = `${element.id}:label`;
 		text.position.set(element.x * scale, element.y * scale);
@@ -155,34 +201,64 @@ export const renderElement = (
 	return g;
 };
 
-const drawSelection = (g          , element             , scale        )       => {
+const drawSelection = (
+	g          ,
+	element             ,
+	scale        ,
+)       => {
 	// Cadre pointille autour de l'element selectionne.
 	const bounds = elementBounds(element, scale);
 	const { x, y, w, h } = bounds;
 	strokePath(
 		g,
-		[{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }, { x, y }],
+		[
+			{ x, y },
+			{ x: x + w, y },
+			{ x: x + w, y: y + h },
+			{ x, y: y + h },
+			{ x, y },
+		],
 		{ color: 0xffffff, width: 1.5, alpha: 0.9 },
 		[6, 5],
 	);
 };
 
-export const elementBounds = (element             , scale        )                                                 => {
+export const elementBounds = (
+	element             ,
+	scale        ,
+)                                                 => {
 	if (element.kind === "zone") {
-		return { x: element.x * scale, y: element.y * scale, w: element.w * scale, h: element.h * scale };
+		return {
+			x: element.x * scale,
+			y: element.y * scale,
+			w: element.w * scale,
+			h: element.h * scale,
+		};
 	}
 	if (element.kind === "texte") {
-		return { x: element.x * scale - 4, y: element.y * scale - 18, w: element.text.length * scale * 0.28 + 8, h: scale * 0.6 + 6 };
+		return {
+			x: element.x * scale - 4,
+			y: element.y * scale - 18,
+			w: element.text.length * scale * 0.28 + 8,
+			h: scale * 0.6 + 6,
+		};
 	}
 	const xs = element.points.map((p) => p.x * scale);
 	const ys = element.points.map((p) => p.y * scale);
 	const minX = Math.min(...xs);
 	const minY = Math.min(...ys);
-	return { x: minX - 8, y: minY - 8, w: Math.max(...xs) - minX + 16, h: Math.max(...ys) - minY + 16 };
+	return {
+		x: minX - 8,
+		y: minY - 8,
+		w: Math.max(...xs) - minX + 16,
+		h: Math.max(...ys) - minY + 16,
+	};
 };
 
 /** Point d'ancrage (metres) d'un element, pour le deplacement. */
-export const elementAnchor = (element             )                           => {
+export const elementAnchor = (
+	element             ,
+)                           => {
 	if (element.kind === "zone") {
 		return { x: element.x, y: element.y };
 	}
@@ -193,7 +269,11 @@ export const elementAnchor = (element             )                           =>
 };
 
 /** Deplace un element par (dx, dy) en metres. */
-export const translateElement = (element             , dx        , dy        )       => {
+export const translateElement = (
+	element             ,
+	dx        ,
+	dy        ,
+)       => {
 	if (element.kind === "zone" || element.kind === "texte") {
 		element.x += dx;
 		element.y += dy;
@@ -206,14 +286,29 @@ export const translateElement = (element             , dx        , dy        )  
 };
 
 /** Hit-test : l'element est-il touche au point (metres) ? */
-export const hitElement = (element             , x        , y        , scale        )          => {
+export const hitElement = (
+	element             ,
+	x        ,
+	y        ,
+	scale        ,
+)          => {
 	const tolerance = 0.6;
 	if (element.kind === "zone") {
-		return x >= element.x - tolerance && x <= element.x + element.w + tolerance && y >= element.y - tolerance && y <= element.y + element.h + tolerance;
+		return (
+			x >= element.x - tolerance &&
+			x <= element.x + element.w + tolerance &&
+			y >= element.y - tolerance &&
+			y <= element.y + element.h + tolerance
+		);
 	}
 	if (element.kind === "texte") {
 		const bounds = elementBounds(element, scale);
-		return x >= bounds.x / scale - tolerance && x <= (bounds.x + bounds.w) / scale + tolerance && y >= bounds.y / scale - tolerance && y <= (bounds.y + bounds.h) / scale + tolerance;
+		return (
+			x >= bounds.x / scale - tolerance &&
+			x <= (bounds.x + bounds.w) / scale + tolerance &&
+			y >= bounds.y / scale - tolerance &&
+			y <= (bounds.y + bounds.h) / scale + tolerance
+		);
 	}
 	for (const point of element.points) {
 		if (Math.hypot(point.x - x, point.y - y) <= tolerance) {
@@ -227,7 +322,13 @@ export const hitElement = (element             , x        , y        , scale    
 		const dx = b.x - a.x;
 		const dy = b.y - a.y;
 		const lengthSq = dx * dx + dy * dy;
-		const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / lengthSq));
+		const t =
+			lengthSq === 0
+				? 0
+				: Math.max(
+						0,
+						Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / lengthSq),
+					);
 		if (Math.hypot(a.x + t * dx - x, a.y + t * dy - y) <= tolerance) {
 			return true;
 		}
@@ -236,6 +337,13 @@ export const hitElement = (element             , x        , y        , scale    
 };
 
 /** Gomme : supprime tous les elements touches par un tracé libre. */
-export const eraseAt = (elements               , points                                 , scale        )                => {
-	return elements.filter((element) => !points.some((point) => hitElement(element, point.x, point.y, scale)));
+export const eraseAt = (
+	elements               ,
+	points                                 ,
+	scale        ,
+)                => {
+	return elements.filter(
+		(element) =>
+			!points.some((point) => hitElement(element, point.x, point.y, scale)),
+	);
 };

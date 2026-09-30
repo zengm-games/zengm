@@ -108,7 +108,9 @@ const fetchTrajectory = async (
 )                                                                      => {
 	const response = await fetch(url);
 	if (!response.ok) {
-		throw new Error(`trajectoire indisponible (HTTP ${response.status}) : ${url}`);
+		throw new Error(
+			`trajectoire indisponible (HTTP ${response.status}) : ${url}`,
+		);
 	}
 	const frames                    = await response.json();
 	// Le garde de version : la trajectoire est un enregistrement fige d'un moteur
@@ -131,18 +133,24 @@ const start = async () => {
 			? `Trajectoire enregistree sous moteur ${initial.meta.engineVersion} (courant : ${ENGINE_VERSION}) — lancez tools/build-pixi.mjs pour regenerer.`
 			: null;
 
-	const engine = await createEngine2D({ canvas, width: canvas.clientWidth, height: canvas.clientHeight });
+	const engine = await createEngine2D({
+		canvas,
+		width: canvas.clientWidth,
+		height: canvas.clientHeight,
+	});
 	// Sprites riches (optionnels) : si les fichiers existent dans ./sprites/,
 	// ils remplacent le rendu vectoriel ; sinon degrade gracieux (spec sprites).
-	const [texHome, texAway, texBall] = await Promise.all([
+	const [texHome, texAway, texBall] = (await Promise.all([
 		tryLoadSprite("player-home", "./sprites/player-home.png"),
 		tryLoadSprite("player-away", "./sprites/player-away.png"),
 		tryLoadSprite("ball", "./sprites/ball.png"),
-	]).then(() => Promise.all([
-		Assets.load("./sprites/player-home.png").catch(() => null),
-		Assets.load("./sprites/player-away.png").catch(() => null),
-		Assets.load("./sprites/ball.png").catch(() => null),
-	]))                                                    ;
+	]).then(() =>
+		Promise.all([
+			Assets.load("./sprites/player-home.png").catch(() => null),
+			Assets.load("./sprites/player-away.png").catch(() => null),
+			Assets.load("./sprites/ball.png").catch(() => null),
+		]),
+	))                                                    ;
 
 	let tickCursor = 0;
 	let speed = 4;
@@ -189,23 +197,38 @@ const start = async () => {
 		empty(engine.playersLayer);
 		empty(engine.shadowLayer);
 		empty(engine.ballLayer);
-		players = buildPlayers(engine.playersLayer, engine.shadowLayer, frames[0], scale, {
-			home: texHome ?? undefined,
-			away: texAway ?? undefined,
-		});
+		players = buildPlayers(
+			engine.playersLayer,
+			engine.shadowLayer,
+			frames[0],
+			scale,
+			{
+				home: texHome ?? undefined,
+				away: texAway ?? undefined,
+			},
+		);
 		ball = buildBall(engine.ballLayer, engine.shadowLayer, scale);
 		empty(engine.hudLayer);
 		hud = buildHud(engine.hudLayer, width, height);
 		border
 			.clear()
-			.rect(offsetX - 3, offsetY - 3, COURT.length * scale + 6, COURT.width * scale + 6)
+			.rect(
+				offsetX - 3,
+				offsetY - 3,
+				COURT.length * scale + 6,
+				COURT.width * scale + 6,
+			)
 			.stroke({ color: 0x000000, width: 3 });
 	};
 
 	let lastWidth = 0;
 	let lastHeight = 0;
 	const applySize = (width        , height        ) => {
-		if (width < 2 || height < 2 || (width === lastWidth && height === lastHeight)) {
+		if (
+			width < 2 ||
+			height < 2 ||
+			(width === lastWidth && height === lastHeight)
+		) {
 			return;
 		}
 		lastWidth = width;
@@ -223,14 +246,20 @@ const start = async () => {
 		}
 	}).observe(canvas);
 
-	api.setSpeed = (value) => { speed = Math.max(0.25, Math.min(16, value)); };
+	api.setSpeed = (value) => {
+		speed = Math.max(0.25, Math.min(16, value));
+	};
 	api.seekFraction = (fraction) => {
 		tickCursor = source.maxTick * Math.max(0, Math.min(1, fraction));
 		animator.reset();
 		previousCursor = tickCursor;
 	};
-	api.pause = () => { playing = false; };
-	api.play = () => { playing = true; };
+	api.pause = () => {
+		playing = false;
+	};
+	api.play = () => {
+		playing = true;
+	};
 	api.setPolicy = async (policy        ) => {
 		const url = TRAJECTORIES[policy];
 		if (!url) {
@@ -273,7 +302,9 @@ const start = async () => {
 			shadowRotation: sprite.shadow.rotation,
 			// Marques de role appliquees (verifiables sans regarder une image).
 			halo: sprite.halo.visible ? 1 : 0,
-			trail: sprite.trail.visible ? Math.round(sprite.trail.alpha * 100) / 100 : 0,
+			trail: sprite.trail.visible
+				? Math.round(sprite.trail.alpha * 100) / 100
+				: 0,
 			outline: Math.round(sprite.outline.alpha * 100) / 100,
 			// Un sprite riche remplace le vectoriel : dans ce cas l'orientation
 			// n'est pas appliquee, par conception (le dessin de l'auteur reste droit).
@@ -338,7 +369,9 @@ const start = async () => {
 		}
 		animator.prune(frame.players.map((player) => player.pid));
 		const handlerBall =
-			frame.ball.holderId === null ? null : poses.get(frame.ball.holderId)?.ball ?? null;
+			frame.ball.holderId === null
+				? null
+				: (poses.get(frame.ball.holderId)?.ball ?? null);
 		updateBall(ball, view, handlerBall ?? frame.ball);
 		hud.update(frame);
 		api.fps = Math.round(engine.app.ticker.FPS);
@@ -354,7 +387,8 @@ const start = async () => {
 	api.pids = frames[0].players.map((player) => player.pid);
 	api.ready = true;
 	setStatus(
-		versionWarning ?? `Moteur PixiJS demarre — ${frames.length} frames, ${frames[0].players.length} joueurs`,
+		versionWarning ??
+			`Moteur PixiJS demarre — ${frames.length} frames, ${frames[0].players.length} joueurs`,
 		versionWarning !== null,
 	);
 };
@@ -371,5 +405,3 @@ window.zengm2dPixi = api;
 		                     
 	 
  
-
-

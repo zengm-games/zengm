@@ -105,6 +105,17 @@ const BALL_SCREEN_DROP_M = 2.6;
 const BALL_SCREEN_ROLL_RIM_M = 1.9;
 /** Ecart du passage du porteur autour de l'ecran (m). */
 const BALL_SCREEN_HANDLER_BEND_M = 0.9;
+/**
+ * ICE (dit « down » ou « blue ») : le defenseur du porteur nie le MILIEU et
+ * renvoie le drive vers la ligne de fond. Il se place cote axial du porteur,
+ * pas entre l'ecran et le panier : c'est l'inverse geometrique du drop, et ca
+ * se lit a l'oeil — le porteur est pousse le long de la ligne de fond.
+ */
+const BALL_SCREEN_ICE_DENY_M = 1.15;
+/** Sous ICE, le grand remplace l'aide axiale refusee : il serre le roll. */
+const BALL_SCREEN_ICE_TAG_M = 0.9;
+/** Profondeur de contestation sur un homme herite par un switch (m). */
+const BALL_SCREEN_SWITCH_DEPTH_M = 1.2;
 
 /** Phase du PnR a un instant de possession ; null = termine (ou pas de plan). */
 const ballScreenPhase = (
@@ -645,11 +656,60 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 			let tx: number;
 			let ty: number;
 			let state: string;
-			if (guardingHandler && ballPlan && ballStage !== null) {
-				// Pick-and-roll : couverture DROP — on ne franchit pas l'ecran, on
-				// coule derriere, sur la ligne de drive, a hauteur du poseur. Le
-				// porteur garde un instant libre, le roll reste couvert par le deny
-				// du poseur (deja cote panier depuis le fix 1.10.0).
+			// Couverture decidee par la defense (moteur 1.12.0) : les trois
+			// geometries partagent le meme plan d'ecran, seul le placement change.
+			const coverage =
+				ballPlan && ballStage !== null ? view.ballScreenCoverage : null;
+			// L'echange d'hommes ne se joue que quand l'ecran est pose et vivant :
+			// sauter avant l'ecran est une faute et un telegraphe.
+			const switchNow =
+				coverage === "switch" &&
+				(ballStage === "hold" || ballStage === "after");
+			const guardingSetter = ballPlan !== null && man === ballPlan.setterPid;
+			const setterPlayer =
+				ballPlan === null
+					? null
+					: (players.find((q) => q.pid === ballPlan.setterPid && q.onCourt) ??
+						null);
+			if (guardingHandler && switchNow && setterPlayer) {
+				// SWITCH : le defenseur du porteur herite du poseur. Le mismatch est
+				// ASSUME — un grand reste hors du cercle sur un petit — et c'est
+				// precisement ce qu'un profil adverse exploitera (v1.13.0).
+				const sx = view.hoop.x - setterPlayer.x;
+				const sy = view.hoop.y - setterPlayer.y;
+				const sl = Math.hypot(sx, sy) || 1;
+				tx = setterPlayer.x + (sx / sl) * 1.6;
+				ty = setterPlayer.y + (sy / sl) * 1.6;
+				state = "SWITCH";
+			} else if (guardingSetter && switchNow && handlerNow) {
+				// ... et l'homme du poseur herite du PORTEUR : le petit se retrouve
+				// sur le grand, d'ou le post-up bas que l'attaque peut chercher.
+				const hx = view.hoop.x - handlerNow.x;
+				const hy = view.hoop.y - handlerNow.y;
+				const hl = Math.hypot(hx, hy) || 1;
+				tx = handlerNow.x + (hx / hl) * BALL_SCREEN_SWITCH_DEPTH_M;
+				ty = handlerNow.y + (hy / hl) * BALL_SCREEN_SWITCH_DEPTH_M;
+				state = "SWITCH";
+			} else if (guardingHandler && coverage === "ice") {
+				// ICE : denial axial, drive renvoye vers la ligne de fond.
+				const towardMiddle = manPlayer.y <= view.cfg.courtWidth / 2 ? 1 : -1;
+				tx = manPlayer.x + (dx / len) * 1.0;
+				ty = manPlayer.y + towardMiddle * BALL_SCREEN_ICE_DENY_M;
+				state = "ICE";
+			} else if (guardingSetter && coverage === "ice") {
+				// Le grand tient le roll de tres pres : sous ICE, personne d'autre ne
+				// viendra gener le porteur a l'interieur.
+				const rx = view.hoop.x - manPlayer.x;
+				const ry = view.hoop.y - manPlayer.y;
+				const rl = Math.hypot(rx, ry) || 1;
+				tx = manPlayer.x + (rx / rl) * BALL_SCREEN_ICE_TAG_M;
+				ty = manPlayer.y + (ry / rl) * BALL_SCREEN_ICE_TAG_M;
+				state = "TAG";
+			} else if (guardingHandler && ballPlan && ballStage !== null) {
+				// DROP (couverture historique du moteur, reste le defaut) : on ne
+				// franchit pas l'ecran, on coule derriere, sur la ligne de drive, a
+				// hauteur du poseur. Le porteur garde un instant libre, le roll reste
+				// couvert par le deny du poseur (deja cote panier depuis le fix 1.10.0).
 				tx = ballPlan.drop.x;
 				ty = ballPlan.drop.y;
 				state = "DROP";

@@ -1,9 +1,19 @@
 /** Terrain de basket 2D a l'echelle FIBA/NBA (spec section 3). */
-import { HOOP_X_INSET, PAINT_DEPTH, PAINT_WIDTH, CENTER_CIRCLE_RADIUS } from "../../engine/src/court.js";
+import {
+	HOOP_X_INSET,
+	PAINT_DEPTH,
+	PAINT_WIDTH,
+	CENTER_CIRCLE_RADIUS,
+} from "../../engine/src/court.js";
                                                                    
 import { BACKBOARD_HALF, hoopMarkings, RIM_RADIUS } from "./courtLines.js";
                                                       
-import { toScreenX, toScreenY,                                    } from "./geometry.js";
+import {
+	toScreenX,
+	toScreenY,
+	                    
+	              
+} from "./geometry.js";
 import { THEME, TAU } from "./theme.js";
 
 export const drawCourt = (
@@ -34,7 +44,12 @@ export const drawCourt = (
 	const paintDepth = PAINT_DEPTH * s;
 	ctx.fillStyle = THEME.paint;
 	ctx.fillRect(x0, y0 + (height - paintHeight) / 2, paintDepth, paintHeight);
-	ctx.fillRect(x1 - paintDepth, y0 + (height - paintHeight) / 2, paintDepth, paintHeight);
+	ctx.fillRect(
+		x1 - paintDepth,
+		y0 + (height - paintHeight) / 2,
+		paintDepth,
+		paintHeight,
+	);
 
 	// Cercle central
 	ctx.beginPath();
@@ -85,8 +100,14 @@ export const drawCourt = (
 		// vers le milieu du terrain.
 		ctx.beginPath();
 		for (const corner of m.corners) {
-			ctx.moveTo(toScreenX(transform, corner.fromX), toScreenY(transform, corner.y));
-			ctx.lineTo(toScreenX(transform, corner.toX), toScreenY(transform, corner.y));
+			ctx.moveTo(
+				toScreenX(transform, corner.fromX),
+				toScreenY(transform, corner.y),
+			);
+			ctx.lineTo(
+				toScreenX(transform, corner.toX),
+				toScreenY(transform, corner.y),
+			);
 		}
 		ctx.arc(hx, hy, m.arc.radius * s, m.arc.startAngle, m.arc.endAngle, false);
 		ctx.stroke();
@@ -94,14 +115,21 @@ export const drawCourt = (
 		// Cercle du panier
 		ctx.beginPath();
 		ctx.arc(hx, hy, RIM_RADIUS * s, 0, TAU);
-		ctx.strokeStyle = hoop === highlight?.attackHoop ? THEME.possession : THEME.lines;
+		ctx.strokeStyle =
+			hoop === highlight?.attackHoop ? THEME.possession : THEME.lines;
 		ctx.stroke();
 		ctx.strokeStyle = THEME.lines;
 
 		// Panneau (entre l'arceau et la ligne de fond)
 		ctx.beginPath();
-		ctx.moveTo(toScreenX(transform, m.backboardX), toScreenY(transform, m.arc.cy - BACKBOARD_HALF));
-		ctx.lineTo(toScreenX(transform, m.backboardX), toScreenY(transform, m.arc.cy + BACKBOARD_HALF));
+		ctx.moveTo(
+			toScreenX(transform, m.backboardX),
+			toScreenY(transform, m.arc.cy - BACKBOARD_HALF),
+		);
+		ctx.lineTo(
+			toScreenX(transform, m.backboardX),
+			toScreenY(transform, m.arc.cy + BACKBOARD_HALF),
+		);
 		ctx.stroke();
 	}
 

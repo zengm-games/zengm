@@ -134,11 +134,22 @@ if (args.includes("--json")) {
 	console.log(
 		`  possession avec ecran : ${(100 * report.possessionEcrannee).toFixed(1)} %`,
 	);
+	const untouched =
+		(acc.coverage.switch?.n ?? 0) === 0 && (acc.coverage.ice?.n ?? 0) === 0;
 	console.log("");
-	console.log(
-		" Lecture : switch et ice a zero prouvent que la defense ne choisit pas encore —",
-	);
-	console.log(
-		" un profil qui pretendrait mesurer un taux de changement mesurerait du vide.",
-	);
+	if (untouched) {
+		console.log(
+			" Lecture : switch et ice a zero = la defense ne choisit pas encore (baseline 1.11.1).",
+		);
+	} else {
+		console.log(
+			" Lecture : les trois couvertures sont jouees. `concedeParCouverture` compare aux",
+		);
+		console.log(
+			" ancres est ce qui rend le profil utile ; un ecart ne prouve rien sans volume, et",
+		);
+		console.log(
+			" la couverture la plus rare reste la moins observee (elle merite plus de matchs).",
+		);
+	}
 }

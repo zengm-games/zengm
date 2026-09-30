@@ -2,7 +2,11 @@
  * Modele physique simplifie (spec section 6).
  * Volontairement simple : la credibilite visee est visuelle et statistique.
  */
-import { fatigueDepletion, maxPlayerAcceleration, maxPlayerSpeed } from "./attributes.js";
+import {
+	fatigueDepletion,
+	maxPlayerAcceleration,
+	maxPlayerSpeed,
+} from "./attributes.js";
 import { clampPosition } from "./court.js";
                                                     
                                             
@@ -70,7 +74,11 @@ export const ARRIVE_RADIUS_M = 0.05;
  * Integre un joueur vers sa cible : acceleration bornee par les attributs,
  * frottement, vitesse max, bornage au terrain. Deterministe (pas d'aleatoire).
  */
-export const steerPlayer = (p           , dt        , cfg             )       => {
+export const steerPlayer = (
+	p           ,
+	dt        ,
+	cfg             ,
+)       => {
 	const dx = p.targetX - p.x;
 	const dy = p.targetY - p.y;
 	const dist = Math.hypot(dx, dy);
@@ -190,7 +198,10 @@ export const solveBallisticVelocity = (
 	};
 };
 
-export const stepProjectile = (b            , dt        )                                        => {
+export const stepProjectile = (
+	b            ,
+	dt        ,
+)                                        => {
 	b.vz -= GRAVITY * dt;
 	b.x += b.vx * dt;
 	b.y += b.vy * dt;

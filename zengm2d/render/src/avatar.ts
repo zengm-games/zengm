@@ -150,6 +150,14 @@ const ROLE_VISUALS: Record<string, RoleVisual> = {
 	DENY: { outline: 0.62, halo: false, trail: 0 },
 	TRAIL: { outline: 0.38, halo: false, trail: 0 },
 	HELP: { outline: 0.22, halo: false, trail: 0 },
+	// Couvertures sur ecran (moteur 1.12.0) : la defense CHOISIT, donc ca doit se
+	// lire. Sans ces grades, drop / switch / glace rendraient identiquement neutre
+	// et la decision defensive serait invisible a l'oeil — le role de cette grammaire
+	// etant d'etre le seul lieu que les trois voies de rendu consomment.
+	DROP: { outline: 0.5, halo: false, trail: 0 },
+	SWITCH: { outline: 0.78, halo: false, trail: 0 },
+	ICE: { outline: 0.7, halo: false, trail: 0 },
+	TAG: { outline: 0.45, halo: false, trail: 0 },
 	SCREEN: { outline: 0, halo: true, trail: 0 },
 	CUT: { outline: 0, halo: false, trail: 1 },
 	SPOT: NEUTRAL,

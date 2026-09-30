@@ -36,7 +36,11 @@ import { buildHud, formatClock,              } from "../pixi/src/hud.js";
 import { buildParquet, deriveParquet } from "../pixi/src/parquet.js";
 import { PlaybackClock } from "./clock.js";
                                                     
-import { commentaryLabel, periodLabelEn,                  } from "./commentary.js";
+import {
+	commentaryLabel,
+	periodLabelEn,
+	                 
+} from "./commentary.js";
 
                            
 	               
@@ -64,15 +68,24 @@ import { commentaryLabel, periodLabelEn,                  } from "./commentary.j
 		                
 		                
 	          
-	                                                                                         
+	               
+		                                          
+		                            
+	  
 	                                                           
-	                                                                                      
+	            
+		                                          
+		                            
+	  
 	             
 		                                                  
 		                                          
 		                            
 	  
-	                                                                                     
+	           
+		                                          
+		                            
+	  
 	      
 		                                                              
 		         
@@ -108,7 +121,11 @@ export const createBroadcastView = async (
 		width: options.width,
 		height: options.height,
 	});
-	const { scale, offsetX, offsetY } = courtTransform(options.width, options.height, HUD_BAND);
+	const { scale, offsetX, offsetY } = courtTransform(
+		options.width,
+		options.height,
+		HUD_BAND,
+	);
 	// La couche parquet porte la marge verticale (bande HUD) comme les joueurs.
 	engine.floorLayer.position.set(offsetX, offsetY);
 	const transform = { scale, offsetX, offsetY };
@@ -116,7 +133,11 @@ export const createBroadcastView = async (
 	const homeColor = teams.home.color;
 	const awayColor = teams.away.color;
 	if (homeColor && awayColor) {
-		buildParquet(engine.floorLayer, transform.scale, deriveParquet(homeColor, awayColor));
+		buildParquet(
+			engine.floorLayer,
+			transform.scale,
+			deriveParquet(homeColor, awayColor),
+		);
 	} else {
 		buildFloor(engine.floorLayer, transform.scale);
 	}
@@ -162,7 +183,13 @@ export const createBroadcastView = async (
 		scale: transform.scale,
 		toX: (meters        ) => transform.offsetX + meters * transform.scale,
 		toY: (meters        ) => transform.offsetY + meters * transform.scale,
-		setTransform(newWidth        , newHeight        , newScale        , newOffsetX        , newOffsetY        ) {
+		setTransform(
+			newWidth        ,
+			newHeight        ,
+			newScale        ,
+			newOffsetX        ,
+			newOffsetY        ,
+		) {
 			this.width = newWidth;
 			this.height = newHeight;
 			transform.scale = newScale;
@@ -180,7 +207,7 @@ export const createBroadcastView = async (
 			// Le canvas appartient a React : on ne le retire pas du DOM.
 			engine.app.destroy(false, { children: true, texture: true });
 		},
-		};
+	};
 	return view                 ;
 };
 
@@ -264,7 +291,9 @@ export class PixiMatchRenderer {
 	}
 
 	/** Creation asynchrone (init pixi + chargement des logos). */
-	static async create(options                          )                             {
+	static async create(
+		options                          ,
+	)                             {
 		const periodName = options.periodName ?? periodLabelEn;
 		const view =
 			options.view ??
@@ -376,7 +405,8 @@ export class PixiMatchRenderer {
 			tick: this.clock.cursor,
 			targetTick: this.clock.targetTick,
 			pace: this.clock.pace,
-			leadTicks: this.clock.cursor - (this.clock.targetTick ?? this.clock.cursor),
+			leadTicks:
+				this.clock.cursor - (this.clock.targetTick ?? this.clock.cursor),
 			pinnedMs: this.clock.pinnedMs,
 		};
 	}
@@ -473,7 +503,11 @@ export class PixiMatchRenderer {
 		// L'animation se joue en temps de match : a 8x le joueur court plus vite,
 		// il ne glisse pas. Un saut (seek, avance rapide) ne teleporte pas la foulée.
 		const view = this.view;
-		const transform                  = { toX: view.toX, toY: view.toY, scale: view.scale };
+		const transform                  = {
+			toX: view.toX,
+			toY: view.toY,
+			scale: view.scale,
+		};
 		// Le terrain change de population : sans synchro par frame, les sortants
 		// restent peints figes en pleine foulee et les entrants jamais dessines.
 		const playersRef = this.playersRef;
@@ -487,7 +521,8 @@ export class PixiMatchRenderer {
 				this.teamThemes(),
 			),
 		);
-		const dtSeconds = (this.tickCursor - this.previousCursorTick) / this.cfg.ticksPerSecond;
+		const dtSeconds =
+			(this.tickCursor - this.previousCursorTick) / this.cfg.ticksPerSecond;
 		this.previousCursorTick = this.tickCursor;
 		const onCourt = frame.players.map((player) => player.pid);
 		for (const pid of [...this.poses.keys()]) {
@@ -519,7 +554,9 @@ export class PixiMatchRenderer {
 		}
 		this.animator.prune(frame.players.map((player) => player.pid));
 		const handlerBall =
-			frame.ball.holderId === null ? null : this.poses.get(frame.ball.holderId)?.ball ?? null;
+			frame.ball.holderId === null
+				? null
+				: (this.poses.get(frame.ball.holderId)?.ball ?? null);
 		if (this.ballRef) {
 			updateBall(this.ballRef, transform, handlerBall ?? frame.ball);
 		}
@@ -577,10 +614,7 @@ export class PixiMatchRenderer {
 			this.updateSituation(event, tick);
 		}
 		// Effacement automatique des situations non persistantes.
-		if (
-			this.situationClearTick !== null &&
-			tick >= this.situationClearTick
-		) {
+		if (this.situationClearTick !== null && tick >= this.situationClearTick) {
 			this.view.hud.setSituation("");
 			this.situationClearTick = null;
 		}
@@ -614,7 +648,7 @@ export class PixiMatchRenderer {
 				text = `${nameOf(event.playerId)} INJURED`;
 				break;
 			case "TIMEOUT":
-				text = `TIMEOUT — ${event.team === 0 ? this.teams.home.name ?? this.teams.home.abbrev : this.teams.away.name ?? this.teams.away.abbrev}`;
+				text = `TIMEOUT — ${event.team === 0 ? (this.teams.home.name ?? this.teams.home.abbrev) : (this.teams.away.name ?? this.teams.away.abbrev)}`;
 				sticky = true; // leve a l'INBOUND suivant
 				break;
 			case "PERIOD_START":

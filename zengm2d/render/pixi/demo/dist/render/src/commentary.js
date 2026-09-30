@@ -21,7 +21,10 @@ const nameOf = (event            , names             )         => {
 };
 
 /** Libelle court d'un evenement moteur, en anglais ; "" si non commentable. */
-export const commentaryLabel = (event            , names             )         => {
+export const commentaryLabel = (
+	event            ,
+	names             ,
+)         => {
 	const data = (event.data ?? {})                           ;
 	const who = nameOf(event, names).toUpperCase();
 	switch (event.type) {
@@ -29,7 +32,9 @@ export const commentaryLabel = (event            , names             )         =
 			if (data.shotType === "ft") {
 				return `${who} MAKES THE FREE THROW`;
 			}
-			return data.value === 3 ? `${who} MAKES THE 3PT SHOT` : `${who} MAKES THE SHOT`;
+			return data.value === 3
+				? `${who} MAKES THE 3PT SHOT`
+				: `${who} MAKES THE SHOT`;
 		case "MISS":
 			return `${who} MISSES THE SHOT`;
 		case "BLOCK":

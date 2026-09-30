@@ -18,7 +18,12 @@
 import { ACTIONS, PASS_SLOT_COUNT, passSlotOf } from "../features.js";
                                                  
 import { HeuristicPolicy } from "./heuristic.js";
-                                                                                       
+             
+	               
+	            
+	           
+	           
+                     
 import { passTargets } from "./policy.js";
 
                                                           
@@ -63,7 +68,9 @@ const maskedSample = (
 		return -1;
 	}
 	if (explore.epsilon > 0 && rng.bool(explore.epsilon)) {
-		return legal[Math.min(legal.length - 1, Math.floor(rng.next() * legal.length))];
+		return legal[
+			Math.min(legal.length - 1, Math.floor(rng.next() * legal.length))
+		];
 	}
 	const temperature = explore.temperature > 0 ? explore.temperature : 1;
 	let max = -Infinity;
@@ -133,7 +140,9 @@ export class NeuralPolicy                        {
 		if (!this.net && !this.forwardFn) {
 			throw new Error("aucun modele charge");
 		}
-		const output = this.forwardFn ? this.forwardFn(view.features) : this.net .forward(view.features);
+		const output = this.forwardFn
+			? this.forwardFn(view.features)
+			: this.net .forward(view.features);
 		if (!output || output.length !== ACTIONS.length) {
 			throw new Error("sortie de modele invalide");
 		}
@@ -166,7 +175,11 @@ export class NeuralPolicy                        {
 			const slot = passSlotOf(action);
 			if (slot >= 0) {
 				// Destinataire designe par le reseau via le slot (schema v3).
-				const targets = passTargets(view.players, view.possession, view.handlerPid);
+				const targets = passTargets(
+					view.players,
+					view.possession,
+					view.handlerPid,
+				);
 				const targetPid = targets[slot];
 				if (targetPid === undefined) {
 					throw new Error(`slot de passe ${slot} sans destinataire`);

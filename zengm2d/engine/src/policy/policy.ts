@@ -4,6 +4,7 @@
  * politique heuristique (repli) ou avec le modele entraine.
  */
 import type { EngineAttributes } from "../attributes.ts";
+import type { CoverageKind } from "../defensiveProfile.ts";
 import type { Vec2 } from "../court.ts";
 import type { Rng } from "../rng.ts";
 import type { SportConfig } from "../sportConfig.ts";
@@ -45,6 +46,11 @@ export type PolicyView = {
 	passCount: number;
 	/** Ecran sur ballon planifie pour cette possession (PnR, decision moteur). */
 	ballScreen: boolean;
+	/**
+	 * Couverture decidee par la defense sur cet ecran (moteur 1.12.0) ; null hors
+	 * PnR. Lu par `movement.ts`, jamais par le vecteur de features du modele.
+	 */
+	ballScreenCoverage: CoverageKind | null;
 	/** Affectation des emplacements de spacing (pid -> position cible). */
 	spotAssignments: Record<number, Vec2>;
 	/** Zone de tir visee par la possession (pilote le deplacement du porteur). */

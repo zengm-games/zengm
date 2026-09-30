@@ -7,7 +7,12 @@ import { Graphics, Text, TextStyle, Container } from "pixi.js";
 import { createEngine2D, courtTransform } from "./engine2d.js";
 import { TacticEngine } from "./tacticApp.js";
 import { TacticStore } from "./tacticStore.js";
-import { createBoard, validateBoard,                                    } from "./tacticModel.js";
+import {
+	createBoard,
+	validateBoard,
+	                 
+	                 
+} from "./tacticModel.js";
 import { renderElement } from "./tacticDraw.js";
 
 const $ =                                      (id        )    => {
@@ -45,7 +50,10 @@ const setStatus = (message        , warn = false) => {
 
 const refreshBoard = () => {
 	const engine = engineRef ;
-	const teams = engine.board.teams                                              ;
+	const teams = engine.board.teams     
+		                    
+		                    
+	 ;
 	// Parquet
 	engine.palette = engine.palette;
 	// Pions
@@ -54,29 +62,48 @@ const refreshBoard = () => {
 		const sprite = pionSprites.get(pid);
 		if (sprite) {
 			const teamIndex = pid.startsWith("h") ? 0 : 1;
-			sprite.body.position.set(engine.view.offsetX + position.x * scale, engine.view.offsetY + position.y * scale);
-			sprite.shadow.position.set(sprite.body.position.x, sprite.body.position.y + scale * 0.14);
+			sprite.body.position.set(
+				engine.view.offsetX + position.x * scale,
+				engine.view.offsetY + position.y * scale,
+			);
+			sprite.shadow.position.set(
+				sprite.body.position.x,
+				sprite.body.position.y + scale * 0.14,
+			);
 			const primary = teams[teamIndex].primary;
 			const color = parseInt(primary.replace("#", ""), 16);
-			sprite.body.clear().circle(0, 0, Math.max(9, scale * 0.55)).fill(color).stroke({ color: 0xffffff, width: 2, alpha: 0.85 });
-			(sprite.body.children[0]        ).text = pid.replace(/[ha]/, "") ;
+			sprite.body
+				.clear()
+				.circle(0, 0, Math.max(9, scale * 0.55))
+				.fill(color)
+				.stroke({ color: 0xffffff, width: 2, alpha: 0.85 });
+			(sprite.body.children[0]        ).text = pid.replace(/[ha]/, "");
 		}
 	}
 	// Ballon
 	const ballScale = scale;
-	pionSprites.get("ball") .body.position.set(
-		engine.view.offsetX + engine.board.ball.x * ballScale,
-		engine.view.offsetY + engine.board.ball.y * ballScale - engine.board.ball.z * ballScale * 0.85,
-	);
-	pionSprites.get("ball") .shadow.position.set(
-		engine.view.offsetX + engine.board.ball.x * ballScale,
-		engine.view.offsetY + engine.board.ball.y * ballScale,
-	);
+	pionSprites
+		.get("ball") 
+		.body.position.set(
+			engine.view.offsetX + engine.board.ball.x * ballScale,
+			engine.view.offsetY +
+				engine.board.ball.y * ballScale -
+				engine.board.ball.z * ballScale * 0.85,
+		);
+	pionSprites
+		.get("ball") 
+		.shadow.position.set(
+			engine.view.offsetX + engine.board.ball.x * ballScale,
+			engine.view.offsetY + engine.board.ball.y * ballScale,
+		);
 	// Dessins
 	engine.redraw(drawLayerRef , teams);
 };
 
-const pionSprites = new Map                                                           ();
+const pionSprites = new Map 
+	       
+	                                                 
+ ();
 
 const buildPions = () => {
 	const engine = engineRef ;
@@ -84,11 +111,18 @@ const buildPions = () => {
 	const radius = Math.max(9, scale * 0.55);
 	for (const pid of Object.keys(engine.board.positions)) {
 		const teamIndex = pid.startsWith("h") ? 0 : 1;
-		const shadow = new Graphics().circle(0, radius * 0.5, radius).fill({ color: 0x000000, alpha: 0.35 });
+		const shadow = new Graphics()
+			.circle(0, radius * 0.5, radius)
+			.fill({ color: 0x000000, alpha: 0.35 });
 		const body = new Graphics();
 		const label = new Text({
 			text: pid.replace(/[ha]/, ""),
-			style: new TextStyle({ fontFamily: "system-ui, sans-serif", fontSize: radius, fontWeight: "700", fill: 0xffffff }),
+			style: new TextStyle({
+				fontFamily: "system-ui, sans-serif",
+				fontSize: radius,
+				fontWeight: "700",
+				fill: 0xffffff,
+			}),
 		});
 		label.anchor.set(0.5);
 		body.addChild(label);
@@ -98,11 +132,20 @@ const buildPions = () => {
 		engine.view.shadowLayer.addChild(shadow);
 		pionSprites.set(pid, { body, shadow, label });
 	}
-	const ballSprite = new Graphics().circle(0, 0, Math.max(5, scale * 0.24)).fill(0xd4551e).stroke({ color: 0x7a2c0a, width: 1.5 });
-	const ballShadow = new Graphics().circle(0, 0, Math.max(5, scale * 0.24)).fill({ color: 0x000000, alpha: 0.35 });
+	const ballSprite = new Graphics()
+		.circle(0, 0, Math.max(5, scale * 0.24))
+		.fill(0xd4551e)
+		.stroke({ color: 0x7a2c0a, width: 1.5 });
+	const ballShadow = new Graphics()
+		.circle(0, 0, Math.max(5, scale * 0.24))
+		.fill({ color: 0x000000, alpha: 0.35 });
 	engine.view.ballLayer.addChild(ballSprite);
 	engine.view.shadowLayer.addChild(ballShadow);
-	pionSprites.set("ball", { body: ballSprite, shadow: ballShadow, label: null          });
+	pionSprites.set("ball", {
+		body: ballSprite,
+		shadow: ballShadow,
+		label: null         ,
+	});
 };
 
 const pointerToCanvas = (event              )                           => {
@@ -126,15 +169,25 @@ const wirePointer = () => {
 		drawing = true;
 		// 1. Pions/ballon
 		if (engine.beginDrag(point.x, point.y)) {
-			dragMutation = engine.dragTarget .kind === "ballon"
-				? { type: "ball", before: { ...engine.board.ball } }
-				: { type: "positions", before: JSON.parse(JSON.stringify(engine.board.positions)) };
+			dragMutation =
+				engine.dragTarget .kind === "ballon"
+					? { type: "ball", before: { ...engine.board.ball } }
+					: {
+							type: "positions",
+							before: JSON.parse(JSON.stringify(engine.board.positions)),
+						};
 			return;
 		}
 		// 2. Outils de dessin (coordonnees en metres, converties d'ecran)
 		const team = drawTeam;
 		const meters = engine.toMeters(point.x, point.y);
-		engine.toolDown(meters, team, tool === "texte" ? ($("tool-text-input")                    ).value || "Texte" : undefined);
+		engine.toolDown(
+			meters,
+			team,
+			tool === "texte"
+				? ($("tool-text-input")                    ).value || "Texte"
+				: undefined,
+		);
 		if (tool === "texte") {
 			// le texte est pose en un clic : rien de plus a faire ici
 		}
@@ -158,10 +211,21 @@ const wirePointer = () => {
 		}
 		drawing = false;
 		// Deplacement de pion/ballon -> mutation annulable
-		if (dragMutation && engine.dragTarget && engine.dragTarget.kind !== "dessin") {
-			const after = engine.dragTarget.kind === "ballon" ? { ...engine.board.ball } : JSON.parse(JSON.stringify(engine.board.positions));
+		if (
+			dragMutation &&
+			engine.dragTarget &&
+			engine.dragTarget.kind !== "dessin"
+		) {
+			const after =
+				engine.dragTarget.kind === "ballon"
+					? { ...engine.board.ball }
+					: JSON.parse(JSON.stringify(engine.board.positions));
 			if (JSON.stringify(after) !== JSON.stringify(dragMutation.before)) {
-				engine.undoStack.push({ type: dragMutation.type, before: dragMutation.before, after }         );
+				engine.undoStack.push({
+					type: dragMutation.type,
+					before: dragMutation.before,
+					after,
+				}         );
 				engine.redoStack = [];
 			}
 			dragMutation = null;
@@ -185,7 +249,10 @@ const setTool = (next        ) => {
 	tool = next;
 	engineRef .tool = next         ;
 	for (const button of Array.from(document.querySelectorAll("[data-tool]"))) {
-		button.classList.toggle("active", (button               ).dataset.tool === next);
+		button.classList.toggle(
+			"active",
+			(button               ).dataset.tool === next,
+		);
 	}
 };
 
@@ -193,7 +260,8 @@ const applyParquet = () => {
 	const engine = engineRef ;
 	const homeColor = ($("team0-primary")                    ).value;
 	const awayColor = ($("team1-primary")                    ).value;
-	const parquetTeam = ($("select-parquet-team")                     ).value === "1" ? 1 : 0;
+	const parquetTeam =
+		($("select-parquet-team")                     ).value === "1" ? 1 : 0;
 	engine.applyParquetColors(homeColor, awayColor, parquetTeam);
 	// Les couleurs des pions suivent les equipes
 	for (const [pid, sprite] of pionSprites) {
@@ -201,9 +269,16 @@ const applyParquet = () => {
 			continue;
 		}
 		const teamIndex = pid.startsWith("h") ? 0 : 1;
-		const color = parseInt(engine.board.teams[teamIndex].primary.replace("#", ""), 16);
+		const color = parseInt(
+			engine.board.teams[teamIndex].primary.replace("#", ""),
+			16,
+		);
 		const radius = Math.max(9, engine.view.scale * 0.55);
-		sprite.body.clear().circle(0, 0, radius).fill(color).stroke({ color: 0xffffff, width: 2, alpha: 0.85 });
+		sprite.body
+			.clear()
+			.circle(0, 0, radius)
+			.fill(color)
+			.stroke({ color: 0xffffff, width: 2, alpha: 0.85 });
 	}
 	refreshBoard();
 };
@@ -216,7 +291,8 @@ const refreshSchemaList = () => {
 	if (entries.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "empty";
-		empty.textContent = "Aucun schéma enregistré. Créez-en un avec « Nouveau schéma ».";
+		empty.textContent =
+			"Aucun schéma enregistré. Créez-en un avec « Nouveau schéma ».";
 		list.appendChild(empty);
 		$("btn-save").setAttribute("disabled", "true");
 		return;
@@ -242,9 +318,9 @@ const loadBoard = (board             ) => {
 	$                  ("board-name").value = board.name;
 	currentId = board.id;
 	// couleurs UI
-	($                  ("team0-primary")).value = board.teams[0].primary;
-	($                  ("team1-primary")).value = board.teams[1].primary;
-	($                   ("select-parquet-team")).value = String(board.parquetTeam);
+	$                  ("team0-primary").value = board.teams[0].primary;
+	$                  ("team1-primary").value = board.teams[1].primary;
+	$                   ("select-parquet-team").value = String(board.parquetTeam);
 	applyParquet();
 	refreshBoard();
 	refreshAnimationPanel();
@@ -254,7 +330,8 @@ const loadBoard = (board             ) => {
 const wireSchemaPanel = () => {
 	const store = storeRef ;
 	$("btn-new").addEventListener("click", () => {
-		const name = ($("board-name")                    ).value.trim() || "Sans titre";
+		const name =
+			($("board-name")                    ).value.trim() || "Sans titre";
 		const board = createBoard(name);
 		const saved = store.save(board);
 		if (!saved.ok) {
@@ -271,7 +348,8 @@ const wireSchemaPanel = () => {
 	});
 	$("btn-save").addEventListener("click", () => {
 		const engine = engineRef ;
-		engine.board.name = ($("board-name")                    ).value.trim() || "Sans titre";
+		engine.board.name =
+			($("board-name")                    ).value.trim() || "Sans titre";
 		if (!currentId) {
 			currentId = engine.board.id;
 		}
@@ -282,7 +360,10 @@ const wireSchemaPanel = () => {
 			return;
 		}
 		refreshSchemaList();
-		setStatus(saved.warning ?? `Schéma « ${engine.board.name} » enregistré à ${new Date().toLocaleTimeString("fr-FR")}.`);
+		setStatus(
+			saved.warning ??
+				`Schéma « ${engine.board.name} » enregistré à ${new Date().toLocaleTimeString("fr-FR")}.`,
+		);
 	});
 	$("schema-list").addEventListener("click", async (event) => {
 		const target = event.target               ;
@@ -360,7 +441,9 @@ const wireAnimation = () => {
 	$("btn-anim-step").addEventListener("click", () => {
 		engine.captureStep(`Étape ${engine.board.animation.steps.length + 1}`);
 		refreshAnimationPanel();
-		setStatus(`Étape ${engine.board.animation.steps.length} capturée (positions + ballon).`);
+		setStatus(
+			`Étape ${engine.board.animation.steps.length} capturée (positions + ballon).`,
+		);
 	});
 	$("btn-anim-clear").addEventListener("click", () => {
 		engine.board.animation.steps = [];
@@ -378,7 +461,9 @@ const wireAnimation = () => {
 		$("btn-anim-play").textContent = animPlaying ? "⏸ Pause" : "▶ Lecture";
 	});
 	$("anim-speed").addEventListener("input", (event) => {
-		engine.board.animation.speed = Number((event.target                    ).value);
+		engine.board.animation.speed = Number(
+			(event.target                    ).value,
+		);
 		setStatus(`Vitesse d'animation : x${engine.board.animation.speed}`);
 	});
 	$("animation-steps").addEventListener("click", (event) => {
@@ -413,10 +498,18 @@ const wireUndoRedo = () => {
 	$("btn-undo").addEventListener("click", undo);
 	$("btn-redo").addEventListener("click", redo);
 	document.addEventListener("keydown", (event) => {
-		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
+		if (
+			(event.ctrlKey || event.metaKey) &&
+			event.key.toLowerCase() === "z" &&
+			!event.shiftKey
+		) {
 			event.preventDefault();
 			undo();
-		} else if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === "y" || (event.shiftKey && event.key.toLowerCase() === "z"))) {
+		} else if (
+			(event.ctrlKey || event.metaKey) &&
+			(event.key.toLowerCase() === "y" ||
+				(event.shiftKey && event.key.toLowerCase() === "z"))
+		) {
 			event.preventDefault();
 			redo();
 		} else if (event.key === "Delete" && engine.selectedDrawId) {
@@ -457,7 +550,10 @@ const wireExports = () => {
 			const image = canvas.toDataURL("image/png");
 			const win = window.open("", "_blank", "width=980,height=720");
 			if (!win) {
-				setStatus("La fenêtre d'impression a été bloquée par le navigateur. Autorisez les pop-ups pour exporter en PDF.", true);
+				setStatus(
+					"La fenêtre d'impression a été bloquée par le navigateur. Autorisez les pop-ups pour exporter en PDF.",
+					true,
+				);
 				return;
 			}
 			win.document.write(
@@ -467,7 +563,9 @@ const wireExports = () => {
 			win.document.close();
 			win.focus();
 			win.print();
-			setStatus("Boîte d'impression ouverte : choisissez « Enregistrer au format PDF ».");
+			setStatus(
+				"Boîte d'impression ouverte : choisissez « Enregistrer au format PDF ».",
+			);
 		} catch (error) {
 			setStatus(`Export PDF impossible : ${(error         ).message}`, true);
 		}
@@ -479,14 +577,18 @@ const wireTools = () => {
 		button.addEventListener("click", () => {
 			setTool((button               ).dataset.tool );
 			const labels                         = {
-				select: "Sélection : cliquez un élément pour le déplacer ou le supprimer.",
-				"fleche-passe": "Flèche passe : cliquez-glissez du passeur au réceptionneur.",
+				select:
+					"Sélection : cliquez un élément pour le déplacer ou le supprimer.",
+				"fleche-passe":
+					"Flèche passe : cliquez-glissez du passeur au réceptionneur.",
 				"fleche-dribble": "Flèche dribble : tracez le chemin du porteur.",
 				"fleche-ecran": "Flèche écran : tracez la ligne de l'écran.",
-				"fleche-deplacement": "Flèche déplacement : tracez la course du joueur.",
+				"fleche-deplacement":
+					"Flèche déplacement : tracez la course du joueur.",
 				libre: "Tracé libre : dessinez à main levée.",
 				zone: "Zone : cliquez-glissez pour encadrer une aire.",
-				texte: "Texte : saisissez le texte ci-dessous puis cliquez sur le terrain.",
+				texte:
+					"Texte : saisissez le texte ci-dessous puis cliquez sur le terrain.",
 				gomme: "Gomme : frottez les éléments à supprimer.",
 			};
 			setStatus(labels[tool] ?? "");
@@ -507,10 +609,18 @@ const wireTools = () => {
 		// Recentre et zoome sur un demi-terrain.
 		const scale = engine.view.scale;
 		const target = engine.board.halfCourt ? scale * 1.9 : scale;
-		engine.view.world.scale.set(target / scale * engine.view.world.scale.x || target);
+		engine.view.world.scale.set(
+			(target / scale) * engine.view.world.scale.x || target,
+		);
 		// Simple : re-echelle globale autour du centre du demi-terrain.
-		engine.view.world.scale.set(engine.board.halfCourt ? engine.view.world.scale.x * 1.9 : engine.view.world.scale.x / 1.9);
-		setStatus(engine.board.halfCourt ? "Demi-terrain (zoom x1.9)." : "Terrain complet.");
+		engine.view.world.scale.set(
+			engine.board.halfCourt
+				? engine.view.world.scale.x * 1.9
+				: engine.view.world.scale.x / 1.9,
+		);
+		setStatus(
+			engine.board.halfCourt ? "Demi-terrain (zoom x1.9)." : "Terrain complet.",
+		);
 		refreshBoard();
 	});
 	$("team0-primary").addEventListener("input", applyParquet);
@@ -541,7 +651,11 @@ const startLoop = () => {
 const startTacticUI = async ()                => {
 	const canvas = $("court")                     ;
 	storeRef = new TacticStore();
-	const app = await createEngine2D({ canvas, width: canvas.clientWidth, height: canvas.clientHeight });
+	const app = await createEngine2D({
+		canvas,
+		width: canvas.clientWidth,
+		height: canvas.clientHeight,
+	});
 	const board = createBoard("Nouveau schéma");
 	const engine = new TacticEngine(app, board);
 	engineRef = engine;
@@ -549,7 +663,10 @@ const startTacticUI = async ()                => {
 	drawLayerRef = new Container();
 	// Les dessins sont en repere terrain brut (m metres x scale) : comme le
 	// parquet, leur calque doit porter la marge de centrage.
-	app.world.addChildAt(drawLayerRef, app.world.children.indexOf(app.floorLayer) + 1);
+	app.world.addChildAt(
+		drawLayerRef,
+		app.world.children.indexOf(app.floorLayer) + 1,
+	);
 	drawLayerRef.position.set(app.offsetX, app.offsetY);
 
 	buildPions();
@@ -573,7 +690,11 @@ const startTacticUI = async ()                => {
 	let lastWidth = 0;
 	let lastHeight = 0;
 	const applySize = (width        , height        ) => {
-		if (width < 2 || height < 2 || (width === lastWidth && height === lastHeight)) {
+		if (
+			width < 2 ||
+			height < 2 ||
+			(width === lastWidth && height === lastHeight)
+		) {
 			return;
 		}
 		lastWidth = width;
@@ -598,7 +719,8 @@ const startTacticUI = async ()                => {
 			applySize(box.width, box.height);
 		}
 	}).observe(canvas);
-	(window                                                ).__zengm2dEngine = engine;
+	(window                                                ).__zengm2dEngine =
+		engine;
 	setStatus(
 		storeRef.status === "localStorage"
 			? "Vue tactique prête. Créez un schéma, dessinez, animez, sauvegardez."
@@ -618,4 +740,5 @@ const startTacticUI = async ()                => {
 void appRef;
 
 // Exposition globale pour le HTML (module inline).
-(window                                                      ).startTacticUI = startTacticUI;
+(window                                                      ).startTacticUI =
+	startTacticUI;

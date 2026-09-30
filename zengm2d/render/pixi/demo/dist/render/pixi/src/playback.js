@@ -1,9 +1,14 @@
 /** Source de lecture : trajectoire enregistree, interpolation entre frames. */
                                                      
 
-export const lerp = (a        , b        , t        )         => a + (b - a) * t;
+export const lerp = (a        , b        , t        )         =>
+	a + (b - a) * t;
 
-export const interpolate = (a                 , b                 , t        )                  => ({
+export const interpolate = (
+	a                 ,
+	b                 ,
+	t        ,
+)                  => ({
 	...a,
 	tick: lerp(a.tick, b.tick, t),
 	gameClock: lerp(a.gameClock, b.gameClock, t),
@@ -70,6 +75,10 @@ export class RecordedSource {
 		if (!next || next.tick === current.tick) {
 			return current;
 		}
-		return interpolate(current, next, (clamped - current.tick) / (next.tick - current.tick));
+		return interpolate(
+			current,
+			next,
+			(clamped - current.tick) / (next.tick - current.tick),
+		);
 	}
 }

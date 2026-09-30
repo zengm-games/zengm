@@ -16,7 +16,13 @@ import { distance } from "../court.js";
 import { ACTIONS, PASS_SLOT_COUNT } from "../features.js";
 import { shotMakeProbability, SHOT_VALUE,               } from "../shooting.js";
 import { ZONE_ATTACK_BONUS_M } from "../tacticConstraints.js";
-                                                                                                         
+             
+	               
+	            
+	           
+	           
+	                 
+                     
 import { passTargets } from "./policy.js";
 import { computeMoveIntents } from "./movement.js";
 
@@ -71,7 +77,10 @@ const shotActionName = (shotType          )         => {
 
                                                                         
 
-export const contestOnPlayer = (view            , player                  )         => {
+export const contestOnPlayer = (
+	view            ,
+	player                  ,
+)         => {
 	let nearest = Infinity;
 	for (const def of view.players) {
 		if (!def.onCourt || def.team === player.team) {
@@ -95,7 +104,9 @@ export class HeuristicPolicy                        {
 	}
 
 	decide(view            )                   {
-		const handler = view.players.find((p) => p.pid === view.handlerPid && p.onCourt);
+		const handler = view.players.find(
+			(p) => p.pid === view.handlerPid && p.onCourt,
+		);
 		if (!handler) {
 			return [{ pid: -1, action: "HOLD" }];
 		}
@@ -110,12 +121,23 @@ export class HeuristicPolicy                        {
 			if (view.actionMask[actionIndex(name)] !== 1) {
 				return;
 			}
-			const p = shotMakeProbability(shotType, handler.attrs, dist, view.contest, handler.stamina, view.cfg);
+			const p = shotMakeProbability(
+				shotType,
+				handler.attrs,
+				dist,
+				view.contest,
+				handler.stamina,
+				view.cfg,
+			);
 			if (p < 0.2) {
 				return;
 			}
 			let score = p * SHOT_VALUE(shotType);
-			if (shotType === "atRim" || shotType === "putBack" || shotType === "tipIn") {
+			if (
+				shotType === "atRim" ||
+				shotType === "putBack" ||
+				shotType === "tipIn"
+			) {
 				score += 0.12;
 			}
 			score += (view.shotQuality - 0.5) * 0.2;
@@ -141,14 +163,22 @@ export class HeuristicPolicy                        {
 		// Contraintes tactiques (J8) : passe privilegiee si un tracé existe.
 		let forcedPassPid                = null;
 		if (view.tactic && view.tactic.passes.length > 0) {
-			const offense = view.players.filter((candidate) => candidate.onCourt && candidate.team === handler.team && candidate.pid !== handler.pid);
+			const offense = view.players.filter(
+				(candidate) =>
+					candidate.onCourt &&
+					candidate.team === handler.team &&
+					candidate.pid !== handler.pid,
+			);
 			let bestPassStart = Infinity;
 			for (const candidate of offense) {
 				for (const pass of view.tactic.passes) {
 					if (pass.team !== null && pass.team !== handler.team) {
 						continue;
 					}
-					const distanceToStart = Math.hypot(candidate.x - pass.from.x, candidate.y - pass.from.y);
+					const distanceToStart = Math.hypot(
+						candidate.x - pass.from.x,
+						candidate.y - pass.from.y,
+					);
 					if (distanceToStart < 3.5 && distanceToStart < bestPassStart) {
 						bestPassStart = distanceToStart;
 						forcedPassPid = candidate.pid;
@@ -159,18 +189,36 @@ export class HeuristicPolicy                        {
 		let passBest                                        = null;
 		if (anyPassSlotOpen(view)) {
 			for (const mate of view.players) {
-				if (!mate.onCourt || mate.team !== handler.team || mate.pid === handler.pid) {
+				if (
+					!mate.onCourt ||
+					mate.team !== handler.team ||
+					mate.pid === handler.pid
+				) {
 					continue;
 				}
 				const mateDist = distance(mate, view.hoop);
 				const contest = contestOnPlayer(view, mate);
 				const zone           =
-					mateDist > view.cfg.threePointRadius ? "threePointer" : mateDist <= 3.2 ? "atRim" : "midRange";
-				const p = shotMakeProbability(zone, mate.attrs, mateDist, contest, mate.stamina, view.cfg);
+					mateDist > view.cfg.threePointRadius
+						? "threePointer"
+						: mateDist <= 3.2
+							? "atRim"
+							: "midRange";
+				const p = shotMakeProbability(
+					zone,
+					mate.attrs,
+					mateDist,
+					contest,
+					mate.stamina,
+					view.cfg,
+				);
 				if (p < 0.2) {
 					continue;
 				}
-				let score = p * SHOT_VALUE(zone) + (zone === "atRim" ? 0.12 : 0) + (1 - contest - 0.5) * 0.2;
+				let score =
+					p * SHOT_VALUE(zone) +
+					(zone === "atRim" ? 0.12 : 0) +
+					(1 - contest - 0.5) * 0.2;
 				// Risque de passe : interception, perte de rythme. Il croit avec la
 				// circulation deja jouee (0,18 + 0,12/passe) : sans cela, un coequipier
 				// demarque bat systematiquement le porteur presse et la balle tourne
@@ -184,7 +232,13 @@ export class HeuristicPolicy                        {
 
 		const mustShoot = view.shotClock < 5;
 		if (mustShoot && selfBest) {
-			return [{ pid: handler.pid, action: selfBest.action, shotType: selfBest.shotType }];
+			return [
+				{
+					pid: handler.pid,
+					action: selfBest.action,
+					shotType: selfBest.shotType,
+				},
+			];
 		}
 		// Une passe tactique forcee prime (elle provient du set dessine).
 		if (forcedPassPid !== null) {
@@ -199,20 +253,37 @@ export class HeuristicPolicy                        {
 		// Seuil de tir realiste : un trois points doit valoir au moins 1.0 point
 		// d'esperance, un deux points 0.82 (le tir interieur genere en plus des
 		// fautes et des rebonds offensifs).
-		const threshold = selfBest && selfBest.shotType === "threePointer" ? 1.0 : 0.82;
+		const threshold =
+			selfBest && selfBest.shotType === "threePointer" ? 1.0 : 0.82;
 		if (selfBest && selfBest.score >= threshold) {
-			return [{ pid: handler.pid, action: selfBest.action, shotType: selfBest.shotType }];
+			return [
+				{
+					pid: handler.pid,
+					action: selfBest.action,
+					shotType: selfBest.shotType,
+				},
+			];
 		}
 		// Circulation : meme sans avantage net, faire tourner le ballon deplace
 		// la defense (0,15, recale : a 0,45 chaque possession montait au cap).
-		if (passBest && view.possessionElapsed < view.plannedShotAt - 3 && view.rng.bool(0.15)) {
+		if (
+			passBest &&
+			view.possessionElapsed < view.plannedShotAt - 3 &&
+			view.rng.bool(0.15)
+		) {
 			return [passDecision(view, handler, passBest.pid)];
 		}
 		if (view.actionMask[actionIndex("DRIBBLE_TO")] === 1 || !mustShoot) {
 			return [{ pid: handler.pid, action: "DRIBBLE_TO" }];
 		}
 		if (selfBest) {
-			return [{ pid: handler.pid, action: selfBest.action, shotType: selfBest.shotType }];
+			return [
+				{
+					pid: handler.pid,
+					action: selfBest.action,
+					shotType: selfBest.shotType,
+				},
+			];
 		}
 		return [{ pid: handler.pid, action: "HOLD" }];
 	}

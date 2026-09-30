@@ -18,6 +18,7 @@
  * de plan est une modification de comportement a part entiere, donc une
  * recalibration a part entiere.
  */
+import { Rng } from "./rng.ts";
 import type { ZoneKey } from "./possessionMemory.ts";
 
 export type CoverageKind = "drop" | "switch" | "ice";
@@ -194,3 +195,91 @@ export class DefensiveProfile {
 		};
 	}
 }
+
+/**
+ * Decision de couverture sur ecran sur ballon (moteur 1.12.0).
+ *
+ * Le choix est une loi MULTIPLICATIVE sur des priors, comme le plan offensif, pour
+ * une raison mesuree : les priors seuls decrivent le melange que la ligue joue, et
+ * un terme additif ferait deriver les volumes sans qu'on sache lequel de la loi ou
+ * du bruit a bouge. A identite neutre et sans memoire, on retombe sur les priors.
+ *
+ * Les priors eux-memes sont un **choix de conception, pas une mesure** : le moteur
+ * ne connaissait qu'une couverture (drop, 6 520 possessions observees, switch et ice
+ * a zero). La mesure utile est celle qui vient apres — les volumes REELS produits et
+ * le points/possession concede par couverture — et non pas un pourcentage invente.
+ */
+export const COVERAGE_PRIORS: Record<CoverageKind, number> = {
+	drop: 0.6,
+	switch: 0.27,
+	ice: 0.13,
+};
+
+/** Tilt d'identite par franchise, en log : une equipe peut preferer une couverture. */
+export const COVERAGE_IDENTITY_GAIN = 0.22;
+
+/**
+ * Tilt de style defensif, stable par franchise. Nom de graine distinct de
+ * l'identite offensive : une equipe peut jouer drop en defense et trois points en
+ * attaque sans que les deux soient lies par construction.
+ */
+export const coverageIdentityForTeam = (
+	tid: number,
+	gain = COVERAGE_IDENTITY_GAIN,
+): Record<CoverageKind, number> => {
+	const rng = new Rng(`zengm2d:coverage-identity:${tid}`);
+	const tilt: Record<CoverageKind, number> = { drop: 0, switch: 0, ice: 0 };
+	for (const coverage of COVERAGE_KINDS) {
+		tilt[coverage] = gain * (rng.next() * 2 - 1);
+	}
+	return tilt;
+};
+
+/**
+ * Ecart a l'axe en dessous duquel on ne glace pas (m). Un ecran central n'a pas
+ * de ligne de fond vers laquelle renvoyer : `ice` y devient un placement sans
+ * signification — mesuree au premier test de geometrie, le defenseur etait pousse
+ * a 1,16 m DU MILIEU alors que son homme y etait deja, c'est-a-dire vers l'axe
+ * qu'il devait justement nier. La correction est donc dans la DECISION (on ne
+ * glace pas un pick central), pas dans un seuil de plus.
+ */
+export const ICE_MIN_OFF_AXIS_M = 2.2;
+
+/**
+ * Couverture autorisee selon la position du porteur : ICE n'existe que sur un
+ * ecran lateral (side/edge PnR) ; sinon on retombe sur drop, la couverture
+ * historique du moteur.
+ */
+export const coverageLegalForGeometry = (
+	coverage: CoverageKind,
+	offAxis: number,
+): CoverageKind =>
+	coverage === "ice" && offAxis < ICE_MIN_OFF_AXIS_M ? "drop" : coverage;
+
+/**
+ * Couverture choisie pour la possession. Un seul tirage `rng.next()`, meme sans
+ * ecran : la consommation du RNG reste uniforme par possession, ce qui garde la
+ * comparaison avant/apres lisible.
+ */
+export const pickCoverage = (
+	rng: Rng,
+	priors: Record<CoverageKind, number>,
+	logTilt: Record<CoverageKind, number>,
+): CoverageKind => {
+	let total = 0;
+	const weights: number[] = [];
+	for (const coverage of COVERAGE_KINDS) {
+		const weight =
+			Math.max(priors[coverage], 1e-4) * Math.exp(logTilt[coverage]);
+		weights.push(weight);
+		total += weight;
+	}
+	let draw = rng.next();
+	for (let index = 0; index < COVERAGE_KINDS.length; index++) {
+		draw -= weights[index] / total;
+		if (draw < 0) {
+			return COVERAGE_KINDS[index];
+		}
+	}
+	return COVERAGE_KINDS[COVERAGE_KINDS.length - 1];
+};

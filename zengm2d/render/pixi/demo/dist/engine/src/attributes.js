@@ -133,7 +133,8 @@ export const fatigueDepletion = (staminaNow        )         => {
 };
 
 /** Vitesse maximale du joueur (m/s), spec section 6.1. */
-export const maxPlayerSpeed = (a                  )         => 4.5 + 3.5 * (a.speed / 100);
+export const maxPlayerSpeed = (a                  )         =>
+	4.5 + 3.5 * (a.speed / 100);
 
 /** Acceleration maximale (m/s^2), spec section 6.1. */
 export const maxPlayerAcceleration = (a                  )         =>
@@ -143,7 +144,8 @@ export const maxPlayerAcceleration = (a                  )         =>
 export const dribbleSpeed = (a                  )         =>
 	Math.max(3.2, maxPlayerSpeed(a) * 0.72);
 
-export const emptyAttributes = ()                   => deriveEngineAttributes([]);
+export const emptyAttributes = ()                   =>
+	deriveEngineAttributes([]);
 
 /** Distance de reference pour les calculs de tir (m). */
 export const SHOOTING_ZONES = {
@@ -153,7 +155,10 @@ export const SHOOTING_ZONES = {
 	threePointer: 7.5,
 };
 
-export const zoneFor = (dist        , cfg             )                                                    => {
+export const zoneFor = (
+	dist        ,
+	cfg             ,
+)                                                    => {
 	if (dist <= 2.0) {
 		return "atRim";
 	}

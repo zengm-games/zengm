@@ -1,7 +1,12 @@
 /** Contexte Canvas 2D enregistreur : permet de tester le rendu sans navigateur. */
                                                            
 
-                                                                                                         
+                            
+	               
+	                
+	                   
+	                     
+  
 
 export class RecordingContext                              {
 	calls                ;
@@ -27,7 +32,12 @@ export class RecordingContext                              {
 	}
 
 	        record(method        , args           )       {
-		this.calls.push({ method, args, fillStyle: this.fillStyle, strokeStyle: this.strokeStyle });
+		this.calls.push({
+			method,
+			args,
+			fillStyle: this.fillStyle,
+			strokeStyle: this.strokeStyle,
+		});
 	}
 
 	save()       {
@@ -57,7 +67,15 @@ export class RecordingContext                              {
 	arc(x        , y        , r        , s        , e        )       {
 		this.record("arc", [x, y, r, s, e]);
 	}
-	ellipse(x        , y        , rx        , ry        , rot        , s        , e        )       {
+	ellipse(
+		x        ,
+		y        ,
+		rx        ,
+		ry        ,
+		rot        ,
+		s        ,
+		e        ,
+	)       {
 		this.record("ellipse", [x, y, rx, ry, rot, s, e]);
 	}
 	rect(x        , y        , w        , h        )       {
@@ -90,7 +108,9 @@ export class RecordingContext                              {
 
 	/** Tous les textes dessines (pour verifier le HUD). */
 	texts()           {
-		return this.calls.filter((call) => call.method === "fillText").map((call) => String(call.args[0]));
+		return this.calls
+			.filter((call) => call.method === "fillText")
+			.map((call) => String(call.args[0]));
 	}
 
 	count(method        )         {

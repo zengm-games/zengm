@@ -472,3 +472,28 @@ test("roleVisual : chaque role du moteur a sa marque, les autres restent neutres
 	assert.equal(roleVisual("INCONNU").outline, 0);
 	assert.equal(roleVisual(undefined).halo, false);
 });
+
+test("les couvertures sur ecran ont chacune sa marque, et l'inconnu reste neutre", () => {
+	// Le moteur 1.12.0 decide drop / switch / glace (et le tag du roll sous glace).
+	// Une couverture qui se rend comme une autre n'est pas une decision lisible —
+	// et une marque trop forte noierait la contestation du tir, qui reste le repere
+	// maximal de la grammaire.
+	const pressure = (state: string) => roleVisual(state).outline;
+	const grades: number[] = ["DROP", "SWITCH", "ICE", "TAG"].map(pressure);
+	for (const grade of grades) {
+		assert.ok(
+			grade > 0 && grade < pressure("CONTEST"),
+			`grade hors bornes: ${grade}`,
+		);
+	}
+	assert.equal(
+		new Set(grades).size,
+		4,
+		"deux couvertures partagent la meme marque",
+	);
+	assert.deepEqual(roleVisual("POSSESSION_INCONNUE"), {
+		outline: 0,
+		halo: false,
+		trail: 0,
+	});
+});

@@ -15,7 +15,10 @@ const project = (
 	sin        ,
 	along        ,
 	perp        ,
-)                   => [sx + cos * along - sin * perp, sy + sin * along + cos * perp];
+)                   => [
+	sx + cos * along - sin * perp,
+	sy + sin * along + cos * perp,
+];
 
 export const drawPlayers = (
 	ctx                   ,
@@ -158,7 +161,14 @@ export const drawPlayers = (
 			const tsin = Math.sin(pose.heading);
 			ctx.fillStyle = THEME.text;
 			for (let i = 1; i <= 3; i++) {
-				const [tx, ty] = project(sx, sy, tcos, tsin, -radius * (0.8 + i * 0.5), 0);
+				const [tx, ty] = project(
+					sx,
+					sy,
+					tcos,
+					tsin,
+					-radius * (0.8 + i * 0.5),
+					0,
+				);
 				ctx.globalAlpha = (0.62 - i * 0.14) * role.trail;
 				ctx.beginPath();
 				ctx.arc(tx, ty, radius * (0.42 - i * 0.08), 0, TAU);

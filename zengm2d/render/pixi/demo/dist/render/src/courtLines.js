@@ -70,7 +70,9 @@ export const hoopMarkings = (side       , court           )               => {
 	// vaut le rayon a 3 points pour y = ±(W/2 - 0.91).
 	const cornerOffsetY = width / 2 - CORNER_THREE_OFFSET;
 	const radius = court.threePointRadius;
-	const dx = Math.sqrt(Math.max(0, radius * radius - cornerOffsetY * cornerOffsetY));
+	const dx = Math.sqrt(
+		Math.max(0, radius * radius - cornerOffsetY * cornerOffsetY),
+	);
 	const arcEndX = hoopX + direction * dx;
 	// Angle de l'extremite d'arc par rapport au centre.
 	// Angle de l'extremite d'arc, mesure du cote du milieu de terrain : toujours

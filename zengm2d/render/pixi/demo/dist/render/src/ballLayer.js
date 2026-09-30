@@ -50,7 +50,15 @@ export const drawBall = (
 	const shadowScale = 1 + altitude * 0.35;
 	ctx.globalAlpha = Math.max(0.08, 0.42 - altitude * 0.06);
 	ctx.beginPath();
-	ctx.ellipse(sx, sy, radius * shadowScale, radius * shadowScale * 0.5, 0, 0, TAU);
+	ctx.ellipse(
+		sx,
+		sy,
+		radius * shadowScale,
+		radius * shadowScale * 0.5,
+		0,
+		0,
+		TAU,
+	);
 	ctx.fillStyle = THEME.shadow;
 	ctx.fill();
 	ctx.globalAlpha = 1;

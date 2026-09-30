@@ -1,31 +1,31 @@
 {
 	"schema": "zengm2d.pixi-verification.v1",
-	"generatedAt": "2026-09-29T19:14:09.216Z",
+	"generatedAt": "2026-09-30T17:12:34.359Z",
 	"browser": "153.0.8010.12",
 	"display": {
 		"fps": 59.9,
-		"frames": 121,
-		"tick": 1040,
-		"maxTick": 176826
+		"frames": 122,
+		"tick": 996,
+		"maxTick": 176988
 	},
 	"interactions": {
-		"paused": 1088,
-		"stillPaused": 1088,
+		"paused": 1048,
+		"stillPaused": 1048,
 		"pauseWorks": true,
 		"speedWorks": true
 	},
 	"animation": {
 		"players": 10,
 		"samples": 151,
-		"maxTurnRateDegreesPerGameSecond": 949,
+		"maxTurnRateDegreesPerGameSecond": 952,
 		"strideWhileStopped": 0,
-		"cyclesSeen": 192.2,
+		"cyclesSeen": 196.4,
 		"animatedPlayers": 10,
 		"feetFrozen": 0,
 		"nonFinite": 0,
 		"poseNotApplied": 0,
-		"dribbleSamples": 121,
-		"dribbleSpread": 0.69,
+		"dribbleSamples": 126,
+		"dribbleSpread": 0.7,
 		"feetJudgedPlayers": 10,
 		"feetFrozenDiagnostics": []
 	},

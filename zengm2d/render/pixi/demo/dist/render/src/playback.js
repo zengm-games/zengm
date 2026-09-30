@@ -38,7 +38,11 @@ import { lerp } from "./geometry.js";
 	                                       
  
 
-const interpolateFrames = (a                 , b                 , t        )                  => {
+const interpolateFrames = (
+	a                 ,
+	b                 ,
+	t        ,
+)                  => {
 	const players = a.players.map((player, index) => {
 		const next = b.players[index] ?? player;
 		return {
@@ -73,7 +77,11 @@ export class RecordedPlayback                           {
 	frames                   ;
 	ticks          ;
 
-	constructor(frames                   , events              , meta           ) {
+	constructor(
+		frames                   ,
+		events              ,
+		meta           ,
+	) {
 		this.frames = frames.slice().sort((a, b) => a.tick - b.tick);
 		this.ticks = this.frames.map((f) => f.tick);
 		this.events = events;
@@ -198,7 +206,10 @@ export class LivePlayback                           {
 		}
 	}
 
-	        nearest(tick        )                                                                    {
+	        nearest(tick        )   
+		                                
+		                             
+	  {
 		let current                         = null;
 		let next                         = null;
 		for (const frame of this.buffer) {
@@ -213,7 +224,12 @@ export class LivePlayback                           {
 
 	frameAtTick(tick        )                         {
 		const { current } = this.nearest(Math.floor(tick));
-		return current ?? (this.buffer.length > 0 ? this.buffer[this.buffer.length - 1] : this.sim.currentFrame());
+		return (
+			current ??
+			(this.buffer.length > 0
+				? this.buffer[this.buffer.length - 1]
+				: this.sim.currentFrame())
+		);
 	}
 
 	sampleAt(tick        )                         {
@@ -224,7 +240,8 @@ export class LivePlayback                           {
 		if (!next) {
 			return current;
 		}
-		const ratio = (tick - current.tick) / Math.max(1e-6, next.tick - current.tick);
+		const ratio =
+			(tick - current.tick) / Math.max(1e-6, next.tick - current.tick);
 		return interpolateFrames(current, next, Math.max(0, Math.min(1, ratio)));
 	}
 

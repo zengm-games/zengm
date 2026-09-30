@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACTIONS, FEATURE_COUNT } from "../src/features.ts";
 import { computeMoveIntents } from "../src/policy/movement.ts";
+import type { CoverageKind } from "../src/defensiveProfile.ts";
 import type { MoveIntent, PolicyView } from "../src/policy/policy.ts";
 import type { Rng } from "../src/rng.ts";
 import { NBA_CONFIG } from "../src/sportConfig.ts";
@@ -673,4 +674,105 @@ test("PnR : sans plan, aucun DROP ni SCREEN sur ballon", () => {
 	for (const [, intent] of intents) {
 		assert.notEqual(intent.state, "DROP", "un drop sans PnR planifie");
 	}
+});
+// --- Moteur 1.12.0 : la defense CHoisit sa couverture sur ecran ---------------
+// Les trois couvertures partagent le meme plan d'ecran ; seul le placement des deux
+// defenseurs changes. Ces tests pinent la GEOMETRIE de chaque couverture, pas un
+// compteur : c'est ce qui empechera une calibration future de « reparer » une
+// couverture en la deplacant sans le dire.
+
+const pnrView = (elapsed: number, coverage: CoverageKind) => ({
+	...makeBallScreenView(elapsed),
+	ballScreenCoverage: coverage,
+});
+
+const pnrCovered = (elapsed: number, coverage: CoverageKind) =>
+	byPid(computeMoveIntents(pnrView(elapsed, coverage)));
+
+test("couverture DROP : le defenseur du porteur coule derriere l'ecran, rien d'autre", () => {
+	const intents = pnrCovered(3.6, "drop");
+	const onBall = intents.get(6)!; // pid 6 garde le porteur (pid 1)
+	assert.equal(onBall.state, "DROP");
+	for (const intent of intents.values()) {
+		assert.ok(
+			intent.state !== "SWITCH" &&
+				intent.state !== "ICE" &&
+				intent.state !== "TAG",
+			"couverture etrangere au drop: " + intent.state,
+		);
+	}
+});
+
+test("couverture SWITCH : les deux defenseurs echangent leurs hommes quand l'ecran est pose", () => {
+	const view = pnrView(3.6, "switch");
+	const intents = pnrCovered(3.6, "switch");
+	const handler = view.players.find((p) => p.pid === 1)!;
+	const setter = view.players.find((p) => p.pid === 2)!;
+	const onBall = intents.get(6)!;
+	const onSetter = intents.get(7)!;
+	assert.equal(onBall.state, "SWITCH");
+	assert.equal(onSetter.state, "SWITCH");
+	// Pingees par CIBLE et non par comparaison : les deux attaquants ne sont
+	// qu'a 1,7 m l'un de l'autre (l'ecran se pose devant le porteur), donc « plus
+	// pres de l'un que de l'autre » ne discrimine rien. Le jeu de pieds ajoute
+	// une oscillation, d'ou la tolerance de 0,6 m.
+	assert.ok(
+		Math.abs(dist(onBall, setter) - 1.6) < 0.6,
+		`le grand n'est pas en aval du roller: ${dist(onBall, setter).toFixed(2)} m`,
+	);
+	assert.ok(
+		Math.abs(dist(onSetter, handler) - 1.2) < 0.6,
+		`le petit n'est pas a la profondeur de switch sur le porteur: ${dist(
+			onSetter,
+			handler,
+		).toFixed(2)} m`,
+	);
+});
+test("couverture SWITCH : avant l'ecran, personne ne saute (faute et telegraphe)", () => {
+	const intents = pnrCovered(1.0, "switch");
+	for (const intent of intents.values()) {
+		assert.notEqual(
+			intent.state,
+			"SWITCH",
+			"echange declenche avant l'ecran pose",
+		);
+	}
+});
+
+test("couverture ICE : sur un ecran LATERAL, denial du milieu et roll serres", () => {
+	// ICE ne se joue que sur un pick lateral (cf. `ICE_MIN_OFF_AXIS_M`) : on
+	// place donc le porteur pres de la ligne de fond, a 5,2 m de l'axe.
+	const base = pnrView(3.6, "ice");
+	const lateral = {
+		...base,
+		players: base.players.map((q) =>
+			q.pid === 1 ? { ...q, x: 17, y: 2.4 } : q,
+		),
+		ball: { ...base.ball, x: 17, y: 2.4, holderId: 1 },
+		spotAssignments: { ...base.spotAssignments, 1: { x: 17, y: 2.4 } },
+	};
+	const intents = byPid(computeMoveIntents(lateral));
+	const handler = lateral.players.find((p) => p.pid === 1)!;
+	const setter = lateral.players.find((p) => p.pid === 2)!;
+	const onBall = intents.get(6)!;
+	const onSetter = intents.get(7)!;
+	assert.equal(onBall.state, "ICE");
+	assert.equal(onSetter.state, "TAG");
+	// Le defenseur se place COTE AXE du porteur : le drive vers le milieu est
+	// nie, le porteur est renvoye le long de la ligne de fond.
+	const axis = lateral.cfg.courtWidth / 2;
+	assert.ok(
+		Math.abs(onBall.y - axis) < Math.abs(handler.y - axis),
+		`ice: le defenseur n'est pas du cote axial (${onBall.y.toFixed(2)} vs ${handler.y.toFixed(2)}, axe ${axis})`,
+	);
+	assert.ok(
+		Math.abs(onBall.x - lateral.hoop.x) < Math.abs(handler.x - lateral.hoop.x),
+		"ice: le defenseur n'est plus entre son homme et le panier",
+	);
+	// Et le grand serre le roll la ou le deny normal le laisse respirer.
+	const normalDeny = dist(pnrCovered(3.6, "drop").get(7)!, setter);
+	assert.ok(
+		dist(onSetter, setter) < normalDeny + 0.6,
+		`tag ICE plus large que le deny normal: ${dist(onSetter, setter).toFixed(2)} vs ${normalDeny.toFixed(2)}`,
+	);
 });

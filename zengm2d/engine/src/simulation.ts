@@ -57,7 +57,13 @@ import type {
 	PolicyView,
 } from "./policy/policy.ts";
 import { passTargets } from "./policy/policy.ts";
-import { DefensiveProfile, type CoverageKind } from "./defensiveProfile.ts";
+import {
+	DefensiveProfile,
+	coverageLegalForGeometry,
+	coverageIdentityForTeam,
+	pickCoverage,
+	type CoverageKind,
+} from "./defensiveProfile.ts";
 import { Rng } from "./rng.ts";
 import { canonicalJson } from "./canonicalJson.ts";
 import { sha256Hex } from "./sha256.ts";
@@ -148,7 +154,7 @@ import type {
  * tirages RNG par possession aussi. Les decisions changent : un rejeu est une
  * re-simulation, et la calibration 200 matchs doit etre relue.
  */
-export const ENGINE_VERSION = "1.11.0";
+export const ENGINE_VERSION = "1.12.0";
 
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
@@ -156,7 +162,7 @@ export const ENGINE_VERSION = "1.11.0";
  * tolerance de `references/league-references.json` (voir tools/calibrate.mjs).
  */
 export const TUNING = {
-	possessionShotAt: { mean: 15.4, sigma: 3.8, min: 5, max: 22 },
+	possessionShotAt: { mean: 15.7, sigma: 3.8, min: 5, max: 22 },
 	/** Pente de la preference temporelle : plus elle est forte, plus la
 	 *  possession est longue (le tir doit etre vraiment bon pour partir tot). */
 	// 0,098 (recale apres l'ouverture du jeu de passe) : le swing cree des
@@ -169,7 +175,19 @@ export const TUNING = {
 	// defavorisait le tir a trois points (seuil 1,0 d'esperance + penalite
 	// temporelle) — 30 tentees contre 35 en reference. Le plan vise plus souvent
 	// l'exterieur pour compenser.
-	zonePriors: { threePointer: 0.39, atRim: 0.34, lowPost: 0.1, midRange: 0.17 },
+	/**
+	 * Melange de couvertures sur ecran (moteur 1.12.0). CHOIX de conception, pas une
+	 * mesure : le moteur ne jouait que drop (6 520 possessions observees, switch et
+	 * ice a zero). La mesure qui compte est le volume reel produit et le
+	 * points/possession concede PAR couverture, lus par `tools/defensive-profile.mjs`.
+	 */
+	coveragePriors: { drop: 0.68, switch: 0.2, ice: 0.12 },
+	zonePriors: {
+		threePointer: 0.41,
+		atRim: 0.33,
+		lowPost: 0.095,
+		midRange: 0.165,
+	},
 	/**
 	 * Plan de possession conditionne (`possessionMemory.ts`) : le choix de zone
 	 * multiplie les priors ci-dessus par des facteurs centres sur 0 — talent du
@@ -213,9 +231,12 @@ export const TUNING = {
 				lowPost: 1.045,
 				midRange: 0.909,
 			},
-			// Couverture: seule `drop` existe aujourd'hui; les deux autres ancres sont
-			// ecrites a la valeur de la premiere, le temps que la defense choisisse.
-			coverage: { drop: 1.052, switch: 1.052, ice: 1.052 },
+			// Rendement concede PAR couverture, mesure sur 60 matchs / 3 749 possessions
+			// ecrannees (moteur 1.12.0) : drop 1,017 (73,4 % des ecrans), switch 1,028
+			// (23,3 %), glace 1,278 (3,4 %). A 126 possessions, glace n'est qu'un ordre de
+			// grandeur (+-9,6 % d'erreur type), pas une loi — c'est consigne comme tel, et
+			// rien ne consomme encore ces valeurs.
+			coverage: { drop: 1.017, switch: 1.028, ice: 1.278 },
 			transition: 1.018,
 			set: 1.05,
 			extended: 0.089,
@@ -597,6 +618,11 @@ export class MatchSimulation {
 	possessionLive: boolean;
 	/** Tilt de style par camp, stable sur tout le match. */
 	teamIdentity: [Record<ZoneKey, number>, Record<ZoneKey, number>];
+	/** Tilt de couverture par camp (defense), independant de l'identite offensive. */
+	coverageIdentity: [
+		Record<CoverageKind, number>,
+		Record<CoverageKind, number>,
+	];
 	/** Profil de chaque defense, vu par l'attaque d'en face (observation seule). */
 	defensiveProfiles: [DefensiveProfile, DefensiveProfile];
 	/** Couverture decidee sur l'ecran de la possession en cours ; null hors PnR. */
@@ -716,6 +742,10 @@ export class MatchSimulation {
 		this.coveragePlanned = null;
 		this.possessionWasTransition = false;
 		this.possessionScreenPlanned = false;
+		this.coverageIdentity = [
+			coverageIdentityForTeam(opts.home.tid),
+			coverageIdentityForTeam(opts.away.tid),
+		];
 		this.dropEndTick = null;
 		this.passTarget = null;
 		this.passArriveTick = 0;
@@ -1448,6 +1478,7 @@ export class MatchSimulation {
 			plannedShotAt: this.plannedShotAt,
 			passCount: this.passCount,
 			ballScreen: this.ballScreenPlanned && this.handlerPid !== null,
+			ballScreenCoverage: this.coveragePlanned,
 			spotAssignments: spots,
 			plannedZone: this.plannedZone,
 			shotQuality: 1 - contest,
@@ -1792,11 +1823,29 @@ export class MatchSimulation {
 		// que plannedShotAt — deterministe par match), le mouvement reste
 		// deterministe (spec J4).
 		this.ballScreenPlanned = rng.bool(TUNING.ballScreenRate);
-		// Une seule couverture existe aujourd'hui dans le mouvement (drop, cf.
-		// `movement.ts:BALL_SCREEN_DROP_M`) : le profil la compte comme telle. C'est
-		// exactement ce que `tools/defensive-profile.mjs` doit montrer — switch et ice a
-		// zero possession tant que la defense ne choisit pas.
-		this.coveragePlanned = this.ballScreenPlanned ? "drop" : null;
+		// Couverture sur ecran (moteur 1.12.0) : prior de ligue x tilt d'identite.
+		// La couverture est celle de la DEFENSE, donc du camp qui n'a pas le ballon.
+		// Le tirage est consomme MEME sans ecran : la consommation du RNG reste
+		// uniforme par possession, et la comparaison avant/apres reste lisible.
+		const coverage = pickCoverage(
+			rng,
+			TUNING.coveragePriors,
+			this.coverageIdentity[team === 0 ? 1 : 0],
+		);
+		// ICE n'existe que sur un ecran lateral ; sur un pick central, drop.
+		const handlerPlayer =
+			this.handlerPid === null
+				? null
+				: (this.players.find((q) => q.pid === this.handlerPid && q.onCourt) ??
+					null);
+		const resolvedCoverage =
+			handlerPlayer === null
+				? coverage
+				: coverageLegalForGeometry(
+						coverage,
+						Math.abs(handlerPlayer.y - this.cfg.courtWidth / 2),
+					);
+		this.coveragePlanned = this.ballScreenPlanned ? resolvedCoverage : null;
 		this.possessionScreenPlanned = this.ballScreenPlanned;
 		// Soldee par le prochain `flushPossession`, remise a zero ici : une
 		// possession ne peut pas emprunter la transition de la precedente.

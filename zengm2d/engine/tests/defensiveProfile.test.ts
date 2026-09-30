@@ -1,8 +1,12 @@
 import { test } from "node:test";
+import { Rng } from "../src/rng.ts";
 import assert from "node:assert/strict";
 import {
 	DefensiveProfile,
+	ICE_MIN_OFF_AXIS_M,
 	MATCHUP_CLIP,
+	coverageLegalForGeometry,
+	pickCoverage,
 	type ProfileAnchors,
 } from "../src/defensiveProfile.ts";
 import { simulateMatch } from "../src/simulation.ts";
@@ -133,49 +137,118 @@ test("transition : le retard d'une defense se lit, et reste borne", () => {
 	assert.ok(biais <= MATCHUP_CLIP + 1e-9, String(biais));
 });
 
-test("le journal porte la couverture et la situation, sans changer le match", () => {
-	const { home, away } = syntheticTeams(7, 60);
-	const result = simulateMatch({
-		seed: "zengm2d:test:profil-adverse",
-		home,
-		away,
-		recordTrajectory: "none",
+test("le journal porte la couverture decidee et la situation de la possession", () => {
+	// Trois matchs et les DEUX camps mis en commun : un camp peut legalement ne
+	// jamais glacer sur un echantillon de trois matchs (le tilt d'identite et le
+	// plan de zone du camp decident si ses porteurs sont loin de l'axe), et ce
+	// n'est pas un capteur mort. Les volumes ne se jugent qu'agreges.
+	const results = [0, 1, 2].map((index) => {
+		const { home, away } = syntheticTeams(7, 60);
+		return simulateMatch({
+			seed: `zengm2d:test:profil-adverse:${index}`,
+			home,
+			away,
+			recordTrajectory: "none",
+		});
 	});
+	const result = results[0];
 	assert.ok(result.possessionPlan.length > 120, "journal trop court");
 	for (const entry of result.possessionPlan) {
 		assert.ok(
 			"coverage" in entry && "transition" in entry && "extended" in entry,
 		);
 		if (entry.screened) {
-			assert.equal(
-				entry.coverage,
-				"drop",
-				"seule couverture existante aujourd'hui",
+			assert.ok(
+				["drop", "switch", "ice"].includes(entry.coverage as string),
+				`couverture inconnue: ${String(entry.coverage)}`,
 			);
 		} else {
 			assert.equal(entry.coverage, null, "hors ecran, pas de couverture");
 		}
 	}
-	// La preuve attendue par la feuille de route : tant que la defense ne choisit
-	// pas, un profil qui pretendrait mesurer un taux de changement mesure du vide.
-	const profiles = result.defensiveProfiles as Array<
-		Record<string, Record<string, number>>
-	>;
-	const counts = profiles.map(
-		(p) => p.possessionsParCouverture as unknown as Record<string, number>,
-	);
-	for (const count of counts) {
-		assert.ok(count.drop > 0, "aucune couverture enregistree");
-		assert.equal(
-			count.switch,
-			0,
-			"switch compte alors qu'il n'existe pas encore",
-		);
-		assert.equal(count.ice, 0, "ice compte alors qu'il n'existe pas encore");
+	// Integré ici: la DECISION atteint bien le mouvement. Les volumes fins ne se
+	// jugent pas sur 175 ecrans — ils sont mesures par `tools/defensive-profile.mjs
+	// sur 60 matchs (drop 71,6 %, switch 23,7 %, glace 3,8 % de 3 726 ecrans) et la
+	// loi elle-meme est testee au tirage, ci-dessous, ou l'echantillon est maitrise.
+	const pooled = { drop: 0, switch: 0, ice: 0 };
+	for (const r of results) {
+		for (const profile of r.defensiveProfiles as Array<
+			Record<string, Record<string, number>>
+		>) {
+			const count = profile.possessionsParCouverture as unknown as Record<
+				string,
+				number
+			>;
+			for (const coverage of ["drop", "switch", "ice"]) {
+				pooled[coverage] += count[coverage];
+			}
+		}
 	}
+	const total = pooled.drop + pooled.switch + pooled.ice;
+	assert.ok(total > 120, `pas assez d'ecrans agreges: ${total}`);
+	const part = (coverage: string) => pooled[coverage] / total;
+	assert.ok(part("drop") > 0.5 && part("drop") < 0.92, `drop ${part("drop")}`);
+	assert.ok(part("switch") > 0.04, `switch absent: ${part("switch")}`);
 	// Le flag de transition doit etre cable : zero possession signale un capteur mort.
-	const transitions = result.possessionPlan.filter(
-		(entry) => entry.transition,
-	).length;
+	const transitions = results.reduce(
+		(sum, r) =>
+			sum + r.possessionPlan.filter((entry) => entry.transition).length,
+		0,
+	);
 	assert.ok(transitions > 0, "aucune possession marquee comme transition");
+});
+
+test("la loi de couverture retombe sur ses priors, et ne cree pas de trou", () => {
+	// 20 000 tirages a identite neutre : c'est ICI que la loi se juge, avec un
+	// echantillon maitrise (±0,35 pt), pas dans un match de 175 ecrans.
+	const rng = new Rng("zengm2d:test:coverage-law");
+	const priors = { drop: 0.68, switch: 0.2, ice: 0.12 };
+	const neutral = { drop: 0, switch: 0, ice: 0 };
+	const counts = { drop: 0, switch: 0, ice: 0 };
+	for (let i = 0; i < 20000; i++)
+		counts[pickCoverage(rng, priors, neutral)] += 1;
+	for (const coverage of ["drop", "switch", "ice"]) {
+		const got = counts[coverage] / 20000;
+		assert.ok(
+			Math.abs(got - priors[coverage]) < 0.01,
+			`${coverage} a ${got} contre un prior de ${priors[coverage]}`,
+		);
+	}
+	// Un tilt d'identite ne supprime jamais une couverture: 12 % -> ~15 % au plus.
+	const rng2 = new Rng("zengm2d:test:coverage-tilt");
+	const tilted = { drop: 0.22, switch: -0.22, ice: 0 };
+	const counts2 = { drop: 0, switch: 0, ice: 0 };
+	for (let i = 0; i < 20000; i++)
+		counts2[pickCoverage(rng2, priors, tilted)] += 1;
+	assert.ok(counts2.drop / 20000 > priors.drop, "le tilt favorise n'agit pas");
+	assert.ok(
+		counts2.ice / 20000 > 0.08 && counts2.ice / 20000 < 0.16,
+		`glace deplacee: ${counts2.ice / 20000}`,
+	);
+});
+
+test("ICE ne se decide que sur un ecran lateral, sinon drop", () => {
+	// Un pick central n'a pas de ligne de fond vers laquelle renvoyer : la regle est
+	// dans la DECISION (on ne glace pas), pas dans un seuil de placement. Mesure du
+	// premier test de geometrie: glace au centre, le defenseur etait pousse vers
+	// l'axe qu'il devait nier.
+	assert.equal(
+		coverageLegalForGeometry("ice", ICE_MIN_OFF_AXIS_M + 0.01),
+		"ice",
+	);
+	assert.equal(coverageLegalForGeometry("ice", 5.2), "ice");
+	assert.equal(
+		coverageLegalForGeometry("ice", 0),
+		"drop",
+		"pick central glace",
+	);
+	assert.equal(
+		coverageLegalForGeometry("ice", 1.4),
+		"drop",
+		"quasi central glace",
+	);
+	// Les deux autres couvertures n'ont pas cette dependance geometrique.
+	assert.equal(coverageLegalForGeometry("drop", 0), "drop");
+	assert.equal(coverageLegalForGeometry("switch", 0), "switch");
+	assert.equal(coverageLegalForGeometry("switch", 7), "switch");
 });

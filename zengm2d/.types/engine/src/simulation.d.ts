@@ -61,7 +61,7 @@ import type { InjuryReport, MatchOptions, MatchResult, SimPlayer, TeamSide, Team
  * tirages RNG par possession aussi. Les decisions changent : un rejeu est une
  * re-simulation, et la calibration 200 matchs doit etre relue.
  */
-export declare const ENGINE_VERSION = "1.11.0";
+export declare const ENGINE_VERSION = "1.12.0";
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
  * Elles ont ete ajustees pour que les distributions produites tombent dans la
@@ -82,6 +82,17 @@ export declare const TUNING: {
         sigma: number;
         min: number;
         max: number;
+    };
+    /**
+     * Melange de couvertures sur ecran (moteur 1.12.0). CHOIX de conception, pas une
+     * mesure : le moteur ne jouait que drop (6 520 possessions observees, switch et
+     * ice a zero). La mesure qui compte est le volume reel produit et le
+     * points/possession concede PAR couverture, lus par `tools/defensive-profile.mjs`.
+     */
+    coveragePriors: {
+        drop: number;
+        switch: number;
+        ice: number;
     };
     zonePriors: {
         threePointer: number;
@@ -375,6 +386,8 @@ export declare class MatchSimulation {
     possessionLive: boolean;
     /** Tilt de style par camp, stable sur tout le match. */
     teamIdentity: [Record<ZoneKey, number>, Record<ZoneKey, number>];
+    /** Tilt de couverture par camp (defense), independant de l'identite offensive. */
+    coverageIdentity: [Record<CoverageKind, number>, Record<CoverageKind, number>];
     /** Profil de chaque defense, vu par l'attaque d'en face (observation seule). */
     defensiveProfiles: [DefensiveProfile, DefensiveProfile];
     /** Couverture decidee sur l'ecran de la possession en cours ; null hors PnR. */

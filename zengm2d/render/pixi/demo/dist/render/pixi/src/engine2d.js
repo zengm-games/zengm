@@ -12,12 +12,25 @@
  * Le rendu consomme uniquement la trajectoire du moteur headless
  * (`TrajectoryFrame[]`) : il ne lit jamais son etat interne.
  */
-import { Application, Assets, Container, Graphics, Sprite, Text, Texture, TextStyle } from "pixi.js";
+import {
+	Application,
+	Assets,
+	Container,
+	Graphics,
+	Sprite,
+	Text,
+	Texture,
+	TextStyle,
+} from "pixi.js";
 import { roleVisual,                 } from "../../src/avatar.js";
                                                                      
 import { REF_THEME, TEAM_LABELS } from "./theme.js";
 import { COURT } from "./courtTheme.js";
-import { BACKBOARD_HALF, hoopMarkings, RIM_RADIUS } from "../../src/courtLines.js";
+import {
+	BACKBOARD_HALF,
+	hoopMarkings,
+	RIM_RADIUS,
+} from "../../src/courtLines.js";
 
                                
 	             
@@ -42,7 +55,10 @@ import { BACKBOARD_HALF, hoopMarkings, RIM_RADIUS } from "../../src/courtLines.j
 
 const METERS_X = (width        , height        ) => {
 	const pad = Math.min(width, height) * 0.06;
-	return Math.min((width - pad * 2) / COURT.length, (height - pad * 2) / COURT.width);
+	return Math.min(
+		(width - pad * 2) / COURT.length,
+		(height - pad * 2) / COURT.width,
+	);
 };
 
 /**
@@ -85,13 +101,27 @@ export const createEngine2D = async (options                 ) => {
 	world.addChild(floorLayer, shadowLayer, playersLayer, ballLayer, hudLayer);
 	app.stage.addChild(world);
 
-	const { scale, offsetX, offsetY } = courtTransform(options.width, options.height);
+	const { scale, offsetX, offsetY } = courtTransform(
+		options.width,
+		options.height,
+	);
 	// Le parquet se dessine en repere terrain (0,0 = coin du terrain) : sa couche
 	// porte la meme marge de centrage que les conversions des joueurs, sinon
 	// lignes et pions divergent des que le canvas n'est pas au ratio du terrain.
 	floorLayer.position.set(offsetX, offsetY);
 
-	return { app, world, floorLayer, shadowLayer, playersLayer, ballLayer, hudLayer, scale, offsetX, offsetY };
+	return {
+		app,
+		world,
+		floorLayer,
+		shadowLayer,
+		playersLayer,
+		ballLayer,
+		hudLayer,
+		scale,
+		offsetX,
+		offsetY,
+	};
 };
 
 /** Parquet : lattes horizontales alternées + marquage jaune vif (reference). */
@@ -101,16 +131,26 @@ export const buildFloor = (layer           , scale        )       => {
 	const plankHeight = (COURT.width * scale) / plankCount;
 	for (let i = 0; i < plankCount; i++) {
 		// Alternance de trois teintes de bois, comme le parquet de la reference.
-		const tone = [REF_THEME.floorLight, REF_THEME.floorMid, REF_THEME.floorDark][i % 3];
-		board.rect(0, i * plankHeight, COURT.length * scale, plankHeight).fill(tone);
+		const tone = [
+			REF_THEME.floorLight,
+			REF_THEME.floorMid,
+			REF_THEME.floorDark,
+		][i % 3];
+		board
+			.rect(0, i * plankHeight, COURT.length * scale, plankHeight)
+			.fill(tone);
 	}
 	// Liseres de lattes (fonce, discret).
 	for (let i = 1; i < plankCount; i++) {
-		board.rect(0, i * plankHeight - 0.5, COURT.length * scale, 1).fill({ color: REF_THEME.floorEdge, alpha: 0.35 });
+		board
+			.rect(0, i * plankHeight - 0.5, COURT.length * scale, 1)
+			.fill({ color: REF_THEME.floorEdge, alpha: 0.35 });
 	}
 	// Fond hors terrain.
 	const apron = new Graphics();
-	apron.rect(-scale, -scale, (COURT.length + 2) * scale, (COURT.width + 2) * scale).fill(REF_THEME.floorEdge);
+	apron
+		.rect(-scale, -scale, (COURT.length + 2) * scale, (COURT.width + 2) * scale)
+		.fill(REF_THEME.floorEdge);
 	layer.addChildAt(apron, 0);
 	layer.addChild(board);
 
@@ -120,12 +160,21 @@ export const buildFloor = (layer           , scale        )       => {
 	void draw;
 
 	// Limites et ligne mediane : jaune vif (marquage dominant de la reference).
-	lines.rect(0, 0, COURT.length * scale, COURT.width * scale).stroke({ color: REF_THEME.lineBright, width: lineWidth });
-	lines.moveTo(COURT.length * scale / 2, 0).lineTo(COURT.length * scale / 2, COURT.width * scale)
+	lines
+		.rect(0, 0, COURT.length * scale, COURT.width * scale)
+		.stroke({ color: REF_THEME.lineBright, width: lineWidth });
+	lines
+		.moveTo((COURT.length * scale) / 2, 0)
+		.lineTo((COURT.length * scale) / 2, COURT.width * scale)
 		.stroke({ color: REF_THEME.lineBright, width: lineWidth });
 
 	// Cercle central jaune rempli (zone claire de la reference).
-	lines.circle((COURT.length * scale) / 2, (COURT.width * scale) / 2, COURT.centerCircle * scale)
+	lines
+		.circle(
+			(COURT.length * scale) / 2,
+			(COURT.width * scale) / 2,
+			COURT.centerCircle * scale,
+		)
 		.fill({ color: REF_THEME.lineSoft, alpha: 0.28 })
 		.stroke({ color: REF_THEME.lineBright, width: lineWidth });
 
@@ -138,22 +187,29 @@ export const buildFloor = (layer           , scale        )       => {
 		const cy = px(m.arc.cy);
 
 		for (const corner of m.corners) {
-			lines.moveTo(px(corner.fromX), px(corner.y)).lineTo(px(corner.toX), px(corner.y))
+			lines
+				.moveTo(px(corner.fromX), px(corner.y))
+				.lineTo(px(corner.toX), px(corner.y))
 				.stroke({ color: REF_THEME.lineBright, width: lineWidth });
 		}
-		lines.arc(px(m.arc.cx), cy, px(m.arc.radius), m.arc.startAngle, m.arc.endAngle)
+		lines
+			.arc(px(m.arc.cx), cy, px(m.arc.radius), m.arc.startAngle, m.arc.endAngle)
 			.stroke({ color: REF_THEME.lineBright, width: lineWidth });
 		// Raquette
-		lines.rect(px(m.paint.x), px(m.paint.y), px(m.paint.w), px(m.paint.h))
+		lines
+			.rect(px(m.paint.x), px(m.paint.y), px(m.paint.w), px(m.paint.h))
 			.stroke({ color: REF_THEME.lineBright, width: lineWidth });
 		// Cercle de lancer franc
-		lines.circle(px(m.freeThrowX), cy, px(1.8))
+		lines
+			.circle(px(m.freeThrowX), cy, px(1.8))
 			.stroke({ color: REF_THEME.lineBright, width: lineWidth });
 		// Panier
-		lines.circle(px(m.hoopX), cy, px(RIM_RADIUS))
+		lines
+			.circle(px(m.hoopX), cy, px(RIM_RADIUS))
 			.stroke({ color: REF_THEME.ballEdge, width: Math.max(2, scale * 0.09) });
 		// Panneau
-		lines.moveTo(px(m.backboardX), cy - px(BACKBOARD_HALF))
+		lines
+			.moveTo(px(m.backboardX), cy - px(BACKBOARD_HALF))
 			.lineTo(px(m.backboardX), cy + px(BACKBOARD_HALF))
 			.stroke({ color: REF_THEME.textDark, width: Math.max(2, scale * 0.1) });
 	}
@@ -195,7 +251,8 @@ export const buildFloor = (layer           , scale        )       => {
   
 
 /** Rayon de dessin d'un joueur, en pixels. */
-export const avatarRadius = (scale        )         => Math.max(7, scale * 0.55);
+export const avatarRadius = (scale        )         =>
+	Math.max(7, scale * 0.55);
 
 /**
  * Construit UN joueur anime : ancre positionnee, conteneur oriente
@@ -237,10 +294,12 @@ export const buildAvatar = (
 	// avoir a recalculer un angle au dessin.
 	const trail = new Graphics();
 	for (let i = 1; i <= 3; i++) {
-		trail.circle(-radius * (0.8 + i * 0.5), 0, radius * (0.42 - i * 0.08)).fill({
-			color: REF_THEME.text,
-			alpha: 0.62 - i * 0.14,
-		});
+		trail
+			.circle(-radius * (0.8 + i * 0.5), 0, radius * (0.42 - i * 0.08))
+			.fill({
+				color: REF_THEME.text,
+				alpha: 0.62 - i * 0.14,
+			});
 	}
 	trail.visible = false;
 	turn.addChild(trail);
@@ -291,7 +350,20 @@ export const buildAvatar = (
 	number.anchor.set(0.5);
 	anchor.addChild(number);
 	playersLayer.addChild(anchor);
-	return { anchor, turn, torso, head, footFront, footBack, number, shadow, outline, halo, trail, texture };
+	return {
+		anchor,
+		turn,
+		torso,
+		head,
+		footFront,
+		footBack,
+		number,
+		shadow,
+		outline,
+		halo,
+		trail,
+		texture,
+	};
 };
 
 export const buildPlayers = (
@@ -304,7 +376,10 @@ export const buildPlayers = (
 )                => {
 	const byPid = new Map                     ();
 	for (const player of firstFrame.players) {
-		byPid.set(player.pid, buildAvatar(playersLayer, shadowLayer, player, scale, textures, teams));
+		byPid.set(
+			player.pid,
+			buildAvatar(playersLayer, shadowLayer, player, scale, textures, teams),
+		);
 	}
 	return { byPid };
 };
@@ -366,7 +441,10 @@ export const updateAvatar = (
 	parts.outline.alpha = role.outline;
 	const rise = pose.bob * radius;
 	parts.anchor.position.set(transform.toX(x), transform.toY(y));
-	parts.shadow.position.set(transform.toX(x), transform.toY(y) + radius * 0.45 + rise * 0.4);
+	parts.shadow.position.set(
+		transform.toX(x),
+		transform.toY(y) + radius * 0.45 + rise * 0.4,
+	);
 	if (parts.texture) {
 		parts.texture.position.set(0, -rise);
 		return;
@@ -396,7 +474,9 @@ export const buildBall = (
 		.circle(0, 0, radius)
 		.fill(REF_THEME.ball)
 		.stroke({ color: REF_THEME.ballEdge, width: Math.max(1, scale * 0.05) });
-	const shadow = new Graphics().circle(0, 0, radius * 1.05).fill({ color: REF_THEME.shadow, alpha: 0.35 });
+	const shadow = new Graphics()
+		.circle(0, 0, radius * 1.05)
+		.fill({ color: REF_THEME.shadow, alpha: 0.35 });
 	ballLayer.addChild(sprite);
 	shadowLayer.addChild(shadow);
 	return { sprite, shadow };
@@ -436,13 +516,22 @@ export const updateBall = (
  */
 export const SPRITE_SLOTS = {
 	/** Disque du joueur equipe 0 (domicile). */
-	"player-home": { size: [64, 64], fallback: "cercle couleur d'equipe + numero" },
+	"player-home": {
+		size: [64, 64],
+		fallback: "cercle couleur d'equipe + numero",
+	},
 	/** Disque du joueur equipe 1 (exterieur). */
-	"player-away": { size: [64, 64], fallback: "cercle couleur d'equipe + numero" },
+	"player-away": {
+		size: [64, 64],
+		fallback: "cercle couleur d'equipe + numero",
+	},
 	/** Ballon. */
 	ball: { size: [32, 32], fallback: "disque orange + couture" },
 	/** Tuile de parquet (facultatif : remplace les lattes vectorielles). */
-	"court-plank": { size: [256, 128], fallback: "lattes vectorielles 3 teintes" },
+	"court-plank": {
+		size: [256, 128],
+		fallback: "lattes vectorielles 3 teintes",
+	},
 	/** Fond hors terrain (facultatif). */
 	"court-apron": { size: [512, 512], fallback: "aplat sombre" },
 }         ;
@@ -468,7 +557,11 @@ export const tryLoadSprite = async (
 		}
 		// On ne charge pas la texture ici : Assets (pixi.js) le fait dans la
 		// couche appelante. Ce hook valide l'existence et documente le slot.
-		return { slot, width: SPRITE_SLOTS[slot].size[0], height: SPRITE_SLOTS[slot].size[1] };
+		return {
+			slot,
+			width: SPRITE_SLOTS[slot].size[0],
+			height: SPRITE_SLOTS[slot].size[1],
+		};
 	} catch {
 		return null;
 	}

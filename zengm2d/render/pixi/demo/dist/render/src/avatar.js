@@ -113,7 +113,11 @@ export const angleDelta = (from        , to        )         => {
 
 export const normalizeAngle = (angle        )         => {
 	const wrapped = angle % (Math.PI * 2);
-	return wrapped < -Math.PI ? wrapped + Math.PI * 2 : wrapped > Math.PI ? wrapped - Math.PI * 2 : wrapped;
+	return wrapped < -Math.PI
+		? wrapped + Math.PI * 2
+		: wrapped > Math.PI
+			? wrapped - Math.PI * 2
+			: wrapped;
 };
 
 /** Pas par seconde pour une vitesse donnee ; 0 quand le joueur est plante. */
@@ -146,6 +150,14 @@ const ROLE_VISUALS                             = {
 	DENY: { outline: 0.62, halo: false, trail: 0 },
 	TRAIL: { outline: 0.38, halo: false, trail: 0 },
 	HELP: { outline: 0.22, halo: false, trail: 0 },
+	// Couvertures sur ecran (moteur 1.12.0) : la defense CHOISIT, donc ca doit se
+	// lire. Sans ces grades, drop / switch / glace rendraient identiquement neutre
+	// et la decision defensive serait invisible a l'oeil — le role de cette grammaire
+	// etant d'etre le seul lieu que les trois voies de rendu consomment.
+	DROP: { outline: 0.5, halo: false, trail: 0 },
+	SWITCH: { outline: 0.78, halo: false, trail: 0 },
+	ICE: { outline: 0.7, halo: false, trail: 0 },
+	TAG: { outline: 0.45, halo: false, trail: 0 },
 	SCREEN: { outline: 0, halo: true, trail: 0 },
 	CUT: { outline: 0, halo: false, trail: 1 },
 	SPOT: NEUTRAL,
@@ -153,7 +165,8 @@ const ROLE_VISUALS                             = {
 	IDLE: NEUTRAL,
 };
 
-export const roleVisual = (state                    )             => ROLE_VISUALS[state ?? ""] ?? NEUTRAL;
+export const roleVisual = (state                    )             =>
+	ROLE_VISUALS[state ?? ""] ?? NEUTRAL;
 
               
 	                
@@ -239,37 +252,68 @@ export class AvatarAnimator {
 		// porteur, qui reste tourne vers le panier qu'il attaque.
 		const target = moving
 			? Math.atan2(sample.vy, sample.vx)
-			: (sample.handling === true || focus === null ? joint.heading : focus);
+			: sample.handling === true || focus === null
+				? joint.heading
+				: focus;
 		const turn = 1 - Math.exp(-step / HEADING_TAU);
-		joint.heading = normalizeAngle(joint.heading + angleDelta(joint.heading, target) * turn);
+		joint.heading = normalizeAngle(
+			joint.heading + angleDelta(joint.heading, target) * turn,
+		);
 
 		// Acceleration tangentielle filtree : c'est elle qui incline le torse.
-		const rawAccel = step > 0 ? clamp((speed - joint.speed) / step, -25, 25) : 0;
+		const rawAccel =
+			step > 0 ? clamp((speed - joint.speed) / step, -25, 25) : 0;
 		joint.accel += (rawAccel - joint.accel) * (1 - Math.exp(-step / ACCEL_TAU));
 		joint.speed = speed;
 		// Part de performance emportee par la fatigue — meme courbe que dans le
 		// moteur, pour que l'oeil ne raconte pas une autre histoire que le match.
 		const tired = fatigueDepletion(sample.stamina ?? 100);
 		// Un joueur vide se tasse : le torse part en avant meme a vitesse constante.
-		const lean = clamp(joint.accel / ACCEL_REF + FATIGUE_LEAN_BIAS * tired, -1, 1);
+		const lean = clamp(
+			joint.accel / ACCEL_REF + FATIGUE_LEAN_BIAS * tired,
+			-1,
+			1,
+		);
 
 		// Foulée : le rythme suit la vitesse, donc les appuis parcourent a peu pres
 		// la distance reelle — un joueur ne glisse pas sur le parquet. La fatigue
 		// raccourcit et ralentit l'appui, et amortit le monte-du-corps.
-		const duty = clamp((speed - STOP_SPEED) / (SPRINT_SPEED - STOP_SPEED), 0, 1);
-		joint.breath = (joint.breath + step * IDLE_BREATH_HZ * (1 + FATIGUE_BREATH_RATE_GAIN * tired)) % 1;
-		joint.stride = (joint.stride + step * strideFrequency(speed) * (1 - FATIGUE_STRIDE_FREQ_LOSS * tired)) % 1;
+		const duty = clamp(
+			(speed - STOP_SPEED) / (SPRINT_SPEED - STOP_SPEED),
+			0,
+			1,
+		);
+		joint.breath =
+			(joint.breath +
+				step * IDLE_BREATH_HZ * (1 + FATIGUE_BREATH_RATE_GAIN * tired)) %
+			1;
+		joint.stride =
+			(joint.stride +
+				step *
+					strideFrequency(speed) *
+					(1 - FATIGUE_STRIDE_FREQ_LOSS * tired)) %
+			1;
 		const wave = Math.sin(joint.stride * Math.PI * 2);
-		const reach = STRIDE_REACH * (0.25 + 0.75 * duty) * (1 - FATIGUE_STRIDE_REACH_LOSS * tired);
+		const reach =
+			STRIDE_REACH *
+			(0.25 + 0.75 * duty) *
+			(1 - FATIGUE_STRIDE_REACH_LOSS * tired);
 		const bob =
 			duty > 0
-				? Math.sin(joint.stride * Math.PI * 4) * BOB_AMPLITUDE * duty * (1 - FATIGUE_BOB_LOSS * tired)
-				: Math.sin(joint.breath * Math.PI * 2) * BOB_AMPLITUDE * (0.35 + FATIGUE_BREATH_GAIN * tired);
+				? Math.sin(joint.stride * Math.PI * 4) *
+					BOB_AMPLITUDE *
+					duty *
+					(1 - FATIGUE_BOB_LOSS * tired)
+				: Math.sin(joint.breath * Math.PI * 2) *
+					BOB_AMPLITUDE *
+					(0.35 + FATIGUE_BREATH_GAIN * tired);
 
 		// Ballon porte : dans la main du porteur, qui rebondit au sol.
 		let ball                     = null;
 		if (sample.handling === true) {
-			joint.dribble = (joint.dribble + step * (DRIBBLE_BASE_HZ + DRIBBLE_SLOPE_HZ * speed)) % 1;
+			joint.dribble =
+				(joint.dribble + step * (DRIBBLE_BASE_HZ + DRIBBLE_SLOPE_HZ * speed)) %
+				1;
 			const cos = Math.cos(joint.heading);
 			const sin = Math.sin(joint.heading);
 			const bounce = Math.abs(Math.sin(joint.dribble * Math.PI * 2));

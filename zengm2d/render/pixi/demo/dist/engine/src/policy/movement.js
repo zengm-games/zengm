@@ -34,8 +34,10 @@ const smoothstep = (x        )         => x * x * (3 - 2 * x);
 
 const clamp01 = (x        )         => (x < 0 ? 0 : x > 1 ? 1 : x);
 
-const dist = (a                          , b                          )         =>
-	Math.hypot(a.x - b.x, a.y - b.y);
+const dist = (
+	a                          ,
+	b                          ,
+)         => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* ------------------------------------------------------------------ coupes */
 
@@ -103,6 +105,17 @@ const BALL_SCREEN_DROP_M = 2.6;
 const BALL_SCREEN_ROLL_RIM_M = 1.9;
 /** Ecart du passage du porteur autour de l'ecran (m). */
 const BALL_SCREEN_HANDLER_BEND_M = 0.9;
+/**
+ * ICE (dit « down » ou « blue ») : le defenseur du porteur nie le MILIEU et
+ * renvoie le drive vers la ligne de fond. Il se place cote axial du porteur,
+ * pas entre l'ecran et le panier : c'est l'inverse geometrique du drop, et ca
+ * se lit a l'oeil — le porteur est pousse le long de la ligne de fond.
+ */
+const BALL_SCREEN_ICE_DENY_M = 1.15;
+/** Sous ICE, le grand remplace l'aide axiale refusee : il serre le roll. */
+const BALL_SCREEN_ICE_TAG_M = 0.9;
+/** Profondeur de contestation sur un homme herite par un switch (m). */
+const BALL_SCREEN_SWITCH_DEPTH_M = 1.2;
 
 /** Phase du PnR a un instant de possession ; null = termine (ou pas de plan). */
 const ballScreenPhase = (
@@ -163,7 +176,9 @@ const ballScreenPlan = (
 	}
 	// Le poseur : le plus grand coequipier sur le terrain (jamais le porteur).
 	const setter = view.players
-		.filter((p) => p.onCourt && p.team === view.possession && p.pid !== handlerPid)
+		.filter(
+			(p) => p.onCourt && p.team === view.possession && p.pid !== handlerPid,
+		)
 		.sort((a, b) => b.attrs.height - a.attrs.height || a.pid - b.pid)[0];
 	if (!setter) {
 		return null;
@@ -172,7 +187,10 @@ const ballScreenPlan = (
 	// jamais sur sa position courante (meme regle que l'ecran sans ballon :
 	// sinon le point fuit devant le porteur a chaque recalcul et le drive ne
 	// finit jamais de « doubler l'epaule »). Le spot est ou il a pris le ballon.
-	const anchor = view.spotAssignments[handler.pid] ?? { x: handler.x, y: handler.y };
+	const anchor = view.spotAssignments[handler.pid] ?? {
+		x: handler.x,
+		y: handler.y,
+	};
 	const dx = view.hoop.x - anchor.x;
 	const dy = view.hoop.y - anchor.y;
 	const len = Math.hypot(dx, dy) || 1;
@@ -234,9 +252,7 @@ const SCREEN_ELBOW_S = 1;
  * Phase de l'ecran a un instant de possession. `set` = l'ecran est tenu : le
  * poseur ne doit plus osciller, un ecran qui bouge est une faute.
  */
-const screenPhase = (
-	elapsed        ,
-)                                  => {
+const screenPhase = (elapsed        )                                  => {
 	const set = SCREEN_FIRST_S + SCREEN_SET_S;
 	const release = set + SCREEN_HOLD_S;
 	if (elapsed < SCREEN_FIRST_S || elapsed > release + SCREEN_RELEASE_S) {
@@ -296,15 +312,18 @@ const screenPlan = (view            , handlerPid               ) => {
 		})
 		.sort(
 			(a, b) =>
-				b.attrs.speed + b.attrs.offenseIQ * 0.5 - (a.attrs.speed + a.attrs.offenseIQ * 0.5) ||
-				a.pid - b.pid,
+				b.attrs.speed +
+					b.attrs.offenseIQ * 0.5 -
+					(a.attrs.speed + a.attrs.offenseIQ * 0.5) || a.pid - b.pid,
 		)[0];
 	if (!runner) {
 		return null;
 	}
 	const runnerSpot = spotOf(runner.pid) ;
 	// Pas de defenseur attitre, rien a ecranner.
-	const guardPlayer = view.players.find((p) => p.onCourt && p.assignedManPid === runner.pid);
+	const guardPlayer = view.players.find(
+		(p) => p.onCourt && p.assignedManPid === runner.pid,
+	);
 	if (!guardPlayer) {
 		return null;
 	}
@@ -341,9 +360,18 @@ const screenPlan = (view            , handlerPid               ) => {
 	const rlen = Math.hypot(routeX, routeY) || 1;
 	const perpX = -routeY / rlen;
 	const perpY = routeX / rlen;
-	const mid       = { x: runnerSpot.x + routeX * 0.45, y: runnerSpot.y + routeY * 0.45 };
-	const sideA       = { x: mid.x + perpX * SCREEN_BEND_M, y: mid.y + perpY * SCREEN_BEND_M };
-	const sideB       = { x: mid.x - perpX * SCREEN_BEND_M, y: mid.y - perpY * SCREEN_BEND_M };
+	const mid       = {
+		x: runnerSpot.x + routeX * 0.45,
+		y: runnerSpot.y + routeY * 0.45,
+	};
+	const sideA       = {
+		x: mid.x + perpX * SCREEN_BEND_M,
+		y: mid.y + perpY * SCREEN_BEND_M,
+	};
+	const sideB       = {
+		x: mid.x - perpX * SCREEN_BEND_M,
+		y: mid.y - perpY * SCREEN_BEND_M,
+	};
 	const chosen = dist(sideA, guard) >= dist(sideB, guard) ? sideA : sideB;
 	const elbow       = clampToCourt(chosen.x, chosen.y, view);
 	return { setterPid: setter.pid, runnerPid: runner.pid, point, elbow };
@@ -405,8 +433,12 @@ const clearOut = (spot      , handler      , hoop      )       => {
 	// panier), 5 cm de ballon deplacaient la cible de 1,6 m — un coequipier qui
 	// teleporte d'un cote puis de l'autre a chaque dribble.
 	const blend = Math.min(1, away / SPACING_BLEND_M);
-	const ux = (away > 1e-6 ? awayX / away : 0) * blend + (outwardX / outward) * (1 - blend);
-	const uy = (away > 1e-6 ? awayY / away : 0) * blend + (outwardY / outward) * (1 - blend);
+	const ux =
+		(away > 1e-6 ? awayX / away : 0) * blend +
+		(outwardX / outward) * (1 - blend);
+	const uy =
+		(away > 1e-6 ? awayY / away : 0) * blend +
+		(outwardY / outward) * (1 - blend);
 	const norm = Math.hypot(ux, uy) || 1;
 	const push = SPACING_CLEAR_M - d;
 	return { x: spot.x + (ux / norm) * push, y: spot.y + (uy / norm) * push };
@@ -433,8 +465,9 @@ const cutSchedule = (
 		.filter((p) => p.pid !== plan?.setterPid && p.pid !== ballSetterPid)
 		.sort(
 			(a, b) =>
-				b.attrs.speed + b.attrs.offenseIQ * 0.5 - (a.attrs.speed + a.attrs.offenseIQ * 0.5) ||
-				a.pid - b.pid,
+				b.attrs.speed +
+					b.attrs.offenseIQ * 0.5 -
+					(a.attrs.speed + a.attrs.offenseIQ * 0.5) || a.pid - b.pid,
 		)
 		.filter((p) => {
 			const spot = view.spotAssignments[p.pid];
@@ -467,25 +500,34 @@ export const computeMoveIntents = (view            )               => {
 	// PnR : si la possession a planifie un ecran sur ballon, il REMPLACE l'ecran
 	// sans ballon (une possession, une action centrale lisible).
 	const ballPlan = ballScreenPlan(view, view.handlerPid);
-	const ballStage = ballPlan === null ? null : ballScreenPhase(view.possessionElapsed);
+	const ballStage =
+		ballPlan === null ? null : ballScreenPhase(view.possessionElapsed);
 	const plan = ballPlan === null ? screenPlan(view, view.handlerPid) : null;
 	// Position courante du porteur : seule reference de la « clear out ». Elle est
 	// lisible par le joueur, pas memorisee, donc le deplacement reste continu.
 	const handlerNow =
 		view.handlerPid === null
 			? null
-			: players.find((p) => p.pid === view.handlerPid && p.onCourt) ?? null;
+			: (players.find((p) => p.pid === view.handlerPid && p.onCourt) ?? null);
 	// Le plan est stable sur toute la possession ; seule la phase depend de
 	// l'instant (rejoindre, tenir, relacher).
-	const screenStage = plan === null ? null : screenPhase(view.possessionElapsed);
-	const schedule = cutSchedule(view, view.handlerPid, plan, ballPlan?.setterPid ?? null);
+	const screenStage =
+		plan === null ? null : screenPhase(view.possessionElapsed);
+	const schedule = cutSchedule(
+		view,
+		view.handlerPid,
+		plan,
+		ballPlan?.setterPid ?? null,
+	);
 	const cutAmount = new Map                ();
 	if (schedule.size > 0) {
 		// Deja du monde dans la raquette : on n'y envoie pas tout le monde.
 		const inLane = players.filter(
-			(p) => p.onCourt && p.team === offense && dist(p, view.hoop) < LANE_RADIUS,
+			(p) =>
+				p.onCourt && p.team === offense && dist(p, view.hoop) < LANE_RADIUS,
 		).length;
-		const late = view.possessionElapsed > view.plannedShotAt - CUT_LATE_MARGIN_S;
+		const late =
+			view.possessionElapsed > view.plannedShotAt - CUT_LATE_MARGIN_S;
 		for (const [pid, start] of schedule) {
 			if (late || !players.some((p) => p.pid === pid && p.onCourt)) {
 				continue;
@@ -494,7 +536,9 @@ export const computeMoveIntents = (view            )               => {
 			if (progress <= 0) {
 				continue;
 			}
-			const alreadyCutting = [...cutAmount.values()].filter((v) => v > 0.5).length;
+			const alreadyCutting = [...cutAmount.values()].filter(
+				(v) => v > 0.5,
+			).length;
 			if (inLane + alreadyCutting >= LANE_LIMIT) {
 				continue;
 			}
@@ -519,7 +563,9 @@ export const computeMoveIntents = (view            )               => {
 				ballStage !== null &&
 				ballStage !== "walk";
 			const setterHolding =
-				plan !== null && screenStage !== null && screenStage !== "after" &&
+				plan !== null &&
+				screenStage !== null &&
+				screenStage !== "after" &&
 				plan.setterPid === p.pid;
 			const elbowLeg =
 				plan !== null &&
@@ -584,9 +630,14 @@ export const computeMoveIntents = (view            )               => {
 			});
 		} else {
 			const man = p.assignedManPid;
-			const manPlayer = man === null ? null : players.find((q) => q.pid === man) ?? null;
+			const manPlayer =
+				man === null ? null : (players.find((q) => q.pid === man) ?? null);
 			if (!manPlayer) {
-				const c = clampToCourt((p.x + view.hoop.x) / 2, (p.y + view.hoop.y) / 2, view);
+				const c = clampToCourt(
+					(p.x + view.hoop.x) / 2,
+					(p.y + view.hoop.y) / 2,
+					view,
+				);
 				intents.push({ pid: p.pid, x: c.x, y: c.y, state: "HELP" });
 				continue;
 			}
@@ -605,11 +656,58 @@ export const computeMoveIntents = (view            )               => {
 			let tx        ;
 			let ty        ;
 			let state        ;
-			if (guardingHandler && ballPlan && ballStage !== null) {
-				// Pick-and-roll : couverture DROP — on ne franchit pas l'ecran, on
-				// coule derriere, sur la ligne de drive, a hauteur du poseur. Le
-				// porteur garde un instant libre, le roll reste couvert par le deny
-				// du poseur (deja cote panier depuis le fix 1.10.0).
+			// Couverture decidee par la defense (moteur 1.12.0) : les trois
+			// geometries partagent le meme plan d'ecran, seul le placement change.
+			const coverage =
+				ballPlan && ballStage !== null ? view.ballScreenCoverage : null;
+			// L'echange d'hommes ne se joue que quand l'ecran est pose et vivant :
+			// sauter avant l'ecran est une faute et un telegraphe.
+			const switchNow =
+				coverage === "switch" && (ballStage === "hold" || ballStage === "after");
+			const guardingSetter = ballPlan !== null && man === ballPlan.setterPid;
+			const setterPlayer =
+				ballPlan === null
+					? null
+					: players.find((q) => q.pid === ballPlan.setterPid && q.onCourt) ?? null;
+			if (guardingHandler && switchNow && setterPlayer) {
+				// SWITCH : le defenseur du porteur herite du poseur. Le mismatch est
+				// ASSUME — un grand reste hors du cercle sur un petit — et c'est
+				// precisement ce qu'un profil adverse exploitera (v1.13.0).
+				const sx = view.hoop.x - setterPlayer.x;
+				const sy = view.hoop.y - setterPlayer.y;
+				const sl = Math.hypot(sx, sy) || 1;
+				tx = setterPlayer.x + (sx / sl) * 1.6;
+				ty = setterPlayer.y + (sy / sl) * 1.6;
+				state = "SWITCH";
+			} else if (guardingSetter && switchNow && handlerNow) {
+				// ... et l'homme du poseur herite du PORTEUR : le petit se retrouve
+				// sur le grand, d'ou le post-up bas que l'attaque peut chercher.
+				const hx = view.hoop.x - handlerNow.x;
+				const hy = view.hoop.y - handlerNow.y;
+				const hl = Math.hypot(hx, hy) || 1;
+				tx = handlerNow.x + (hx / hl) * BALL_SCREEN_SWITCH_DEPTH_M;
+				ty = handlerNow.y + (hy / hl) * BALL_SCREEN_SWITCH_DEPTH_M;
+				state = "SWITCH";
+			} else if (guardingHandler && coverage === "ice") {
+				// ICE : denial axial, drive renvoye vers la ligne de fond.
+				const towardMiddle = manPlayer.y <= view.cfg.courtWidth / 2 ? 1 : -1;
+				tx = manPlayer.x + (dx / len) * 1.0;
+				ty = manPlayer.y + towardMiddle * BALL_SCREEN_ICE_DENY_M;
+				state = "ICE";
+			} else if (guardingSetter && coverage === "ice") {
+				// Le grand tient le roll de tres pres : sous ICE, personne d'autre ne
+				// viendra gener le porteur a l'interieur.
+				const rx = view.hoop.x - manPlayer.x;
+				const ry = view.hoop.y - manPlayer.y;
+				const rl = Math.hypot(rx, ry) || 1;
+				tx = manPlayer.x + (rx / rl) * BALL_SCREEN_ICE_TAG_M;
+				ty = manPlayer.y + (ry / rl) * BALL_SCREEN_ICE_TAG_M;
+				state = "TAG";
+			} else if (guardingHandler && ballPlan && ballStage !== null) {
+				// DROP (couverture historique du moteur, reste le defaut) : on ne
+				// franchit pas l'ecran, on coule derriere, sur la ligne de drive, a
+				// hauteur du poseur. Le porteur garde un instant libre, le roll reste
+				// couvert par le deny du poseur (deja cote panier depuis le fix 1.10.0).
 				tx = ballPlan.drop.x;
 				ty = ballPlan.drop.y;
 				state = "DROP";

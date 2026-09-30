@@ -29,12 +29,21 @@ import {
 } from "./weights.js";
 
 // Re-export : l'appelant (worker, UI, tests) n'a besoin que du module de selection.
-export { loadNeuralWeights, loadNeuralRlWeights, NEURAL_POLICY_ID, NEURAL_RL_POLICY_ID } from "./weights.js";
+export {
+	loadNeuralWeights,
+	loadNeuralRlWeights,
+	NEURAL_POLICY_ID,
+	NEURAL_RL_POLICY_ID,
+} from "./weights.js";
 
 /** Choix exposes au joueur (reglage `zengm2dPolicy`). */
                                                                    
 
-export const POLICY_SELECTIONS                    = ["heuristic", "neural", "neural-rl"];
+export const POLICY_SELECTIONS                    = [
+	"heuristic",
+	"neural",
+	"neural-rl",
+];
 
 /** Identifiant de politique effectivement utilise, pour un choix donne. */
 export const policyIdForSelection = (selection                 )         =>
@@ -53,7 +62,11 @@ export const selectionForPolicyId = (policyId        )                  =>
 			: "heuristic";
 
 const parseSelection = (selection                    )                  =>
-	selection === "neural" ? "neural" : selection === "neural-rl" ? "neural-rl" : "heuristic";
+	selection === "neural"
+		? "neural"
+		: selection === "neural-rl"
+			? "neural-rl"
+			: "heuristic";
 
 /**
  * Construit la politique neuronale a partir de poids charges. Separe de
@@ -75,7 +88,9 @@ export const buildNeuralPolicy = (
 		);
 	}
 	if (net.inputSize !== FEATURE_COUNT) {
-		throw new Error(`poids en ${net.inputSize} entrees, moteur en ${FEATURE_COUNT}`);
+		throw new Error(
+			`poids en ${net.inputSize} entrees, moteur en ${FEATURE_COUNT}`,
+		);
 	}
 	return new NeuralPolicy({
 		net,

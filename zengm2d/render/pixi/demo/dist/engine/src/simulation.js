@@ -7,7 +7,12 @@
  *
  * Aucune horloge murale, aucun `Math.random` : tout passe par `Rng`.
  */
-import { deriveEngineAttributes, maxPlayerSpeed, zoneFor,                       } from "./attributes.js";
+import {
+	deriveEngineAttributes,
+	maxPlayerSpeed,
+	zoneFor,
+	                      
+} from "./attributes.js";
 import {
 	buildBoxScore,
 	computeAdvancedStats,
@@ -29,7 +34,13 @@ import {
 import { InsufficientRosterError } from "./errors.js";
 import { EventLog } from "./events.js";
 import { ACTIONS, buildFeatureVector, PASS_SLOT_COUNT } from "./features.js";
-import { passFlightTime, separateBodies, shotFlightTime, solveBallisticVelocity, steerPlayer } from "./physics.js";
+import {
+	passFlightTime,
+	separateBodies,
+	shotFlightTime,
+	solveBallisticVelocity,
+	steerPlayer,
+} from "./physics.js";
 import {
 	PossessionMemory,
 	ZONE_KEYS,
@@ -39,8 +50,20 @@ import {
 	             
 } from "./possessionMemory.js";
 import { HeuristicPolicy } from "./policy/heuristic.js";
-                                                                                                
+             
+	            
+	           
+	                 
+	           
+                            
 import { passTargets } from "./policy/policy.js";
+import {
+	DefensiveProfile,
+	coverageLegalForGeometry,
+	coverageIdentityForTeam,
+	pickCoverage,
+	                  
+} from "./defensiveProfile.js";
 import { Rng } from "./rng.js";
 import { canonicalJson } from "./canonicalJson.js";
 import { sha256Hex } from "./sha256.js";
@@ -59,7 +82,11 @@ import {
 	ZONE_ATTACK_BONUS_M,
 	                       
 } from "./tacticConstraints.js";
-import { parseTrajectoryMode, shouldRecordFrame,                     } from "./trajectory.js";
+import {
+	parseTrajectoryMode,
+	shouldRecordFrame,
+	                    
+} from "./trajectory.js";
              
 	              
 	             
@@ -78,7 +105,7 @@ import { parseTrajectoryMode, shouldRecordFrame,                     } from "./t
  * Version du comportement du moteur. Un rejeu est une RE-SIMULATION a partir du
  * descripteur : toute modification qui change le deroulement d'un match (decisions,
  * mouvement, physique, regles) doit la faire monter, sinon `checkReplayable` laisse-
- * rait rejouer un match qui ne correspond plus a son box score enregistré.
+ * rait rejouer un match qui ne correspond plus a son box score enregistre.
  * 1.1.0 : coupes sans ballon et reaction defensive (`policy/movement.ts`) +
  * constantes statistiques re-calibrees qui en decoulent.
  * 1.2.0 : ecran sans ballon (poseur qui s'etablit et tient, coureur qui double
@@ -127,7 +154,7 @@ import { parseTrajectoryMode, shouldRecordFrame,                     } from "./t
  * tirages RNG par possession aussi. Les decisions changent : un rejeu est une
  * re-simulation, et la calibration 200 matchs doit etre relue.
  */
-export const ENGINE_VERSION = "1.11.0";
+export const ENGINE_VERSION = "1.12.0";
 
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
@@ -135,7 +162,7 @@ export const ENGINE_VERSION = "1.11.0";
  * tolerance de `references/league-references.json` (voir tools/calibrate.mjs).
  */
 export const TUNING = {
-	possessionShotAt: { mean: 15.4, sigma: 3.8, min: 5, max: 22 },
+	possessionShotAt: { mean: 15.7, sigma: 3.8, min: 5, max: 22 },
 	/** Pente de la preference temporelle : plus elle est forte, plus la
 	 *  possession est longue (le tir doit etre vraiment bon pour partir tot). */
 	// 0,098 (recale apres l'ouverture du jeu de passe) : le swing cree des
@@ -148,6 +175,13 @@ export const TUNING = {
 	// defavorisait le tir a trois points (seuil 1,0 d'esperance + penalite
 	// temporelle) — 30 tentees contre 35 en reference. Le plan vise plus souvent
 	// l'exterieur pour compenser.
+	/**
+	 * Melange de couvertures sur ecran (moteur 1.12.0). CHOIX de conception, pas une
+	 * mesure : le moteur ne jouait que drop (6 520 possessions observees, switch et
+	 * ice a zero). La mesure qui compte est le volume reel produit et le
+	 * points/possession concede PAR couverture, lus par `tools/defensive-profile.mjs`.
+	 */
+	coveragePriors: { drop: 0.68, switch: 0.2, ice: 0.12 },
 	zonePriors: { threePointer: 0.39, atRim: 0.34, lowPost: 0.1, midRange: 0.17 },
 	/**
 	 * Plan de possession conditionne (`possessionMemory.ts`) : le choix de zone
@@ -161,7 +195,12 @@ export const TUNING = {
 		 * laquelle la memoire compare (mesure 40 matchs, 9 384 possessions, moteur
 		 * 1.11.0). Sans elle, la memoire favorise les plans deja rentables.
 		 */
-		baselinePoints: { threePointer: 1.031, atRim: 1.122, lowPost: 1.045, midRange: 0.909 },
+		baselinePoints: {
+			threePointer: 1.031,
+			atRim: 1.122,
+			lowPost: 1.045,
+			midRange: 0.909,
+		},
 		/** Log-facteur par 40 points d'ecart de moyenne d'attribut a 60. */
 		fitGain: 0.5,
 		/** Plafond du total des facteurs : au-dela, une equipe est previsible. */
@@ -170,6 +209,30 @@ export const TUNING = {
 		lateClockSeconds: 120,
 		/** Tilt de style par equipe, stable tout au long du match. */
 		identityGain: 0.12,
+		/**
+		 * Ancres du profil adverse (`defensiveProfile.ts`). Les rendements par plan sont
+		 * ceux de `baselinePoints` ci-dessus, mesures sur 9 384 possessions. Les trois
+		 * autres (place, transition, prolongation, couverture) sont mesurees sur 60 matchs,
+		 * 21 000 possessions, par `tools/defensive-profile.mjs`. Le capteur n'est
+		 * encore consomme nulle part : ces valeurs ne servent qu'a semer les EWMA et a
+		 * rendre le journal lisible. Une preference de matchup lue sans ancre propre
+		 * comparait une zone au melange global — l'erreur deja commise cote memoire
+		 * (cercle favorise de +2,9 pt sans rien avoir observe).
+		 */
+		profileAnchors: {
+			zone: {
+				threePointer: 1.031,
+				atRim: 1.122,
+				lowPost: 1.045,
+				midRange: 0.909,
+			},
+			// Couverture: seule `drop` existe aujourd'hui; les deux autres ancres sont
+			// ecrites a la valeur de la premiere, le temps que la defense choisisse.
+			coverage: { drop: 1.052, switch: 1.052, ice: 1.052 },
+			transition: 1.018,
+			set: 1.05,
+			extended: 0.089,
+		},
 	},
 
 	// 0.136 ballon perdu par possession (~99 possessions) reparti sur les ~50
@@ -266,7 +329,7 @@ export const TUNING = {
 	 * 0,966 : composee sur les ~210 passes d'un match et plafonnee a 0,995 en haut
 	 * de l'echelle, elle donnait un ratio d'echec de 12,1x entre un cinq a 20 et un
 	 * cinq a 90 en `pss`, soit un etalement de TO% de 2,31x — les deux tiers des
-	 * balles perdues du premier sortaient de ses passes manquées, et `pss`
+	 * balles perdues du premier sortaient de ses passes manquees, et `pss`
 	 * devenait le rating le plus puissant du moteur (pts +13,6 %, fta +28,6 %).
 	 * Ici le talent deplace le taux d'echec lui-meme : ratio de 2,6x par passe,
 	 * 1,28x sur les balles perdues du match (1,17x seulement sur un ecart realiste
@@ -295,7 +358,7 @@ export const TUNING = {
 	moveRefreshTicks: 6,
 	/**
 	 * Fatigue, en points de stamina par seconde. `staminaNow` se vidait depuis la
-	 * version 1.0 sans jamais etre lu nulle part, et sans récupération : les deux
+	 * version 1.0 sans jamais etre lu nulle part, et sans recuperation : les deux
 	 * a la fois. Depuis 1.6.0, le solde restant borne l'acceleration
 	 * (`physics.fatigueMultiplier`), et le banc rend de la stamina. Regles : le
 	 * drain est inverse de `endu`, la recovery ne l'est PAS (un joueur peu adroit
@@ -316,10 +379,17 @@ export const TUNING = {
  * des deux cinq sur le parquet. A egalite, on retrouve exactement
  * `TUNING.offensiveReboundBase`, qui est l'ancre moyenne ligue deja calibree.
  */
-export const reboundOffensiveRate = (offenseRebounding        , defenseRebounding        )         => {
+export const reboundOffensiveRate = (
+	offenseRebounding        ,
+	defenseRebounding        ,
+)         => {
 	const rel = (offenseRebounding - defenseRebounding) / 100;
-	const rate = TUNING.offensiveReboundBase * (1 + TUNING.reboundSkillLever * rel);
-	return Math.max(TUNING.reboundSkillFloor, Math.min(TUNING.reboundSkillCeil, rate));
+	const rate =
+		TUNING.offensiveReboundBase * (1 + TUNING.reboundSkillLever * rel);
+	return Math.max(
+		TUNING.reboundSkillFloor,
+		Math.min(TUNING.reboundSkillCeil, rate),
+	);
 };
 
 /**
@@ -329,9 +399,16 @@ export const reboundOffensiveRate = (offenseRebounding        , defenseReboundin
  * passes par match, un terme additif meme petit devient un etalement de plusieurs
  * facteurs (voir le commentaire de `TUNING.passFailBase`).
  */
-export const passFailProbability = (passing        , pressure        , dist        )         => {
+export const passFailProbability = (
+	passing        ,
+	pressure        ,
+	dist        ,
+)         => {
 	const skill = 1 + (TUNING.passFailSkill * (50 - passing)) / 50;
-	const fail = TUNING.passFailBase * Math.max(0.1, skill) + pressure * TUNING.passPressureCost + (dist > 18 ? 0.05 : 0);
+	const fail =
+		TUNING.passFailBase * Math.max(0.1, skill) +
+		pressure * TUNING.passPressureCost +
+		(dist > 18 ? 0.05 : 0);
 	return Math.max(0.002, Math.min(0.25, fail));
 };
 
@@ -346,14 +423,20 @@ export const passFailProbability = (passing        , pressure        , dist     
  */
 /** Distance point -> segment [A,B] (m) : la geometrie du couloir de passe. */
 const distToLane = (
-	px        , py        ,
-	ax        , ay        ,
-	bx        , by        ,
+	px        ,
+	py        ,
+	ax        ,
+	ay        ,
+	bx        ,
+	by        ,
 )         => {
 	const abx = bx - ax;
 	const aby = by - ay;
 	const len2 = abx * abx + aby * aby || 1;
-	const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / len2));
+	const t = Math.max(
+		0,
+		Math.min(1, ((px - ax) * abx + (py - ay) * aby) / len2),
+	);
 	return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
 };
 
@@ -376,7 +459,9 @@ export const pickStealer =                           (
 		// Portee de lecture individuelle : le talent de voleur elargit le
 		// couloir couvert (attribution seulement, les totaux ne changent pas —
 		// personne a portee reste resoudu par le plus proche, comme avant).
-		const reach = TUNING.stealRadius * (1 + (TUNING.stealReachSkill * (d.attrs.stealing - 50)) / 100);
+		const reach =
+			TUNING.stealRadius *
+			(1 + (TUNING.stealReachSkill * (d.attrs.stealing - 50)) / 100);
 		if (dist > reach) {
 			continue;
 		}
@@ -447,7 +532,9 @@ export const shotActionNameOf = (shotType          )         => {
 	return "SHOOT_MID_RANGE";
 };
 
-const OVERALL_WEIGHTS                                                                   = [
+const OVERALL_WEIGHTS        
+	                                                         
+  = [
 	["insideShooting", 0.22],
 	["midShooting", 0.16],
 	["threeShooting", 0.14],
@@ -523,8 +610,31 @@ export class MatchSimulation {
 	possessionLive         ;
 	/** Tilt de style par camp, stable sur tout le match. */
 	teamIdentity                                                    ;
+	/** Tilt de couverture par camp (defense), independant de l'identite offensive. */
+	coverageIdentity                                                              ;
+	/** Profil de chaque defense, vu par l'attaque d'en face (observation seule). */
+	defensiveProfiles                                      ;
+	/** Couverture decidee sur l'ecran de la possession en cours ; null hors PnR. */
+	coveragePlanned                     ;
+	/** La possession en cours est-elle nee d'une contre-attaque ? */
+	possessionWasTransition         ;
+	/**
+	 * L'ecran sur ballon VouLU par le plan de possession. `ballScreenPlanned` est
+	 * remise a false des que le tir part (`resolveShot`), ce qui ferait passer une
+	 * possession Ecrannee pour non ecrannee au reglement : le journal et le profil
+	 * ont besoin de l'intention, pas de l'etat rez.
+	 */
+	possessionScreenPlanned         ;
 	/** Journal des plans de possession joues (lecture du style, pas du hash). */
-	possessionPlan                                                                        ;
+	possessionPlan   
+		               
+		              
+		                  
+		                              
+		                    
+		                  
+		               
+	   ;
 	/** Fin de la chute filet apres panier (mode "drop") ; null sinon. */
 	dropEndTick               ;
 	passTarget               ;
@@ -565,7 +675,9 @@ export class MatchSimulation {
 		this.policyHome = opts.policyHome ?? null;
 		this.policyAway = opts.policyAway ?? null;
 		this.fallbackPolicy = opts.fallbackPolicy ?? new HeuristicPolicy();
-		this.players = this.buildRoster(opts.home, 0).concat(this.buildRoster(opts.away, 1));
+		this.players = this.buildRoster(opts.home, 0).concat(
+			this.buildRoster(opts.away, 1),
+		);
 		this.teamStats = [createEmptyTeamStats(), createEmptyTeamStats()];
 		this.score = [0, 0];
 		this.scoreByPeriod = [];
@@ -612,6 +724,17 @@ export class MatchSimulation {
 			identityForTeam(opts.away.tid, TUNING.planMemory.identityGain),
 		];
 		this.possessionPlan = [];
+		this.defensiveProfiles = [
+			new DefensiveProfile(TUNING.planMemory.profileAnchors),
+			new DefensiveProfile(TUNING.planMemory.profileAnchors),
+		];
+		this.coveragePlanned = null;
+		this.possessionWasTransition = false;
+		this.possessionScreenPlanned = false;
+		this.coverageIdentity = [
+			coverageIdentityForTeam(opts.home.tid),
+			coverageIdentityForTeam(opts.away.tid),
+		];
 		this.dropEndTick = null;
 		this.passTarget = null;
 		this.passArriveTick = 0;
@@ -657,12 +780,19 @@ export class MatchSimulation {
 			}
 			// On ne blesse jamais un joueur si son equipe ne peut pas aligner
 			// 5 joueurs valides : le match doit rester jouable (spec section 14).
-			const healthy = this.players.filter((q) => q.team === p.team && !q.injured).length;
+			const healthy = this.players.filter(
+				(q) => q.team === p.team && !q.injured,
+			).length;
 			if (healthy <= this.cfg.numPlayersOnCourt) {
 				continue;
 			}
-			const rng = this.rng.channel("injury", Math.floor(this.tick / (this.cfg.ticksPerSecond * 60)), p.pid);
-			const injuryRate = this.opts.injuryPerPlayerMinute ?? TUNING.injuryPerPlayerMinute;
+			const rng = this.rng.channel(
+				"injury",
+				Math.floor(this.tick / (this.cfg.ticksPerSecond * 60)),
+				p.pid,
+			);
+			const injuryRate =
+				this.opts.injuryPerPlayerMinute ?? TUNING.injuryPerPlayerMinute;
 			if (injuryRate <= 0 || !rng.bool(injuryRate)) {
 				continue;
 			}
@@ -684,9 +814,15 @@ export class MatchSimulation {
 				team: p.team,
 				playerId: p.pid,
 				pos: [p.x, p.y, 0],
-				data: { kind: "game", severity: "game", gamesRemaining: p.injuryGamesRemaining },
+				data: {
+					kind: "game",
+					severity: "game",
+					gamesRemaining: p.injuryGamesRemaining,
+				},
 			});
-			const replacement = this.players.find((q) => q.team === p.team && !q.onCourt && !q.injured);
+			const replacement = this.players.find(
+				(q) => q.team === p.team && !q.onCourt && !q.injured,
+			);
 			if (replacement) {
 				replacement.onCourt = true;
 				replacement.secondsThisStint = 0;
@@ -711,7 +847,8 @@ export class MatchSimulation {
 
 	        commitShotClockViolation()       {
 		const team = this.possession;
-		const handler = this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
+		const handler =
+			this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
 		this.log.emit({
 			tick: this.tick,
 			clock: this.clock,
@@ -758,74 +895,93 @@ export class MatchSimulation {
 
 	        buildRoster(team           , side          )              {
 		const available = team.players.filter(
-			(p) => !p.injury || p.injury.gamesRemaining <= 0 || p.injury.playingThrough,
+			(p) =>
+				!p.injury || p.injury.gamesRemaining <= 0 || p.injury.playingThrough,
 		);
 		if (available.length < this.cfg.numPlayersOnCourt) {
 			throw new InsufficientRosterError(
 				`Equipe ${team.abbrev}: ${available.length} joueur(s) disponible(s), ${this.cfg.numPlayersOnCourt} requis`,
 			);
 		}
-		const sorted = available
-			.slice()
-			.sort((a, b) => {
-				const oa = deriveEngineAttributes(a.ratings);
-				const ob = deriveEngineAttributes(b.ratings);
-				const sa = oa.insideShooting * 0.3 + oa.midShooting * 0.2 + oa.threeShooting * 0.2 + oa.defense * 0.2 + oa.passing * 0.1;
-				const sb = ob.insideShooting * 0.3 + ob.midShooting * 0.2 + ob.threeShooting * 0.2 + ob.defense * 0.2 + ob.passing * 0.1;
-				return sb - sa;
-			});
+		const sorted = available.slice().sort((a, b) => {
+			const oa = deriveEngineAttributes(a.ratings);
+			const ob = deriveEngineAttributes(b.ratings);
+			const sa =
+				oa.insideShooting * 0.3 +
+				oa.midShooting * 0.2 +
+				oa.threeShooting * 0.2 +
+				oa.defense * 0.2 +
+				oa.passing * 0.1;
+			const sb =
+				ob.insideShooting * 0.3 +
+				ob.midShooting * 0.2 +
+				ob.threeShooting * 0.2 +
+				ob.defense * 0.2 +
+				ob.passing * 0.1;
+			return sb - sa;
+		});
 
 		const rotationTargets = this.rotationTargets(sorted.length);
-		const minutesAvailable = (this.cfg.periodSeconds * this.cfg.numPeriods) / 60;
+		const minutesAvailable =
+			(this.cfg.periodSeconds * this.cfg.numPeriods) / 60;
 
-		return sorted.map((p, index) => {
-			const attrs = deriveEngineAttributes(p.ratings);
-			const formFactor = p.formFactor ?? 1;
-			const sim            = {
-				pid: p.pid,
-				team: side,
-				idx: index,
-				name: p.name,
-				pos: p.pos ?? "F",
-				jersey: p.jerseyNumber ?? (index + 5),
-				attrs,
-				ratings: p.ratings,
-				x: 0,
-				y: 0,
-				vx: 0,
-				vy: 0,
-				onCourt: index < this.cfg.numPlayersOnCourt,
-				playedThisGame: false,
-				startedGame: index < this.cfg.numPlayersOnCourt,
-				fouls: 0,
-				injured: false,
-				injuryGamesRemaining: 0,
-				secondsPlayed: 0,
-				secondsThisStint: 0,
-				staminaNow: 100,
-				stat: createEmptyPlayerStats(),
-				targetX: 0,
-				targetY: 0,
-				role: index < this.cfg.numPlayersOnCourt ? "starter" : "bench",
-				state: "IDLE",
-				rotationTarget: rotationTargets[index] / 60,
-			};
-			if (formFactor !== 1) {
-				for (const key of Object.keys(sim.attrs)                                 ) {
-					sim.attrs[key] = Math.min(100, Math.max(0, sim.attrs[key] * formFactor));
+		return sorted
+			.map((p, index) => {
+				const attrs = deriveEngineAttributes(p.ratings);
+				const formFactor = p.formFactor ?? 1;
+				const sim            = {
+					pid: p.pid,
+					team: side,
+					idx: index,
+					name: p.name,
+					pos: p.pos ?? "F",
+					jersey: p.jerseyNumber ?? index + 5,
+					attrs,
+					ratings: p.ratings,
+					x: 0,
+					y: 0,
+					vx: 0,
+					vy: 0,
+					onCourt: index < this.cfg.numPlayersOnCourt,
+					playedThisGame: false,
+					startedGame: index < this.cfg.numPlayersOnCourt,
+					fouls: 0,
+					injured: false,
+					injuryGamesRemaining: 0,
+					secondsPlayed: 0,
+					secondsThisStint: 0,
+					staminaNow: 100,
+					stat: createEmptyPlayerStats(),
+					targetX: 0,
+					targetY: 0,
+					role: index < this.cfg.numPlayersOnCourt ? "starter" : "bench",
+					state: "IDLE",
+					rotationTarget: rotationTargets[index] / 60,
+				};
+				if (formFactor !== 1) {
+					for (const key of Object.keys(sim.attrs)          
+						                      
+					 ) {
+						sim.attrs[key] = Math.min(
+							100,
+							Math.max(0, sim.attrs[key] * formFactor),
+						);
+					}
 				}
-			}
-			return sim;
-		}).map((p) => {
-			void minutesAvailable;
-			return p;
-		});
+				return sim;
+			})
+			.map((p) => {
+				void minutesAvailable;
+				return p;
+			});
 	}
 
 	/** Objectif de minutes par joueur (somme = 5 x duree du match). */
 	        rotationTargets(count        )           {
 		const minutes = 5 * ((this.cfg.periodSeconds * this.cfg.numPeriods) / 60);
-		const shape = [0.155, 0.147, 0.138, 0.13, 0.121, 0.086, 0.077, 0.06, 0.052, 0.034];
+		const shape = [
+			0.155, 0.147, 0.138, 0.13, 0.121, 0.086, 0.077, 0.06, 0.052, 0.034,
+		];
 		const raw           = [];
 		for (let i = 0; i < count; i++) {
 			raw.push(shape[i] ?? 0.02);
@@ -843,7 +999,10 @@ export class MatchSimulation {
 			this.startGame();
 		}
 		let guard = 0;
-		const maxTicks = 60 * (this.cfg.periodSeconds * (this.cfg.numPeriods + this.cfg.maxOvertimes) + 3600);
+		const maxTicks =
+			60 *
+			(this.cfg.periodSeconds * (this.cfg.numPeriods + this.cfg.maxOvertimes) +
+				3600);
 		while (!this.finished && guard < maxTicks) {
 			this.advanceTick();
 			guard++;
@@ -882,7 +1041,12 @@ export class MatchSimulation {
 			period: this.period,
 			type: "TIP_OFF",
 			team: 0,
-			data: { winnerId: this.possession === 0 ? this.players[0].pid : this.players[this.cfg.numPlayersOnCourt].pid },
+			data: {
+				winnerId:
+					this.possession === 0
+						? this.players[0].pid
+						: this.players[this.cfg.numPlayersOnCourt].pid,
+			},
 		});
 		this.startPossession(this.possession, "tip");
 	}
@@ -894,7 +1058,8 @@ export class MatchSimulation {
 			if (!p.onCourt) {
 				continue;
 			}
-			const hoop = p.team === 0 ? leftHoop : defensiveHoop(0, this.period, this.cfg);
+			const hoop =
+				p.team === 0 ? leftHoop : defensiveHoop(0, this.period, this.cfg);
 			const isCenter = p.idx % this.cfg.numPlayersOnCourt === 0;
 			const angle = (p.idx / this.cfg.numPlayersOnCourt) * Math.PI * 2;
 			if (isCenter) {
@@ -914,21 +1079,36 @@ export class MatchSimulation {
 	        advanceTick()       {
 		this.tick++;
 		// 1. horloge
-		if (this.freeThrows === null && this.ballMode !== "dead" && this.ballMode !== "drop") {
+		if (
+			this.freeThrows === null &&
+			this.ballMode !== "dead" &&
+			this.ballMode !== "drop"
+		) {
 			this.clock -= this.cfg.dt;
 		}
 		if (this.clock <= 0) {
 			this.clock = 0;
 		}
 		// 2. shot clock
-		if (this.ballMode !== "dead" && this.ballMode !== "drop" && this.freeThrows === null) {
+		if (
+			this.ballMode !== "dead" &&
+			this.ballMode !== "drop" &&
+			this.freeThrows === null
+		) {
 			this.shotClock -= this.cfg.dt;
 		}
-		if (this.shotClock <= 0 && (this.ballMode === "held" || this.ballMode === "pass")) {
+		if (
+			this.shotClock <= 0 &&
+			(this.ballMode === "held" || this.ballMode === "pass")
+		) {
 			this.commitShotClockViolation();
 		}
 		// 3. possessions et decisions
-		if (this.ballMode !== "dead" && this.ballMode !== "drop" && this.freeThrows === null) {
+		if (
+			this.ballMode !== "dead" &&
+			this.ballMode !== "drop" &&
+			this.freeThrows === null
+		) {
 			this.possElapsed += this.cfg.dt;
 			this.maybeDecide();
 		}
@@ -938,15 +1118,25 @@ export class MatchSimulation {
 			this.lastMoveTick = this.tick;
 		}
 		// Le temps de jeu ne s'ecoule que quand le chrono tourne (spec section 4).
-		if (this.freeThrows === null && this.ballMode !== "dead" && this.ballMode !== "drop") {
+		if (
+			this.freeThrows === null &&
+			this.ballMode !== "dead" &&
+			this.ballMode !== "drop"
+		) {
 			for (const p of this.players) {
 				if (p.onCourt) {
 					p.secondsPlayed += this.cfg.dt;
 					p.secondsThisStint += this.cfg.dt;
 					p.playedThisGame = true;
-					p.staminaNow = Math.max(0, p.staminaNow - this.cfg.dt * this.staminaDrain(p));
+					p.staminaNow = Math.max(
+						0,
+						p.staminaNow - this.cfg.dt * this.staminaDrain(p),
+					);
 				} else {
-					p.staminaNow = Math.min(100, p.staminaNow + this.cfg.dt * this.staminaRecovery(p));
+					p.staminaNow = Math.min(
+						100,
+						p.staminaNow + this.cfg.dt * this.staminaRecovery(p),
+					);
 				}
 			}
 		}
@@ -958,7 +1148,12 @@ export class MatchSimulation {
 		this.updateRebound();
 		this.updateFreeThrows();
 		// 7. fin de periode
-		if (this.clock <= 0 && this.ballMode !== "shot" && this.ballMode !== "drop" && this.freeThrows === null) {
+		if (
+			this.clock <= 0 &&
+			this.ballMode !== "shot" &&
+			this.ballMode !== "drop" &&
+			this.freeThrows === null
+		) {
 			this.endPeriod();
 		}
 		// 8. rotation
@@ -993,7 +1188,8 @@ export class MatchSimulation {
 				fouls: p.fouls,
 				stamina: p.staminaNow,
 				onCourt: true,
-				assignedManPid: p.team === this.possession ? null : matchups[p.pid] ?? null,
+				assignedManPid:
+					p.team === this.possession ? null : (matchups[p.pid] ?? null),
 			});
 		}
 		return out;
@@ -1014,7 +1210,11 @@ export class MatchSimulation {
 	}
 
 	/** Appariement defense : tri par taille puis par pid (deterministe). */
-	        matchupCache                                                                                                        = null;
+	        matchupCache   
+		             
+		                            
+		                                                
+	         = null;
 
 	        currentMatchups()                         {
 		if (this.matchupCache && this.matchupCache.tick === this.possStartedTick) {
@@ -1039,9 +1239,17 @@ export class MatchSimulation {
 		                                                
 	  {
 		const hoop = this.attackHoopNow(this.possession);
-		const offense = this.players.filter((p) => p.onCourt && p.team === this.possession);
-		const defense = this.players.filter((p) => p.onCourt && p.team !== this.possession);
-		const rng = this.rng.channel("possplan", this.possStartedTick, this.possession);
+		const offense = this.players.filter(
+			(p) => p.onCourt && p.team === this.possession,
+		);
+		const defense = this.players.filter(
+			(p) => p.onCourt && p.team !== this.possession,
+		);
+		const rng = this.rng.channel(
+			"possplan",
+			this.possStartedTick,
+			this.possession,
+		);
 
 		const handlerTarget = this.zoneTarget(this.plannedZone, hoop, rng);
 		const spots                                           = {};
@@ -1084,7 +1292,11 @@ export class MatchSimulation {
 	}
 
 	/** Point de tir vise par zone (spec section 6). */
-	        zoneTarget(zone          , hoop                          , rng     )                           {
+	        zoneTarget(
+		zone          ,
+		hoop                          ,
+		rng     ,
+	)                           {
 		const towardCenter = hoop.x < this.cfg.courtLength / 2 ? 1 : -1;
 		let radius        ;
 		let angle        ;
@@ -1151,7 +1363,9 @@ export class MatchSimulation {
 			steerPlayer(p, this.cfg.dt, this.cfg);
 		}
 		separateBodies(
-			this.players.filter((p) => p.onCourt).sort((a, b) => (a.team - b.team) || a.pid - b.pid),
+			this.players
+				.filter((p) => p.onCourt)
+				.sort((a, b) => a.team - b.team || a.pid - b.pid),
 		);
 	}
 
@@ -1167,12 +1381,15 @@ export class MatchSimulation {
 			return null;
 		}
 		const spots = this.currentSpots();
-		const handler = this.handlerPid === null ? null : players.find((p) => p.pid === this.handlerPid) ?? null;
+		const handler =
+			this.handlerPid === null
+				? null
+				: (players.find((p) => p.pid === this.handlerPid) ?? null);
 		const contest = handler ? this.contestLevel(handler.pid, handler.team) : 0;
 		const actionMask = this.computeActionMask(handler, hoop, contest, players);
 		const featurePlayers = players
 			.slice()
-			.sort((a, b) => (a.team - b.team) || a.pid - b.pid)
+			.sort((a, b) => a.team - b.team || a.pid - b.pid)
 			.map((p) => ({
 				pid: p.pid,
 				team: p.team,
@@ -1185,26 +1402,36 @@ export class MatchSimulation {
 			}));
 		let defendersInPaint = 0;
 		for (const p of players) {
-			if (p.team !== this.possession && Math.hypot(p.x - hoop.x, p.y - hoop.y) < 4.9) {
+			if (
+				p.team !== this.possession &&
+				Math.hypot(p.x - hoop.x, p.y - hoop.y) < 4.9
+			) {
 				defendersInPaint++;
 			}
 		}
 		const features =
-			this.policyFor(this.possession).kind === "neural" || this.opts.recordFeatures === true
+			this.policyFor(this.possession).kind === "neural" ||
+			this.opts.recordFeatures === true
 				? buildFeatureVector({
-			players: featurePlayers,
-			ball: { x: this.ballX, y: this.ballY, z: this.ballZ, holderId: this.holderId },
-			hoop,
-			opponentHoop: ownHoop,
-			shotClock: this.shotClock,
-			period: this.period,
-			clockRemaining: this.clock,
-			scoreDiff: (this.score[this.possession] - this.score[this.possession === 0 ? 1 : 0])          ,
-			possession: this.possession,
-			defendersInPaint,
-					openShotQuality: 1 - contest,
-					cfg: this.cfg,
-				})
+						players: featurePlayers,
+						ball: {
+							x: this.ballX,
+							y: this.ballY,
+							z: this.ballZ,
+							holderId: this.holderId,
+						},
+						hoop,
+						opponentHoop: ownHoop,
+						shotClock: this.shotClock,
+						period: this.period,
+						clockRemaining: this.clock,
+						scoreDiff: (this.score[this.possession] -
+							this.score[this.possession === 0 ? 1 : 0])          ,
+						possession: this.possession,
+						defendersInPaint,
+						openShotQuality: 1 - contest,
+						cfg: this.cfg,
+					})
 				: [];
 		// J8 : le porteur est-il dans une zone d'attaque dessinee ? La valeur sert
 		// de bonus de qualite (la politique heuristique elargit la zone de tir
@@ -1221,7 +1448,12 @@ export class MatchSimulation {
 		return {
 			tick: this.tick,
 			players,
-			ball: { x: this.ballX, y: this.ballY, z: this.ballZ, holderId: this.holderId },
+			ball: {
+				x: this.ballX,
+				y: this.ballY,
+				z: this.ballZ,
+				holderId: this.holderId,
+			},
 			hoop,
 			ownHoop,
 			possession: this.possession,
@@ -1229,11 +1461,13 @@ export class MatchSimulation {
 			shotClock: this.shotClock,
 			period: this.period,
 			clockRemaining: this.clock,
-			scoreDiff: this.score[this.possession] - this.score[this.possession === 0 ? 1 : 0],
+			scoreDiff:
+				this.score[this.possession] - this.score[this.possession === 0 ? 1 : 0],
 			possessionElapsed: this.possElapsed,
 			plannedShotAt: this.plannedShotAt,
 			passCount: this.passCount,
 			ballScreen: this.ballScreenPlanned && this.handlerPid !== null,
+			ballScreenCoverage: this.coveragePlanned,
 			spotAssignments: spots,
 			plannedZone: this.plannedZone,
 			shotQuality: 1 - contest,
@@ -1259,16 +1493,25 @@ export class MatchSimulation {
 		}
 		const dist = Math.hypot(handler.x - hoop.x, handler.y - hoop.y);
 		// Fin de possession : on force un tir credible, plus de passe ni de drive.
-		const mustShoot = this.shotClock < 5 || this.possElapsed >= this.plannedShotAt;
+		const mustShoot =
+			this.shotClock < 5 || this.possElapsed >= this.plannedShotAt;
 		const indexOf = (name        ) => ACTIONS.indexOf(name);
-		const holder = this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
+		const holder =
+			this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
 		// Un tir n'est propose que s'il est credible (>= 20 % de reussite).
 		const offerShot = (shotType          , feasible         ) => {
 			if (!feasible || !holder) {
 				return;
 			}
 			const name = shotActionNameOf(shotType);
-			const p = shotMakeProbability(shotType, holder.attrs, dist, contest, holder.staminaNow, this.cfg);
+			const p = shotMakeProbability(
+				shotType,
+				holder.attrs,
+				dist,
+				contest,
+				holder.staminaNow,
+				this.cfg,
+			);
 			if (p < 0.2) {
 				return;
 			}
@@ -1276,7 +1519,10 @@ export class MatchSimulation {
 		};
 		offerShot("atRim", dist <= 3.2);
 		offerShot("lowPost", dist > 1.2 && dist <= 4.8);
-		offerShot("midRange", dist > 2.6 && dist <= this.cfg.threePointRadius + 0.6);
+		offerShot(
+			"midRange",
+			dist > 2.6 && dist <= this.cfg.threePointRadius + 0.6,
+		);
 		offerShot("threePointer", dist >= this.cfg.threePointRadius - 0.4);
 		if (!mustShoot) {
 			// Le ballon circule, mais pas indefiniment : au-dela de deux passes,
@@ -1289,7 +1535,11 @@ export class MatchSimulation {
 				// Schema v3 : une action par destinataire, slot = index dans
 				// `passTargets` (pid croissant, porteur exclu).
 				const targets = passTargets(players, handler.team, handler.pid);
-				for (let slot = 0; slot < Math.min(targets.length, PASS_SLOT_COUNT); slot++) {
+				for (
+					let slot = 0;
+					slot < Math.min(targets.length, PASS_SLOT_COUNT);
+					slot++
+				) {
 					mask[indexOf(`PASS_TO_${slot}`)] = 1;
 				}
 			}
@@ -1334,7 +1584,9 @@ export class MatchSimulation {
 			decisions = activePolicy.decide(view);
 			const elapsed = this.policyEndMs() - started;
 			if (elapsed > 8 && activePolicy.id !== this.fallbackPolicy.id) {
-				throw new Error(`budget d'inference depasse (${elapsed.toFixed(1)} ms)`);
+				throw new Error(
+					`budget d'inference depasse (${elapsed.toFixed(1)} ms)`,
+				);
 			}
 		} catch {
 			this.registerFallback("decide", activePolicy);
@@ -1354,13 +1606,19 @@ export class MatchSimulation {
 			// un tir ne part qu'a partir de plannedShotAt - 4 s. C'est la regle
 			// collective qui borne le rythme (148 pts mesures sans elle).
 			const earlyShot =
-				this.possElapsed < this.plannedShotAt - 4 && this.shotClock > 8 && activePolicy.kind === "neural";
+				this.possElapsed < this.plannedShotAt - 4 &&
+				this.shotClock > 8 &&
+				activePolicy.kind === "neural";
 			if (earlyShot) {
 				return;
 			}
-			const shotType = decision.shotType ?? this.shotTypeFromDistance(decision.pid);
+			const shotType =
+				decision.shotType ?? this.shotTypeFromDistance(decision.pid);
 			this.executeShot(decision.pid, shotType);
-		} else if (decision.action === "PASS" || decision.action.startsWith("PASS_TO_")) {
+		} else if (
+			decision.action === "PASS" ||
+			decision.action.startsWith("PASS_TO_")
+		) {
 			this.executePass(decision.pid, decision.targetPid ?? null);
 		}
 		// DRIBBLE_TO / HOLD / autres : on continue la possession (le mouvement
@@ -1369,7 +1627,8 @@ export class MatchSimulation {
 
 	/** Nombre d'erreurs d'inference rapportees par une politique (0 si aucune). */
 	        countInferenceErrors(policy             )         {
-		const errors = (policy                                           ).inferenceErrors;
+		const errors = (policy                                           )
+			.inferenceErrors;
 		return typeof errors === "number" ? errors : 0;
 	}
 
@@ -1443,7 +1702,10 @@ export class MatchSimulation {
 				defender = d;
 			}
 		}
-		const proximity = Math.max(0, Math.min(1, (TUNING.contestDistance - nearest) / 1.8));
+		const proximity = Math.max(
+			0,
+			Math.min(1, (TUNING.contestDistance - nearest) / 1.8),
+		);
 		const skill = defender ? (defender.attrs.defenseIQ - 50) / 100 : 0;
 		return Math.max(0, Math.min(1, proximity * (1 + skill)));
 	}
@@ -1452,9 +1714,17 @@ export class MatchSimulation {
 	// Possessions, tirs, passes
 	// ------------------------------------------------------------------
 
-	startPossession(team          , reason        , shotClockReset         )       {
-		this.flushPossession(this.possession);
+	startPossession(
+		team          ,
+		reason        ,
+		shotClockReset         ,
+	)       {
+		// Un rebond offensif prolonge la possession soldee : le plan d'avant a
+		// « gagne » une fois de plus, et le profil adverse doit le voir.
+		this.flushPossession(this.possession, reason === "offensiveRebound");
 		this.possession = team;
+		// Remise en jeu posee (tip-off, rebond offensif) : pas une contre-attaque.
+		this.possessionWasTransition = false;
 		this.possStartedTick = this.tick + 1;
 		this.possElapsed = 0;
 		this.matchupCache = null;
@@ -1462,7 +1732,8 @@ export class MatchSimulation {
 		this.planPossession(team);
 		this.ballMode = "held";
 		this.holderId = this.handlerPid;
-		const holder = this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
+		const holder =
+			this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
 		if (holder) {
 			this.ballX = holder.x;
 			this.ballY = holder.y;
@@ -1480,8 +1751,15 @@ export class MatchSimulation {
 		this.refreshMovement();
 	}
 
-	        plannedShotAtRange()                                                            {
-		return this.secondChance ? TUNING.secondChanceShotAt : TUNING.possessionShotAt;
+	        plannedShotAtRange()   
+		             
+		              
+		            
+		            
+	  {
+		return this.secondChance
+			? TUNING.secondChanceShotAt
+			: TUNING.possessionShotAt;
 	}
 
 	        pickHandler(team          , rng     )                {
@@ -1492,7 +1770,11 @@ export class MatchSimulation {
 		let best = onCourt[0];
 		let bestScore = -Infinity;
 		for (const p of onCourt) {
-			const score = p.attrs.passing * 0.5 + p.attrs.offenseIQ * 0.3 + p.attrs.speed * 0.2 + rng.float(-4, 4);
+			const score =
+				p.attrs.passing * 0.5 +
+				p.attrs.offenseIQ * 0.3 +
+				p.attrs.speed * 0.2 +
+				rng.float(-4, 4);
 			if (score > bestScore) {
 				bestScore = score;
 				best = p;
@@ -1512,8 +1794,17 @@ export class MatchSimulation {
 		const rng = this.rng.channel("poss", this.possStartedTick, team);
 		this.handlerPid = this.pickHandler(team, rng);
 		const plan = this.plannedShotAtRange();
-		this.plannedShotAt = rng.truncGauss(plan.mean, plan.sigma, plan.min, plan.max);
-		this.plannedZone = pickZoneWithPlan(rng, TUNING.zonePriors, this.zoneLogFactors(team));
+		this.plannedShotAt = rng.truncGauss(
+			plan.mean,
+			plan.sigma,
+			plan.min,
+			plan.max,
+		);
+		this.plannedZone = pickZoneWithPlan(
+			rng,
+			TUNING.zonePriors,
+			this.zoneLogFactors(team),
+		);
 		this.lastPasserId = null;
 		this.passCount = 0;
 		this.lastPassTick = this.tick - TUNING.passCooldownTicks;
@@ -1521,6 +1812,34 @@ export class MatchSimulation {
 		// que plannedShotAt — deterministe par match), le mouvement reste
 		// deterministe (spec J4).
 		this.ballScreenPlanned = rng.bool(TUNING.ballScreenRate);
+		// Couverture sur ecran (moteur 1.12.0) : prior de ligue x tilt d'identite.
+		// La couverture est celle de la DEFENSE, donc du camp qui n'a pas le ballon.
+		// Le tirage est consomme MEME sans ecran : la consommation du RNG reste
+		// uniforme par possession, et la comparaison avant/apres reste lisible.
+		const coverage = pickCoverage(
+			rng,
+			TUNING.coveragePriors,
+			this.coverageIdentity[team === 0 ? 1 : 0],
+		);
+		// ICE n'existe que sur un ecran lateral ; sur un pick central, drop.
+		const handlerPlayer =
+			this.handlerPid === null
+				? null
+				: (this.players.find(
+						(q) => q.pid === this.handlerPid && q.onCourt,
+					) ?? null);
+		const resolvedCoverage =
+			handlerPlayer === null
+				? coverage
+				: coverageLegalForGeometry(
+						coverage,
+						Math.abs(handlerPlayer.y - this.cfg.courtWidth / 2),
+					);
+		this.coveragePlanned = this.ballScreenPlanned ? resolvedCoverage : null;
+		this.possessionScreenPlanned = this.ballScreenPlanned;
+		// Soldee par le prochain `flushPossession`, remise a zero ici : une
+		// possession ne peut pas emprunter la transition de la precedente.
+		this.possessionWasTransition = false;
 		this.possessionStartScore[team] = this.score[team];
 		this.possessionLive = true;
 	}
@@ -1532,20 +1851,40 @@ export class MatchSimulation {
 	 * offensif relance un plan mais solde le precedent avec les points deja marques,
 	 * ce qui est le signal voulu (une attaque qui obtient un 2e chance gagne).
 	 */
-	        flushPossession(outgoing          )       {
+	        flushPossession(outgoing          , extended = false)       {
 		if (!this.possessionLive) {
 			return;
 		}
-		const points = Math.max(0, this.score[outgoing] - this.possessionStartScore[outgoing]);
+		const points = Math.max(
+			0,
+			this.score[outgoing] - this.possessionStartScore[outgoing],
+		);
 		this.possessionMemory[outgoing].record({
 			zone: this.plannedZone           ,
-			screened: this.ballScreenPlanned,
+			screened: this.possessionScreenPlanned,
 			points,
+		});
+		// Le profil se lit du cote de la defense qui vient de tenir ce plan : c'est
+		// elle qu'on jauge, pas l'attaque.
+		this.defensiveProfiles[outgoing === 0 ? 1 : 0].record({
+			zone: this.plannedZone           ,
+			coverage: this.coveragePlanned,
+			points,
+			transition: this.possessionWasTransition,
+			extended,
 		});
 		// Journal du plan : ce que l'equite a voulu jouer et ce que ca a rapporte.
 		// Hors `simHash` (qui ne couvre que events/boxScore/score/overtimes/
 		// politique), donc sans effet sur l'identite d'un rejeu.
-		this.possessionPlan.push({ team: outgoing, zone: this.plannedZone           , screened: this.ballScreenPlanned, points });
+		this.possessionPlan.push({
+			team: outgoing,
+			zone: this.plannedZone           ,
+			screened: this.possessionScreenPlanned,
+			coverage: this.coveragePlanned,
+			transition: this.possessionWasTransition,
+			extended,
+			points,
+		});
 		this.possessionStartScore[outgoing] = this.score[outgoing];
 	}
 
@@ -1567,7 +1906,8 @@ export class MatchSimulation {
 			// `attrs.height` est en metres (1,72..2,16) : ramene sur l'echelle 0-100
 			// des notes, sinon un terme de « talent » melange deux unites et cree un
 			// handicap structurel (mesure : −0,36 de log, soit le poste bas deserte).
-			const heightRating = (a                  ) => ((a.height - 1.72) / 0.44) * 100;
+			const heightRating = (a                  ) =>
+				((a.height - 1.72) / 0.44) * 100;
 			const fit                          = {
 				threePointer: mean((a) => a.threeShooting),
 				atRim: mean((a) => a.insideShooting),
@@ -1585,7 +1925,10 @@ export class MatchSimulation {
 		// Fin de match : mener, c'est finir pres du cercle ; courir, c'est la balle
 		// a trois points. Unique endroit ou le score entre dans une DECISION.
 		const diff = this.score[team] - this.score[team === 0 ? 1 : 0];
-		if (this.period >= this.cfg.numPeriods && this.clock <= cfg.lateClockSeconds) {
+		if (
+			this.period >= this.cfg.numPeriods &&
+			this.clock <= cfg.lateClockSeconds
+		) {
 			if (diff < 0) {
 				factors.threePointer += 0.3;
 			} else if (diff > 0) {
@@ -1598,7 +1941,10 @@ export class MatchSimulation {
 			factors[zone] += identity[zone];
 		}
 		for (const zone of ZONE_KEYS) {
-			factors[zone] = Math.max(-cfg.totalClip, Math.min(cfg.totalClip, factors[zone]));
+			factors[zone] = Math.max(
+				-cfg.totalClip,
+				Math.min(cfg.totalClip, factors[zone]),
+			);
 		}
 		return factors;
 	}
@@ -1616,7 +1962,9 @@ export class MatchSimulation {
 		const defender = this.nearestDefender(pid, shooter.team);
 
 		// 1. Contre eventuel.
-		const blocked = rng.bool(blockProbability(shotType, defender ? defender.attrs : null, contest));
+		const blocked = rng.bool(
+			blockProbability(shotType, defender ? defender.attrs : null, contest),
+		);
 		if (blocked && defender) {
 			this.log.emit({
 				tick: this.tick,
@@ -1626,7 +1974,14 @@ export class MatchSimulation {
 				team: offense,
 				playerId: pid,
 				pos: [shooter.x, shooter.y, 0],
-				data: { shotType, value: SHOT_VALUE(shotType), distance: dist, contested: contest > 0.4, shooterRating: shooterRatingFor(shotType, shooter.attrs), defenderId: defender ? defender.pid : undefined },
+				data: {
+					shotType,
+					value: SHOT_VALUE(shotType),
+					distance: dist,
+					contested: contest > 0.4,
+					shooterRating: shooterRatingFor(shotType, shooter.attrs),
+					defenderId: defender ? defender.pid : undefined,
+				},
 			});
 			this.log.emit({
 				tick: this.tick,
@@ -1646,8 +2001,21 @@ export class MatchSimulation {
 		}
 
 		// 2. Faute de tir eventuelle (pas de tir compte sauf and-one).
-		const foul = rng.bool(shootingFoulProbability(shotType, defender ? defender.attrs : null, contest));
-		const pMake = shotMakeProbability(shotType, shooter.attrs, dist, contest, shooter.staminaNow, this.cfg);
+		const foul = rng.bool(
+			shootingFoulProbability(
+				shotType,
+				defender ? defender.attrs : null,
+				contest,
+			),
+		);
+		const pMake = shotMakeProbability(
+			shotType,
+			shooter.attrs,
+			dist,
+			contest,
+			shooter.staminaNow,
+			this.cfg,
+		);
 		const made = rng.bool(pMake);
 
 		this.log.emit({
@@ -1658,14 +2026,14 @@ export class MatchSimulation {
 			team: offense,
 			playerId: pid,
 			pos: [shooter.x, shooter.y, 0],
-		data: {
-			shotType,
-			value: SHOT_VALUE(shotType),
-			distance: dist,
-			contested: contest > 0.4,
-			shooterRating: shooterRatingFor(shotType, shooter.attrs),
-			defenderId: defender ? defender.pid : undefined,
-		},
+			data: {
+				shotType,
+				value: SHOT_VALUE(shotType),
+				distance: dist,
+				contested: contest > 0.4,
+				shooterRating: shooterRatingFor(shotType, shooter.attrs),
+				defenderId: defender ? defender.pid : undefined,
+			},
 		});
 
 		if (foul) {
@@ -1686,14 +2054,30 @@ export class MatchSimulation {
 					team: offense,
 					playerId: pid,
 					pos: [shooter.x, shooter.y, 0],
-					data: { shotType, value: SHOT_VALUE(shotType), pointsAfter: this.score.slice(), assistedBy: undefined, defenderId: defender ? defender.pid : undefined },
+					data: {
+						shotType,
+						value: SHOT_VALUE(shotType),
+						pointsAfter: this.score.slice(),
+						assistedBy: undefined,
+						defenderId: defender ? defender.pid : undefined,
+					},
 				});
-								this.commitFoul(defender ? defender.pid : null, offense === 0 ? 1 : 0, "shooting", pid);
+				this.commitFoul(
+					defender ? defender.pid : null,
+					offense === 0 ? 1 : 0,
+					"shooting",
+					pid,
+				);
 				this.setupFreeThrows(pid, 1, true);
 			} else {
 				// Pas de FGA compte sur une faute de tir manquee (convention NBA).
 				const attempts = shotType === "threePointer" ? 3 : 2;
-				this.commitFoul(defender ? defender.pid : null, offense === 0 ? 1 : 0, "shooting", pid);
+				this.commitFoul(
+					defender ? defender.pid : null,
+					offense === 0 ? 1 : 0,
+					"shooting",
+					pid,
+				);
 				this.log.emit({
 					tick: this.tick,
 					clock: this.clock,
@@ -1702,7 +2086,12 @@ export class MatchSimulation {
 					team: offense,
 					playerId: pid,
 					pos: [shooter.x, shooter.y, 0],
-					data: { shotType, value: SHOT_VALUE(shotType), reboundHint: "short", fouled: true },
+					data: {
+						shotType,
+						value: SHOT_VALUE(shotType),
+						reboundHint: "short",
+						fouled: true,
+					},
 				});
 				this.setupFreeThrows(pid, attempts, false);
 			}
@@ -1753,7 +2142,11 @@ export class MatchSimulation {
 			const ft = shotFlightTime(dist);
 			const vel = solveBallisticVelocity(
 				{ x: shooter.x, y: shooter.y, z: 2.05 },
-				{ x: hoop.x + (rng.bool(0.5) ? 0.25 : -0.25), y: hoop.y + rng.float(-0.3, 0.3), z: 3.05 },
+				{
+					x: hoop.x + (rng.bool(0.5) ? 0.25 : -0.25),
+					y: hoop.y + rng.float(-0.3, 0.3),
+					z: 3.05,
+				},
 				ft,
 			);
 			this.ballVx = vel.vx;
@@ -1781,7 +2174,11 @@ export class MatchSimulation {
 		}
 	}
 
-	        registerMiss(pid        , shotType          , _fouled         )       {
+	        registerMiss(
+		pid        ,
+		shotType          ,
+		_fouled         ,
+	)       {
 		const shooter = this.findPlayer(pid);
 		if (!shooter) {
 			return;
@@ -1824,7 +2221,9 @@ export class MatchSimulation {
 
 	/** Defenseurs sur le parquet face a `near`, credit d'interception a la cle. */
 	        pickInterceptor(near           , rng     )                   {
-		const defenders = this.players.filter((d) => d.onCourt && d.team !== near.team);
+		const defenders = this.players.filter(
+			(d) => d.onCourt && d.team !== near.team,
+		);
 		return pickStealer(defenders, near.x, near.y, rng);
 	}
 
@@ -1838,13 +2237,28 @@ export class MatchSimulation {
 	 * ligne — avant, la proximalite au passeur dominait systematiquement et le
 	 * talent de voleur ne filtrait plus (garde par le test d'attribution).
 	 */
-	        pickLaneInterceptor(passer           , target           , rng     )                   {
-		const defenders = this.players.filter((d) => d.onCourt && d.team !== passer.team);
+	        pickLaneInterceptor(
+		passer           ,
+		target           ,
+		rng     ,
+	)                   {
+		const defenders = this.players.filter(
+			(d) => d.onCourt && d.team !== passer.team,
+		);
 		let best                   = null;
 		let bestScore = -Infinity;
 		for (const d of defenders) {
-			const laneDist = distToLane(d.x, d.y, passer.x, passer.y, target.x, target.y);
-			const reach = TUNING.stealRadius * (1 + (TUNING.stealReachSkill * (d.attrs.stealing - 50)) / 100);
+			const laneDist = distToLane(
+				d.x,
+				d.y,
+				passer.x,
+				passer.y,
+				target.x,
+				target.y,
+			);
+			const reach =
+				TUNING.stealRadius *
+				(1 + (TUNING.stealReachSkill * (d.attrs.stealing - 50)) / 100);
 			if (laneDist > reach) {
 				continue;
 			}
@@ -1873,12 +2287,18 @@ export class MatchSimulation {
 
 	/** Points de stamina perdus par seconde de jeu. */
 	        staminaDrain(p           )         {
-		return Math.max(0.01, TUNING.staminaDrainBase - TUNING.staminaDrainEndu * p.attrs.endurance);
+		return Math.max(
+			0.01,
+			TUNING.staminaDrainBase - TUNING.staminaDrainEndu * p.attrs.endurance,
+		);
 	}
 
 	/** Points de stamina repris par seconde sur le banc. */
 	        staminaRecovery(p           )         {
-		return TUNING.staminaRecoveryBase + TUNING.staminaRecoveryEndu * p.attrs.endurance;
+		return (
+			TUNING.staminaRecoveryBase +
+			TUNING.staminaRecoveryEndu * p.attrs.endurance
+		);
 	}
 
 	        pickAssist(shooter           , rng     )                {
@@ -1892,7 +2312,9 @@ export class MatchSimulation {
 				return lastPasser;
 			}
 		}
-		const mates = this.players.filter((p) => p.onCourt && p.team === shooter.team && p.pid !== shooter.pid);
+		const mates = this.players.filter(
+			(p) => p.onCourt && p.team === shooter.team && p.pid !== shooter.pid,
+		);
 		if (mates.length === 0) {
 			return null;
 		}
@@ -1916,16 +2338,30 @@ export class MatchSimulation {
 		this.lastPassTick = this.tick;
 		let target = targetPid === null ? null : this.findPlayer(targetPid);
 		if (!target || !target.onCourt || target.team !== passer.team) {
-			const mates = this.players.filter((p) => p.onCourt && p.team === passer.team && p.pid !== pid);
+			const mates = this.players.filter(
+				(p) => p.onCourt && p.team === passer.team && p.pid !== pid,
+			);
 			if (mates.length === 0) {
 				return;
 			}
-			target = mates[this.rng.channel("passfallback", this.tick).int(0, mates.length - 1)];
+			target =
+				mates[
+					this.rng.channel("passfallback", this.tick).int(0, mates.length - 1)
+				];
 		}
 		const rng = this.rng.channel("pass", this.tick, pid, target.pid);
 		const dist = distance(passer, target);
-		const pressure = Math.max(0, Math.min(1, (2.4 - distance(this.nearestDefender(pid, passer.team) ?? passer, passer)) / 1.8));
-		const pComplete = 1 - passFailProbability(passer.attrs.passing, pressure, dist);
+		const pressure = Math.max(
+			0,
+			Math.min(
+				1,
+				(2.4 -
+					distance(this.nearestDefender(pid, passer.team) ?? passer, passer)) /
+					1.8,
+			),
+		);
+		const pComplete =
+			1 - passFailProbability(passer.attrs.passing, pressure, dist);
 		const complete = rng.bool(pComplete);
 		this.log.emit({
 			tick: this.tick,
@@ -1962,7 +2398,8 @@ export class MatchSimulation {
 			this.ballVx = vel.vx;
 			this.ballVy = vel.vy;
 			this.ballVz = vel.vz;
-			this.passArriveTick = this.tick + Math.round(travel * this.cfg.ticksPerSecond);
+			this.passArriveTick =
+				this.tick + Math.round(travel * this.cfg.ticksPerSecond);
 		} else {
 			this.log.emit({
 				tick: this.tick,
@@ -1975,7 +2412,11 @@ export class MatchSimulation {
 			});
 			passer.stat.tov++;
 			this.teamStats[passer.team].tov++;
-			const stealer = this.pickLaneInterceptor(passer, target, this.rng.channel("steal", this.tick, pid));
+			const stealer = this.pickLaneInterceptor(
+				passer,
+				target,
+				this.rng.channel("steal", this.tick, pid),
+			);
 			if (stealer) {
 				stealer.stat.stl++;
 				this.teamStats[stealer.team].stl++;
@@ -1993,12 +2434,17 @@ export class MatchSimulation {
 			}
 			this.changePossession();
 			this.fastBreak = true;
+			// La possession qui commence est une contre-attaque : le profil adverse
+			// doit la compter comme telle (le flag est pose APRES le changement de
+			// ballon par le moteur, cf. `changePossession`).
+			this.possessionWasTransition = true;
 		}
 	}
 
 	        commitTurnover(rng     )       {
 		const team = this.possession;
-		const handler = this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
+		const handler =
+			this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
 		if (!handler) {
 			return;
 		}
@@ -2008,7 +2454,12 @@ export class MatchSimulation {
 			kind = "badPass";
 		} else if (r < TUNING.turnoverMix.badPass + TUNING.turnoverMix.lostBall) {
 			kind = "lostBall";
-		} else if (r < TUNING.turnoverMix.badPass + TUNING.turnoverMix.lostBall + TUNING.turnoverMix.travel) {
+		} else if (
+			r <
+			TUNING.turnoverMix.badPass +
+				TUNING.turnoverMix.lostBall +
+				TUNING.turnoverMix.travel
+		) {
 			kind = "travel";
 		} else {
 			kind = "offFoul";
@@ -2025,8 +2476,14 @@ export class MatchSimulation {
 		});
 		handler.stat.tov++;
 		this.teamStats[team].tov++;
-		if ((kind === "badPass" || kind === "lostBall") && rng.bool(TUNING.stealCreditRate)) {
-			const stealer = this.pickInterceptor(handler, rng.channel("steal", this.tick, handler.pid));
+		if (
+			(kind === "badPass" || kind === "lostBall") &&
+			rng.bool(TUNING.stealCreditRate)
+		) {
+			const stealer = this.pickInterceptor(
+				handler,
+				rng.channel("steal", this.tick, handler.pid),
+			);
 			if (stealer) {
 				stealer.stat.stl++;
 				this.teamStats[stealer.team].stl++;
@@ -2047,11 +2504,17 @@ export class MatchSimulation {
 		}
 		this.changePossession();
 		this.fastBreak = true;
+		this.possessionWasTransition = true;
 	}
 
-	        commitNonShootingFoul(rng     , shooterForFreeThrows                = null)       {
+	        commitNonShootingFoul(
+		rng     ,
+		shooterForFreeThrows                = null,
+	)       {
 		const defense = this.possession === 0 ? 1 : 0;
-		const defenders = this.players.filter((p) => p.onCourt && p.team === defense);
+		const defenders = this.players.filter(
+			(p) => p.onCourt && p.team === defense,
+		);
 		if (defenders.length === 0) {
 			return;
 		}
@@ -2065,7 +2528,11 @@ export class MatchSimulation {
 			}
 		}
 		this.commitFoul(worst.pid, defense, "personal", shooterForFreeThrows);
-		if (this.teamFoulsFlag[defense] && shooterForFreeThrows === null && this.handlerPid !== null) {
+		if (
+			this.teamFoulsFlag[defense] &&
+			shooterForFreeThrows === null &&
+			this.handlerPid !== null
+		) {
 			// Bonus : deux lancers francs pour le porteur.
 			this.setupFreeThrows(this.handlerPid, 2, false);
 		} else if (this.shotClock < this.cfg.shotClockOffensiveRebound) {
@@ -2073,7 +2540,12 @@ export class MatchSimulation {
 		}
 	}
 
-	        commitFoul(pid               , team          , kind        , onPlayerId               )       {
+	        commitFoul(
+		pid               ,
+		team          ,
+		kind        ,
+		onPlayerId               ,
+	)       {
 		if (pid === null) {
 			return;
 		}
@@ -2084,7 +2556,11 @@ export class MatchSimulation {
 		// S'il n'y a plus de remplacant, le joueur reste sur le terrain mais sa
 		// faute n'est comptee qu'au niveau de l'equipe (spec section 14).
 		const hasReplacement = this.players.some(
-			(q) => q.team === p.team && !q.onCourt && !q.injured && q.fouls < this.cfg.foulOutLimit,
+			(q) =>
+				q.team === p.team &&
+				!q.onCourt &&
+				!q.injured &&
+				q.fouls < this.cfg.foulOutLimit,
 		);
 		if (p.fouls < this.cfg.foulOutLimit || hasReplacement) {
 			p.stat.pf++;
@@ -2113,7 +2589,11 @@ export class MatchSimulation {
 
 	        foulOut(p           )       {
 		const replacement = this.players.find(
-			(q) => q.team === p.team && !q.onCourt && !q.injured && q.fouls < this.cfg.foulOutLimit,
+			(q) =>
+				q.team === p.team &&
+				!q.onCourt &&
+				!q.injured &&
+				q.fouls < this.cfg.foulOutLimit,
 		);
 		if (!replacement) {
 			// Regle de repli documentee (spec section 14) : plus de remplacant,
@@ -2139,7 +2619,11 @@ export class MatchSimulation {
 		this.matchupCache = null;
 	}
 
-	        setupFreeThrows(shooterPid        , attempts        , andOne         )       {
+	        setupFreeThrows(
+		shooterPid        ,
+		attempts        ,
+		andOne         ,
+	)       {
 		const shooter = this.findPlayer(shooterPid);
 		if (!shooter) {
 			return;
@@ -2192,8 +2676,15 @@ export class MatchSimulation {
 			this.holderId = this.handlerPid;
 			return;
 		}
-		const rng = this.rng.channel("ft", ft.index, this.possStartedTick, ft.shooterId);
-		const made = rng.bool(freeThrowProbability(shooter.attrs, shooter.staminaNow));
+		const rng = this.rng.channel(
+			"ft",
+			ft.index,
+			this.possStartedTick,
+			ft.shooterId,
+		);
+		const made = rng.bool(
+			freeThrowProbability(shooter.attrs, shooter.staminaNow),
+		);
 		shooter.stat.fta++;
 		if (made) {
 			shooter.stat.ft++;
@@ -2229,7 +2720,14 @@ export class MatchSimulation {
 			if (lastMissed) {
 				// Le dernier lancer manque : ballon vivant.
 				const hoop = this.attackHoopNow(ft.team);
-				this.startRebound("ft"            , ft.team, shooter.pid, hoop, false, false);
+				this.startRebound(
+					"ft"            ,
+					ft.team,
+					shooter.pid,
+					hoop,
+					false,
+					false,
+				);
 			} else {
 				this.changePossession();
 			}
@@ -2277,7 +2775,8 @@ export class MatchSimulation {
 			this.ballZ += this.ballVz * this.cfg.dt;
 			this.ballVz -= 9.81 * this.cfg.dt;
 			if (this.tick >= this.passArriveTick) {
-				const target = this.passTarget === null ? null : this.findPlayer(this.passTarget);
+				const target =
+					this.passTarget === null ? null : this.findPlayer(this.passTarget);
 				if (target) {
 					this.ballX = target.x;
 					this.ballY = target.y;
@@ -2347,7 +2846,13 @@ export class MatchSimulation {
 		const shooterTeam = shooter ? shooter.team : this.possession;
 		const hoop = this.attackHoopNow(shooterTeam);
 		if (flight.made) {
-			this.applyPoints(shooterTeam, flight.value, flight.shotType, flight.shooterId, flight.secondChance);
+			this.applyPoints(
+				shooterTeam,
+				flight.value,
+				flight.shotType,
+				flight.shooterId,
+				flight.secondChance,
+			);
 			// Le MAKE d'un tir de champ est journalise ici, au tick du credit : le
 			// moteur applique le +/- au cinq reellement sur le terrain a cet instant,
 			// et le play-by-play doit raconter le panier dans ce meme ordre (une
@@ -2372,7 +2877,14 @@ export class MatchSimulation {
 			this.startMadeDrop(hoop);
 		} else {
 			this.registerMiss(flight.shooterId, flight.shotType, false);
-			this.startRebound(flight.shotType, shooterTeam, flight.shooterId, hoop, flight.secondChance, flight.fastBreak);
+			this.startRebound(
+				flight.shotType,
+				shooterTeam,
+				flight.shooterId,
+				hoop,
+				flight.secondChance,
+				flight.fastBreak,
+			);
 		}
 	}
 
@@ -2407,7 +2919,12 @@ export class MatchSimulation {
 		};
 	}
 
-	        startLooseBall(x        , y        , offenseTeam          , reason        )       {
+	        startLooseBall(
+		x        ,
+		y        ,
+		offenseTeam          ,
+		reason        ,
+	)       {
 		this.ballMode = "loose";
 		this.holderId = null;
 		this.ballX = x;
@@ -2469,12 +2986,19 @@ export class MatchSimulation {
 		const offensive = best.team === rb.offenseTeam;
 		// Le cote qui capte la balle suit la force relative des deux cinq ; a
 		// equipage egal on retrouve l'ancre de ligue `offensiveReboundBase`.
-		const rate = reboundOffensiveRate(this.unitRebounding(rb.offenseTeam), this.unitRebounding(defenseTeam));
+		const rate = reboundOffensiveRate(
+			this.unitRebounding(rb.offenseTeam),
+			this.unitRebounding(defenseTeam),
+		);
 		const offenseWins = rng.bool(rate);
 		const winner =
 			offensive === offenseWins
 				? best
-				: this.bestRebounder(offenseWins ? rb.offenseTeam : defenseTeam, rb, rng);
+				: this.bestRebounder(
+						offenseWins ? rb.offenseTeam : defenseTeam,
+						rb,
+						rng,
+					);
 		if (!winner) {
 			return;
 		}
@@ -2494,7 +3018,11 @@ export class MatchSimulation {
 			this.secondChance = true;
 			this.ballX = winner.x;
 			this.ballY = winner.y;
-			this.startPossession(winner.team, "offensiveRebound", this.cfg.shotClockOffensiveRebound);
+			this.startPossession(
+				winner.team,
+				"offensiveRebound",
+				this.cfg.shotClockOffensiveRebound,
+			);
 			this.secondChance = true;
 		} else {
 			winner.stat.drb++;
@@ -2515,7 +3043,11 @@ export class MatchSimulation {
 		}
 	}
 
-	        bestRebounder(team          , rb              , rng     )                   {
+	        bestRebounder(
+		team          ,
+		rb              ,
+		rng     ,
+	)                   {
 		const candidates = this.players.filter((p) => p.onCourt && p.team === team);
 		if (candidates.length === 0) {
 			return null;
@@ -2524,7 +3056,11 @@ export class MatchSimulation {
 		let bestScore = -Infinity;
 		for (const p of candidates) {
 			const distToBall = Math.hypot(p.x - rb.x, p.y - rb.y);
-			const score = p.attrs.rebounding * 0.7 + p.attrs.height * 30 - distToBall * 18 + rng.float(-10, 10);
+			const score =
+				p.attrs.rebounding * 0.7 +
+				p.attrs.height * 30 -
+				distToBall * 18 +
+				rng.float(-10, 10);
 			if (score > bestScore) {
 				bestScore = score;
 				best = p;
@@ -2560,7 +3096,13 @@ export class MatchSimulation {
 	// Score, stats, periodes
 	// ------------------------------------------------------------------
 
-	        applyPoints(team          , points        , shotType          , pid        , secondChance         )       {
+	        applyPoints(
+		team          ,
+		points        ,
+		shotType          ,
+		pid        ,
+		secondChance         ,
+	)       {
 		this.score[team] += points;
 		const player = this.findPlayer(pid);
 		if (player) {
@@ -2568,7 +3110,12 @@ export class MatchSimulation {
 			if (!player.startedGame) {
 				this.benchPoints[team] += points;
 			}
-			if (shotType === "atRim" || shotType === "lowPost" || shotType === "putBack" || shotType === "tipIn") {
+			if (
+				shotType === "atRim" ||
+				shotType === "lowPost" ||
+				shotType === "putBack" ||
+				shotType === "tipIn"
+			) {
 				this.pointsInPaint[team] += points;
 			}
 		}
@@ -2586,7 +3133,12 @@ export class MatchSimulation {
 		const sum = this.score[0] + this.score[1];
 		if (sum > this.lastScoreSum) {
 			this.lastScoreSum = sum;
-			const leader = this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1;
+			const leader =
+				this.score[0] === this.score[1]
+					? -1
+					: this.score[0] > this.score[1]
+						? 0
+						: 1;
 			if (leader === -1) {
 				this.ties++;
 			} else if (leader !== this.lastLeader) {
@@ -2678,7 +3230,12 @@ export class MatchSimulation {
 	        finish()       {
 		this.finished = true;
 		this.ballMode = "dead";
-		const winner = this.score[0] === this.score[1] ? null : this.score[0] > this.score[1] ? 0 : 1;
+		const winner =
+			this.score[0] === this.score[1]
+				? null
+				: this.score[0] > this.score[1]
+					? 0
+					: 1;
 		this.log.emit({
 			tick: this.tick,
 			clock: this.clock,
@@ -2694,37 +3251,58 @@ export class MatchSimulation {
 	// ------------------------------------------------------------------
 
 	        maybeSubstitute()       {
-		const periodSeconds = this.period > this.cfg.numPeriods ? this.cfg.overtimeSeconds : this.cfg.periodSeconds;
+		const periodSeconds =
+			this.period > this.cfg.numPeriods
+				? this.cfg.overtimeSeconds
+				: this.cfg.periodSeconds;
 		const elapsed = periodSeconds - this.clock;
 		if (elapsed - this.subWindowCounter < TUNING.substitutionWindowSeconds) {
 			return;
 		}
-		this.subWindowCounter = Math.floor(elapsed / TUNING.substitutionWindowSeconds) * TUNING.substitutionWindowSeconds;
+		this.subWindowCounter =
+			Math.floor(elapsed / TUNING.substitutionWindowSeconds) *
+			TUNING.substitutionWindowSeconds;
 		for (const team of [0, 1]              ) {
 			this.rotateTeam(team);
 		}
 	}
 
 	        rotateTeam(team          )       {
-		const onCourt = this.players.filter((p) => p.onCourt && p.team === team && !p.injured);
-		const bench = this.players.filter((p) => !p.onCourt && p.team === team && !p.injured && p.fouls < this.cfg.foulOutLimit);
+		const onCourt = this.players.filter(
+			(p) => p.onCourt && p.team === team && !p.injured,
+		);
+		const bench = this.players.filter(
+			(p) =>
+				!p.onCourt &&
+				p.team === team &&
+				!p.injured &&
+				p.fouls < this.cfg.foulOutLimit,
+		);
 		if (onCourt.length === 0 || bench.length === 0) {
 			return;
 		}
 		onCourt.sort((a, b) => {
-			const ra = a.rotationTarget > 0 ? a.secondsPlayed / 60 / a.rotationTarget : 0;
-			const rb = b.rotationTarget > 0 ? b.secondsPlayed / 60 / b.rotationTarget : 0;
+			const ra =
+				a.rotationTarget > 0 ? a.secondsPlayed / 60 / a.rotationTarget : 0;
+			const rb =
+				b.rotationTarget > 0 ? b.secondsPlayed / 60 / b.rotationTarget : 0;
 			return rb - ra;
 		});
 		bench.sort((a, b) => {
-			const ra = a.rotationTarget > 0 ? a.secondsPlayed / 60 / a.rotationTarget : 0;
-			const rb = b.rotationTarget > 0 ? b.secondsPlayed / 60 / b.rotationTarget : 0;
+			const ra =
+				a.rotationTarget > 0 ? a.secondsPlayed / 60 / a.rotationTarget : 0;
+			const rb =
+				b.rotationTarget > 0 ? b.secondsPlayed / 60 / b.rotationTarget : 0;
 			return ra - rb;
 		});
 		const out = onCourt[0];
-		const targetRatio = out.rotationTarget > 0 ? out.secondsPlayed / 60 / out.rotationTarget : 0;
+		const targetRatio =
+			out.rotationTarget > 0 ? out.secondsPlayed / 60 / out.rotationTarget : 0;
 		const incoming = bench[0];
-		const inRatio = incoming.rotationTarget > 0 ? incoming.secondsPlayed / 60 / incoming.rotationTarget : 0;
+		const inRatio =
+			incoming.rotationTarget > 0
+				? incoming.secondsPlayed / 60 / incoming.rotationTarget
+				: 0;
 		if (targetRatio - inRatio < 0.06 || out.secondsThisStint < 45) {
 			return;
 		}
@@ -2761,23 +3339,42 @@ export class MatchSimulation {
 			this.players,
 			this.teamStats,
 			[
-				{ tid: this.opts.home.tid, abbrev: this.opts.home.abbrev, name: this.opts.home.name ?? this.opts.home.abbrev },
-				{ tid: this.opts.away.tid, abbrev: this.opts.away.abbrev, name: this.opts.away.name ?? this.opts.away.abbrev },
+				{
+					tid: this.opts.home.tid,
+					abbrev: this.opts.home.abbrev,
+					name: this.opts.home.name ?? this.opts.home.abbrev,
+				},
+				{
+					tid: this.opts.away.tid,
+					abbrev: this.opts.away.abbrev,
+					name: this.opts.away.name ?? this.opts.away.abbrev,
+				},
 			],
 			this.overtimes,
 			this.scoreByPeriod,
 			this.extras(),
 			this.foulsByPeriod,
 		);
-		const minutes = teamMinutes(this.cfg.numPeriods, this.cfg.periodSeconds, this.overtimes, this.cfg.overtimeSeconds);
-		const advanced = computeAdvancedStats(this.teamStats, this.extras(), minutes);
+		const minutes = teamMinutes(
+			this.cfg.numPeriods,
+			this.cfg.periodSeconds,
+			this.overtimes,
+			this.cfg.overtimeSeconds,
+		);
+		const advanced = computeAdvancedStats(
+			this.teamStats,
+			this.extras(),
+			minutes,
+		);
 		// Avec des politiques par camp differentes, l'identifiant compose les
 		// deux (cas d'entrainement/evaluation ; en match officiel il n'y en a
 		// qu'une et la chaine reste exactement celle d'avant).
 		const homePolicy = this.policyFor(0);
 		const awayPolicy = this.policyFor(1);
 		const policyId =
-			homePolicy.id === awayPolicy.id ? homePolicy.id : `${homePolicy.id}|${awayPolicy.id}`;
+			homePolicy.id === awayPolicy.id
+				? homePolicy.id
+				: `${homePolicy.id}|${awayPolicy.id}`;
 		const policyVersion =
 			homePolicy.version === awayPolicy.version
 				? homePolicy.version
@@ -2808,6 +3405,10 @@ export class MatchSimulation {
 			boxScore: box,
 			advancedStats: advanced,
 			possessionPlan: this.possessionPlan,
+			defensiveProfiles: [
+				this.defensiveProfiles[0].toReport(),
+				this.defensiveProfiles[1].toReport(),
+			],
 			injuries: this.injuries,
 			trajectory: this.trajectoryMode === "none" ? undefined : this.trajectory,
 			trajectoryMode: String(this.trajectoryMode),
@@ -2832,7 +3433,10 @@ export class MatchSimulation {
 		return {
 			pointsInPaint: [this.pointsInPaint[0], this.pointsInPaint[1]],
 			fastBreakPoints: [this.fastBreakPoints[0], this.fastBreakPoints[1]],
-			secondChancePoints: [this.secondChancePoints[0], this.secondChancePoints[1]],
+			secondChancePoints: [
+				this.secondChancePoints[0],
+				this.secondChancePoints[1],
+			],
 			benchPoints: [this.benchPoints[0], this.benchPoints[1]],
 			leadChanges: this.leadChanges,
 			ties: this.ties,
@@ -2862,7 +3466,7 @@ export class MatchSimulation {
 				stamina: Math.round(p.staminaNow),
 			});
 		}
-		players.sort((a, b) => (a.team - b.team) || a.pid - b.pid);
+		players.sort((a, b) => a.team - b.team || a.pid - b.pid);
 		return {
 			tick: this.tick,
 			gameClock: Math.round(this.clock * 100) / 100,
@@ -2884,7 +3488,23 @@ export class MatchSimulation {
 	/** Statistiques agregees, utilisees par le harnais de calibration. */
 	summary()   
 		                        
-		                                                                                                                                                                                                                 
+		              
+			            
+			            
+			           
+			           
+			            
+			           
+			            
+			            
+			            
+			            
+			            
+			            
+			            
+			           
+			             
+		   
 		              
 	  {
 		return {
@@ -2905,7 +3525,11 @@ export class MatchSimulation {
 					blk: this.teamStats[0].blk,
 					tov: this.teamStats[0].tov,
 					pf: this.teamStats[0].pf,
-					poss: this.teamStats[0].fga + 0.44 * this.teamStats[0].fta - this.teamStats[0].orb + this.teamStats[0].tov,
+					poss:
+						this.teamStats[0].fga +
+						0.44 * this.teamStats[0].fta -
+						this.teamStats[0].orb +
+						this.teamStats[0].tov,
 				},
 				{
 					pts: this.teamStats[1].pts,
@@ -2922,7 +3546,11 @@ export class MatchSimulation {
 					blk: this.teamStats[1].blk,
 					tov: this.teamStats[1].tov,
 					pf: this.teamStats[1].pf,
-					poss: this.teamStats[1].fga + 0.44 * this.teamStats[1].fta - this.teamStats[1].orb + this.teamStats[1].tov,
+					poss:
+						this.teamStats[1].fga +
+						0.44 * this.teamStats[1].fta -
+						this.teamStats[1].orb +
+						this.teamStats[1].tov,
 				},
 			],
 			ticks: this.tick,
@@ -2930,4 +3558,5 @@ export class MatchSimulation {
 	}
 }
 
-export const simulateMatch = (opts              )              => new MatchSimulation(opts).run();
+export const simulateMatch = (opts              )              =>
+	new MatchSimulation(opts).run();

@@ -75,7 +75,9 @@ const wrap = (value        )         => ((value + 540) % 360) - 180;
  * fournis par l'appelant (c'est lui qui sait combien de joueurs et d'images il a
  * observes) ; ce module ne produit que les compteurs de clauses.
  */
-export const auditAnimation = (series                                )                 => {
+export const auditAnimation = (
+	series                                ,
+)                 => {
 	let maxTurnRate = 0;
 	let strideWhileStopped = 0;
 	let nonFinite = 0;
@@ -113,7 +115,11 @@ export const auditAnimation = (series                                )          
 			]) {
 				if (!Number.isFinite(value)) nonFinite++;
 			}
-			if (sample.vector && Math.abs(wrap(deg(sample.spriteHeading - sample.heading))) > 1e-6) poseNotApplied++;
+			if (
+				sample.vector &&
+				Math.abs(wrap(deg(sample.spriteHeading - sample.heading))) > 1e-6
+			)
+				poseNotApplied++;
 			if (sample.hasBall) dribbleHeights.push(sample.ballZ);
 
 			// La course est jugee sur les echantillons OU le joueur court, pas sur
@@ -134,7 +140,8 @@ export const auditAnimation = (series                                )          
 			if (gameSeconds > 0) {
 				maxTurnRate = Math.max(
 					maxTurnRate,
-					Math.abs(wrap(deg(sample.spriteHeading - previous.spriteHeading))) / gameSeconds,
+					Math.abs(wrap(deg(sample.spriteHeading - previous.spriteHeading))) /
+						gameSeconds,
 				);
 			}
 			let delta = sample.stride - previous.stride;
@@ -176,7 +183,9 @@ export const auditAnimation = (series                                )          
 		poseNotApplied,
 		dribbleSamples: dribbleHeights.length,
 		dribbleSpread: dribbleHeights.length
-			? Math.round((Math.max(...dribbleHeights) - Math.min(...dribbleHeights)) * 100) / 100
+			? Math.round(
+					(Math.max(...dribbleHeights) - Math.min(...dribbleHeights)) * 100,
+				) / 100
 			: 0,
 		feetJudgedPlayers,
 		feetFrozenDiagnostics: frozenDiagnostics,

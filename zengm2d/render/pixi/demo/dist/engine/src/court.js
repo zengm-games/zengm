@@ -28,21 +28,34 @@ export const attackHoopIndex = (team       , period        )        => {
 	return attacksRight ? 1 : 0;
 };
 
-export const attackHoop = (team       , period        , cfg             )       => {
+export const attackHoop = (
+	team       ,
+	period        ,
+	cfg             ,
+)       => {
 	return hopPositions(cfg)[attackHoopIndex(team, period)];
 };
 
-export const defensiveHoop = (team       , period        , cfg             )       => {
+export const defensiveHoop = (
+	team       ,
+	period        ,
+	cfg             ,
+)       => {
 	return hopPositions(cfg)[attackHoopIndex(team, period) === 1 ? 0 : 1];
 };
 
 export const distance = (a      , b      )         =>
 	Math.hypot(a.x - b.x, a.y - b.y);
 
-export const distanceToHoop = (p      , hoop      )         => distance(p, hoop);
+export const distanceToHoop = (p      , hoop      )         =>
+	distance(p, hoop);
 
 /** Rayon de l'arc a 3 points a la hauteur y (l'arc est circulaire). */
-export const isThreePoint = (p      , hoop      , cfg             )          => {
+export const isThreePoint = (
+	p      ,
+	hoop      ,
+	cfg             ,
+)          => {
 	return distance(p, hoop) > cfg.threePointRadius;
 };
 
@@ -55,13 +68,26 @@ export const freeThrowSpot = (hoop      , index        )       => {
 	};
 };
 
-export const clampPosition = (x        , y        , cfg             )       => ({
-	x: Math.min(Math.max(x, MIN_PLAYER_MARGIN), cfg.courtLength - MIN_PLAYER_MARGIN),
-	y: Math.min(Math.max(y, MIN_PLAYER_MARGIN), cfg.courtWidth - MIN_PLAYER_MARGIN),
+export const clampPosition = (
+	x        ,
+	y        ,
+	cfg             ,
+)       => ({
+	x: Math.min(
+		Math.max(x, MIN_PLAYER_MARGIN),
+		cfg.courtLength - MIN_PLAYER_MARGIN,
+	),
+	y: Math.min(
+		Math.max(y, MIN_PLAYER_MARGIN),
+		cfg.courtWidth - MIN_PLAYER_MARGIN,
+	),
 });
 
-export const isOutOfBounds = (x        , y        , cfg             )          =>
-	x < 0 || x > cfg.courtLength || y < 0 || y > cfg.courtWidth;
+export const isOutOfBounds = (
+	x        ,
+	y        ,
+	cfg             ,
+)          => x < 0 || x > cfg.courtLength || y < 0 || y > cfg.courtWidth;
 
 /** Zone de rebond attendue selon le type de tir (spec section 6.5). */
 export const reboundSpot = (
@@ -73,13 +99,22 @@ export const reboundSpot = (
 	const towardCenter = hoop.x < cfg.courtLength / 2 ? 1 : -1;
 	if (shotType === "threePointer") {
 		const radius = shortSide ? 4.2 : 6.4;
-		return { x: hoop.x + towardCenter * radius * 0.75, y: hoop.y + (shortSide ? -2.6 : 2.6) };
+		return {
+			x: hoop.x + towardCenter * radius * 0.75,
+			y: hoop.y + (shortSide ? -2.6 : 2.6),
+		};
 	}
 	if (shotType === "atRim" || shotType === "putBack" || shotType === "tipIn") {
-		return { x: hoop.x + towardCenter * (shortSide ? 0.9 : 1.5), y: hoop.y + (shortSide ? -0.8 : 0.8) };
+		return {
+			x: hoop.x + towardCenter * (shortSide ? 0.9 : 1.5),
+			y: hoop.y + (shortSide ? -0.8 : 0.8),
+		};
 	}
 	const radius = shortSide ? 3.2 : 5.0;
-	return { x: hoop.x + towardCenter * radius * 0.7, y: hoop.y + (shortSide ? -1.8 : 1.8) };
+	return {
+		x: hoop.x + towardCenter * radius * 0.7,
+		y: hoop.y + (shortSide ? -1.8 : 1.8),
+	};
 };
 
 /** Aire de l'enveloppe convexe de `points` (m^2) ; 0 si moins de 3 points. */
@@ -92,14 +127,20 @@ export const hullArea = (points        )         => {
 		(a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 	const lower         = [];
 	for (const p of sorted) {
-		while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+		while (
+			lower.length >= 2 &&
+			cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0
+		) {
 			lower.pop();
 		}
 		lower.push(p);
 	}
 	const upper         = [];
 	for (const p of sorted.reverse()) {
-		while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+		while (
+			upper.length >= 2 &&
+			cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0
+		) {
 			upper.pop();
 		}
 		upper.push(p);
@@ -122,7 +163,11 @@ export const hullArea = (points        )         => {
  * donnait pas (deux hommes du meme cote, corner oppose laisse vacant). A score
  * egal, le premier sous-ensemble dans l'ordre d'indice gagne.
  */
-export const widestSpotSubset = (spots        , handler      , k        )         => {
+export const widestSpotSubset = (
+	spots        ,
+	handler      ,
+	k        ,
+)         => {
 	if (k <= 0) {
 		return [];
 	}
@@ -147,15 +192,21 @@ export const widestSpotSubset = (spots        , handler      , k        )       
 			// raquette vide (quatre hommes entre la ligne de fond et les slots,
 			// 21-24 m2 d'enveloppe la ou la carte en offre 50).
 			const area = hullArea(pts);
-			if (separation > bestSeparation + 1e-9 ||
-				(Math.abs(separation - bestSeparation) <= 1e-9 && area > bestArea)) {
+			if (
+				separation > bestSeparation + 1e-9 ||
+				(Math.abs(separation - bestSeparation) <= 1e-9 && area > bestArea)
+			) {
 				bestSeparation = separation;
 				bestArea = area;
 				best = picked.slice();
 			}
 			return;
 		}
-		for (let i = from; i < spots.length && picked.length + (spots.length - i) >= k; i++) {
+		for (
+			let i = from;
+			i < spots.length && picked.length + (spots.length - i) >= k;
+			i++
+		) {
 			picked.push(spots[i]);
 			examine(i + 1);
 			picked.pop();

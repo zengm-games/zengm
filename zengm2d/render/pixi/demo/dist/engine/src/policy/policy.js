@@ -4,6 +4,7 @@
  * politique heuristique (repli) ou avec le modele entraine.
  */
                                                          
+                                                           
                                         
                                      
                                                      
@@ -45,6 +46,11 @@
 	                  
 	                                                                              
 	                    
+	   
+	                                                                              
+	                                                                          
+	   
+	                                        
 	                                                                       
 	                                      
 	                                                                              

@@ -56,7 +56,8 @@ export const SHOOT_ACTIONS = [
 export const isShootAction = (action        )          =>
 	(SHOOT_ACTIONS                     ).includes(action);
 
-export const isPassAction = (action        )          => action.startsWith("PASS_TO_");
+export const isPassAction = (action        )          =>
+	action.startsWith("PASS_TO_");
 
 /** Slot d'une action PASS_TO_<k> ; -1 si ce n'est pas une action de passe. */
 export const passSlotOf = (action        )         => {
@@ -64,7 +65,9 @@ export const passSlotOf = (action        )         => {
 		return -1;
 	}
 	const slot = Number(action.slice("PASS_TO_".length));
-	return Number.isInteger(slot) && slot >= 0 && slot < PASS_SLOT_COUNT ? slot : -1;
+	return Number.isInteger(slot) && slot >= 0 && slot < PASS_SLOT_COUNT
+		? slot
+		: -1;
 };
 
                              

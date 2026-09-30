@@ -94,7 +94,6 @@ export class PlaybackClock {
 		this.creepFactor = options.creepFactor ?? 0.45;
 	}
 
-
 	/** Rythme effectif (ticks moteur par seconde murale). */
 	get rate()         {
 		return this.pace ?? this.speed * this.ticksPerSecond;
@@ -169,12 +168,16 @@ export class PlaybackClock {
 		let rate = base;
 		if (error > this.catchUpTicks) {
 			// En retard (image lente, onglet en arriere-plan…) : rattrapage borne.
-			rate = base * Math.min(this.maxCatchUpFactor, 1 + error / this.catchUpTicks);
+			rate =
+				base * Math.min(this.maxCatchUpFactor, 1 + error / this.catchUpTicks);
 		} else if (error < 0) {
 			// En avance sur le play-by-play : on ralentit, mais jamais sous
 			// `creepFactor` du rythme. Un ralenti reste du mouvement continu,
 			// un arret (l'ancien comportement) est ce qu'on veut eviter.
-			rate = Math.max(base * this.creepFactor, base * (1 + error / this.leadTicks));
+			rate = Math.max(
+				base * this.creepFactor,
+				base * (1 + error / this.leadTicks),
+			);
 		}
 
 		const ceiling = Math.min(maxTick, target + this.leadTicks);

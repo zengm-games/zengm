@@ -48,13 +48,21 @@ export const buildHud = (
 	const panel = new Graphics();
 	const panelWidth = Math.min(600, width - 24);
 	const panelHeight = 104;
-	panel.roundRect((width - panelWidth) / 2, 14, panelWidth, panelHeight, 6).fill({ color: 0x0b0d10, alpha: 0.86 });
-	panel.rect((width - panelWidth) / 2, 14, panelWidth, panelHeight).stroke({ color: REF_THEME.lineBright, width: 1, alpha: 0.35 });
+	panel
+		.roundRect((width - panelWidth) / 2, 14, panelWidth, panelHeight, 6)
+		.fill({ color: 0x0b0d10, alpha: 0.86 });
+	panel
+		.rect((width - panelWidth) / 2, 14, panelWidth, panelHeight)
+		.stroke({ color: REF_THEME.lineBright, width: 1, alpha: 0.35 });
 	layer.addChild(panel);
 
 	const blockWidth = 160;
-	const leftBlock = new Graphics().rect((width - panelWidth) / 2, 14, blockWidth, panelHeight).fill(home.color);
-	const rightBlock = new Graphics().rect((width + panelWidth) / 2 - blockWidth, 14, blockWidth, panelHeight).fill(away.color);
+	const leftBlock = new Graphics()
+		.rect((width - panelWidth) / 2, 14, blockWidth, panelHeight)
+		.fill(home.color);
+	const rightBlock = new Graphics()
+		.rect((width + panelWidth) / 2 - blockWidth, 14, blockWidth, panelHeight)
+		.fill(away.color);
 	layer.addChild(leftBlock, rightBlock);
 
 	const style = (
@@ -62,10 +70,19 @@ export const buildHud = (
 		weight                        = "700",
 		fill         = REF_THEME.text,
 	) =>
-		new TextStyle({ fontFamily: "system-ui, sans-serif", fontSize: size, fontWeight: weight, fill });
+		new TextStyle({
+			fontFamily: "system-ui, sans-serif",
+			fontSize: size,
+			fontWeight: weight,
+			fill,
+		});
 
 	// Logo si texture fournie, sinon abbreviation (degrade gracieux).
-	const teamIdentity = (team         , x        , y        )                   => {
+	const teamIdentity = (
+		team         ,
+		x        ,
+		y        ,
+	)                   => {
 		if (team.logoTexture) {
 			const sprite = new Sprite(team.logoTexture);
 			const logoHeight = 30;
@@ -84,7 +101,9 @@ export const buildHud = (
 	};
 
 	const blockCenter = (side       ) =>
-		side === 0 ? (width - panelWidth) / 2 + blockWidth / 2 : (width + panelWidth) / 2 - blockWidth / 2;
+		side === 0
+			? (width - panelWidth) / 2 + blockWidth / 2
+			: (width + panelWidth) / 2 - blockWidth / 2;
 
 	// Nom complet du club : l'habillage broadcast des vrais clubs (le logo seul ne
 	// dit pas qui joue a un spectateur occasionnel). Tronque pour tenir dans le bloc.
@@ -113,11 +132,22 @@ export const buildHud = (
 	const homeScore = new Text({ text: "0", style: style(34) });
 	const awayScore = new Text({ text: "0", style: style(34) });
 	const clock = new Text({ text: "12:00", style: style(32) });
-	const period = new Text({ text: periodName(1), style: style(12, "600", REF_THEME.lineSoft) });
+	const period = new Text({
+		text: periodName(1),
+		style: style(12, "600", REF_THEME.lineSoft),
+	});
 	const shotClock = new Text({ text: "24", style: style(18) });
 	const shotRing = new Graphics();
 	const possession = new Graphics();
-	layer.addChild(homeScore, awayScore, clock, period, shotClock, shotRing, possession);
+	layer.addChild(
+		homeScore,
+		awayScore,
+		clock,
+		period,
+		shotClock,
+		shotRing,
+		possession,
+	);
 
 	homeScore.anchor.set(0.5);
 	awayScore.anchor.set(0.5);
@@ -145,7 +175,11 @@ export const buildHud = (
 	}
 	const bannerText = new Text({
 		text: "",
-		style: style(Math.max(14, Math.round(height / 44)), "800", REF_THEME.textDark),
+		style: style(
+			Math.max(14, Math.round(height / 44)),
+			"800",
+			REF_THEME.textDark,
+		),
 	});
 	bannerText.anchor.set(0.5, 0.5);
 	bannerText.position.set(width / 2, height - bannerHeight / 2);
@@ -159,7 +193,10 @@ export const buildHud = (
 	// Pastille de situation (lancer-franc, faute, remplacement, temps-mort) :
 	// coin haut-gauche, masquee quand le texte est vide.
 	const chip = new Graphics();
-	const chipText = new Text({ text: "", style: style(15, "800", REF_THEME.text) });
+	const chipText = new Text({
+		text: "",
+		style: style(15, "800", REF_THEME.text),
+	});
 	chipText.anchor.set(0.5, 0.5);
 	layer.addChild(chip, chipText);
 	let chipVisible = false;
@@ -176,7 +213,9 @@ export const buildHud = (
 		const w = Math.max(120, chipText.width + 24);
 		const h = 30;
 		chip.roundRect(12, 12, w, h, 5).fill({ color: 0x0b0d10, alpha: 0.88 });
-		chip.rect(12, 12, w, h).stroke({ color: REF_THEME.lineBright, width: 1, alpha: 0.5 });
+		chip
+			.rect(12, 12, w, h)
+			.stroke({ color: REF_THEME.lineBright, width: 1, alpha: 0.5 });
 		chipText.position.set(12 + w / 2, 12 + h / 2);
 	};
 
@@ -189,12 +228,21 @@ export const buildHud = (
 			period.text = periodName(frame.period);
 			shotClock.text = String(Math.max(0, Math.ceil(frame.shotClock)));
 			shotRing.clear();
-			shotRing.circle(shotClock.position.x, shotClock.position.y, 20)
-				.fill({ color: frame.shotClock <= 5 ? 0x7a2b2b : 0x151a20, alpha: frame.shotClock <= 5 ? 1 : 0.9 })
-				.stroke({ color: frame.shotClock <= 5 ? 0xff6b6b : REF_THEME.lineBright, width: 2, alpha: frame.shotClock <= 5 ? 1 : 0.5 });
+			shotRing
+				.circle(shotClock.position.x, shotClock.position.y, 20)
+				.fill({
+					color: frame.shotClock <= 5 ? 0x7a2b2b : 0x151a20,
+					alpha: frame.shotClock <= 5 ? 1 : 0.9,
+				})
+				.stroke({
+					color: frame.shotClock <= 5 ? 0xff6b6b : REF_THEME.lineBright,
+					width: 2,
+					alpha: frame.shotClock <= 5 ? 1 : 0.5,
+				});
 			possession.clear();
 			if (frame.possession !== null) {
-				const possessionColor = frame.possession === 0 ? home.color : away.color;
+				const possessionColor =
+					frame.possession === 0 ? home.color : away.color;
 				possession.circle(0, 0, 12).fill(possessionColor);
 			}
 		},

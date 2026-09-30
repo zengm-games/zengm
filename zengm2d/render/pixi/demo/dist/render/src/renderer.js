@@ -12,7 +12,12 @@ import { drawCourt } from "./courtLayer.js";
 import { PerfMeter } from "./perf.js";
 import { PlaybackClock } from "./clock.js";
 import { AvatarAnimator,                 } from "./avatar.js";
-import { fitCourt, measureViewport,                                    } from "./geometry.js";
+import {
+	fitCourt,
+	measureViewport,
+	                    
+	              
+} from "./geometry.js";
 import { drawHud,              } from "./hudLayer.js";
 import { drawPlayers } from "./playersLayer.js";
                                                     
@@ -103,10 +108,10 @@ export class MatchRenderer {
 		const provided = options.context;
 		this.ctx =
 			provided ??
-			((options.canvas.getContext("2d")                            ) ??
-				(() => {
-					throw new Error("Contexte 2D indisponible");
-				})());
+			(options.canvas.getContext("2d")                            ) ??
+			(() => {
+				throw new Error("Contexte 2D indisponible");
+			})();
 		this.source = options.source;
 		this.cfg = options.cfg;
 		this.speed = options.speed ?? 1;
@@ -124,13 +129,20 @@ export class MatchRenderer {
 		this.poses = new Map();
 		this.previousPoseTick = 0;
 		this.viewport = measureViewport(options.canvas, 1);
-		this.transform = fitCourt(this.viewport.cssWidth, this.viewport.cssHeight, this.cfg);
+		this.transform = fitCourt(
+			this.viewport.cssWidth,
+			this.viewport.cssHeight,
+			this.cfg,
+		);
 		this.perf = new PerfMeter(240);
 		this.workSamples = [];
 		this.trail = [];
 		this.handle = null;
 		this.lastTimestamp = null;
-		this.now = options.now ?? (() => (typeof performance !== "undefined" ? performance.now() : Date.now()));
+		this.now =
+			options.now ??
+			(() =>
+				typeof performance !== "undefined" ? performance.now() : Date.now());
 		this.requestFrame =
 			options.requestFrame ??
 			((callback) =>
@@ -148,8 +160,14 @@ export class MatchRenderer {
 			});
 		this.devicePixelRatio =
 			options.devicePixelRatio ??
-			(() => (typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1));
-		this.periodName = options.periodName ?? ((period) => (period <= 4 ? `${period}e quart-temps` : `${period - 4}e prolongation`));
+			(() =>
+				typeof window !== "undefined" && window.devicePixelRatio
+					? window.devicePixelRatio
+					: 1);
+		this.periodName =
+			options.periodName ??
+			((period) =>
+				period <= 4 ? `${period}e quart-temps` : `${period - 4}e prolongation`);
 		this.colors = options.colors ?? {
 			home: THEME.home,
 			homeDark: THEME.homeDark,
@@ -176,8 +194,16 @@ export class MatchRenderer {
 
 	        hudMeta()          {
 		return {
-			home: { abbrev: this.source.meta.home.abbrev, color: this.colors.home, dark: this.colors.homeDark },
-			away: { abbrev: this.source.meta.away.abbrev, color: this.colors.away, dark: this.colors.awayDark },
+			home: {
+				abbrev: this.source.meta.home.abbrev,
+				color: this.colors.home,
+				dark: this.colors.homeDark,
+			},
+			away: {
+				abbrev: this.source.meta.away.abbrev,
+				color: this.colors.away,
+				dark: this.colors.awayDark,
+			},
 			periodName: this.periodName,
 		};
 	}
@@ -187,7 +213,9 @@ export class MatchRenderer {
 		const started = this.now();
 		const delta = Math.max(0, Math.min(this.maxDeltaMs, deltaMs));
 		if (this.playing) {
-			const maxTick = this.source.finished ? this.source.maxTick : Number.MAX_SAFE_INTEGER;
+			const maxTick = this.source.finished
+				? this.source.maxTick
+				: Number.MAX_SAFE_INTEGER;
 			const stepped = this.clock.step(delta, maxTick);
 			this.tickCursor = stepped.tick;
 			if (stepped.seek) {
@@ -220,7 +248,8 @@ export class MatchRenderer {
 	 * rapide) reinitialise la memoire : rien ne s'interpole a travers un trou.
 	 */
 	        updatePoses(frame                 )       {
-		const dtSeconds = (this.tickCursor - this.previousPoseTick) / this.cfg.ticksPerSecond;
+		const dtSeconds =
+			(this.tickCursor - this.previousPoseTick) / this.cfg.ticksPerSecond;
 		this.previousPoseTick = this.tickCursor;
 		if (dtSeconds < 0) {
 			// Retour en arriere (seek, rembobinage) : la memoire du mouvement ne
@@ -239,7 +268,7 @@ export class MatchRenderer {
 					focusX: frame.ball.x,
 					focusY: frame.ball.y,
 					handling: frame.ball.holderId === player.pid,
-						stamina: player.stamina,
+					stamina: player.stamina,
 				},
 				dtSeconds,
 			);
@@ -249,7 +278,8 @@ export class MatchRenderer {
 	}
 
 	drawFrame(frame                 )       {
-		const attackHoop = frame.possession === null ? undefined : (frame.possession === 0 ? 0 : 1);
+		const attackHoop =
+			frame.possession === null ? undefined : frame.possession === 0 ? 0 : 1;
 		this.updatePoses(frame);
 		this.ctx.save();
 		drawCourt(
@@ -262,7 +292,13 @@ export class MatchRenderer {
 				: {
 						attackHoop:
 							// Le panier attaque depend du cote : camp 0 attaque a droite en 1re mi-temps.
-							(frame.possession === 0 ? (frame.period <= 2 ? 1 : 0) : frame.period <= 2 ? 0 : 1)         ,
+							(frame.possession === 0
+								? frame.period <= 2
+									? 1
+									: 0
+								: frame.period <= 2
+									? 0
+									: 1)         ,
 					},
 		);
 		drawPlayers(
@@ -298,12 +334,19 @@ export class MatchRenderer {
 		);
 		if (this.showHud) {
 			const stats = this.perf.stats();
-			drawHud(this.ctx, this.viewport, frame, this.hudMeta(), this.source.eventsUpTo(frame.tick), {
-				fps: stats.fps,
-				speed: this.speed,
-				paused: !this.playing,
-				extra: this.source.meta.seed,
-			});
+			drawHud(
+				this.ctx,
+				this.viewport,
+				frame,
+				this.hudMeta(),
+				this.source.eventsUpTo(frame.tick),
+				{
+					fps: stats.fps,
+					speed: this.speed,
+					paused: !this.playing,
+					extra: this.source.meta.seed,
+				},
+			);
 		}
 		this.ctx.restore();
 	}
@@ -370,7 +413,10 @@ export class MatchRenderer {
 			if (this.destroyed) {
 				return;
 			}
-			const delta = this.lastTimestamp === null ? ASSUMED_FRAME_MS : timestamp - this.lastTimestamp;
+			const delta =
+				this.lastTimestamp === null
+					? ASSUMED_FRAME_MS
+					: timestamp - this.lastTimestamp;
 			this.lastTimestamp = timestamp;
 			this.step(delta);
 			this.handle = this.requestFrame(loop);
@@ -409,9 +455,22 @@ export class MatchRenderer {
 			finished: this.source.finished,
 			perf: this.perf.stats(),
 			workMs: {
-				avg: work.length > 0 ? Math.round((work.reduce((a, b) => a + b, 0) / work.length) * 1000) / 1000 : 0,
-				p95: work.length > 0 ? Math.round(work[Math.min(work.length - 1, Math.floor(work.length * 0.95))] * 1000) / 1000 : 0,
-				max: work.length > 0 ? Math.round(work[work.length - 1] * 1000) / 1000 : 0,
+				avg:
+					work.length > 0
+						? Math.round(
+								(work.reduce((a, b) => a + b, 0) / work.length) * 1000,
+							) / 1000
+						: 0,
+				p95:
+					work.length > 0
+						? Math.round(
+								work[
+									Math.min(work.length - 1, Math.floor(work.length * 0.95))
+								] * 1000,
+							) / 1000
+						: 0,
+				max:
+					work.length > 0 ? Math.round(work[work.length - 1] * 1000) / 1000 : 0,
 			},
 			viewport: {
 				cssWidth: this.viewport.cssWidth,

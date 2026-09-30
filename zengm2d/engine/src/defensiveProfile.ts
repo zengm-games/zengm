@@ -42,8 +42,13 @@ export type FacedPossession = {
 const ALPHA = 0.12;
 /** Montee en confiance `n/(n+CREDIT_HALF)` : le scouting d'une defense vierge est nul. */
 const CREDIT_HALF = 8;
-/** Plafond du log-facteur de matchup, exprime en log (0,3 = x1,35 au grand max). */
-export const MATCHUP_CLIP = 0.3;
+/**
+ * Plafond du log-facteur de matchup, exprime en log (0,18 = x1,20 au grand max).
+ * 0,3 etait la valeur « intuitive » : elle fait sortir les vols de balle de la
+ * bande de realisme et le pts/possession de la tolerance de calibration a 200
+ * matchs. La borne vient donc d'une mesure, pas d'un gout.
+ */
+export const MATCHUP_CLIP = 0.18;
 /** Plafond du facteur de couverture (trois options seulement). */
 export const COVERAGE_CLIP = 0.12;
 /**

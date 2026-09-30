@@ -157,9 +157,16 @@ test("rebond : un cinq adroit capte plus de rebonds offensifs que le meme cinq m
  * rien dire sur la repartition interne. On normalise par le temps de jeu parce
  * que la rotation favorise deja les meilleurs defenseurs (9,4 min/match a diq 60
  * contre 28,1 a diq 95) : sans cela on mesurerait le temps de jeu, pas le bras.
+ *
+ * L'echantillon est passe de 20 a 60 matchs (1.13.0) : un bootstrap appie par
+ * graine (`tools/steal-attribution.mjs`) etalait le ratio sur [0,80 ; 3,51] aux
+ * 20 premiers — toute loi de jeu nouvelle faisait alors osciller le test pour du
+ * bruit, et il est passe au rouge a 1,40 la ou 60 matchs donnent 2,29. La borne,
+ * elle, n'a pas bouge.
  */
+const STEAL_SAMPLE = 60;
 const stealRateOfElite = (eliteRating: number, others: number): number => {
-	const games = 20;
+	const games = STEAL_SAMPLE;
 	let steals = 0;
 	let minutes = 0;
 	for (let i = 0; i < games; i++) {
@@ -187,7 +194,7 @@ test("interception : le specialist vole plus par minute que son equipier moyen",
 	const elite = stealRateOfElite(95, 25);
 	assert.ok(
 		elite > uniforme * 1.5,
-		`taux elite ${elite.toFixed(2)} vs uniforme ${uniforme.toFixed(2)} pour 100 min : le talent ne filtre pas`,
+		`taux elite ${elite.toFixed(2)} vs uniforme ${uniforme.toFixed(2)} pour 100 min sur ${STEAL_SAMPLE} matchs : le talent ne filtre pas`,
 	);
 });
 

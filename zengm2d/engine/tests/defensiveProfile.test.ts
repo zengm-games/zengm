@@ -1,5 +1,10 @@
 import { test } from "node:test";
 import { Rng } from "../src/rng.ts";
+import {
+	ZONE_KEYS,
+	pickZoneWithPlan,
+	type ZoneKey,
+} from "../src/possessionMemory.ts";
 import assert from "node:assert/strict";
 import {
 	COVERAGE_CLIP,
@@ -10,7 +15,7 @@ import {
 	pickCoverage,
 	type ProfileAnchors,
 } from "../src/defensiveProfile.ts";
-import { simulateMatch } from "../src/simulation.ts";
+import { simulateMatch, TUNING } from "../src/simulation.ts";
 import { syntheticTeams } from "./fixtures.ts";
 
 /** Ancres reelles mesurees par `tools/defensive-profile.mjs` (60 matchs). */
@@ -339,4 +344,79 @@ test("un tilt de memoire deplace les volumes sans supprimer une couverture", () 
 		// Preferrer une autre option ne supprime jamais une couverture.
 		assert.ok(got > 0.02, `${coverage} a disparu: ${got}`);
 	}
+});
+
+test("profil lu par l'attaque : la part du plan suit la valeur analytique", () => {
+	// 1.13.0 : la defense est lue par le plan. Ce test ne verifie pas « ca bouge » —
+	// il verifie que le deplacement est EXACTEMENT celui de la loi :
+	// prior x exp(biais du profil), normalise, a ±0,35 pt pres sur 20 000 tirages.
+	const friable = new DefensiveProfile(ANCHORS);
+	const immobile = new DefensiveProfile(ANCHORS);
+	for (let i = 0; i < 60; i++) {
+		friable.record({
+			zone: "threePointer",
+			coverage: null,
+			points: ANCHORS.zone.threePointer + 0.6,
+			transition: false,
+			extended: false,
+		});
+		immobile.record({
+			zone: "threePointer",
+			coverage: null,
+			points: ANCHORS.zone.threePointer,
+			transition: false,
+			extended: false,
+		});
+	}
+	// Les priors de ligue sont lus dans TUNING : ce test porte sur la COMPOSITION
+	// de la loi, pas sur la valeur des priors, et ne doit pas devenir rouge quand
+	// on retune les priors.
+	const priors = TUNING.zonePriors;
+	const biaisDe = (profile: DefensiveProfile): Record<ZoneKey, number> => {
+		const out = {} as Record<ZoneKey, number>;
+		for (const zone of ZONE_KEYS) out[zone] = profile.matchupBias(zone);
+		return out;
+	};
+	const biais = biaisDe(friable);
+	assert.ok(
+		biais.threePointer > 0,
+		"une defense friable au trois points ne favorise rien",
+	);
+	assert.ok(
+		Math.abs(biais.midRange) < 1e-9,
+		`une zone jamais observee recoit quand meme un avis: ${biais.midRange}`,
+	);
+	// Valeur attendue de la part du trois points sous cette loi.
+	const somme = ZONE_KEYS.reduce(
+		(acc, zone) => acc + priors[zone] * Math.exp(biais[zone]),
+		0,
+	);
+	const attendu = (priors.threePointer * Math.exp(biais.threePointer)) / somme;
+	const rng = new Rng("zengm2d:test:matchup-plan");
+	let trois = 0;
+	for (let i = 0; i < 20000; i++) {
+		if (pickZoneWithPlan(rng, priors, biais) === "threePointer") trois += 1;
+	}
+	const observe = trois / 20000;
+	assert.ok(
+		Math.abs(observe - attendu) < 0.01,
+		`part observee ${observe.toFixed(4)} contre la valeur analytique ${attendu.toFixed(4)}`,
+	);
+	// Et la part doit bien AUGMENTER par rapport au prior seul: lire le profil sert
+	// a quelque chose, pas seulement a deplacer le hasard.
+	assert.ok(observe > priors.threePointer, `part non favorisee: ${observe}`);
+	// Une defense qui tient son ancre ne deplace rien : le profil ne peut pas
+	// inventer de preference la ou il n'y a aucun ecart mesure.
+	const rngNeutre = new Rng("zengm2d:test:matchup-neutre");
+	let troisNeutre = 0;
+	for (let i = 0; i < 20000; i++) {
+		if (
+			pickZoneWithPlan(rngNeutre, priors, biaisDe(immobile)) === "threePointer"
+		)
+			troisNeutre += 1;
+	}
+	assert.ok(
+		Math.abs(troisNeutre / 20000 - priors.threePointer) < 0.01,
+		`la part bouge sans ecart au profil: ${troisNeutre / 20000}`,
+	);
 });

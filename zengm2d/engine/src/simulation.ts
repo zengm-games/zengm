@@ -160,13 +160,21 @@ import type {
  * sont desormais joues et ont leur grade dans la grammaire des roles du rendu.
  * 1.12.1 : ce choix est pilote par la MEMOIRE DEFENSIVE en plus de l'identite —
  * chaque defence renforce la couverture qui lui concede le moins par rapport a ce
- * que CE plan concede en ligue, plafonne a ±0,3 de log (une defense qui aurait
- * trouve la solution parfaite serait previsible, donc exploitable). La boucle
- * attaque -> resultat -> observation -> adaptation defensive est fermee cote
- * defense. Un tirage RNG par possession comme avant ; les matchs divergent, un
- * rejeu est une re-simulation, calibration 200 matchs relue aux deux politiques.
+ * que CE plan concede en ligue, plafonne a ±0,12 de log (abaisse de 0,3 : a 0,3 le
+ * test d impact d attribut `passe` passait sous son plancher — une defense qui
+ * aurait trouve la solution parfaite serait aussi previsible, donc exploitable).
+ * La boucle attaque -> resultat -> observation -> adaptation defensive est fermee
+ * cote defense. Un tirage RNG par possession comme avant ; les matchs divergent,
+ * un rejeu est une re-simulation, calibration 200 matchs relue aux deux politiques.
+ * 1.13.0 : l'ATTAQUE lit le profil adverse. Un plan de possession est favore par
+ * ce que CETTE defense concede sur ce plan (ecart a l'ancre du plan, credit par
+ * volume observe, plafond ±0,18 de log — abaisse de 0,3 : a 0,3 les vols de balle
+ * sortent de la bande de realisme et le pts/possession derape hors tolerance) : la
+ * boucle attaque↔defense devient bidirectionnelle. Facteur unique ajoute a ce
+ * palier — `transitionBias` reste calcule et non consomme, pour que la calibration
+ * n'impute qu'une loi.
  */
-export const ENGINE_VERSION = "1.12.1";
+export const ENGINE_VERSION = "1.13.0";
 
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
@@ -1839,12 +1847,12 @@ export class MatchSimulation {
 		// La couverture est celle de la DEFENSE, donc du camp qui n'a pas le ballon.
 		// Le tirage est consomme MEME sans ecran : la consommation du RNG reste
 		// uniforme par possession, et la comparaison avant/apres reste lisible.
-		// 1.12.1 : la defense apprend de CE qu'elle concède avec chaque couverture
+		// 1.12.1 : la defense apprend de CE qu'elle concede avec chaque couverture
 		// contre cette attaque. Sans ca, elle appliquait sa preference d'identite
 		// pendant quarante minutes, quel que soit le resultat — de la memoire sans
-		// boucle. Le facteur est plafonné ±0,3 de log pour la meme raison qu'en
-		// attaque : une defense qui aurait trouve la solution parfaite devient
-		// previsible, donc exploitable.
+		// boucle. Le facteur est plafonne ±0,12 de log — abaisse de 0,3 par le test
+		// d impact d attribut — pour la meme raison qu'en attaque : une defense qui
+		// aurait trouve la solution parfaite devient previsible, donc exploitable.
 		const defenceTeam = team === 0 ? 1 : 0;
 		const defenceProfile = this.defensiveProfiles[defenceTeam];
 		const identity = this.coverageIdentity[defenceTeam];
@@ -1952,6 +1960,15 @@ export class MatchSimulation {
 		const memory = this.possessionMemory[team];
 		for (const zone of ZONE_KEYS) {
 			factors[zone] += memory.zoneBias(zone);
+		}
+		// 1.13.0 : la boucle se referme dans l'autre sens. Sans ce terme le profil
+		// adverse etait mesure, journalise, plafonne... et ignore : la defense
+		// s'adaptait a l'attaque sans que l'attaque lise la defense. Un seul
+		// facteur nouveau ici, volontairement — `transitionBias` reste calcule et
+		// non consomme, pour que la calibration 200 matchs n'impute qu'une loi.
+		const defence = this.defensiveProfiles[team === 0 ? 1 : 0];
+		for (const zone of ZONE_KEYS) {
+			factors[zone] += defence.matchupBias(zone);
 		}
 		// Fin de match : mener, c'est finir pres du cercle ; courir, c'est la balle
 		// a trois points. Unique endroit ou le score entre dans une DECISION.

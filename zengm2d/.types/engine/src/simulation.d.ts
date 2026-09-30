@@ -60,8 +60,28 @@ import type { InjuryReport, MatchOptions, MatchResult, SimPlayer, TeamSide, Team
  * par `tid`) — voir `possessionMemory.ts`. Le mouvement est intact, le nombre de
  * tirages RNG par possession aussi. Les decisions changent : un rejeu est une
  * re-simulation, et la calibration 200 matchs doit etre relue.
+ * 1.12.0 : la DEFENSE choisit sa couverture sur ecran — drop / switch / glace —
+ * sur prior de ligue x tilt d'identite par franchise, avec une regle de geometrie
+ * (on ne glace pas un pick central, `ICE_MIN_OFF_AXIS_M`). Le drop seul existait
+ * (6 520 possessions observees, switch et glace a zero) ; les trois placements
+ * sont desormais joues et ont leur grade dans la grammaire des roles du rendu.
+ * 1.12.1 : ce choix est pilote par la MEMOIRE DEFENSIVE en plus de l'identite —
+ * chaque defence renforce la couverture qui lui concede le moins par rapport a ce
+ * que CE plan concede en ligue, plafonne a ±0,12 de log (abaisse de 0,3 : a 0,3 le
+ * test d impact d attribut `passe` passait sous son plancher — une defense qui
+ * aurait trouve la solution parfaite serait aussi previsible, donc exploitable).
+ * La boucle attaque -> resultat -> observation -> adaptation defensive est fermee
+ * cote defense. Un tirage RNG par possession comme avant ; les matchs divergent,
+ * un rejeu est une re-simulation, calibration 200 matchs relue aux deux politiques.
+ * 1.13.0 : l'ATTAQUE lit le profil adverse. Un plan de possession est favore par
+ * ce que CETTE defense concede sur ce plan (ecart a l'ancre du plan, credit par
+ * volume observe, plafond ±0,18 de log — abaisse de 0,3 : a 0,3 les vols de balle
+ * sortent de la bande de realisme et le pts/possession derape hors tolerance) : la
+ * boucle attaque↔defense devient bidirectionnelle. Facteur unique ajoute a ce
+ * palier — `transitionBias` reste calcule et non consomme, pour que la calibration
+ * n'impute qu'une loi.
  */
-export declare const ENGINE_VERSION = "1.12.0";
+export declare const ENGINE_VERSION = "1.13.0";
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
  * Elles ont ete ajustees pour que les distributions produites tombent dans la
@@ -387,7 +407,10 @@ export declare class MatchSimulation {
     /** Tilt de style par camp, stable sur tout le match. */
     teamIdentity: [Record<ZoneKey, number>, Record<ZoneKey, number>];
     /** Tilt de couverture par camp (defense), independant de l'identite offensive. */
-    coverageIdentity: [Record<CoverageKind, number>, Record<CoverageKind, number>];
+    coverageIdentity: [
+        Record<CoverageKind, number>,
+        Record<CoverageKind, number>
+    ];
     /** Profil de chaque defense, vu par l'attaque d'en face (observation seule). */
     defensiveProfiles: [DefensiveProfile, DefensiveProfile];
     /** Couverture decidee sur l'ecran de la possession en cours ; null hors PnR. */

@@ -4,6 +4,7 @@ import { idb } from "../db/index.ts";
 import { g, helpers } from "../util/index.ts";
 import type { Player, TeamSeasonAttr } from "../../common/types.ts";
 import { defineView } from "../util/defineView.ts";
+import { canReleasePlayers } from "../../common/transactionPhases.ts";
 import { addMood } from "./freeAgents.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
 import { getActualPlayThroughInjuries } from "../core/game/loadTeams.ts";
@@ -271,22 +272,18 @@ export default defineView({
 					players.sort((a, b) => sortByPos(b) - sortByPos(a));
 				}
 
+				const canRelease =
+					inputs.tid === g.get("userTid") &&
+					canReleasePlayers({
+						gameOver: g.get("gameOver"),
+						minRosterSize: g.get("minRosterSize"),
+						numPlayersOnRoster: players.length,
+						numPlayersToRelease: 1,
+						otherTeamsWantToHire: g.get("otherTeamsWantToHire"),
+						phase: g.get("phase"),
+					});
 				for (const p of players) {
-					// Can always release player, even if below the minimum roster limit, cause why not. Except in the playoffs.
-					if (
-						inputs.tid === g.get("userTid") &&
-						(g.get("phase") !== PHASE.PLAYOFFS ||
-							(g.get("phase") === PHASE.PLAYOFFS &&
-								players.length > g.get("minRosterSize"))) &&
-						!g.get("gameOver") &&
-						!g.get("otherTeamsWantToHire") &&
-						g.get("phase") !== PHASE.FANTASY_DRAFT &&
-						g.get("phase") !== PHASE.EXPANSION_DRAFT
-					) {
-						p.canRelease = true;
-					} else {
-						p.canRelease = false;
-					}
+					p.canRelease = canRelease;
 
 					// Convert ptModifier to string so it doesn't cause unneeded knockout re-rendering
 					p.ptModifier = String(p.ptModifier);

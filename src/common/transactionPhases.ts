@@ -10,6 +10,38 @@ export const canSignFreeAgentsInPhase = (phase: Phase) =>
 	phase >= 0 &&
 	!(phase > PHASE.AFTER_TRADE_DEADLINE && phase <= PHASE.RESIGN_PLAYERS);
 
+// Releasing is always allowed, even below the minimum roster size, except in the playoffs and during the fantasy/expansion drafts
+export const canReleasePlayers = ({
+	gameOver,
+	minRosterSize,
+	numPlayersOnRoster,
+	numPlayersToRelease,
+	otherTeamsWantToHire,
+	phase,
+}: {
+	gameOver: boolean;
+	minRosterSize: number;
+	numPlayersOnRoster: number;
+	numPlayersToRelease: number;
+	otherTeamsWantToHire: boolean;
+	phase: Phase;
+}) => {
+	if (
+		gameOver ||
+		otherTeamsWantToHire ||
+		phase === PHASE.FANTASY_DRAFT ||
+		phase === PHASE.EXPANSION_DRAFT
+	) {
+		return false;
+	}
+
+	if (phase === PHASE.PLAYOFFS) {
+		return numPlayersOnRoster - numPlayersToRelease >= minRosterSize;
+	}
+
+	return true;
+};
+
 export type TradeBlockedReason =
 	| "spectator"
 	| "challengeNoTrades"

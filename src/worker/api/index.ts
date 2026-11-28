@@ -20,6 +20,7 @@ import {
 	DEFAULT_REAL_DRAFT_RATINGS,
 	DEFAULT_GAME_PREDICTION,
 } from "../../common/constants.ts";
+import { canReleasePlayers } from "../../common/transactionPhases.ts";
 import { isGoldActive } from "../../common/isGoldActive.ts";
 import actions from "./actions.ts";
 import * as awardSettings from "./awardSettings.ts";
@@ -3353,6 +3354,22 @@ const releasePlayer = async ({ pids }: { pids: number[] }) => {
 		return `${p.firstName} ${p.lastName} is no longer on your team.`;
 	} else if (notOnTeam.length > 1) {
 		return `${notOnTeam.length} players are no longer on your team.`;
+	}
+
+	const numPlayersOnRoster = (
+		await idb.cache.players.indexGetAll("playersByTid", g.get("userTid"))
+	).length;
+	if (
+		!canReleasePlayers({
+			gameOver: g.get("gameOver"),
+			minRosterSize: g.get("minRosterSize"),
+			numPlayersOnRoster,
+			numPlayersToRelease: players.length,
+			otherTeamsWantToHire: g.get("otherTeamsWantToHire"),
+			phase: g.get("phase"),
+		})
+	) {
+		return "You're not allowed to release players now.";
 	}
 
 	const undoFunctions: (() => Promise<boolean>)[] = [];

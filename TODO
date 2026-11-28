@@ -15,8 +15,6 @@ in addition to force W/L/T https://app.fastmail.com/mail/Inbox/A3EoJrVHaN5J.Stpc
 
 on player stats tables, repeat headers at the bottom if enough seasons - how many?
 
-when customizing columns of a table with supercols, is it clear enough that they can't be reordered?
-
 rookie contract default length
 
 GOAT franchise, like GOAT team but totals https://www.reddit.com/r/BasketballGM/comments/1wuks4k/monthly_suggestions_thread/pd4sl0j/
@@ -626,8 +624,6 @@ starters should start the second half https://old.reddit.com/r/BasketballGM/comm
 - make sure minutes played doesn't change too much
 - reset fatiuge too
 
-top padding bug https://discord.com/channels/290013534023057409/290015591216054273/1338025503390437478
-
 A more in depth head2head page that lets you look at 2 specific teams regular season and playoff series matchups in a list https://old.reddit.com/r/BasketballGM/comments/1hqsb4w/monthly_suggestions_thread/m6jm1pc/
 
 allow selecting season ranges in more places
@@ -644,10 +640,6 @@ more randomization settings
 - pick a range of seasons for random debuts modes https://old.reddit.com/r/BasketballGM/comments/1ie8oak/how_to_mix_up_historic_draft_classes/mafigb4/?context=3
 
 https://www.compart.com/en/unicode/U+1F3C6 rather than ring
-
-apply checkbox td hack to buttons too
-- should correctly handle hover state
-- bootstrap utility?
 
 more aggressively use closers in playoffs https://discord.com/channels/290013534023057409/290015591216054273/1332735406176735263
 
@@ -1933,9 +1925,6 @@ centralize player action buttons
 - button group, or single button with dropdown
 - help popover in column explains stuff, and text on confirm windows
 
-No trades or other finance/roster moves while job offers
-- https://old.reddit.com/r/BasketballGM/comments/iz8bvk/exploit_1_get_job_offer_2_trade_all_of_your_stars/
-
 GM face in team history page
 - saved faces in account?
 - allow overriding for specific league, or linking to one from your account (requries sync)
@@ -1975,8 +1964,6 @@ ratings stats popover should be based on year and allow switching https://media.
 offseason recap page https://old.reddit.com/r/BasketballGM/comments/im6pfb/suggestion_offseason_recap_menu/
 
 injury notification in news feed should show ovr/pot drop
-
-play menu race condition @whitecow ~/Downloads/BBGM_Sim_Bug.mp4
 
 wordmarks on team history https://old.reddit.com/r/BasketballGM/comments/ik1kif/one_idea_for_use_of_the_secondary_wordmarks_for/
 
@@ -2024,23 +2011,6 @@ team Offensive Rating and Defensive Rating on Roster screen? (not just MOV?)
 rebuilding/contending in the old days https://old.reddit.com/r/BasketballGM/comments/hytv2e/whats_the_best_way_to_trade_for_good_draft_picks/fzf4iap/?context=3
 
 option to lock ratings for all players, including future players
-
-built-in UI to load custom user files
-- UI in BBGM to create league
-  - api to list league files
-  - page in BBGM to list the league files, with links that go to the new league form pre-populated with that URL for a league file
-- limit users who can upload
-  - gwood
-- database table to store metadata
-  - id
-  - user_id
-  - sport
-  - name
-  - description
-  - num_leagues_created
-  - last_updated
-  - version (increment every update, keep in URL)
-- CRUD UI for people to upload/edit/delete league files
 
 gradually reveal progs mode
 - displayed ratings are f(t, current ratings, last year's ratings)

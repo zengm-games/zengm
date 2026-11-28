@@ -1627,7 +1627,13 @@ class GameSim extends GameSimBase {
 					ydsRaw += randInt(0, 109);
 				}
 
-				const returnLength = this.boundedYdsBallCarrier(ydsRaw);
+				let returnLength = this.boundedYdsBallCarrier(ydsRaw);
+
+				// Returner always makes it out of the end zone, otherwise it'd be a touchback
+				if (kickTo + returnLength < 1) {
+					returnLength = 1 - kickTo;
+				}
+
 				dt = Math.abs(returnLength) / 8;
 
 				this.checkPenalties("kickoffReturn", {

@@ -188,21 +188,21 @@ class GameSim extends GameSimBase {
 			},
 		];
 
-		this.penaltyBox = new PenaltyBox(({ t, p, minutesAgo, ppo }) => {
-			this.playByPlay.logEvent({
-				type: "penaltyOver",
-				clock: this.clock + minutesAgo,
-				t,
-				names: [p.name],
-				penaltyPID: p.id,
-			});
+		this.penaltyBox = new PenaltyBox({
+			onPenaltyOver: ({ t, p }) => {
+				this.playByPlay.logEvent({
+					type: "penaltyOver",
+					clock: this.clock,
+					t,
+					names: [p.name],
+					penaltyPID: p.id,
+				});
 
-			if (ppo > 0) {
-				const t2 = t === 0 ? 1 : 0;
-				this.recordStat(t2, undefined, "ppo", 1);
-			}
-
-			this.updatePlayersOnIce({ type: "penaltyOver", p, t });
+				this.updatePlayersOnIce({ type: "penaltyOver", p, t });
+			},
+			onPowerPlayOpportunity: (powerPlayTeam) => {
+				this.recordStat(powerPlayTeam, undefined, "ppo", 1);
+			},
 		});
 
 		this.pulledGoalie = [false, false];

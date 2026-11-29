@@ -19,6 +19,7 @@ import { getCols } from "../../common/getCols.ts";
 import { realtimeUpdate } from "../util/realtimeUpdate.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import {
 	allFilters,
 	getExtraStatTypeKeys,
@@ -697,15 +698,11 @@ const AdvancedPlayerSearch = (props: View<"advancedPlayerSearch">) => {
 						lastName: p.lastName,
 					}),
 					p.ratings.pos,
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${p.stats.abbrev}_${p.stats.tid}`,
-							p.stats.seasonEnd ?? p.stats.season,
-						])}
-					>
-						{p.stats.abbrev}
-					</a>,
+					wrappedTeamAbbrevLink({
+						tid: p.stats.tid,
+						abbrev: p.stats.abbrev,
+						season: p.stats.seasonEnd ?? p.stats.season,
+					}),
 					rendered.singleSeason === "totals"
 						? wrappedAgeAtDeath(p.age, p.ageAtDeath)
 						: p.age,

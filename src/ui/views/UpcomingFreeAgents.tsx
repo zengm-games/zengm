@@ -8,6 +8,7 @@ import { useLocal } from "../util/local.ts";
 import type { View } from "../../common/types.ts";
 import { wrappedMood } from "../components/Mood.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../components/wrappedCurrency.ts";
 import { wrappedContractAmount } from "../components/contract.tsx";
@@ -88,9 +89,7 @@ const UpcomingFreeAgents = ({
 					lastName: p.lastName,
 				}),
 				p.ratings.pos,
-				<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`])}>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev }),
 				p.age,
 				!challengeNoRatings ? p.ratings.ovr : null,
 				!challengeNoRatings ? p.ratings.pot : null,

@@ -7,6 +7,7 @@ import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { PlusMinus } from "../components/PlusMinus.tsx";
@@ -209,15 +210,11 @@ const PlayerStats = ({
 					? wrappedAgeAtDeath(p.age, p.ageAtDeath)
 					: p.stats.season - p.born.year,
 
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${actualAbbrev}_${actualTid}`,
-						season === "career" ? undefined : p.stats.season,
-					])}
-				>
-					{actualAbbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: actualTid,
+					abbrev: actualAbbrev,
+					season: numericSeason,
+				}),
 
 				...(season === "all" ? [p.stats.season] : []),
 

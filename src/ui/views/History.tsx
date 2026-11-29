@@ -1,5 +1,6 @@
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import { RetiredPlayers } from "../components/RetiredPlayers.tsx";
+import { TeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import type { View } from "../../common/types.ts";
 import { useLocal } from "../util/local.ts";
@@ -60,15 +61,11 @@ const Winner = ({
 						<a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a>
 					</b>{" "}
 					(
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${p.stats.abbrev}_${p.stats.tid}`,
-							season,
-						])}
-					>
-						{p.stats.abbrev}
-					</a>
+					<TeamAbbrevLink
+						tid={p.stats.tid}
+						abbrev={p.stats.abbrev}
+						season={season}
+					/>
 					)
 				</span>
 			</div>

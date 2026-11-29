@@ -9,6 +9,7 @@ import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useSelectedRows } from "../components/DataTable/useBulkSelectRows.ts";
 import { ActionButton } from "../components/ActionButton.tsx";
@@ -137,9 +138,7 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			}),
 			p.ratings.pos,
 			p.age,
-			<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`, season])}>
-				{p.abbrev}
-			</a>,
+			wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev, season }),
 			showRatings ? p.ratings.ovr : null,
 			showRatings ? p.ratings.pot : null,
 		];

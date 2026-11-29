@@ -2,14 +2,26 @@ import { PLAYER } from "../../common/constants.ts";
 import { helpers } from "../util/helpers.ts";
 
 type Props = {
-	// undefined for ratings rows from seasons with no stats, which also have no abbrev
+	// tid and abbrev are undefined for rows from seasons with no stats
 	tid: number | undefined;
-	abbrev: string;
+	abbrev: string | undefined;
 	className?: string;
-	season?: number;
-};
+} &
+	// Which team page a real team links to. team_history covers all seasons, so it takes no season.
+	(
+		| {
+				page?: "roster";
+				season?: number;
+		  }
+		| {
+				page: "team_history";
+				season?: never;
+		  }
+	);
 
-export const TeamAbbrevLink = ({ tid, abbrev, className, season }: Props) => {
+export const TeamAbbrevLink = (props: Props) => {
+	const { tid, abbrev, className, season } = props;
+
 	if (!abbrev || tid === undefined) {
 		return null;
 	}
@@ -42,6 +54,8 @@ export const TeamAbbrevLink = ({ tid, abbrev, className, season }: Props) => {
 	} else if (tid < 0) {
 		// Weird or retired
 		return null;
+	} else if (props.page === "team_history") {
+		leagueUrlParam = ["team_history", `${abbrev}_${tid}`];
 	} else {
 		leagueUrlParam = ["roster", `${abbrev}_${tid}`, season];
 	}
@@ -53,12 +67,9 @@ export const TeamAbbrevLink = ({ tid, abbrev, className, season }: Props) => {
 	);
 };
 
-export const wrappedTeamAbbrevLink = ({
-	tid,
-	abbrev,
-	className,
-	season,
-}: Props) => {
+export const wrappedTeamAbbrevLink = (props: Props) => {
+	const { tid, abbrev } = props;
+
 	let text;
 	if (!abbrev || tid === undefined) {
 		text = undefined;
@@ -73,14 +84,7 @@ export const wrappedTeamAbbrevLink = ({
 	}
 
 	return {
-		value: (
-			<TeamAbbrevLink
-				tid={tid}
-				abbrev={abbrev}
-				className={className}
-				season={season}
-			/>
-		),
+		value: <TeamAbbrevLink {...props} />,
 		sortValue: text,
 		searchValue: text,
 	};

@@ -8,7 +8,7 @@ import type { View } from "../../common/types.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { PlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import type { LeagueUrlParts } from "../router/types.ts";
+import { TeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 
 export const LeadersTopText = ({
 	includeHighlight,
@@ -129,16 +129,10 @@ const Leaders = ({
 										? p.season
 										: season;
 
-							let teamUrlParts: LeagueUrlParts;
-							if (season === "career") {
-								teamUrlParts = ["team_history", `${p.abbrev}_${p.tid}`];
-							} else {
-								teamUrlParts = [
-									"roster",
-									`${p.abbrev}_${p.tid}`,
-									numericSeason,
-								];
-							}
+							const teamLinkTarget =
+								season === "career"
+									? ({ page: "team_history" } as const)
+									: { season: numericSeason };
 
 							const seasonText = p.season !== undefined ? ` ${p.season}` : "";
 
@@ -170,10 +164,14 @@ const Leaders = ({
 											lastName={p.lastName}
 											alwaysUseFirstNameShort
 										/>
-										<a href={helpers.leagueUrl(teamUrlParts)} className="mx-2">
-											{p.abbrev}
+										<span className="mx-2">
+											<TeamAbbrevLink
+												tid={p.tid}
+												abbrev={p.abbrev}
+												{...teamLinkTarget}
+											/>
 											{seasonText}
-										</a>
+										</span>
 										{p.pos}
 									</>,
 									{

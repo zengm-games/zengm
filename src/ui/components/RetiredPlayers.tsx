@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { helpers } from "../util/helpers.ts";
+import { TeamAbbrevLink } from "./TeamAbbrevLink.tsx";
 import { toWorker } from "../util/toWorker.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { downloadFile } from "../util/downloadFile.ts";
@@ -50,15 +51,11 @@ export const RetiredPlayers = ({
 						<a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a> (
 						{p.t && p.t.tid >= 0 ? (
 							<>
-								<a
-									href={helpers.leagueUrl([
-										"roster",
-										`${p.t.abbrev}_${p.t.tid}`,
-										season,
-									])}
-								>
-									{p.t.abbrev}
-								</a>
+								<TeamAbbrevLink
+									tid={p.t.tid}
+									abbrev={p.t.abbrev}
+									season={season}
+								/>
 								,{" "}
 							</>
 						) : null}

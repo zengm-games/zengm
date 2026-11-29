@@ -5,7 +5,7 @@ import { WatchBlock } from "../WatchBlock.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import { ResponsivePopover } from "../ResponsivePopover.tsx";
-import { PLAYER } from "../../../common/constants.ts";
+import { TeamAbbrevLink } from "../TeamAbbrevLink.tsx";
 import { crossTabEmitter } from "../../util/crossTabEmitter.ts";
 
 const PlayerNote = ({
@@ -179,18 +179,12 @@ export const RatingsStatsPopover = ({
 				{ratings !== undefined ? (
 					<div className="ms-1">{ratings.pos}</div>
 				) : null}
-				{abbrev !== undefined && tid !== undefined && tid !== PLAYER.RETIRED ? (
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${abbrev}_${tid}`,
-							ratings ? ratings.season : undefined,
-						])}
-						className="ms-1"
-					>
-						{abbrev}
-					</a>
-				) : null}
+				<TeamAbbrevLink
+					tid={tid}
+					abbrev={abbrev}
+					season={ratings ? ratings.season : undefined}
+					className="ms-1"
+				/>
 				{age !== undefined ? (
 					<div className="ms-1 flex-shrink-0">{age} yo</div>
 				) : null}

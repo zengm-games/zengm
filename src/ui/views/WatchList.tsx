@@ -16,6 +16,7 @@ import {
 	wrappedContractExp,
 } from "../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { Flag, WatchBlock } from "../components/WatchBlock.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import Note from "./Player/Note.tsx";
@@ -171,9 +172,7 @@ export const getWatchListColsAndRows = ({
 				}),
 				p.ratings.pos,
 				wrappedAgeAtDeath(p.age, p.ageAtDeath),
-				<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`])}>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev }),
 				showRatings ? p.ratings.ovr : null,
 				showRatings ? p.ratings.pot : null,
 				contract,

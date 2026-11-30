@@ -39,41 +39,42 @@ export default defineView({
 			hockey: ["yearsWithTeam", "gp", "keyStats", "ops", "dps", "ps"],
 		} as const);
 
-		let players: any[] = [];
 		const expansionTeam = expansionDraft.expansionTids.includes(
 			g.get("userTid"),
 		);
 
-		if (!expansionTeam) {
-			// User's team is not an expansion team, so get players to display
-			const playersAll = await idb.cache.players.indexGetAll(
-				"playersByTid",
-				g.get("userTid"),
-			);
-			players = addFirstNameShort(
-				await player.formatAll(playersAll, {
-					attrs: [
-						"pid",
-						"firstName",
-						"lastName",
-						"age",
-						"injury",
-						"watch",
-						"contract",
-						"draft",
-						"latestTransaction",
-						"latestTransactionSeason",
-						"jerseyNumber",
-					],
-					ratings: ["ovr", "pot", "skills", "pos"],
-					stats,
-					season: g.get("season"),
-					tid: g.get("userTid"),
-					showNoStats: true,
-					fuzz: true,
-				}),
-			);
-		}
+		// If the user's team is not an expansion team, show its players
+		const players = expansionTeam
+			? []
+			: addFirstNameShort(
+					await player.formatAll(
+						await idb.cache.players.indexGetAll(
+							"playersByTid",
+							g.get("userTid"),
+						),
+						{
+							attrs: [
+								"pid",
+								"firstName",
+								"lastName",
+								"age",
+								"injury",
+								"watch",
+								"contract",
+								"draft",
+								"latestTransaction",
+								"latestTransactionSeason",
+								"jerseyNumber",
+							],
+							ratings: ["ovr", "pot", "skills", "pos"],
+							stats,
+							season: g.get("season"),
+							tid: g.get("userTid"),
+							showNoStats: true,
+							fuzz: true,
+						},
+					),
+				);
 
 		return {
 			expansionDraft,

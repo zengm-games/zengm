@@ -2,7 +2,7 @@ import { PHASE, POSITIONS } from "../../common/constants.ts";
 import { finances, player, season, team } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import { g, helpers } from "../util/index.ts";
-import type { Player, TeamSeasonAttr } from "../../common/types.ts";
+import type { TeamSeasonAttr } from "../../common/types.ts";
 import { defineView } from "../util/defineView.ts";
 import { canReleasePlayers } from "../../common/transactionPhases.ts";
 import { addMood } from "./freeAgents.ts";
@@ -238,7 +238,7 @@ export default defineView({
 				"gp",
 			] as const;
 
-			let players: any[];
+			let players;
 			let payroll: number | undefined;
 			let luxuryTaxAmount: number | undefined;
 			let minPayrollAmount: number | undefined;
@@ -253,23 +253,25 @@ export default defineView({
 				luxuryTaxAmount = finances.getLuxuryTaxAmount(payroll);
 				minPayrollAmount = finances.getMinPayrollAmount(payroll);
 
-				players = await player.formatAll(playersAll, {
-					attrs,
-					ratings,
-					seasonType: inputs.playoffs,
-					stats: stats2,
-					season: inputs.season,
-					tid: inputs.tid,
-					showNoStats: true,
-					showRookies: true,
-					fuzz: true,
-				});
-				players = await addMood(players, playersAll);
+				const playersWithMood = await addMood(
+					await player.formatAll(playersAll, {
+						attrs,
+						ratings,
+						seasonType: inputs.playoffs,
+						stats: stats2,
+						season: inputs.season,
+						tid: inputs.tid,
+						showNoStats: true,
+						showRookies: true,
+						fuzz: true,
+					}),
+					playersAll,
+				);
 
 				if (__SPORT === "basketball") {
-					players.sort((a, b) => a.rosterOrder - b.rosterOrder);
+					playersWithMood.sort((a, b) => a.rosterOrder - b.rosterOrder);
 				} else {
-					players.sort((a, b) => sortByPos(b) - sortByPos(a));
+					playersWithMood.sort((a, b) => sortByPos(b) - sortByPos(a));
 				}
 
 				const canRelease =
@@ -277,24 +279,23 @@ export default defineView({
 					canReleasePlayers({
 						gameOver: g.get("gameOver"),
 						minRosterSize: g.get("minRosterSize"),
-						numPlayersOnRoster: players.length,
+						numPlayersOnRoster: playersWithMood.length,
 						numPlayersToRelease: 1,
 						otherTeamsWantToHire: g.get("otherTeamsWantToHire"),
 						phase: g.get("phase"),
 					});
-				for (const p of players) {
-					p.canRelease = canRelease;
 
-					// Convert ptModifier to string so it doesn't cause unneeded knockout re-rendering
-					p.ptModifier = String(p.ptModifier);
-				}
+				players = playersWithMood.map((p) => ({
+					...p,
+					canRelease,
+				}));
 			} else {
 				// Show all players with stats for the given team and year
 				const playersAll = await idb.merged.players.getAll({
 					activeSeason: inputs.season,
 					statsTid: inputs.tid,
 				});
-				players = await player.formatAll(playersAll, {
+				const playersFormatted = await player.formatAll(playersAll, {
 					attrs,
 					ratings,
 					seasonType: inputs.playoffs,
@@ -305,16 +306,20 @@ export default defineView({
 				});
 
 				if (__SPORT === "basketball") {
-					players.sort(
-						(a, b) => b.stats.gp * b.stats.min - a.stats.gp * a.stats.min,
+					playersFormatted.sort(
+						(a, b) =>
+							(b.stats.gp ?? 0) * (b.stats.min ?? 0) -
+							(a.stats.gp ?? 0) * (a.stats.min ?? 0),
 					);
 				} else {
-					players.sort((a, b) => sortByPos(b) - sortByPos(a));
+					playersFormatted.sort((a, b) => sortByPos(b) - sortByPos(a));
 				}
 
-				for (const p of players) {
-					p.canRelease = false;
-				}
+				players = playersFormatted.map((p) => ({
+					...p,
+					canRelease: false,
+					mood: undefined,
+				}));
 
 				const teamSeason = await idb.merged.teamSeasons.getByTidSeason(
 					inputs.tid,
@@ -360,11 +365,10 @@ export default defineView({
 			};
 			t2.seasonAttrs.avgAge = t2.seasonAttrs.avgAge ?? team.avgAge(players);
 
-			for (const p of players) {
-				p.awards = p.awards.filter(
-					(award: Player["awards"][number]) => award.season === inputs.season,
-				);
-			}
+			const playersWithSeasonAwards = players.map((p) => ({
+				...p,
+				awards: p.awards.filter((award) => award.season === inputs.season),
+			}));
 
 			return {
 				editable,
@@ -375,7 +379,7 @@ export default defineView({
 				payroll,
 				playoffs: inputs.playoffs,
 				playoffsByConf,
-				players: addFirstNameShort(players),
+				players: addFirstNameShort(playersWithSeasonAwards),
 				season: inputs.season,
 				showSpectatorWarning:
 					inputs.season === g.get("season") &&

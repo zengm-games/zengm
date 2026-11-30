@@ -126,16 +126,11 @@ const Most = ({
 						return helpers.roundStat(value, stat);
 					}
 					if (x.colName === "Team") {
-						return (
-							<a
-								href={helpers.leagueUrl([
-									"team_history",
-									`${value.abbrev}_${value.tid}`,
-								])}
-							>
-								{value.abbrev}
-							</a>
-						);
+						return wrappedTeamAbbrevLink({
+							tid: value.tid,
+							abbrev: value.abbrev,
+							page: "team_history",
+						});
 					}
 					if (x.colName === "Ovr" && !showRatings) {
 						return null;

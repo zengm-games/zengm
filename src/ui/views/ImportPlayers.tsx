@@ -12,7 +12,7 @@ import { useLocal } from "../util/local.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import { orderBy } from "../../common/utils.ts";
+import { last, orderBy } from "../../common/utils.ts";
 import { useSelectedRows } from "../components/DataTable/useBulkSelectRows.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { CurrencyInputGroup } from "../components/CurrencyInputGroup.tsx";
@@ -26,7 +26,7 @@ import {
 	getCurrentContract,
 	getNearestContractAmount,
 } from "../../common/contracts.ts";
-import type { Contract } from "../../common/types.ts";
+import type { Contract, Player } from "../../common/types.ts";
 import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 // For a player from a player export (either the current format with embedded contracts, or the legacy format with contract and salaries), the contract he had in some season, to use as the default when importing him. undefined if unknown.
@@ -112,7 +112,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 	>();
 	const [players, setPlayers] = useState<
 		{
-			p: any;
+			p: Player;
 			contractAmount: string;
 			contractExp: string;
 			draftYear: string;
@@ -227,17 +227,12 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 
 		// const abbrev = helpers.getAbbrev(tid, teamInfoCache);
 
-		let ratings = p.ratings.at(-1);
-
-		for (let i = p.ratings.length - 1; i >= 0; i--) {
-			if (p.ratings[i].season + seasonOffset === season) {
-				ratings = p.ratings[i];
-				break;
-			}
-		}
+		const ratings =
+			p.ratings.findLast((pr) => pr.season + seasonOffset === season) ??
+			last(p.ratings);
 
 		const ratingsSeasons: number[] = Array.from(
-			new Set(p.ratings.map((ratings: any) => ratings.season)),
+			new Set(p.ratings.map((pr) => pr.season)),
 		);
 
 		const ages: {
@@ -315,6 +310,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 							})}
 						</select>
 					),
+					searchValue: undefined,
 					sortValue: age,
 				},
 				{

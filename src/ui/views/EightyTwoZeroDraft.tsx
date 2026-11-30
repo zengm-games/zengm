@@ -45,8 +45,14 @@ const formatStat = (
 	processedStats: ReturnType<typeof getProcessedStats>,
 	stat: string,
 ) => {
-	const value = processedStats?.[stat];
-	return typeof value === "number" ? helpers.roundStat(value, stat) : value;
+	const value: unknown = processedStats?.[stat];
+	if (typeof value === "number") {
+		return helpers.roundStat(value, stat);
+	}
+	if (typeof value === "string") {
+		return value;
+	}
+	return undefined;
 };
 
 const getPlayerNameLabels = (

@@ -35,7 +35,7 @@ export const processPlayersHallOfFame = <
 >(
 	players: T[],
 ): (T & {
-	bestStats: any;
+	bestStats: T["stats"][number] | T["careerStats"];
 	bestPos: string;
 	legacyTid: number;
 	peakOvr: number;

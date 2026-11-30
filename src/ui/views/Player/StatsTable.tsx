@@ -9,9 +9,13 @@ import type {
 } from "../../../common/types.ts";
 import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
-import { highlightLeaderText, MaybeBold, SeasonLink } from "./common.tsx";
+import {
+	highlightLeaderText,
+	SeasonLink,
+	wrappedMaybeBold,
+} from "./common.tsx";
 import { expandFieldingStats } from "../../util/expandFieldingStats.baseball.ts";
-import { formatStatGameHigh } from "../PlayerStats.tsx";
+import { wrappedStatGameHigh } from "../PlayerStats.tsx";
 import { SeasonIcons } from "../../components/SeasonIcons.tsx";
 import HideableSection from "../../components/HideableSection.tsx";
 import { DataTable } from "../../components/DataTable/index.tsx";
@@ -205,7 +209,7 @@ export const StatsTable = ({
 		}).map((object, i) => ({
 			data: [
 				...(i === 0 ? spanningLabel(careerLabel) : [null, null, null]),
-				...stats.map((stat) => formatStatGameHigh(object, stat)),
+				...stats.map((stat) => wrappedStatGameHigh(object, stat)),
 				null,
 			],
 		}));
@@ -216,7 +220,7 @@ export const StatsTable = ({
 		): FooterRow => ({
 			data: [
 				...label,
-				...stats.map((stat) => formatStatGameHigh(row, stat)),
+				...stats.map((stat) => wrappedStatGameHigh(row, stat)),
 				null,
 			],
 		});
@@ -326,7 +330,7 @@ export const StatsTable = ({
 							: rangeFooterState.p.careerStats;
 
 				rangeStatsValues.push(
-					...stats.map((stat) => formatStatGameHigh(rangeStats, stat)),
+					...stats.map((stat) => wrappedStatGameHigh(rangeStats, stat)),
 				);
 			}
 
@@ -413,16 +417,13 @@ export const StatsTable = ({
 					season: ps.season,
 					tid: ps.tid,
 				}),
-				<MaybeBold bold={leaders[ps.season]?.attrs.has("age")}>
-					{ps.age}
-				</MaybeBold>,
-				...stats.map((stat) => (
-					<MaybeBold
-						bold={!ps.hasTot && leaders[ps.season]?.[seasonType].has(stat)}
-					>
-						{formatStatGameHigh(ps, stat)}
-					</MaybeBold>
-				)),
+				wrappedMaybeBold(leaders[ps.season]?.attrs.has("age"), ps.age),
+				...stats.map((stat) =>
+					wrappedMaybeBold(
+						!ps.hasTot && leaders[ps.season]?.[seasonType].has(stat),
+						wrappedStatGameHigh(ps, stat),
+					),
+				),
 				ps.hasTot
 					? undefined
 					: wrappedSeasonAwards({

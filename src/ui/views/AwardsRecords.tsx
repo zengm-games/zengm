@@ -82,11 +82,17 @@ const AwardsRecords = ({
 					sortValue: Math.min(...a.years.map((year) => year.season)),
 				},
 				a.lastYear,
-				a.draft.round > 0 ? (
-					<a
-						href={helpers.leagueUrl(["draft_history", a.draft.year])}
-					>{`${a.draft.round}-${a.draft.pick}`}</a>
-				) : null,
+				a.draft.round > 0
+					? {
+							value: (
+								<a href={helpers.leagueUrl(["draft_history", a.draft.year])}>
+									{a.draft.round}-{a.draft.pick}
+								</a>
+							),
+							searchValue: `${a.draft.round}-${a.draft.pick}`,
+							sortValue: `${a.draft.round}-${a.draft.pick}`,
+						}
+					: null,
 				wrappedCheckmarkOrCross({ success: a.retired }),
 				wrappedCheckmarkOrCross({ success: a.hof }),
 			],

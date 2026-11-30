@@ -350,7 +350,7 @@ export const wrappedMood = (props: Props) => {
 
 	return {
 		value: <Mood {...props} />,
-		sortValue: mood ? processComponents(mood.components).sum : null,
-		searchValue: mood ? mood.traits.join("") : null,
+		sortValue: mood ? processComponents(mood.components).sum : undefined,
+		searchValue: mood ? mood.traits.join("") : undefined,
 	};
 };

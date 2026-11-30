@@ -121,14 +121,20 @@ const LeagueFinances = ({ season, teams }: View<"leagueFinances">) => {
 		}
 
 		data.push(
-			<button
-				className="btn btn-light-bordered btn-xs"
-				onClick={async () => {
-					await toWorker("actions", "tradeFor", { tid: t.seasonAttrs.tid });
-				}}
-			>
-				Trade With
-			</button>,
+			{
+				value: (
+					<button
+						className="btn btn-light-bordered btn-xs"
+						onClick={async () => {
+							await toWorker("actions", "tradeFor", { tid: t.seasonAttrs.tid });
+						}}
+					>
+						Trade With
+					</button>
+				),
+				searchValue: undefined,
+				sortValue: undefined,
+			},
 			t.seasonAttrs.expenseLevels.scouting,
 			t.seasonAttrs.expenseLevels.coaching,
 			t.seasonAttrs.expenseLevels.health,

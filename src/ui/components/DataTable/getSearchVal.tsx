@@ -1,28 +1,14 @@
-import { isValidElement } from "react";
-// @ts-expect-error
-import textContent from "react-addons-text-content";
+import { getCellValue } from "./getCellValue.ts";
+import type { DataTableCell } from "./index.tsx";
 
-const getSearchVal = (value: any, toLowerCase: boolean = true): string => {
+const getSearchVal = (
+	value: DataTableCell,
+	toLowerCase: boolean = true,
+): string => {
 	try {
-		let val;
-		let searchVal;
+		const searchVal = getCellValue(value, "searchValue");
 
-		// Get the right 'value'.
-		if (value != null && Object.hasOwn(value, "searchValue")) {
-			val = value.searchValue;
-		} else if (value != null && Object.hasOwn(value, "value")) {
-			val = value.value;
-		} else {
-			val = value;
-		}
-
-		if (isValidElement(val)) {
-			searchVal = textContent(val);
-		} else {
-			searchVal = val;
-		}
-
-		if (searchVal != null && searchVal.toString) {
+		if (searchVal != null) {
 			return toLowerCase
 				? searchVal.toString().toLowerCase()
 				: searchVal.toString();

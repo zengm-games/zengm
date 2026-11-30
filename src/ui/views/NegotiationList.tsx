@@ -9,7 +9,7 @@ import { wrappedMood } from "../components/Mood.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../components/wrappedCurrency.ts";
-import { SafeHtml } from "../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { NegotiateButtons } from "../components/NegotiateButtons.tsx";
 import { RosterComposition } from "../components/RosterComposition.tsx";
 import { RosterSalarySummary } from "../components/RosterSalarySummary.tsx";
@@ -129,11 +129,9 @@ const NegotiationList = ({
 				!challengeNoRatings ? p.ratings.ovr : null,
 				!challengeNoRatings ? p.ratings.pot : null,
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
-				{
-					value: <SafeHtml dirty={p.latestTransaction} />,
-					searchValue: p.latestTransaction,
+				wrappedSafeHtml(p.latestTransaction, {
 					sortValue: p.latestTransactionSeason,
-				},
+				}),
 				wrappedMood({
 					defaultType: "user",
 					maxWidth: true,
@@ -181,6 +179,7 @@ const NegotiationList = ({
 					searchValue: p.mood.user.willing
 						? "Negotiate Sign Release"
 						: "Refuses! Release",
+					sortValue: undefined,
 				},
 			],
 			classNames: {

@@ -2,7 +2,10 @@ import useTitleBar from "../hooks/useTitleBar.tsx";
 import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
-import { DataTable } from "../components/DataTable/index.tsx";
+import {
+	DataTable,
+	type DataTableCell,
+} from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
 import { LeadersTopText } from "./Leaders.tsx";
@@ -72,7 +75,11 @@ const LeadersProgressive = ({
 		"singleSeason",
 	] as const;
 
-	const spacer = <div style={{ width: 20 }} />;
+	const spacer = {
+		value: <div style={{ width: 20 }} />,
+		searchValue: undefined,
+		sortValue: undefined,
+	};
 
 	const rows: DataTableRow<"player">[] = allLeaders.map(
 		({ season, ...row }) => {
@@ -87,15 +94,19 @@ const LeadersProgressive = ({
 						}
 					: undefined,
 				data: [
-					row.linkSeason ? (
-						<a href={helpers.leagueUrl(["history", season])}>{season}</a>
-					) : (
-						season
-					),
+					row.linkSeason
+						? {
+								value: (
+									<a href={helpers.leagueUrl(["history", season])}>{season}</a>
+								),
+								searchValue: season,
+								sortValue: season,
+							}
+						: season,
 					...leaderTypes.flatMap((type, i) => {
 						const p = row[type];
 
-						let tableRow: any[];
+						let tableRow: DataTableCell[];
 						if (!p) {
 							tableRow = [undefined, undefined];
 						} else {

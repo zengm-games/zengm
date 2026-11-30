@@ -130,28 +130,38 @@ const Players = ({
 				...(includeRetireJerseyButton
 					? [
 							// d-inline-grid stuff is from https://x.com/wesbos/status/1834242925401694490
-							<button
-								className="btn btn-light-bordered btn-xs d-inline-grid text-start"
-								disabled={!canRetireJerseyNumber}
-								onClick={() => {
-									if (retirableJerseyNumbers) {
-										retireJerseyNumber({ ...p, retirableJerseyNumbers });
-									}
-								}}
-							>
-								<span
-									style={styleGrid11}
-									className={hasMultipleNumbers ? "opacity-0" : "opacity-100"}
-								>
-									Retire jersey
-								</span>
-								<span
-									style={styleGrid11}
-									className={hasMultipleNumbers ? "opacity-100" : "opacity-0"}
-								>
-									Retire jersey...
-								</span>
-							</button>,
+							{
+								value: (
+									<button
+										className="btn btn-light-bordered btn-xs d-inline-grid text-start"
+										disabled={!canRetireJerseyNumber}
+										onClick={() => {
+											if (retirableJerseyNumbers) {
+												retireJerseyNumber({ ...p, retirableJerseyNumbers });
+											}
+										}}
+									>
+										<span
+											style={styleGrid11}
+											className={
+												hasMultipleNumbers ? "opacity-0" : "opacity-100"
+											}
+										>
+											Retire jersey
+										</span>
+										<span
+											style={styleGrid11}
+											className={
+												hasMultipleNumbers ? "opacity-100" : "opacity-0"
+											}
+										>
+											Retire jersey...
+										</span>
+									</button>
+								),
+								searchValue: undefined,
+								sortValue: undefined,
+							},
 						]
 					: []),
 			],

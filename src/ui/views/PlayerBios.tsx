@@ -12,6 +12,7 @@ import {
 	wrappedContractExp,
 } from "../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { CountryFlag } from "../components/CountryFlag.tsx";
 import { useLocal } from "../util/local.ts";
@@ -93,25 +94,27 @@ const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 					neverShowCountry: true,
 				}),
 				p.ratings.pos,
-				<a
-					href={helpers.leagueUrl([
-						"frivolities",
-						"most",
-						"jersey_number",
-						p.stats.jerseyNumber,
-					])}
-				>
-					{p.stats.jerseyNumber}
-				</a>,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.stats.abbrev}_${p.stats.tid}`,
-						season,
-					])}
-				>
-					{p.stats.abbrev}
-				</a>,
+				{
+					value: (
+						<a
+							href={helpers.leagueUrl([
+								"frivolities",
+								"most",
+								"jersey_number",
+								p.stats.jerseyNumber,
+							])}
+						>
+							{p.stats.jerseyNumber}
+						</a>
+					),
+					searchValue: p.stats.jerseyNumber,
+					sortValue: p.stats.jerseyNumber,
+				},
+				wrappedTeamAbbrevLink({
+					tid: p.stats.tid,
+					abbrev: p.stats.abbrev,
+					season,
+				}),
 				p.age,
 				wrappedHeight(p.hgt),
 				wrappedWeight(p.weight),
@@ -146,16 +149,22 @@ const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 					sortValue: p.born.loc,
 					searchValue: p.born.loc,
 				},
-				<a
-					href={helpers.leagueUrl([
-						"frivolities",
-						"most",
-						"college",
-						window.encodeURIComponent(college),
-					])}
-				>
-					{college}
-				</a>,
+				{
+					value: (
+						<a
+							href={helpers.leagueUrl([
+								"frivolities",
+								"most",
+								"college",
+								window.encodeURIComponent(college),
+							])}
+						>
+							{college}
+						</a>
+					),
+					searchValue: college,
+					sortValue: college,
+				},
 				p.draft.year,
 				p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : null,
 				p.experience,

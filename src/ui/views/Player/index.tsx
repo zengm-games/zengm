@@ -11,12 +11,16 @@ import { wrappedSalaryPayers } from "./SalaryPayers.tsx";
 import { PLAYER } from "../../../common/constants.ts";
 import HideableSection from "../../components/HideableSection.tsx";
 import { StatsTable } from "./StatsTable.tsx";
-import { highlightLeaderText, MaybeBold, SeasonLink } from "./common.tsx";
+import {
+	highlightLeaderText,
+	SeasonLink,
+	wrappedMaybeBold,
+} from "./common.tsx";
 import { wrappedTeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
 import { wrappedCurrency } from "../../components/wrappedCurrency.ts";
 import { groupAwards } from "../../util/groupAwards.ts";
 import { InjuryIcon } from "../../components/InjuryIcon.tsx";
-import { SkillsBlock } from "../../components/SkillsBlock.tsx";
+import { wrappedSkillsBlock } from "../../components/SkillsBlock.tsx";
 import { SafeHtml } from "../../components/SafeHtml.tsx";
 import { useLocal } from "../../util/local.ts";
 import { wrappedSeasonAwards } from "./SeasonAwards.tsx";
@@ -181,28 +185,32 @@ const Player2 = ({
 									season: r.season,
 									tid: r.tid,
 								}),
-								<MaybeBold bold={leaders[r.season]?.attrs.has("age")}>
-									{r.age}
-								</MaybeBold>,
+								wrappedMaybeBold(leaders[r.season]?.attrs.has("age"), r.age),
 								r.pos,
-								showRatings ? (
-									<MaybeBold bold={leaders[r.season]?.ratings.has("ovr")}>
-										{r.ovr}
-									</MaybeBold>
-								) : null,
-								showRatings ? (
-									<MaybeBold bold={leaders[r.season]?.ratings.has("pot")}>
-										{r.pot}
-									</MaybeBold>
-								) : null,
+								showRatings
+									? wrappedMaybeBold(
+											leaders[r.season]?.ratings.has("ovr"),
+											r.ovr,
+										)
+									: null,
+								showRatings
+									? wrappedMaybeBold(
+											leaders[r.season]?.ratings.has("pot"),
+											r.pot,
+										)
+									: null,
 								...ratings.map((rating) =>
-									showRatings ? (
-										<MaybeBold bold={leaders[r.season]?.ratings.has(rating)}>
-											{r[rating]}
-										</MaybeBold>
-									) : null,
+									showRatings
+										? wrappedMaybeBold(
+												leaders[r.season]?.ratings.has(rating),
+												r[rating],
+											)
+										: null,
 								),
-								<SkillsBlock className="skills-alone" skills={r.skills} />,
+								wrappedSkillsBlock({
+									className: "skills-alone",
+									skills: r.skills,
+								}),
 								wrappedSeasonAwards({
 									awards: awardsBySeason.get(r.season),
 									season: r.season,

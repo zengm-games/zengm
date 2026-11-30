@@ -157,17 +157,23 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			},
 			data: [
 				...commonRows(p),
-				<button
-					className="btn btn-xs btn-primary"
-					disabled={exporting || selectedPids.has(p.pid)}
-					onClick={() => {
-						setSelected([...selected, { p, season }]);
-						selectedRows.delete(p.pid);
-					}}
-					title="Add player to export"
-				>
-					Add
-				</button>,
+				{
+					value: (
+						<button
+							className="btn btn-xs btn-primary"
+							disabled={exporting || selectedPids.has(p.pid)}
+							onClick={() => {
+								setSelected([...selected, { p, season }]);
+								selectedRows.delete(p.pid);
+							}}
+							title="Add player to export"
+						>
+							Add
+						</button>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
 			],
 		};
 	});
@@ -184,16 +190,22 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			data: [
 				i + 1,
 				...commonRows(p),
-				<button
-					className="btn btn-xs btn-primary"
-					disabled={exporting}
-					onClick={() => {
-						setSelected(selected.filter((row) => row.p.pid !== p.pid));
-					}}
-					title="Remove player from export"
-				>
-					Remove
-				</button>,
+				{
+					value: (
+						<button
+							className="btn btn-xs btn-primary"
+							disabled={exporting}
+							onClick={() => {
+								setSelected(selected.filter((row) => row.p.pid !== p.pid));
+							}}
+							title="Remove player from export"
+						>
+							Remove
+						</button>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
 			],
 		};
 	});

@@ -137,4 +137,15 @@ const Note = (
 	);
 };
 
+// Only for the controlled version of Note, since otherwise the sort/search values could be stale
+export const wrappedNote = (
+	props: Extract<Parameters<typeof Note>[0], { note: string | undefined }>,
+) => {
+	return {
+		value: <Note {...props} />,
+		searchValue: props.note,
+		sortValue: props.note,
+	};
+};
+
 export default Note;

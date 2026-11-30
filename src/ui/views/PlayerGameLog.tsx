@@ -11,6 +11,7 @@ import clsx from "clsx";
 import { InjuryIcon } from "../components/InjuryIcon.tsx";
 import { useLocal } from "../util/local.ts";
 import { isAllStarTid } from "../../common/specialGames.ts";
+import { TeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 
 type DecisionPlayer = {
 	w: number;
@@ -131,7 +132,7 @@ export const BaseballDecision = ({
 };
 
 const wrappedBaseballDecision = (p: DecisionPlayer, hideRecord: boolean) => {
-	let searchValue;
+	let searchValue: string | undefined;
 	let sortValue = ""; // Otherwise it doesn't work if undefined
 	const decision = baseballDecision(p);
 	if (decision !== undefined) {
@@ -220,32 +221,32 @@ const PlayerGameLog = ({
 			key: i,
 			data: [
 				i + 1,
-				<>
-					{game.seed !== undefined ? `${game.seed}. ` : null}
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${game.abbrev}_${game.tid}`,
-							season,
-						])}
-					>
-						{game.abbrev}
-					</a>
-				</>,
+				{
+					value: (
+						<>
+							{game.seed !== undefined ? `${game.seed}. ` : null}
+							<TeamAbbrevLink
+								tid={game.tid}
+								abbrev={game.abbrev}
+								oppTid={game.oppTid}
+								season={season}
+							/>
+						</>
+					),
+					sortValue: game.abbrev,
+					searchValue: game.abbrev,
+				},
 				game.away ? "@" : "",
 				{
 					value: (
 						<>
 							{game.oppSeed !== undefined ? `${game.oppSeed}. ` : null}
-							<a
-								href={helpers.leagueUrl([
-									"roster",
-									`${game.oppAbbrev}_${game.oppTid}`,
-									season,
-								])}
-							>
-								{game.oppAbbrev}
-							</a>
+							<TeamAbbrevLink
+								tid={game.oppTid}
+								abbrev={game.oppAbbrev}
+								oppTid={game.tid}
+								season={season}
+							/>
 						</>
 					),
 					sortValue: game.oppAbbrev,

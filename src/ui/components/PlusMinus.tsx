@@ -37,3 +37,14 @@ export const PlusMinus = ({
 		</>
 	);
 };
+
+export const wrappedPlusMinus = (
+	value: number | undefined,
+	decimalPlaces?: number,
+) => {
+	return {
+		value: <PlusMinus decimalPlaces={decimalPlaces}>{value}</PlusMinus>,
+		searchValue: value,
+		sortValue: value,
+	};
+};

@@ -13,6 +13,7 @@ import {
 	wrappedContractExp,
 } from "../../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../../components/DataTable/index.tsx";
 import { arrayMove } from "@dnd-kit/sortable";
 import { groupByUnique } from "../../../common/utils.ts";
@@ -183,31 +184,37 @@ const Draft = ({
 			p.age,
 			!challengeNoRatings ? p.ratings.ovr : null,
 			!challengeNoRatings ? p.ratings.pot : null,
-			spectator ? null : (
-				<div
-					className="btn-group"
-					style={{
-						display: "flex",
-					}}
-				>
-					<button
-						className="btn btn-xs btn-primary"
-						disabled={!usersTurn || drafting}
-						onClick={() => draftUser(p.pid)}
-						title="Draft player"
-					>
-						Draft
-					</button>
-					<button
-						className="btn btn-xs btn-light-bordered"
-						disabled={!usersTurn || drafting}
-						onClick={() => draftUser(p.pid, true)}
-						title="Draft player and sim to your next pick or end of draft"
-					>
-						and sim
-					</button>
-				</div>
-			),
+			spectator
+				? null
+				: {
+						value: (
+							<div
+								className="btn-group"
+								style={{
+									display: "flex",
+								}}
+							>
+								<button
+									className="btn btn-xs btn-primary"
+									disabled={!usersTurn || drafting}
+									onClick={() => draftUser(p.pid)}
+									title="Draft player"
+								>
+									Draft
+								</button>
+								<button
+									className="btn btn-xs btn-light-bordered"
+									disabled={!usersTurn || drafting}
+									onClick={() => draftUser(p.pid, true)}
+									title="Draft player and sim to your next pick or end of draft"
+								>
+									and sim
+								</button>
+							</div>
+						),
+						searchValue: undefined,
+						sortValue: undefined,
+					},
 		];
 
 		if (fantasyDraft || expansionDraft) {
@@ -224,9 +231,7 @@ const Draft = ({
 			data.splice(
 				3,
 				0,
-				<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`])}>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev }),
 			);
 		}
 
@@ -267,98 +272,102 @@ const Draft = ({
 				},
 				teamInfoCache,
 			),
-			isDraftedPlayer(p) ? (
-				wrappedPlayerNameLabels({
-					pid: p.pid,
-					injury: p.injury,
-					skills: p.ratings.skills,
-					defaultWatch: p.watch,
-					firstName: p.firstName,
-					firstNameShort: p.firstNameShort,
-					lastName: p.lastName,
-				})
-			) : (
-				<>
-					<button
-						className="btn btn-xs btn-light-bordered"
-						disabled={drafting}
-						onClick={async () => {
-							if (!spectator) {
-								let numUserPicksBefore = 0;
-								for (const p2 of draftedSorted) {
-									if (p2.draft.dpid === p.draft.dpid) {
-										break;
-									}
+			isDraftedPlayer(p)
+				? wrappedPlayerNameLabels({
+						pid: p.pid,
+						injury: p.injury,
+						skills: p.ratings.skills,
+						defaultWatch: p.watch,
+						firstName: p.firstName,
+						firstNameShort: p.firstNameShort,
+						lastName: p.lastName,
+					})
+				: {
+						value: (
+							<>
+								<button
+									className="btn btn-xs btn-light-bordered"
+									disabled={drafting}
+									onClick={async () => {
+										if (!spectator) {
+											let numUserPicksBefore = 0;
+											for (const p2 of draftedSorted) {
+												if (p2.draft.dpid === p.draft.dpid) {
+													break;
+												}
 
-									if (p2.pid === -1 && userTids.includes(p2.draft.tid)) {
-										numUserPicksBefore += 1;
-									}
-								}
+												if (p2.pid === -1 && userTids.includes(p2.draft.tid)) {
+													numUserPicksBefore += 1;
+												}
+											}
 
-								if (numUserPicksBefore > 0) {
-									const proceed = await confirm(
-										`Your ${helpers.plural(
-											"team controls",
-											userTids.length,
-											"teams control",
-										)} ${numUserPicksBefore} ${helpers.plural(
-											"pick",
-											numUserPicksBefore,
-										)} before this one. The AI will make ${helpers.plural(
-											"that draft pick",
-											numUserPicksBefore,
-											"those draft picks",
-										)} for you if you choose to sim to this pick.`,
-										{
-											okText: `Let AI Make My ${helpers.plural(
-												"Pick",
-												numUserPicksBefore,
-											)}`,
-											cancelText: "Cancel",
-										},
-									);
+											if (numUserPicksBefore > 0) {
+												const proceed = await confirm(
+													`Your ${helpers.plural(
+														"team controls",
+														userTids.length,
+														"teams control",
+													)} ${numUserPicksBefore} ${helpers.plural(
+														"pick",
+														numUserPicksBefore,
+													)} before this one. The AI will make ${helpers.plural(
+														"that draft pick",
+														numUserPicksBefore,
+														"those draft picks",
+													)} for you if you choose to sim to this pick.`,
+													{
+														okText: `Let AI Make My ${helpers.plural(
+															"Pick",
+															numUserPicksBefore,
+														)}`,
+														cancelText: "Cancel",
+													},
+												);
 
-									if (!proceed) {
-										return;
-									}
-								}
-							}
+												if (!proceed) {
+													return;
+												}
+											}
+										}
 
-							await toWorker("actions", "untilPick", p.draft.dpid);
-						}}
-					>
-						Sim to pick
-					</button>
-					{!fantasyDraft && !expansionDraft && !spectator ? (
-						userTid === p.draft.tid ? (
-							<button
-								className="btn btn-xs btn-light-bordered ms-2"
-								disabled={drafting}
-								onClick={async () => {
-									await toWorker("actions", "addToTradingBlock", {
-										dpids: [p.draft.dpid],
-									});
-								}}
-							>
-								Trade away pick
-							</button>
-						) : (
-							<button
-								className="btn btn-xs btn-light-bordered ms-2"
-								disabled={drafting}
-								onClick={async () => {
-									await toWorker("actions", "tradeFor", {
-										dpid: p.draft.dpid,
-										tid: p.draft.tid,
-									});
-								}}
-							>
-								Trade for pick
-							</button>
-						)
-					) : null}
-				</>
-			),
+										await toWorker("actions", "untilPick", p.draft.dpid);
+									}}
+								>
+									Sim to pick
+								</button>
+								{!fantasyDraft && !expansionDraft && !spectator ? (
+									userTid === p.draft.tid ? (
+										<button
+											className="btn btn-xs btn-light-bordered ms-2"
+											disabled={drafting}
+											onClick={async () => {
+												await toWorker("actions", "addToTradingBlock", {
+													dpids: [p.draft.dpid],
+												});
+											}}
+										>
+											Trade away pick
+										</button>
+									) : (
+										<button
+											className="btn btn-xs btn-light-bordered ms-2"
+											disabled={drafting}
+											onClick={async () => {
+												await toWorker("actions", "tradeFor", {
+													dpid: p.draft.dpid,
+													tid: p.draft.tid,
+												});
+											}}
+										>
+											Trade for pick
+										</button>
+									)
+								) : null}
+							</>
+						),
+						searchValue: undefined,
+						sortValue: undefined,
+					},
 			isDraftedPlayer(p) ? p.ratings.pos : null,
 			isDraftedPlayer(p) ? p.age : null,
 			isDraftedPlayer(p) && !challengeNoRatings ? p.ratings.ovr : null,
@@ -386,9 +395,7 @@ const Draft = ({
 			data.splice(
 				2,
 				0,
-				<a href={helpers.leagueUrl(["roster", `${prevAbbrev}_${prevTid}`])}>
-					{prevAbbrev}
-				</a>,
+				wrappedTeamAbbrevLink({ tid: prevTid, abbrev: prevAbbrev }),
 			);
 		}
 

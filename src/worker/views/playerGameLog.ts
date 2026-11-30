@@ -10,7 +10,10 @@ import { getTeamInfoBySeason } from "../util/getTeamInfoBySeason.ts";
 import { processPlayerStats } from "../util/processPlayerStats.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { validateSeason } from "../util/processInputs.ts";
-import { isAllStarTid } from "../../common/specialGames.ts";
+import {
+	ALL_STAR_GAME_ABBREV,
+	isAllStarTid,
+} from "../../common/specialGames.ts";
 
 const processInputs = (params: RouteParams<"playerGameLog">) => {
 	return {
@@ -71,7 +74,7 @@ export default defineView({
 			const abbrevsByTid: Record<number, string> = {};
 			const getAbbrev = async (tid: number) => {
 				if (isAllStarTid(tid)) {
-					return "ASG";
+					return ALL_STAR_GAME_ABBREV;
 				}
 
 				let abbrev = abbrevsByTid[tid];

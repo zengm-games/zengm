@@ -1,4 +1,5 @@
 import { PLAYER } from "../../common/constants.ts";
+import { isAllStarTeamInGame } from "../../common/specialGames.ts";
 import { helpers } from "../util/helpers.ts";
 
 type Props = {
@@ -6,6 +7,9 @@ type Props = {
 	tid: number | undefined;
 	abbrev: string | undefined;
 	className?: string;
+
+	// For a team in a game, so All-Star teams can be identified (they share tids with free agents and undrafted players)
+	oppTid?: number;
 } &
 	// Which team page a real team links to. team_history covers all seasons, so it takes no season.
 	(
@@ -20,10 +24,25 @@ type Props = {
 	);
 
 export const TeamAbbrevLink = (props: Props) => {
-	const { tid, abbrev, className, season } = props;
+	const { tid, abbrev, className, oppTid, season } = props;
 
 	if (!abbrev || tid === undefined) {
 		return null;
+	}
+
+	if (oppTid !== undefined && isAllStarTeamInGame(tid, oppTid)) {
+		if (season === undefined) {
+			return <span className={className}>{abbrev}</span>;
+		}
+
+		return (
+			<a
+				className={className}
+				href={helpers.leagueUrl(["all_star", "teams", season])}
+			>
+				{abbrev}
+			</a>
+		);
 	}
 
 	if (tid === PLAYER.DOES_NOT_EXIST) {
@@ -68,15 +87,20 @@ export const TeamAbbrevLink = (props: Props) => {
 };
 
 export const wrappedTeamAbbrevLink = (props: Props) => {
-	const { tid, abbrev } = props;
+	const { tid, abbrev, oppTid } = props;
 
 	let text;
 	if (!abbrev || tid === undefined) {
 		text = undefined;
+	} else if (oppTid !== undefined && isAllStarTeamInGame(tid, oppTid)) {
+		text = abbrev;
 	} else if (tid === PLAYER.DOES_NOT_EXIST) {
 		text = "DNE";
 	} else if (tid === PLAYER.TOT) {
 		text = "TOT";
+	} else if (tid === PLAYER.FREE_AGENT || tid === PLAYER.UNDRAFTED) {
+		// Rendered as a link with abbrev, like a real team
+		text = abbrev;
 	} else if (tid < 0) {
 		text = undefined;
 	} else {

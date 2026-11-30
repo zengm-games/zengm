@@ -31,7 +31,7 @@ import {
 import clsx from "clsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
-import { PlusMinus } from "../components/PlusMinus.tsx";
+import { wrappedPlusMinus } from "../components/PlusMinus.tsx";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { getCol } from "../../common/getCol.ts";
 import { useLocal } from "../util/local.ts";
@@ -732,7 +732,7 @@ const AdvancedPlayerSearch = (props: View<"advancedPlayerSearch">) => {
 								__SPORT === "basketball" &&
 								(info.key === "pm100" || info.key === "onOff100")
 							) {
-								return <PlusMinus>{value as number}</PlusMinus>;
+								return wrappedPlusMinus(value as number);
 							}
 							return helpers.roundStat(
 								value,

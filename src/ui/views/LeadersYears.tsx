@@ -76,11 +76,15 @@ const LeadersYears = ({
 						}
 					: undefined,
 				data: [
-					linkSeason ? (
-						<a href={helpers.leagueUrl(["history", season])}>{season}</a>
-					) : (
-						season
-					),
+					linkSeason
+						? {
+								value: (
+									<a href={helpers.leagueUrl(["history", season])}>{season}</a>
+								),
+								searchValue: season,
+								sortValue: season,
+							}
+						: season,
 					...leaders.map((p) => ({
 						value: (
 							<>

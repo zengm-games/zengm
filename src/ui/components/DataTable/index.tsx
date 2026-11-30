@@ -77,24 +77,41 @@ export type DataTableRowMetadata<
 	Type extends MetadataType = NonNullable<MetadataType>,
 > = Type extends keyof MetadataByType ? MetadataByType[Type] : undefined;
 
+export type DataTablePrimitive = string | number | boolean | null | undefined;
+
+// undefined means no value - sorted below everything else for number sortType (see getSortVal), and "" for searching
+export type DataTableSortSearchValue = string | number | undefined;
+
+type DataTableCellCommon = {
+	classNames?: ClassValue;
+	exportValue?: string | number;
+	header?: boolean;
+	style?: CSSProperties;
+	title?: string;
+	colSpanToEnd?: boolean; // Maybe dangerous unless disableSort
+};
+
+// A React element can't be sorted/searched directly, so sortValue/searchValue are required - use undefined for cells that should not be sortable/searchable, like buttons.
+export type DataTableWrappedCell = DataTableCellCommon & {
+	value: ReactNode;
+	searchValue: DataTableSortSearchValue;
+	sortValue: DataTableSortSearchValue;
+};
+
+// A primitive value can be used directly for sorting/searching, so sortValue/searchValue are optional overrides.
+export type DataTableCell =
+	| DataTablePrimitive
+	| (DataTableCellCommon & {
+			value: DataTablePrimitive;
+			searchValue?: DataTableSortSearchValue;
+			sortValue?: DataTableSortSearchValue;
+	  })
+	| DataTableWrappedCell;
+
 // Type is the type of metadata in this row, or undefined (the default) for no metadata. All rows in a table must have the same type, although some rows having no metadata is fine (such as drafted players during draft).
 export type DataTableRow<Type extends MetadataType = undefined> = {
 	key: number | string;
-	data: (
-		| ReactNode
-		| {
-				classNames?: ClassValue;
-				value: ReactNode;
-				exportValue?: string | number;
-
-				// null means no value - sorted below everything else for number sortType (see getSortVal), and "" for searching
-				searchValue?: string | number | null;
-				sortValue?: string | number | null;
-				header?: boolean;
-				title?: string;
-				colSpanToEnd?: boolean; // Maybe dangerous unless disableSort
-		  }
-	)[];
+	data: DataTableCell[];
 	classNames?:
 		| ClassValue
 		| ((args: {

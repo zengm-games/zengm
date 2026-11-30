@@ -67,3 +67,15 @@ export const SkillsBlock = ({
 		</span>
 	);
 };
+
+export const wrappedSkillsBlock = (
+	props: Parameters<typeof SkillsBlock>[0],
+) => {
+	const text = props.skills?.join(" ");
+
+	return {
+		value: <SkillsBlock {...props} />,
+		sortValue: text,
+		searchValue: text,
+	};
+};

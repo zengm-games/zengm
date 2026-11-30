@@ -6,6 +6,7 @@ import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
 import { frivolitiesMenu } from "../util/frivolities.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { CountryFlag } from "../components/CountryFlag.tsx";
 
@@ -86,6 +87,9 @@ export const genView = (
 
 			const showRatings = !challengeNoRatings || p.retiredYear !== Infinity;
 
+			const nameText =
+				type === "draftPosition" && c.name === "undrafted" ? "none" : c.name;
+
 			return {
 				key: c.name,
 				metadata: {
@@ -95,27 +99,31 @@ export const genView = (
 					playoffs: "regularSeason",
 				},
 				data: [
-					<a
-						href={helpers.leagueUrl([
-							"frivolities",
-							"most",
-							type === "college"
-								? "college"
-								: type === "country"
-									? "country"
-									: type === "draftPosition"
-										? "at_pick"
-										: "jersey_number",
-							window.encodeURIComponent(c.name),
-						])}
-					>
-						{type === "country" ? (
-							<CountryFlag className="me-1" country={c.name} />
-						) : null}
-						{type === "draftPosition" && c.name === "undrafted"
-							? "none"
-							: c.name}
-					</a>,
+					{
+						value: (
+							<a
+								href={helpers.leagueUrl([
+									"frivolities",
+									"most",
+									type === "college"
+										? "college"
+										: type === "country"
+											? "country"
+											: type === "draftPosition"
+												? "at_pick"
+												: "jersey_number",
+									window.encodeURIComponent(c.name),
+								])}
+							>
+								{type === "country" ? (
+									<CountryFlag className="me-1" country={c.name} />
+								) : null}
+								{nameText}
+							</a>
+						),
+						searchValue: nameText,
+						sortValue: nameText,
+					},
 					c.numPlayers,
 					c.numActivePlayers,
 					...(type === "jerseyNumbers" ? [c.numRetired] : []),
@@ -144,16 +152,11 @@ export const genView = (
 					p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : "",
 					showRatings ? p.peakOvr : null,
 					{
-						value: (
-							<a
-								href={helpers.leagueUrl([
-									"team_history",
-									`${abbrev}_${p.legacyTid}`,
-								])}
-							>
-								{abbrev}
-							</a>
-						),
+						...wrappedTeamAbbrevLink({
+							tid: p.legacyTid,
+							abbrev,
+							page: "team_history",
+						}),
 						classNames: {
 							"table-info": p.legacyTid === userTid,
 						},

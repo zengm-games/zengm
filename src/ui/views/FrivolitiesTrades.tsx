@@ -222,7 +222,15 @@ const FrivolitiesTrades = ({
 				},
 				...teamCols[0]!,
 				...teamCols[1]!,
-				<a href={helpers.leagueUrl(["trade_summary", trade.eid])}>Details</a>,
+				{
+					value: (
+						<a href={helpers.leagueUrl(["trade_summary", trade.eid])}>
+							Details
+						</a>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
 			],
 			classNames: {
 				"table-info":

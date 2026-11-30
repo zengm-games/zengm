@@ -107,7 +107,9 @@ export const countBy = <T>(
 };
 
 // Rather than just `keyof Item` it should only be a key whose property is a number or string
-type OrderByKey<Item> = keyof Item | ((item: Item) => number | string);
+type OrderByKey<Item> =
+	| keyof Item
+	| ((item: Item) => number | string | undefined);
 type AscDesc = "asc" | "desc";
 
 type SortValue = number | string;

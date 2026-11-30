@@ -5,8 +5,9 @@ import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
 import { frivolitiesMenu } from "../util/frivolities.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
-import { SafeHtml } from "../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { useLocal } from "../util/local.ts";
 import { last } from "../../common/utils.ts";
 
@@ -76,24 +77,20 @@ const TragicDeaths = ({ players, stats }: View<"tragicDeaths">) => {
 				p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : "",
 				p.peakOvr,
 				lastRatings.ovr,
-				lastStats ? (
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${lastStats.abbrev}_${lastStats.tid}`,
-							p.diedYear ?? undefined,
-						])}
-					>
-						{lastStats.abbrev}
-					</a>
-				) : null,
+				lastStats
+					? wrappedTeamAbbrevLink({
+							tid: lastStats.tid,
+							abbrev: lastStats.abbrev,
+							season: p.diedYear ?? undefined,
+						})
+					: null,
 				p.diedYear,
 				p.ageAtDeath,
 				...stats.map((stat) =>
 					lastStats ? helpers.roundStat(lastStats[stat], stat) : null,
 				),
 				...stats.map((stat) => helpers.roundStat(p.careerStats[stat], stat)),
-				<SafeHtml dirty={p.details} />,
+				wrappedSafeHtml(p.details),
 			],
 			classNames: {
 				"table-danger": p.hof,

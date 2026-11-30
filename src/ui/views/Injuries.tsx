@@ -5,6 +5,7 @@ import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCheckmarkOrCross } from "../components/CheckmarkOrCross.tsx";
 import { useLocal } from "../util/local.ts";
@@ -81,15 +82,11 @@ const Injuries = ({ injuries, season, stats, team }: View<"injuries">) => {
 					awardsSeason: numericSeason,
 				}),
 				p.ratings.pos,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.stats.abbrev}_${p.stats.tid}`,
-						season,
-					])}
-				>
-					{p.stats.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.stats.tid,
+					abbrev: p.stats.abbrev,
+					season: typeof season === "number" ? season : undefined,
+				}),
 				p.age,
 				showRatings ? p.ratings.ovr : null,
 				showRatings ? p.ratings.pot : null,

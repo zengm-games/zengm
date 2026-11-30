@@ -12,7 +12,7 @@ import {
 	wrappedContractExp,
 } from "../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import { SafeHtml } from "../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { confirm } from "../util/confirm.tsx";
 import { getCols } from "../../common/getCols.ts";
 
@@ -85,11 +85,9 @@ const PlayerList = ({
 				wrappedContractAmount(p),
 				wrappedContractExp(p),
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
-				{
-					value: <SafeHtml dirty={p.latestTransaction} />,
-					searchValue: p.latestTransaction,
+				wrappedSafeHtml(p.latestTransaction, {
 					sortValue: p.latestTransactionSeason,
-				},
+				}),
 			],
 			classNames: {
 				"table-success": protectedPids.includes(p.pid),

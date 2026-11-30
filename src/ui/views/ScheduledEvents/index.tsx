@@ -354,38 +354,51 @@ const ScheduledEvents = (props: View<"scheduledEvents">) => {
 			data: [
 				{
 					value: formatSeason(scheduledEvent),
+					searchValue: `${scheduledEvent.season} ${formatPhase(scheduledEvent.phase)}`,
 					sortValue: `${scheduledEvent.season} ${scheduledEvent.phase} ${scheduledEvent.id}`,
 				},
 				formatType(scheduledEvent.type),
-				<ViewEvent
-					all={scheduledEvents}
-					current={scheduledEvent}
-					teamInfoCache={teamInfoCache}
-				/>,
-				<div className="d-flex gap-2">
-					<button
-						className="btn btn-god-mode"
-						disabled={!canEdit}
-						onClick={() => {
-							setEditing({
-								type: scheduledEvent.type,
-								event: scheduledEvent,
-							});
-						}}
-						type="button"
-					>
-						Edit
-					</button>
-					<button
-						className="btn btn-danger"
-						onClick={async () => {
-							await deleteEvent(scheduledEvent.id);
-						}}
-						type="button"
-					>
-						Delete
-					</button>
-				</div>,
+				{
+					value: (
+						<ViewEvent
+							all={scheduledEvents}
+							current={scheduledEvent}
+							teamInfoCache={teamInfoCache}
+						/>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
+				{
+					value: (
+						<div className="d-flex gap-2">
+							<button
+								className="btn btn-god-mode"
+								disabled={!canEdit}
+								onClick={() => {
+									setEditing({
+										type: scheduledEvent.type,
+										event: scheduledEvent,
+									});
+								}}
+								type="button"
+							>
+								Edit
+							</button>
+							<button
+								className="btn btn-danger"
+								onClick={async () => {
+									await deleteEvent(scheduledEvent.id);
+								}}
+								type="button"
+							>
+								Delete
+							</button>
+						</div>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
 			],
 		};
 	});

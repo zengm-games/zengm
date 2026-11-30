@@ -39,6 +39,7 @@ const wrappedAwayHomeSum = (
 			</>
 		),
 		searchValue: `${total} (${home} / ${away})`,
+		sortValue: total,
 		style: style(total),
 	};
 };

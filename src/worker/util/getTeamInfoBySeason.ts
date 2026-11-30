@@ -1,11 +1,15 @@
 import { DEFAULT_JERSEY, DEFAULT_TEAM_COLORS } from "../../common/constants.ts";
 import { idb } from "../db/index.ts";
-import { ALL_STAR_GAME_TIDS, isAllStarTid } from "../../common/specialGames.ts";
+import {
+	ALL_STAR_GAME_ABBREV,
+	ALL_STAR_GAME_TIDS,
+	isAllStarTid,
+} from "../../common/specialGames.ts";
 
 export const getTeamInfoBySeason = async (tid: number, season: number) => {
 	if (isAllStarTid(tid)) {
 		return {
-			abbrev: "ASG",
+			abbrev: ALL_STAR_GAME_ABBREV,
 			colors: DEFAULT_TEAM_COLORS,
 			jersey: DEFAULT_JERSEY,
 			name: tid === ALL_STAR_GAME_TIDS[0] ? "1" : "2",

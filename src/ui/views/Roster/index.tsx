@@ -24,7 +24,7 @@ import { wrappedRatingWithChange } from "../../components/RatingWithChange.tsx";
 import type { BulkAction } from "../../components/DataTable/BulkActions.tsx";
 import { groupByUnique } from "../../../common/utils.ts";
 import { CountryFlag } from "../../components/CountryFlag.tsx";
-import { SafeHtml } from "../../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../../components/SafeHtml.tsx";
 import { HelpPopover } from "../../components/HelpPopover.tsx";
 import { showUndoNotification } from "../../components/UndoNotification.tsx";
 import { bySport } from "../../../common/sportFunctions.ts";
@@ -353,11 +353,7 @@ const Roster = ({
 							</button>,
 						]
 					: []),
-				{
-					value: <SafeHtml dirty={p.latestTransaction} />,
-					sortValue: p.latestTransaction,
-					searchValue: p.latestTransaction,
-				},
+				wrappedSafeHtml(p.latestTransaction),
 			],
 		};
 	});

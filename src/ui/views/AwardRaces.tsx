@@ -7,8 +7,9 @@ import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
-import { RatingWithChange } from "../components/RatingWithChange.tsx";
-import { StatWithChange } from "../components/StatWithChange.tsx";
+import { wrappedRatingWithChange } from "../components/RatingWithChange.tsx";
+import { wrappedStatWithChange } from "../components/StatWithChange.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { useLocal } from "../util/local.ts";
 import { getCol } from "../../common/getCol.ts";
 import { Fragment, type ReactNode } from "react";
@@ -105,11 +106,7 @@ const getRows = ({
 			}),
 			p.pos,
 			p.age,
-			<>
-				<a href={helpers.leagueUrl(["roster", `${abbrev}_${tid}`, season])}>
-					{abbrev}
-				</a>
-			</>,
+			wrappedTeamAbbrevLink({ tid, abbrev, season }),
 			recordOrPick,
 		];
 
@@ -117,9 +114,7 @@ const getRows = ({
 
 		if (mip) {
 			data.push(
-				pr && showRatings ? (
-					<RatingWithChange change={pr.dovr}>{pr.ovr}</RatingWithChange>
-				) : null,
+				pr && showRatings ? wrappedRatingWithChange(pr.ovr, pr.dovr) : null,
 			);
 
 			const ps2 = p.stats.findLast((row) => {
@@ -157,20 +152,22 @@ const getRows = ({
 						return helpers.roundStat(ps[stat], stat);
 					}
 
-					return (
-						<StatWithChange change={ps[stat] - ps2[stat]} stat={stat}>
-							{ps[stat]}
-						</StatWithChange>
-					);
+					return wrappedStatWithChange(ps[stat], ps[stat] - ps2[stat], stat);
 				}),
-				<a
-					href={helpers.leagueUrl([
-						"compare_players",
-						`${p.pid}-${season - 1}-${comparePlayersRange},${p.pid}-${season}-${comparePlayersRange}`,
-					])}
-				>
-					Compare
-				</a>,
+				{
+					value: (
+						<a
+							href={helpers.leagueUrl([
+								"compare_players",
+								`${p.pid}-${season - 1}-${comparePlayersRange},${p.pid}-${season}-${comparePlayersRange}`,
+							])}
+						>
+							Compare
+						</a>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
 			);
 		} else {
 			data.push(pr && showRatings ? pr.ovr : null);

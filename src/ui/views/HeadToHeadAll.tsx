@@ -81,6 +81,8 @@ const HeadToHeadAll = ({
 							{t.abbrev}
 						</a>
 					),
+					searchValue: t.abbrev,
+					sortValue: t.abbrev,
 				},
 				...teamsFiltered.map((t2) => {
 					const info = infoByTid?.get(t2.tid);
@@ -88,16 +90,21 @@ const HeadToHeadAll = ({
 						return null;
 					}
 
+					const winp = helpers.roundWinp(info.winp);
+					const record = helpers.formatRecord(info);
+
 					return {
 						style: gradientStyle(info.winp),
 						title: `${t.abbrev}'s record vs ${t2.abbrev}`,
 						value: (
 							<>
-								{helpers.roundWinp(info.winp)}
+								{winp}
 								<br />
-								<small>{helpers.formatRecord(info)}</small>
+								<small>{record}</small>
 							</>
 						),
+						searchValue: `${winp} ${record}`,
+						sortValue: info.winp,
 					};
 				}),
 			],

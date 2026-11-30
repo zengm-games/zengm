@@ -88,6 +88,8 @@ const signedFreeAgentWrapped = (
 		rosterSeason = freeAgencySeason + 1;
 	}
 
+	const text = `${freeAgentTransaction.abbrev}, ${PHASE_TEXT[freeAgentTransaction.phase]}`;
+
 	return {
 		value: (
 			<>
@@ -103,7 +105,8 @@ const signedFreeAgentWrapped = (
 				, {PHASE_TEXT[freeAgentTransaction.phase]}
 			</>
 		),
-		searchValue: `${freeAgentTransaction.abbrev}, ${PHASE_TEXT[freeAgentTransaction.phase]}`,
+		searchValue: text,
+		sortValue: text,
 	};
 };
 
@@ -300,6 +303,7 @@ const FreeAgents = ({
 								searchValue: p.mood.user.willing
 									? "Negotiate Sign"
 									: "Refuses!",
+								sortValue: p.mood.user.willing ? "Negotiate Sign" : "Refuses!",
 							}
 					: signedFreeAgentWrapped(
 							p.freeAgentTransaction,

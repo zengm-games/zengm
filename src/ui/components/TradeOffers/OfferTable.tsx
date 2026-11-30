@@ -3,10 +3,15 @@ import { helpers } from "../../util/helpers.ts";
 import { useLocal } from "../../util/local.ts";
 import { getCols } from "../../../common/getCols.ts";
 import type { LocalStateUI } from "../../../common/types.ts";
-import { DataTable, type Col } from "../DataTable/index.tsx";
+import {
+	DataTable,
+	type Col,
+	type DataTableCell,
+} from "../DataTable/index.tsx";
 import { HelpPopover } from "../HelpPopover.tsx";
 import { SaveTrade } from "../SaveTrade.tsx";
 import { wrappedCurrency } from "../wrappedCurrency.ts";
+import { wrappedTeamAbbrevLink } from "../TeamAbbrevLink.tsx";
 import { OvrChange } from "../../views/Trade/Summary.tsx";
 import type { OfferType } from "./Offer.tsx";
 
@@ -22,7 +27,7 @@ export const OfferTable = ({
 }: {
 	assetCols: Col[];
 	challengeNoRatings: boolean;
-	getAssetColContents: (offer: OfferType) => any[];
+	getAssetColContents: (offer: OfferType) => DataTableCell[];
 	handleNegotiate: (tradeInfo: {
 		tid: number;
 		pids: number[];
@@ -78,23 +83,27 @@ export const OfferTable = ({
 		return {
 			key: i,
 			data: [
-				<SaveTrade
-					tradeTeams={[
-						{
-							pids: offer.pidsUser,
-							dpids: offer.dpidsUser,
-							tid: userTid,
-						},
-						{
-							pids: offer.pids,
-							dpids: offer.dpids,
-							tid: offer.tid,
-						},
-					]}
-				/>,
-				<a href={helpers.leagueUrl(["roster", `${t.abbrev}_${offer.tid}`])}>
-					{t.abbrev}
-				</a>,
+				{
+					value: (
+						<SaveTrade
+							tradeTeams={[
+								{
+									pids: offer.pidsUser,
+									dpids: offer.dpidsUser,
+									tid: userTid,
+								},
+								{
+									pids: offer.pids,
+									dpids: offer.dpids,
+									tid: offer.tid,
+								},
+							]}
+						/>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
+				wrappedTeamAbbrevLink({ tid: offer.tid, abbrev: t.abbrev }),
 				helpers.formatRecord(offer),
 				offer.strategy,
 				!challengeNoRatings
@@ -127,39 +136,46 @@ export const OfferTable = ({
 					value: offer.summary.warning ? (
 						<HelpPopover className="fs-4">{offer.summary.warning}</HelpPopover>
 					) : null,
+					searchValue: offer.summary.warning,
 					sortValue: offer.summary.warningAmount ?? 0,
 					classNames: clsx(
 						"text-center",
 						offer.summary.warning ? "table-danger" : undefined,
 					),
 				},
-				<div className="d-flex align-items-center">
-					<button
-						type="submit"
-						className="btn btn-light-bordered"
-						onClick={() => {
-							handleNegotiate({
-								tid: offer.tid,
-								pids: offer.pids,
-								pidsUser: offer.pidsUser,
-								dpids: offer.dpids,
-								dpidsUser: offer.dpidsUser,
-							});
-						}}
-					>
-						Negotiate
-					</button>
-					{handleRemove ? (
-						<button
-							type="button"
-							className="btn-close ms-2 p-0"
-							title="Remove trade from list"
-							onClick={() => {
-								handleRemove(offer.tid);
-							}}
-						/>
-					) : null}
-				</div>,
+				{
+					value: (
+						<div className="d-flex align-items-center">
+							<button
+								type="submit"
+								className="btn btn-light-bordered"
+								onClick={() => {
+									handleNegotiate({
+										tid: offer.tid,
+										pids: offer.pids,
+										pidsUser: offer.pidsUser,
+										dpids: offer.dpids,
+										dpidsUser: offer.dpidsUser,
+									});
+								}}
+							>
+								Negotiate
+							</button>
+							{handleRemove ? (
+								<button
+									type="button"
+									className="btn-close ms-2 p-0"
+									title="Remove trade from list"
+									onClick={() => {
+										handleRemove(offer.tid);
+									}}
+								/>
+							) : null}
+						</div>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
+				},
 			],
 		};
 	});

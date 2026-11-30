@@ -6,8 +6,9 @@ import useTitleBar from "../hooks/useTitleBar.tsx";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { View } from "../../common/types.ts";
-import Note from "./Player/Note.tsx";
+import { wrappedNote } from "./Player/Note.tsx";
 import { getDraftPicksColsAndRows } from "./DraftPicks.tsx";
 import { getWatchListColsAndRows } from "./WatchList.tsx";
 import { ActionButton } from "../components/ActionButton.tsx";
@@ -75,20 +76,24 @@ const Notes = (props: View<"notes">) => {
 		rows = output.rows;
 
 		for (const row of rows) {
-			row.data.push(
-				<button
-					className="btn btn-danger"
-					onClick={async () => {
-						await toWorker("main", "setNote", {
-							type: "draftPick",
-							dpid: row.key as any,
-							editedNote: "",
-						});
-					}}
-				>
-					Delete
-				</button>,
-			);
+			row.data.push({
+				value: (
+					<button
+						className="btn btn-danger"
+						onClick={async () => {
+							await toWorker("main", "setNote", {
+								type: "draftPick",
+								dpid: row.key as any,
+								editedNote: "",
+							});
+						}}
+					>
+						Delete
+					</button>
+				),
+				searchValue: undefined,
+				sortValue: undefined,
+			});
 		}
 	} else if (props.type === "game") {
 		const { games } = props;
@@ -121,70 +126,70 @@ const Notes = (props: View<"notes">) => {
 				key: game.gid,
 				data: [
 					game.season,
-					game.playoffs ? <span className="glyphicon glyphicon-ok" /> : null,
+					game.playoffs
+						? {
+								value: <span className="glyphicon glyphicon-ok" />,
+								searchValue: 1,
+								sortValue: 1,
+							}
+						: null,
 					{
-						value: (
-							<a
-								href={helpers.leagueUrl([
-									"roster",
-									`${game.home.abbrev}_${game.home.tid}`,
-									game.season,
-								])}
-							>
-								{game.home.abbrev}
-							</a>
-						),
+						...wrappedTeamAbbrevLink({
+							tid: game.home.tid,
+							abbrev: game.home.abbrev,
+							season: game.season,
+						}),
 						classNames: game.winner === 0 ? "table-success" : undefined,
 					},
 					{
+						...wrappedTeamAbbrevLink({
+							tid: game.away.tid,
+							abbrev: game.away.abbrev,
+							season: game.season,
+						}),
+						classNames: game.winner === 1 ? "table-success" : undefined,
+					},
+					{
 						value: (
 							<a
 								href={helpers.leagueUrl([
-									"roster",
-									`${game.away.abbrev}_${game.away.tid}`,
+									"game_log",
+									`${game.home.abbrev}_${game.home.tid}`,
 									game.season,
+									game.gid,
 								])}
 							>
-								{game.away.abbrev}
+								{game.score}
 							</a>
 						),
-						classNames: game.winner === 1 ? "table-success" : undefined,
+						searchValue: game.score,
+						sortValue: game.score,
 					},
-					<a
-						href={helpers.leagueUrl([
-							"game_log",
-							`${game.home.abbrev}_${game.home.tid}`,
-							game.season,
-							game.gid,
-						])}
-					>
-						{game.score}
-					</a>,
+					wrappedNote({
+						note: game.note,
+						info: {
+							type: "game",
+							gid: game.gid,
+						},
+					}),
 					{
 						value: (
-							<Note
-								note={game.note}
-								info={{
-									type: "game",
-									gid: game.gid,
+							<button
+								className="btn btn-danger"
+								onClick={async () => {
+									await toWorker("main", "setNote", {
+										type: "game",
+										gid: game.gid,
+										editedNote: "",
+									});
 								}}
-							/>
+							>
+								Delete
+							</button>
 						),
-						searchValue: game.note,
-						sortValue: game.note,
+						searchValue: undefined,
+						sortValue: undefined,
 					},
-					<button
-						className="btn btn-danger"
-						onClick={async () => {
-							await toWorker("main", "setNote", {
-								type: "game",
-								gid: game.gid,
-								editedNote: "",
-							});
-						}}
-					>
-						Delete
-					</button>,
 				],
 			};
 		});
@@ -218,20 +223,24 @@ const Notes = (props: View<"notes">) => {
 		rows = output.rows;
 
 		for (const row of rows) {
-			row.data.push(
-				<button
-					className="btn btn-danger"
-					onClick={async () => {
-						await toWorker("main", "setNote", {
-							type: "player",
-							pid: row.key as any,
-							editedNote: "",
-						});
-					}}
-				>
-					Delete
-				</button>,
-			);
+			row.data.push({
+				value: (
+					<button
+						className="btn btn-danger"
+						onClick={async () => {
+							await toWorker("main", "setNote", {
+								type: "player",
+								pid: row.key as any,
+								editedNote: "",
+							});
+						}}
+					>
+						Delete
+					</button>
+				),
+				searchValue: undefined,
+				sortValue: undefined,
+			});
 		}
 	} else if (props.type === "teamSeason") {
 		const { teams, ties, otl, usePts } = props;
@@ -284,7 +293,7 @@ const Notes = (props: View<"notes">) => {
 					t.won,
 					t.lost,
 					...(otl ? [t.otl] : []),
-					...(ties ? [t.tid] : []),
+					...(ties ? [t.tied] : []),
 					...(usePts
 						? [Math.round(t.pts), helpers.roundWinp(t.ptsPct)]
 						: [helpers.roundWinp(t.winp)]),
@@ -302,33 +311,33 @@ const Notes = (props: View<"notes">) => {
 						sortValue: t.playoffRoundsWon,
 						searchValue: t.roundsWonText,
 					},
+					wrappedNote({
+						note: t.note,
+						info: {
+							type: "teamSeason",
+							tid: t.tid,
+							season: t.season,
+						},
+					}),
 					{
 						value: (
-							<Note
-								note={t.note}
-								info={{
-									type: "teamSeason",
-									tid: t.tid,
-									season: t.season,
+							<button
+								className="btn btn-danger"
+								onClick={async () => {
+									await toWorker("main", "setNote", {
+										type: "teamSeason",
+										tid: t.tid,
+										season: t.season,
+										editedNote: "",
+									});
 								}}
-							/>
+							>
+								Delete
+							</button>
 						),
-						searchValue: t.note,
-						sortValue: t.note,
+						searchValue: undefined,
+						sortValue: undefined,
 					},
-					<button
-						className="btn btn-danger"
-						onClick={async () => {
-							await toWorker("main", "setNote", {
-								type: "teamSeason",
-								tid: t.tid,
-								season: t.season,
-								editedNote: "",
-							});
-						}}
-					>
-						Delete
-					</button>,
 				],
 				classNames: {
 					"table-info": t.tid === userTid,

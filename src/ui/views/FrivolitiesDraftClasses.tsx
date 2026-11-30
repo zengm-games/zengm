@@ -66,9 +66,15 @@ const FrivolitiesDraftClasses = ({
 			},
 			data: [
 				i + 1,
-				<a href={helpers.leagueUrl(["draft_history", draftClass.season])}>
-					{draftClass.season}
-				</a>,
+				{
+					value: (
+						<a href={helpers.leagueUrl(["draft_history", draftClass.season])}>
+							{draftClass.season}
+						</a>
+					),
+					searchValue: draftClass.season,
+					sortValue: draftClass.season,
+				},
 				helpers.roundStat(
 					draftClass.value,
 					bySport({

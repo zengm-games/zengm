@@ -19,7 +19,7 @@ import useLookingForState from "./useLookingForState.ts";
 import { Dropdown, SplitButton } from "react-bootstrap";
 import type { FooterRow } from "../../components/DataTable/Footer.tsx";
 import { orderBy } from "../../../common/utils.ts";
-import { SafeHtml } from "../../components/SafeHtml.tsx";
+import { SafeHtml, wrappedSafeHtml } from "../../components/SafeHtml.tsx";
 import { ActionButton } from "../../components/ActionButton.tsx";
 import { TradeNotAllowed } from "../../components/TradeNotAllowed.tsx";
 import { getTradeBlockedReason } from "../../../common/transactionPhases.ts";
@@ -367,6 +367,8 @@ const TradingBlock = ({
 							onChange={() => handleChangeAsset("pids", p.pid)}
 						/>
 					),
+					searchValue: undefined,
+					sortValue: undefined,
 				},
 				wrappedPlayerNameLabels({
 					pid: p.pid,
@@ -396,17 +398,19 @@ const TradingBlock = ({
 		return {
 			key: pick.dpid,
 			data: [
-				<input
-					className="form-check-input"
-					type="checkbox"
-					checked={state.dpids.includes(pick.dpid)}
-					onChange={() => handleChangeAsset("dpids", pick.dpid)}
-				/>,
 				{
-					value: <SafeHtml dirty={pick.desc} />,
-					searchValue: pick.desc,
-					sortValue: i,
+					value: (
+						<input
+							className="form-check-input"
+							type="checkbox"
+							checked={state.dpids.includes(pick.dpid)}
+							onChange={() => handleChangeAsset("dpids", pick.dpid)}
+						/>
+					),
+					searchValue: undefined,
+					sortValue: undefined,
 				},
+				wrappedSafeHtml(pick.desc, { sortValue: i }),
 			],
 		};
 	});

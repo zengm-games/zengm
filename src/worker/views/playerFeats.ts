@@ -8,7 +8,10 @@ import { getWatchPids } from "./news.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { validateTeam } from "../util/processInputs.ts";
 import { validateSeason } from "../util/processInputs.ts";
-import { isAllStarTid } from "../../common/specialGames.ts";
+import {
+	ALL_STAR_GAME_ABBREV,
+	isAllStarTid,
+} from "../../common/specialGames.ts";
 
 const processInputs = (params: RouteParams<"playerFeats">) => {
 	let season: number | "all";
@@ -95,8 +98,14 @@ export default defineView({
 					...feat,
 					stats: featStats,
 					score,
-					abbrev: g.get("teamInfoCache")[feat.tid]?.abbrev,
-					oppAbbrev: g.get("teamInfoCache")[feat.oppTid]?.abbrev,
+					abbrev:
+						type === "allStar"
+							? ALL_STAR_GAME_ABBREV
+							: g.get("teamInfoCache")[feat.tid]?.abbrev,
+					oppAbbrev:
+						type === "allStar"
+							? ALL_STAR_GAME_ABBREV
+							: g.get("teamInfoCache")[feat.oppTid]?.abbrev,
 					type,
 				};
 			});

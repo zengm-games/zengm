@@ -152,28 +152,35 @@ const Leaders = ({
 											width: 1,
 										},
 									},
-									<>
-										<PlayerNameLabels
-											pid={p.pid}
-											injury={p.injury}
-											season={numericSeason}
-											skills={p.skills}
-											defaultWatch={p.watch}
-											firstName={p.firstName}
-											firstNameShort={p.firstNameShort}
-											lastName={p.lastName}
-											alwaysUseFirstNameShort
-										/>
-										<span className="mx-2">
-											<TeamAbbrevLink
-												tid={p.tid}
-												abbrev={p.abbrev}
-												{...teamLinkTarget}
-											/>
-											{seasonText}
-										</span>
-										{p.pos}
-									</>,
+									// Not sortable or searchable because of disableSort and hideAllControls
+									{
+										value: (
+											<>
+												<PlayerNameLabels
+													pid={p.pid}
+													injury={p.injury}
+													season={numericSeason}
+													skills={p.skills}
+													defaultWatch={p.watch}
+													firstName={p.firstName}
+													firstNameShort={p.firstNameShort}
+													lastName={p.lastName}
+													alwaysUseFirstNameShort
+												/>
+												<span className="mx-2">
+													<TeamAbbrevLink
+														tid={p.tid}
+														abbrev={p.abbrev}
+														{...teamLinkTarget}
+													/>
+													{seasonText}
+												</span>
+												{p.pos}
+											</>
+										),
+										searchValue: undefined,
+										sortValue: undefined,
+									},
 									{
 										value: helpers.roundStat(p.stat, cat.stat, totals),
 										classNames: "text-end",

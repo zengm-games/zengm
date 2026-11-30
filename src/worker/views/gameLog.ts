@@ -12,7 +12,11 @@ import { getProcessedGames } from "../util/getProcessedGames.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { validateTeam } from "../util/processInputs.ts";
 import { validateSeason } from "../util/processInputs.ts";
-import { ALL_STAR_GAME_TIDS, isAllStarTid } from "../../common/specialGames.ts";
+import {
+	ALL_STAR_GAME_ABBREV,
+	ALL_STAR_GAME_TIDS,
+	isAllStarTid,
+} from "../../common/specialGames.ts";
 
 const processInputs = (params: RouteParams<"gameLog">) => {
 	const team = validateTeam(params.team, ["special"]);
@@ -260,8 +264,9 @@ const updateBoxScore = async ({
 
 export const loadAbbrevs = async (season: number) => {
 	const abbrevs: Record<number, string> = {};
-	abbrevs[-2] = "ASG";
-	abbrevs[-1] = "ASG";
+	for (const tid of ALL_STAR_GAME_TIDS) {
+		abbrevs[tid] = ALL_STAR_GAME_ABBREV;
+	}
 
 	let loaded = false;
 

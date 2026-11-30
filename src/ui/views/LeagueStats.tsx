@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
 import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import useTitleBar from "../hooks/useTitleBar.tsx";
-import { DataTable } from "../components/DataTable/index.tsx";
+import {
+	DataTable,
+	type DataTableCell,
+} from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
 import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
@@ -128,30 +130,34 @@ const LeagueStats = ({
 		}
 
 		// Create the cells for this row.
-		const data: { [key: string]: ReactNode } = {
-			season:
-				team === "all" ? (
-					<a
-						href={helpers.leagueUrl([
-							"team_stats",
-							s.season,
-							teamOpponent,
-							playoffs,
-						])}
-					>
-						{s.season}
-					</a>
-				) : (
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							helpers.getTeamUrlPart(team),
-							s.season,
-						])}
-					>
-						{s.season}
-					</a>
-				),
+		const data: { [key: string]: DataTableCell } = {
+			season: {
+				value:
+					team === "all" ? (
+						<a
+							href={helpers.leagueUrl([
+								"team_stats",
+								s.season,
+								teamOpponent,
+								playoffs,
+							])}
+						>
+							{s.season}
+						</a>
+					) : (
+						<a
+							href={helpers.leagueUrl([
+								"roster",
+								helpers.getTeamUrlPart(team),
+								s.season,
+							])}
+						>
+							{s.season}
+						</a>
+					),
+				searchValue: s.season,
+				sortValue: s.season,
+			},
 		};
 
 		if (team === "all") {

@@ -204,13 +204,19 @@ const PowerRankings = ({
 				),
 				conf ? conf.name.replace(" Conference", "") : null,
 				div ? div.name : null,
-				!challengeNoRatings ? (
-					t.powerRankings.ovr !== t.powerRankings.ovrCurrent ? (
-						<span className="text-danger">{t.powerRankings.ovrCurrent}</span>
-					) : (
-						t.powerRankings.ovrCurrent
-					)
-				) : null,
+				!challengeNoRatings
+					? t.powerRankings.ovr !== t.powerRankings.ovrCurrent
+						? {
+								value: (
+									<span className="text-danger">
+										{t.powerRankings.ovrCurrent}
+									</span>
+								),
+								searchValue: t.powerRankings.ovrCurrent,
+								sortValue: t.powerRankings.ovrCurrent,
+							}
+						: t.powerRankings.ovrCurrent
+					: null,
 				!challengeNoRatings ? t.powerRankings.ovr : null,
 				...(teamOddsAvailable
 					? [

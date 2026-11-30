@@ -1,6 +1,12 @@
 import clsx from "clsx";
 import fastDeepEqual from "fast-deep-equal";
-import { useState, type ReactNode, type SubmitEvent, useEffect } from "react";
+import {
+	isValidElement,
+	useState,
+	type ReactNode,
+	type SubmitEvent,
+	useEffect,
+} from "react";
 import { ActionButton } from "../../components/ActionButton.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { showNotification } from "../../util/showNotification.ts";
@@ -19,7 +25,6 @@ import type {
 import SettingsFormOptions from "./SettingsFormOptions.tsx";
 import categories from "./categories.tsx";
 import useSettingsFormState from "./useSettingsFormState.ts";
-import getSearchVal from "../../components/DataTable/getSearchVal.tsx";
 import { StickyBottomButtons } from "../../components/StickyBottomButtons.tsx";
 import { confirm } from "../../util/confirm.tsx";
 
@@ -119,6 +124,23 @@ export const encodeDecodeFunctions = {
 			return numberPart;
 		},
 	},
+};
+
+// Setting descriptions are static JSX, so their text can be found by walking children. This does not render components, so text generated inside a component is not found.
+const getDescriptionText = (node: ReactNode): string => {
+	if (typeof node === "string" || typeof node === "number") {
+		return String(node);
+	}
+
+	if (Array.isArray(node)) {
+		return node.map(getDescriptionText).join("");
+	}
+
+	if (isValidElement<{ children?: ReactNode }>(node)) {
+		return getDescriptionText(node.props.children);
+	}
+
+	return "";
 };
 
 const GodModeSettingsButton = ({
@@ -389,13 +411,10 @@ const SettingsForm = ({
 			const category = setting.category.toLowerCase();
 			const name = setting.name.toLowerCase();
 
-			// getSearchVal is just to look inside React components
-			const description = setting.description
-				? getSearchVal(setting.description)
-				: "";
-			const descriptionLong = setting.descriptionLong
-				? getSearchVal(setting.descriptionLong)
-				: "";
+			const description = getDescriptionText(setting.description).toLowerCase();
+			const descriptionLong = getDescriptionText(
+				setting.descriptionLong,
+			).toLowerCase();
 
 			return words.every((word) => {
 				return (

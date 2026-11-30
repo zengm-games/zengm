@@ -5,6 +5,7 @@ import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useLocal } from "../util/local.ts";
 
@@ -64,27 +65,25 @@ const PlayerFeats = ({
 					legacyName: p.name,
 				}),
 				p.pos,
-				<a
-					href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`, p.season])}
-				>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.tid,
+					abbrev: p.abbrev,
+					oppTid: p.oppTid,
+					season: p.season,
+				}),
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat, true)),
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.oppAbbrev}_${p.oppTid}`,
-						p.season,
-					])}
-				>
-					{p.oppAbbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.oppTid,
+					abbrev: p.oppAbbrev,
+					oppTid: p.tid,
+					season: p.season,
+				}),
 				{
 					value: (
 						<a
 							href={helpers.leagueUrl([
 								"game_log",
-								p.abbrev === undefined ? "special" : `${p.abbrev}_${p.tid}`,
+								p.type === "allStar" ? "special" : `${p.abbrev}_${p.tid}`,
 								p.season,
 								p.gid,
 							])}

@@ -1,4 +1,4 @@
-import { PlusMinus } from "./PlusMinus.tsx";
+import { PlusMinus, wrappedPlusMinus } from "./PlusMinus.tsx";
 
 type Stats = {
 	pts: number;
@@ -31,11 +31,7 @@ export const wrappedMovOrDiff = (stats: Stats, type: Type) => {
 	const value = getValue(stats, type);
 	const decimalPlaces = type === "mov" ? 1 : 0;
 
-	return {
-		value: <PlusMinus decimalPlaces={decimalPlaces}>{value}</PlusMinus>,
-		searchValue: value,
-		sortValue: value,
-	};
+	return wrappedPlusMinus(value, decimalPlaces);
 };
 
 // Team stats from the worker are per game in basketball and totals in other sports

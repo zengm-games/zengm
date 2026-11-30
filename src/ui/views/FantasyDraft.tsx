@@ -56,9 +56,15 @@ const FantasyDraft = ({ teams }: View<"fantasyDraft">) => {
 			key: t.tid,
 			data: [
 				i + 1,
-				<a href={helpers.leagueUrl(["roster", `${t.abbrev}_${t.tid}`])}>
-					{t.region} {t.name}
-				</a>,
+				{
+					value: (
+						<a href={helpers.leagueUrl(["roster", `${t.abbrev}_${t.tid}`])}>
+							{t.region} {t.name}
+						</a>
+					),
+					searchValue: `${t.region} ${t.name}`,
+					sortValue: `${t.region} ${t.name}`,
+				},
 			],
 		};
 	});

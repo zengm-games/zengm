@@ -11,7 +11,7 @@ import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { gradientStyleFactory } from "../util/gradientStyleFactory.ts";
 import { prefixStatOpp } from "../util/prefixStatOpp.ts";
-import { PlusMinus } from "../components/PlusMinus.tsx";
+import { wrappedPlusMinus } from "../components/PlusMinus.tsx";
 import { useLocal } from "../util/local.ts";
 
 const TeamStats = ({
@@ -165,8 +165,8 @@ const TeamStats = ({
 			const plusMinusCols = [prefixStatOpp(teamOpponent, "mov"), "nrtg"];
 			for (const plusMinusCol of plusMinusCols) {
 				if (Object.hasOwn(data, plusMinusCol)) {
-					data[plusMinusCol] = (
-						<PlusMinus>{(teamStats as any)[plusMinusCol]}</PlusMinus>
+					data[plusMinusCol] = wrappedPlusMinus(
+						(teamStats as any)[plusMinusCol],
 					);
 				}
 			}
@@ -207,11 +207,11 @@ const TeamStats = ({
 				const rank =
 					expandedTeams.length - allStats[statType].indexOf(statTypeValue);
 
-				data[statType] = {
-					style: gradientStyle(rank),
-					// @ts-expect-error
-					value,
-				};
+				const style = gradientStyle(rank);
+				data[statType] =
+					value !== null && typeof value === "object"
+						? { ...value, style }
+						: { value, style };
 			}
 		}
 

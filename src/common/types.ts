@@ -2485,7 +2485,7 @@ type TradeSummaryTeam = {
 
 export type TradeSummary = {
 	teams: [TradeSummaryTeam, TradeSummaryTeam];
-	warning: null | string;
+	warning?: string;
 	warningAmount?: number;
 };
 

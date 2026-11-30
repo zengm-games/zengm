@@ -15,6 +15,7 @@ import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { confirm } from "../util/confirm.tsx";
 import { getCols } from "../../common/getCols.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const PlayerList = ({
 	updateProtectedPids,
@@ -55,19 +56,23 @@ const PlayerList = ({
 		return {
 			key: p.pid,
 			data: [
-				<input
-					className="form-check-input"
-					type="checkbox"
-					checked={protectedPids.includes(p.pid)}
-					disabled={numRemaining <= 0 && !protectedPids.includes(p.pid)}
-					onChange={() => {
-						if (!protectedPids.includes(p.pid)) {
-							updateProtectedPids([...protectedPids, p.pid]);
-						} else {
-							updateProtectedPids(protectedPids.filter((pid) => pid !== p.pid));
-						}
-					}}
-				/>,
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						checked={protectedPids.includes(p.pid)}
+						disabled={numRemaining <= 0 && !protectedPids.includes(p.pid)}
+						onChange={() => {
+							if (!protectedPids.includes(p.pid)) {
+								updateProtectedPids([...protectedPids, p.pid]);
+							} else {
+								updateProtectedPids(
+									protectedPids.filter((pid) => pid !== p.pid),
+								);
+							}
+						}}
+					/>,
+				),
 				wrappedPlayerNameLabels({
 					pid: p.pid,
 					injury: p.injury,
@@ -85,9 +90,10 @@ const PlayerList = ({
 				wrappedContractAmount(p),
 				wrappedContractExp(p),
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
-				wrappedSafeHtml(p.latestTransaction, {
+				{
+					...wrappedSafeHtml(p.latestTransaction),
 					sortValue: p.latestTransactionSeason,
-				}),
+				},
 			],
 			classNames: {
 				"table-success": protectedPids.includes(p.pid),

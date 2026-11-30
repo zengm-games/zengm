@@ -16,6 +16,7 @@ import { Fragment, type ReactNode } from "react";
 import { formatPlayerAwardName } from "../../common/awards.ts";
 import clsx from "clsx";
 import type { getAwardCandidates } from "../../worker/core/awards/getAwardCandidates.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const MARGIN = 14;
 
@@ -154,20 +155,16 @@ const getRows = ({
 
 					return wrappedStatWithChange(ps[stat], ps[stat] - ps2[stat], stat);
 				}),
-				{
-					value: (
-						<a
-							href={helpers.leagueUrl([
-								"compare_players",
-								`${p.pid}-${season - 1}-${comparePlayersRange},${p.pid}-${season}-${comparePlayersRange}`,
-							])}
-						>
-							Compare
-						</a>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<a
+						href={helpers.leagueUrl([
+							"compare_players",
+							`${p.pid}-${season - 1}-${comparePlayersRange},${p.pid}-${season}-${comparePlayersRange}`,
+						])}
+					>
+						Compare
+					</a>,
+				),
 			);
 		} else {
 			data.push(pr && showRatings ? pr.ovr : null);

@@ -12,6 +12,8 @@ import { LeadersTopText } from "./Leaders.tsx";
 import { formatStatsDropdown } from "./LeadersYears.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
+import { wrappedLink } from "../components/wrappedLink.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const LeadersProgressive = ({
 	allLeaders,
@@ -75,11 +77,7 @@ const LeadersProgressive = ({
 		"singleSeason",
 	] as const;
 
-	const spacer = {
-		value: <div style={{ width: 20 }} />,
-		searchValue: undefined,
-		sortValue: undefined,
-	};
+	const spacer = wrappedActionCell(<div style={{ width: 20 }} />);
 
 	const rows: DataTableRow<"player">[] = allLeaders.map(
 		({ season, ...row }) => {
@@ -95,13 +93,7 @@ const LeadersProgressive = ({
 					: undefined,
 				data: [
 					row.linkSeason
-						? {
-								value: (
-									<a href={helpers.leagueUrl(["history", season])}>{season}</a>
-								),
-								searchValue: season,
-								sortValue: season,
-							}
+						? wrappedLink(helpers.leagueUrl(["history", season]), season)
 						: season,
 					...leaderTypes.flatMap((type, i) => {
 						const p = row[type];

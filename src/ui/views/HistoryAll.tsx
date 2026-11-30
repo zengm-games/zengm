@@ -10,6 +10,7 @@ import {
 } from "../components/PlayerNameLabels.tsx";
 import { TeamLogoInline } from "../components/TeamLogoInline.tsx";
 import { useLocal } from "../util/local.ts";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 const awardName = (
 	award: {
@@ -119,13 +120,10 @@ const HistoryAll = ({ awards, seasons }: View<"historyAll">) => {
 	const rows = seasons.map((s) => {
 		let seasonLink;
 		if (s.champ) {
-			seasonLink = {
-				value: (
-					<a href={helpers.leagueUrl(["history", s.season])}>{s.season}</a>
-				),
-				searchValue: s.season,
-				sortValue: s.season,
-			};
+			seasonLink = wrappedLink(
+				helpers.leagueUrl(["history", s.season]),
+				s.season,
+			);
 		} else {
 			// This happens if there is missing data, such as from Delete Old Data
 			seasonLink = s.season;

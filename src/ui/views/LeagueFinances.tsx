@@ -8,6 +8,7 @@ import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../components/wrappedCurrency.ts";
 import { useLocal } from "../util/local.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const LeagueFinances = ({ season, teams }: View<"leagueFinances">) => {
 	useTitleBar({
@@ -121,20 +122,16 @@ const LeagueFinances = ({ season, teams }: View<"leagueFinances">) => {
 		}
 
 		data.push(
-			{
-				value: (
-					<button
-						className="btn btn-light-bordered btn-xs"
-						onClick={async () => {
-							await toWorker("actions", "tradeFor", { tid: t.seasonAttrs.tid });
-						}}
-					>
-						Trade With
-					</button>
-				),
-				searchValue: undefined,
-				sortValue: undefined,
-			},
+			wrappedActionCell(
+				<button
+					className="btn btn-light-bordered btn-xs"
+					onClick={async () => {
+						await toWorker("actions", "tradeFor", { tid: t.seasonAttrs.tid });
+					}}
+				>
+					Trade With
+				</button>,
+			),
 			t.seasonAttrs.expenseLevels.scouting,
 			t.seasonAttrs.expenseLevels.coaching,
 			t.seasonAttrs.expenseLevels.health,

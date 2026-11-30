@@ -41,7 +41,7 @@ const evalFilter = (
 ) => {
 	if (not) {
 		const checkTextSearch = () => {
-			const searchVal = normalizeIntl(getSearchVal(value, false));
+			const searchVal = normalizeIntl(getSearchVal(value));
 
 			if (!exact && !searchVal.includes(text)) {
 				return true;
@@ -81,7 +81,7 @@ const evalFilter = (
 		}
 	} else {
 		const checkTextSearch = () => {
-			const searchVal = normalizeIntl(getSearchVal(value, false));
+			const searchVal = normalizeIntl(getSearchVal(value));
 
 			if (!exact && searchVal.includes(text)) {
 				return true;

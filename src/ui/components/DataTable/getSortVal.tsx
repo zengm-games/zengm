@@ -52,18 +52,7 @@ const getSortVal = (
 	value: DataTableCell,
 	sortType: SortType | undefined,
 ): SortVal => {
-	let cellValue;
-	try {
-		cellValue = getCellValue(value, "sortValue");
-	} catch (error) {
-		console.error(
-			`getSortVal error on value "${String(value)}" and sortType "${String(
-				sortType,
-			)}"`,
-			error,
-		);
-		return undefined;
-	}
+	const cellValue = getCellValue(value, "sortValue");
 
 	if (cellValue === null || cellValue === undefined) {
 		if (sortType === "number" || sortType === "record") {

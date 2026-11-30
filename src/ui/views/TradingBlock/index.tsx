@@ -26,6 +26,7 @@ import { getTradeBlockedReason } from "../../../common/transactionPhases.ts";
 import { Offer, type OfferType } from "../../components/TradeOffers/Offer.tsx";
 import { OfferTable } from "../../components/TradeOffers/OfferTable.tsx";
 import { pickScore, playerScore } from "../../components/TradeOffers/scores.ts";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 const OfferPlayers = ({
 	className,
@@ -357,18 +358,16 @@ const TradingBlock = ({
 			key: p.pid,
 			data: [
 				{
-					title: p.untradableMsg,
-					value: (
+					...wrappedActionCell(
 						<input
 							className="form-check-input"
 							type="checkbox"
 							checked={checked}
 							disabled={p.untradable}
 							onChange={() => handleChangeAsset("pids", p.pid)}
-						/>
+						/>,
 					),
-					searchValue: undefined,
-					sortValue: undefined,
+					title: p.untradableMsg,
 				},
 				wrappedPlayerNameLabels({
 					pid: p.pid,
@@ -398,19 +397,18 @@ const TradingBlock = ({
 		return {
 			key: pick.dpid,
 			data: [
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						checked={state.dpids.includes(pick.dpid)}
+						onChange={() => handleChangeAsset("dpids", pick.dpid)}
+					/>,
+				),
 				{
-					value: (
-						<input
-							className="form-check-input"
-							type="checkbox"
-							checked={state.dpids.includes(pick.dpid)}
-							onChange={() => handleChangeAsset("dpids", pick.dpid)}
-						/>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
+					...wrappedSafeHtml(pick.desc),
+					sortValue: i,
 				},
-				wrappedSafeHtml(pick.desc, { sortValue: i }),
 			],
 		};
 	});

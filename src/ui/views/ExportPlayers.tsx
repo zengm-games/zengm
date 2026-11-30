@@ -13,6 +13,7 @@ import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useSelectedRows } from "../components/DataTable/useBulkSelectRows.ts";
 import { ActionButton } from "../components/ActionButton.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 // For seasonsByPid, key is pid and value is season. No support for exporting the same player from multiple seasons
 export const exportPlayers = async (
@@ -157,23 +158,19 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			},
 			data: [
 				...commonRows(p),
-				{
-					value: (
-						<button
-							className="btn btn-xs btn-primary"
-							disabled={exporting || selectedPids.has(p.pid)}
-							onClick={() => {
-								setSelected([...selected, { p, season }]);
-								selectedRows.delete(p.pid);
-							}}
-							title="Add player to export"
-						>
-							Add
-						</button>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<button
+						className="btn btn-xs btn-primary"
+						disabled={exporting || selectedPids.has(p.pid)}
+						onClick={() => {
+							setSelected([...selected, { p, season }]);
+							selectedRows.delete(p.pid);
+						}}
+						title="Add player to export"
+					>
+						Add
+					</button>,
+				),
 			],
 		};
 	});
@@ -190,22 +187,18 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			data: [
 				i + 1,
 				...commonRows(p),
-				{
-					value: (
-						<button
-							className="btn btn-xs btn-primary"
-							disabled={exporting}
-							onClick={() => {
-								setSelected(selected.filter((row) => row.p.pid !== p.pid));
-							}}
-							title="Remove player from export"
-						>
-							Remove
-						</button>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<button
+						className="btn btn-xs btn-primary"
+						disabled={exporting}
+						onClick={() => {
+							setSelected(selected.filter((row) => row.p.pid !== p.pid));
+						}}
+						title="Remove player from export"
+					>
+						Remove
+					</button>,
+				),
 			],
 		};
 	});

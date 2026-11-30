@@ -9,6 +9,7 @@ import PickText from "./TradeSummary/PickText.tsx";
 import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
 import { bySport } from "../../common/sportFunctions.ts";
 import { useLocal } from "../util/local.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const PlayerInfo = ({
 	asset,
@@ -222,15 +223,9 @@ const FrivolitiesTrades = ({
 				},
 				...teamCols[0]!,
 				...teamCols[1]!,
-				{
-					value: (
-						<a href={helpers.leagueUrl(["trade_summary", trade.eid])}>
-							Details
-						</a>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<a href={helpers.leagueUrl(["trade_summary", trade.eid])}>Details</a>,
+				),
 			],
 			classNames: {
 				"table-info":

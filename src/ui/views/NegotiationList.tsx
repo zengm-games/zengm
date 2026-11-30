@@ -129,9 +129,10 @@ const NegotiationList = ({
 				!challengeNoRatings ? p.ratings.ovr : null,
 				!challengeNoRatings ? p.ratings.pot : null,
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
-				wrappedSafeHtml(p.latestTransaction, {
+				{
+					...wrappedSafeHtml(p.latestTransaction),
 					sortValue: p.latestTransactionSeason,
-				}),
+				},
 				wrappedMood({
 					defaultType: "user",
 					maxWidth: true,

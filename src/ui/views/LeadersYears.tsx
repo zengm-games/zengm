@@ -10,6 +10,7 @@ import { makeResponsiveDropdownOption } from "../../common/makeResponsiveDropdow
 import { range } from "../../common/utils.ts";
 import { PlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import { getCol } from "../../common/getCol.ts";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 export const formatStatsDropdown = (stats: string[]) =>
 	stats.map((stat) => {
@@ -77,13 +78,7 @@ const LeadersYears = ({
 					: undefined,
 				data: [
 					linkSeason
-						? {
-								value: (
-									<a href={helpers.leagueUrl(["history", season])}>{season}</a>
-								),
-								searchValue: season,
-								sortValue: season,
-							}
+						? wrappedLink(helpers.leagueUrl(["history", season]), season)
 						: season,
 					...leaders.map((p) => ({
 						value: (

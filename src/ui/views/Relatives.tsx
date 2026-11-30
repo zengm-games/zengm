@@ -8,6 +8,9 @@ import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useLocal } from "../util/local.ts";
 import { last } from "../../common/utils.ts";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
+import { wrappedLink } from "../components/wrappedLink.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const Relatives = ({ pid, players, stats }: View<"relatives">) => {
 	const target =
@@ -99,37 +102,34 @@ const Relatives = ({ pid, players, stats }: View<"relatives">) => {
 				last(p.ratings).pos,
 				p.draft.year,
 				p.retiredYear === Infinity ? null : p.retiredYear,
-				<a
-					href={helpers.leagueUrl([
+				wrappedLink(
+					helpers.leagueUrl([
 						"frivolities",
 						"most",
 						"college",
 						window.encodeURIComponent(college),
-					])}
-				>
-					{college}
-				</a>,
+					]),
+					college,
+				),
 				p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : "",
 				showRatings ? p.peakOvr : null,
 				...relationArray,
-				p.pid !== pid ? (
-					<a href={helpers.leagueUrl(["frivolities", "relatives", p.pid])}>
-						Details
-					</a>
-				) : null,
+				p.pid !== pid
+					? wrappedActionCell(
+							<a href={helpers.leagueUrl(["frivolities", "relatives", p.pid])}>
+								Details
+							</a>,
+						)
+					: null,
 				p.numFathers,
 				p.numBrothers,
 				p.numSons,
 				p.bestStats.season,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.bestStats.abbrev}_${p.bestStats.tid}`,
-						p.bestStats.season,
-					])}
-				>
-					{p.bestStats.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.bestStats.tid,
+					abbrev: p.bestStats.abbrev,
+					season: p.bestStats.season,
+				}),
 				...stats.map((stat) => helpers.roundStat(p.bestStats[stat], stat)),
 				...stats.map((stat) => helpers.roundStat(p.careerStats[stat], stat)),
 			],

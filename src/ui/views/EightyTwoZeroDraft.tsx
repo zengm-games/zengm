@@ -17,6 +17,7 @@ import { toWorker } from "../util/toWorker.ts";
 import { HelpPopover } from "../components/HelpPopover.tsx";
 import useLocalStorageState from "use-local-storage-state";
 import { realtimeUpdate } from "../util/realtimeUpdate.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const NUM_ROUNDS = 12;
 
@@ -485,19 +486,21 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 			key: p.pid ?? i,
 			classNames: locked || alreadyDrafted ? "text-body-secondary" : undefined,
 			data: [
-				locked ? (
-					<span className="badge bg-secondary">Locked</span>
-				) : alreadyDrafted ? (
-					<span className="badge bg-secondary">Drafted</span>
-				) : (
-					<button
-						className="btn btn-xs btn-primary"
-						disabled={disabled}
-						onClick={() => pickPlayer(i)}
-						title="Draft player"
-					>
-						Draft
-					</button>
+				wrappedActionCell(
+					locked ? (
+						<span className="badge bg-secondary">Locked</span>
+					) : alreadyDrafted ? (
+						<span className="badge bg-secondary">Drafted</span>
+					) : (
+						<button
+							className="btn btn-xs btn-primary"
+							disabled={disabled}
+							onClick={() => pickPlayer(i)}
+							title="Draft player"
+						>
+							Draft
+						</button>
+					),
 				),
 				getPlayerNameLabels(
 					p,

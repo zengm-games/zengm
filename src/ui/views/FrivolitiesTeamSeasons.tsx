@@ -11,6 +11,7 @@ import {
 } from "../components/MovOrDiff.tsx";
 import { TeamLogoInline } from "../components/TeamLogoInline.tsx";
 import { useLocal } from "../util/local.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const FrivolitiesTeamSeasons = ({
 	description,
@@ -92,10 +93,12 @@ const FrivolitiesTeamSeasons = ({
 					}
 					return value;
 				}),
-				<>
-					<a href={helpers.leagueUrl(["standings", ts.season])}>Standings</a> |{" "}
-					<a href={helpers.leagueUrl(["playoffs", ts.season])}>Playoffs</a>
-				</>,
+				wrappedActionCell(
+					<>
+						<a href={helpers.leagueUrl(["standings", ts.season])}>Standings</a>{" "}
+						| <a href={helpers.leagueUrl(["playoffs", ts.season])}>Playoffs</a>
+					</>,
+				),
 			],
 			classNames: {
 				"table-info": ts.tid === userTid,

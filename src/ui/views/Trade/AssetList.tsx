@@ -11,6 +11,7 @@ import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
 import type { HandleToggle } from "./index.tsx";
 import { range } from "../../../common/utils.ts";
 import { wrappedSafeHtml } from "../../components/SafeHtml.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 type HandleBulk = (
 	type: "check" | "clear",
@@ -37,25 +38,20 @@ const genPlayerRows = (
 		return {
 			key: p.pid,
 			data: [
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						title={p.untradableMsg}
+						checked={p.included}
+						disabled={p.untradable}
+						onChange={() => {
+							handleToggle(userOrOther, "player", "include", p.pid);
+						}}
+					/>,
+				),
 				{
-					value: (
-						<input
-							className="form-check-input"
-							type="checkbox"
-							title={p.untradableMsg}
-							checked={p.included}
-							disabled={p.untradable}
-							onChange={() => {
-								handleToggle(userOrOther, "player", "include", p.pid);
-							}}
-						/>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
-				{
-					title: p.untradableMsg ?? "Exclude this player from counter offers",
-					value: (
+					...wrappedActionCell(
 						<input
 							className="form-check-input"
 							type="checkbox"
@@ -64,10 +60,9 @@ const genPlayerRows = (
 							onChange={() => {
 								handleToggle(userOrOther, "player", "exclude", p.pid);
 							}}
-						/>
+						/>,
 					),
-					searchValue: undefined,
-					sortValue: undefined,
+					title: p.untradableMsg ?? "Exclude this player from counter offers",
 				},
 				wrappedPlayerNameLabels({
 					pid: p.pid,
@@ -104,36 +99,28 @@ const genPickRows = (
 		return {
 			key: pick.dpid,
 			data: [
-				{
-					value: (
-						<input
-							className="form-check-input"
-							name="other-dpids"
-							type="checkbox"
-							checked={pick.included}
-							onChange={() => {
-								handleToggle(userOrOther, "pick", "include", pick.dpid);
-							}}
-						/>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
-				{
-					value: (
-						<input
-							className="form-check-input"
-							type="checkbox"
-							title="Exclude this pick from counter offers"
-							checked={pick.excluded}
-							onChange={() => {
-								handleToggle(userOrOther, "pick", "exclude", pick.dpid);
-							}}
-						/>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						name="other-dpids"
+						type="checkbox"
+						checked={pick.included}
+						onChange={() => {
+							handleToggle(userOrOther, "pick", "include", pick.dpid);
+						}}
+					/>,
+				),
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						title="Exclude this pick from counter offers"
+						checked={pick.excluded}
+						onChange={() => {
+							handleToggle(userOrOther, "pick", "exclude", pick.dpid);
+						}}
+					/>,
+				),
 				wrappedSafeHtml(pick.desc),
 			],
 			classNames: {

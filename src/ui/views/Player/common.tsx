@@ -27,7 +27,7 @@ export const highlightLeaderText = (
 	</>
 );
 
-export const MaybeBold = ({
+const MaybeBold = ({
 	bold,
 	children,
 }: {

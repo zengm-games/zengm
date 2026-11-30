@@ -16,6 +16,7 @@ import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { CountryFlag } from "../components/CountryFlag.tsx";
 import { useLocal } from "../util/local.ts";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 	useTitleBar({
@@ -94,22 +95,15 @@ const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 					neverShowCountry: true,
 				}),
 				p.ratings.pos,
-				{
-					value: (
-						<a
-							href={helpers.leagueUrl([
-								"frivolities",
-								"most",
-								"jersey_number",
-								p.stats.jerseyNumber,
-							])}
-						>
-							{p.stats.jerseyNumber}
-						</a>
-					),
-					searchValue: p.stats.jerseyNumber,
-					sortValue: p.stats.jerseyNumber,
-				},
+				wrappedLink(
+					helpers.leagueUrl([
+						"frivolities",
+						"most",
+						"jersey_number",
+						p.stats.jerseyNumber,
+					]),
+					p.stats.jerseyNumber,
+				),
 				wrappedTeamAbbrevLink({
 					tid: p.stats.tid,
 					abbrev: p.stats.abbrev,
@@ -149,22 +143,15 @@ const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 					sortValue: p.born.loc,
 					searchValue: p.born.loc,
 				},
-				{
-					value: (
-						<a
-							href={helpers.leagueUrl([
-								"frivolities",
-								"most",
-								"college",
-								window.encodeURIComponent(college),
-							])}
-						>
-							{college}
-						</a>
-					),
-					searchValue: college,
-					sortValue: college,
-				},
+				wrappedLink(
+					helpers.leagueUrl([
+						"frivolities",
+						"most",
+						"college",
+						window.encodeURIComponent(college),
+					]),
+					college,
+				),
 				p.draft.year,
 				p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : null,
 				p.experience,

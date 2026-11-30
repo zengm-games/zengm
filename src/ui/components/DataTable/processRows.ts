@@ -38,11 +38,7 @@ export const processRows = ({
 							continue;
 						}
 
-						if (
-							normalizeIntl(getSearchVal(row.data[i], false)).includes(
-								searchText,
-							)
-						) {
+						if (normalizeIntl(getSearchVal(row.data[i])).includes(searchText)) {
 							found = true;
 							break;
 						}

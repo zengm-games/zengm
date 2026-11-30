@@ -23,89 +23,99 @@ type Props = {
 		  }
 	);
 
-export const TeamAbbrevLink = (props: Props) => {
-	const { tid, abbrev, className, oppTid, season } = props;
+// Shared by TeamAbbrevLink and wrappedTeamAbbrevLink, so the rendered text and the sort/search text can't get out of sync. undefined means render nothing, and no href means render plain text.
+const getTeamAbbrevLinkInfo = (
+	props: Props,
+):
+	| {
+			text: string;
+			title?: string;
+			href?: Parameters<typeof helpers.leagueUrl>[0];
+	  }
+	| undefined => {
+	const { tid, abbrev, oppTid, season } = props;
 
 	if (!abbrev || tid === undefined) {
-		return null;
+		return;
 	}
 
 	if (oppTid !== undefined && isAllStarTeamInGame(tid, oppTid)) {
-		if (season === undefined) {
-			return <span className={className}>{abbrev}</span>;
-		}
-
-		return (
-			<a
-				className={className}
-				href={helpers.leagueUrl(["all_star", "teams", season])}
-			>
-				{abbrev}
-			</a>
-		);
+		return {
+			text: abbrev,
+			href: season !== undefined ? ["all_star", "teams", season] : undefined,
+		};
 	}
 
 	if (tid === PLAYER.DOES_NOT_EXIST) {
-		return (
-			<span className={className} title="Does Not Exist">
-				DNE
-			</span>
-		);
+		return {
+			text: "DNE",
+			title: "Does Not Exist",
+		};
 	}
 
 	if (tid === PLAYER.TOT) {
+		return {
+			text: "TOT",
+			title: season !== undefined ? `Total for ${season}` : "Total",
+		};
+	}
+
+	if (tid === PLAYER.FREE_AGENT) {
+		return {
+			text: abbrev,
+			href: ["free_agents"],
+		};
+	}
+
+	if (tid === PLAYER.UNDRAFTED) {
+		return {
+			text: abbrev,
+			href: ["draft_scouting"],
+		};
+	}
+
+	if (tid < 0) {
+		// Weird or retired
+		return;
+	}
+
+	if (props.page === "team_history") {
+		return {
+			text: abbrev,
+			href: ["team_history", `${abbrev}_${tid}`],
+		};
+	}
+
+	return {
+		text: abbrev,
+		href: ["roster", `${abbrev}_${tid}`, season],
+	};
+};
+
+export const TeamAbbrevLink = (props: Props) => {
+	const info = getTeamAbbrevLinkInfo(props);
+
+	if (!info) {
+		return null;
+	}
+
+	if (info.href === undefined) {
 		return (
-			<span
-				className={className}
-				title={season !== undefined ? `Total for ${season}` : "Total"}
-			>
-				TOT
+			<span className={props.className} title={info.title}>
+				{info.text}
 			</span>
 		);
 	}
 
-	let leagueUrlParam: Parameters<typeof helpers.leagueUrl>[0];
-
-	if (tid === PLAYER.FREE_AGENT) {
-		leagueUrlParam = ["free_agents"];
-	} else if (tid === PLAYER.UNDRAFTED) {
-		leagueUrlParam = ["draft_scouting"];
-	} else if (tid < 0) {
-		// Weird or retired
-		return null;
-	} else if (props.page === "team_history") {
-		leagueUrlParam = ["team_history", `${abbrev}_${tid}`];
-	} else {
-		leagueUrlParam = ["roster", `${abbrev}_${tid}`, season];
-	}
-
 	return (
-		<a className={className} href={helpers.leagueUrl(leagueUrlParam)}>
-			{abbrev}
+		<a className={props.className} href={helpers.leagueUrl(info.href)}>
+			{info.text}
 		</a>
 	);
 };
 
 export const wrappedTeamAbbrevLink = (props: Props) => {
-	const { tid, abbrev, oppTid } = props;
-
-	let text;
-	if (!abbrev || tid === undefined) {
-		text = undefined;
-	} else if (oppTid !== undefined && isAllStarTeamInGame(tid, oppTid)) {
-		text = abbrev;
-	} else if (tid === PLAYER.DOES_NOT_EXIST) {
-		text = "DNE";
-	} else if (tid === PLAYER.TOT) {
-		text = "TOT";
-	} else if (tid === PLAYER.FREE_AGENT || tid === PLAYER.UNDRAFTED) {
-		// Rendered as a link with abbrev, like a real team
-		text = abbrev;
-	} else if (tid < 0) {
-		text = undefined;
-	} else {
-		text = abbrev;
-	}
+	const text = getTeamAbbrevLinkInfo(props)?.text;
 
 	return {
 		value: <TeamAbbrevLink {...props} />,

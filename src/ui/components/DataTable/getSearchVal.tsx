@@ -1,24 +1,14 @@
 import { getCellValue } from "./getCellValue.ts";
 import type { DataTableCell } from "./index.tsx";
 
-const getSearchVal = (
-	value: DataTableCell,
-	toLowerCase: boolean = true,
-): string => {
-	try {
-		const searchVal = getCellValue(value, "searchValue");
+const getSearchVal = (value: DataTableCell): string => {
+	const searchVal = getCellValue(value, "searchValue");
 
-		if (searchVal != null) {
-			return toLowerCase
-				? searchVal.toString().toLowerCase()
-				: searchVal.toString();
-		}
-
-		return "";
-	} catch (error) {
-		console.error(`getSearchVal error on value "${String(value)}"`, error);
+	if (searchVal === null || searchVal === undefined) {
 		return "";
 	}
+
+	return String(searchVal);
 };
 
 export default getSearchVal;

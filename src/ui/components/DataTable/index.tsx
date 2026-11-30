@@ -276,14 +276,19 @@ export const DataTable = <Type extends MetadataType = undefined>({
 			state,
 		}).map((row) =>
 			row.data.map((value, i) => {
-				if (value != null && Object.hasOwn(value as any, "exportValue")) {
-					return (value as any).exportValue;
+				if (
+					value !== null &&
+					typeof value === "object" &&
+					value.exportValue !== undefined
+				) {
+					return String(value.exportValue);
 				}
 				const sortType = columns[i]!.sortType;
 				if (sortType === "number") {
-					return getSortVal(value, sortType);
+					const sortVal = getSortVal(value, sortType);
+					return sortVal === undefined ? "" : String(sortVal);
 				}
-				return getSearchVal(value, false);
+				return getSearchVal(value);
 			}),
 		);
 		const output = csvFormatRows([colNames, ...processedRows]);

@@ -11,7 +11,7 @@ import clsx from "clsx";
 import { InjuryIcon } from "../components/InjuryIcon.tsx";
 import { useLocal } from "../util/local.ts";
 import { isAllStarTid } from "../../common/specialGames.ts";
-import { TeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 
 type DecisionPlayer = {
 	w: number;
@@ -131,6 +131,23 @@ export const BaseballDecision = ({
 	return null;
 };
 
+const wrappedSeedAndTeamAbbrevLink = (
+	seed: number | undefined,
+	props: Parameters<typeof wrappedTeamAbbrevLink>[0],
+) => {
+	const cell = wrappedTeamAbbrevLink(props);
+
+	return {
+		...cell,
+		value: (
+			<>
+				{seed !== undefined ? `${seed}. ` : null}
+				{cell.value}
+			</>
+		),
+	};
+};
+
 const wrappedBaseballDecision = (p: DecisionPlayer, hideRecord: boolean) => {
 	let searchValue: string | undefined;
 	let sortValue = ""; // Otherwise it doesn't work if undefined
@@ -221,37 +238,19 @@ const PlayerGameLog = ({
 			key: i,
 			data: [
 				i + 1,
-				{
-					value: (
-						<>
-							{game.seed !== undefined ? `${game.seed}. ` : null}
-							<TeamAbbrevLink
-								tid={game.tid}
-								abbrev={game.abbrev}
-								oppTid={game.oppTid}
-								season={season}
-							/>
-						</>
-					),
-					sortValue: game.abbrev,
-					searchValue: game.abbrev,
-				},
+				wrappedSeedAndTeamAbbrevLink(game.seed, {
+					tid: game.tid,
+					abbrev: game.abbrev,
+					oppTid: game.oppTid,
+					season,
+				}),
 				game.away ? "@" : "",
-				{
-					value: (
-						<>
-							{game.oppSeed !== undefined ? `${game.oppSeed}. ` : null}
-							<TeamAbbrevLink
-								tid={game.oppTid}
-								abbrev={game.oppAbbrev}
-								oppTid={game.tid}
-								season={season}
-							/>
-						</>
-					),
-					sortValue: game.oppAbbrev,
-					searchValue: game.oppAbbrev,
-				},
+				wrappedSeedAndTeamAbbrevLink(game.oppSeed, {
+					tid: game.oppTid,
+					abbrev: game.oppAbbrev,
+					oppTid: game.tid,
+					season,
+				}),
 				{
 					value: (
 						<a

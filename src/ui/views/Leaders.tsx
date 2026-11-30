@@ -9,6 +9,7 @@ import { bySport } from "../../common/sportFunctions.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { PlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import { TeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 export const LeadersTopText = ({
 	includeHighlight,
@@ -153,34 +154,30 @@ const Leaders = ({
 										},
 									},
 									// Not sortable or searchable because of disableSort and hideAllControls
-									{
-										value: (
-											<>
-												<PlayerNameLabels
-													pid={p.pid}
-													injury={p.injury}
-													season={numericSeason}
-													skills={p.skills}
-													defaultWatch={p.watch}
-													firstName={p.firstName}
-													firstNameShort={p.firstNameShort}
-													lastName={p.lastName}
-													alwaysUseFirstNameShort
+									wrappedActionCell(
+										<>
+											<PlayerNameLabels
+												pid={p.pid}
+												injury={p.injury}
+												season={numericSeason}
+												skills={p.skills}
+												defaultWatch={p.watch}
+												firstName={p.firstName}
+												firstNameShort={p.firstNameShort}
+												lastName={p.lastName}
+												alwaysUseFirstNameShort
+											/>
+											<span className="mx-2">
+												<TeamAbbrevLink
+													tid={p.tid}
+													abbrev={p.abbrev}
+													{...teamLinkTarget}
 												/>
-												<span className="mx-2">
-													<TeamAbbrevLink
-														tid={p.tid}
-														abbrev={p.abbrev}
-														{...teamLinkTarget}
-													/>
-													{seasonText}
-												</span>
-												{p.pos}
-											</>
-										),
-										searchValue: undefined,
-										sortValue: undefined,
-									},
+												{seasonText}
+											</span>
+											{p.pos}
+										</>,
+									),
 									{
 										value: helpers.roundStat(p.stat, cat.stat, totals),
 										classNames: "text-end",

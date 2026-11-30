@@ -9,6 +9,7 @@ import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useLocal } from "../util/local.ts";
 import { last } from "../../common/utils.ts";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 const FrivolitiesDraftClasses = ({
 	draftClasses,
@@ -66,15 +67,10 @@ const FrivolitiesDraftClasses = ({
 			},
 			data: [
 				i + 1,
-				{
-					value: (
-						<a href={helpers.leagueUrl(["draft_history", draftClass.season])}>
-							{draftClass.season}
-						</a>
-					),
-					searchValue: draftClass.season,
-					sortValue: draftClass.season,
-				},
+				wrappedLink(
+					helpers.leagueUrl(["draft_history", draftClass.season]),
+					draftClass.season,
+				),
 				helpers.roundStat(
 					draftClass.value,
 					bySport({

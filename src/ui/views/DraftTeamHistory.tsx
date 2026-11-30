@@ -13,6 +13,7 @@ import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
 import { wrappedDraftAbbrev } from "../components/DraftAbbrev.tsx";
 import { wrappedSkillsBlock } from "../components/SkillsBlock.tsx";
 import { wrappedPlusMinus } from "../components/PlusMinus.tsx";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 const DraftTeamHistory = ({
 	players,
@@ -102,15 +103,10 @@ const DraftTeamHistory = ({
 				playoffs: "regularSeason",
 			},
 			data: [
-				{
-					value: (
-						<a href={helpers.leagueUrl(["draft_history", p.draft.year])}>
-							{p.draft.year}
-						</a>
-					),
-					searchValue: p.draft.year,
-					sortValue: p.draft.year,
-				},
+				wrappedLink(
+					helpers.leagueUrl(["draft_history", p.draft.year]),
+					p.draft.year,
+				),
 				`${p.draft.round}-${p.draft.pick}`,
 				p.preLotteryRank,
 				p.lotteryChange !== undefined

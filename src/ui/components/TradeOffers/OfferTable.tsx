@@ -14,6 +14,7 @@ import { wrappedCurrency } from "../wrappedCurrency.ts";
 import { wrappedTeamAbbrevLink } from "../TeamAbbrevLink.tsx";
 import { OvrChange } from "../../views/Trade/Summary.tsx";
 import type { OfferType } from "./Offer.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 export const OfferTable = ({
 	assetCols,
@@ -83,26 +84,22 @@ export const OfferTable = ({
 		return {
 			key: i,
 			data: [
-				{
-					value: (
-						<SaveTrade
-							tradeTeams={[
-								{
-									pids: offer.pidsUser,
-									dpids: offer.dpidsUser,
-									tid: userTid,
-								},
-								{
-									pids: offer.pids,
-									dpids: offer.dpids,
-									tid: offer.tid,
-								},
-							]}
-						/>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<SaveTrade
+						tradeTeams={[
+							{
+								pids: offer.pidsUser,
+								dpids: offer.dpidsUser,
+								tid: userTid,
+							},
+							{
+								pids: offer.pids,
+								dpids: offer.dpids,
+								tid: offer.tid,
+							},
+						]}
+					/>,
+				),
 				wrappedTeamAbbrevLink({ tid: offer.tid, abbrev: t.abbrev }),
 				helpers.formatRecord(offer),
 				offer.strategy,
@@ -143,39 +140,35 @@ export const OfferTable = ({
 						offer.summary.warning ? "table-danger" : undefined,
 					),
 				},
-				{
-					value: (
-						<div className="d-flex align-items-center">
+				wrappedActionCell(
+					<div className="d-flex align-items-center">
+						<button
+							type="submit"
+							className="btn btn-light-bordered"
+							onClick={() => {
+								handleNegotiate({
+									tid: offer.tid,
+									pids: offer.pids,
+									pidsUser: offer.pidsUser,
+									dpids: offer.dpids,
+									dpidsUser: offer.dpidsUser,
+								});
+							}}
+						>
+							Negotiate
+						</button>
+						{handleRemove ? (
 							<button
-								type="submit"
-								className="btn btn-light-bordered"
+								type="button"
+								className="btn-close ms-2 p-0"
+								title="Remove trade from list"
 								onClick={() => {
-									handleNegotiate({
-										tid: offer.tid,
-										pids: offer.pids,
-										pidsUser: offer.pidsUser,
-										dpids: offer.dpids,
-										dpidsUser: offer.dpidsUser,
-									});
+									handleRemove(offer.tid);
 								}}
-							>
-								Negotiate
-							</button>
-							{handleRemove ? (
-								<button
-									type="button"
-									className="btn-close ms-2 p-0"
-									title="Remove trade from list"
-									onClick={() => {
-										handleRemove(offer.tid);
-									}}
-								/>
-							) : null}
-						</div>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+							/>
+						) : null}
+					</div>,
+				),
 			],
 		};
 	});

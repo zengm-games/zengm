@@ -29,6 +29,7 @@ import { HelpPopover } from "../../components/HelpPopover.tsx";
 import { showUndoNotification } from "../../components/UndoNotification.tsx";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { AsyncButton } from "../../components/AsyncButton.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 const handleRelease = async (
 	p: View<"roster">["players"][number],
@@ -313,7 +314,9 @@ const Roster = ({
 					searchValue: p.born.loc,
 				},
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
-				...(editable ? [<PlayingTime p={p} userTid={userTid} />] : []),
+				...(editable
+					? [wrappedActionCell(<PlayingTime p={p} userTid={userTid} />)]
+					: []),
 				...(showMood
 					? [
 							wrappedMood({
@@ -325,32 +328,36 @@ const Roster = ({
 					: []),
 				...(showRelease
 					? [
-							<AsyncButton
-								className="btn btn-light-bordered btn-xs"
-								disabled={!p.canRelease}
-								onClick={() => handleRelease(p, phase, currentSeason)}
-							>
-								Release
-							</AsyncButton>,
+							wrappedActionCell(
+								<AsyncButton
+									className="btn btn-light-bordered btn-xs"
+									disabled={!p.canRelease}
+									onClick={() => handleRelease(p, phase, currentSeason)}
+								>
+									Release
+								</AsyncButton>,
+							),
 						]
 					: []),
 				...(showTradeFor || showTradingBlock
 					? [
-							<button
-								className="btn btn-light-bordered btn-xs"
-								disabled={p.untradable}
-								onClick={() => {
-									if (showTradeFor) {
-										toWorker("actions", "tradeFor", { pid: p.pid });
-									} else {
-										toWorker("actions", "addToTradingBlock", {
-											pids: [p.pid],
-										});
-									}
-								}}
-							>
-								{showTradeFor ? "Trade for" : "Trade away"}
-							</button>,
+							wrappedActionCell(
+								<button
+									className="btn btn-light-bordered btn-xs"
+									disabled={p.untradable}
+									onClick={() => {
+										if (showTradeFor) {
+											toWorker("actions", "tradeFor", { pid: p.pid });
+										} else {
+											toWorker("actions", "addToTradingBlock", {
+												pids: [p.pid],
+											});
+										}
+									}}
+								>
+									{showTradeFor ? "Trade for" : "Trade away"}
+								</button>,
+							),
 						]
 					: []),
 				wrappedSafeHtml(p.latestTransaction),

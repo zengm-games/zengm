@@ -23,6 +23,7 @@ import ScheduledEventEditor, { type Editing } from "./ScheduledEventEditor.tsx";
 import { PlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
 import { useLocal } from "../../util/local.ts";
 import { useAction } from "../../util/useAction.ts";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 const teamInfoKey = (key: string) => {
 	if (key === "region") {
@@ -358,47 +359,39 @@ const ScheduledEvents = (props: View<"scheduledEvents">) => {
 					sortValue: `${scheduledEvent.season} ${scheduledEvent.phase} ${scheduledEvent.id}`,
 				},
 				formatType(scheduledEvent.type),
-				{
-					value: (
-						<ViewEvent
-							all={scheduledEvents}
-							current={scheduledEvent}
-							teamInfoCache={teamInfoCache}
-						/>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
-				{
-					value: (
-						<div className="d-flex gap-2">
-							<button
-								className="btn btn-god-mode"
-								disabled={!canEdit}
-								onClick={() => {
-									setEditing({
-										type: scheduledEvent.type,
-										event: scheduledEvent,
-									});
-								}}
-								type="button"
-							>
-								Edit
-							</button>
-							<button
-								className="btn btn-danger"
-								onClick={async () => {
-									await deleteEvent(scheduledEvent.id);
-								}}
-								type="button"
-							>
-								Delete
-							</button>
-						</div>
-					),
-					searchValue: undefined,
-					sortValue: undefined,
-				},
+				wrappedActionCell(
+					<ViewEvent
+						all={scheduledEvents}
+						current={scheduledEvent}
+						teamInfoCache={teamInfoCache}
+					/>,
+				),
+				wrappedActionCell(
+					<div className="d-flex gap-2">
+						<button
+							className="btn btn-god-mode"
+							disabled={!canEdit}
+							onClick={() => {
+								setEditing({
+									type: scheduledEvent.type,
+									event: scheduledEvent,
+								});
+							}}
+							type="button"
+						>
+							Edit
+						</button>
+						<button
+							className="btn btn-danger"
+							onClick={async () => {
+								await deleteEvent(scheduledEvent.id);
+							}}
+							type="button"
+						>
+							Delete
+						</button>
+					</div>,
+				),
 			],
 		};
 	});

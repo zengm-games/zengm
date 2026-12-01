@@ -773,7 +773,7 @@ export const settings: Setting[] = (
 			godModeRequired: "existingLeagueOnly",
 			type: "int",
 			description:
-				'This only applies if Draft Type is set to "Custom lottery" or "Carry-Over Lottery Allocation (COLA)".',
+				'This only applies if Draft Type is set to "Custom lottery".',
 			descriptionLong: (
 				<>
 					<p>This only applies if Draft Type is set to "Custom lottery".</p>

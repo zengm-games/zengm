@@ -693,7 +693,13 @@ const getLeague = async (options: GetLeagueOptions) => {
 		let awards;
 		let seasonLeaders;
 		if (options.includePlayers && players) {
-			awards = getAwards(basketball.awards, players, initialTeams, options);
+			awards = getAwards(
+				basketball.awards,
+				players,
+				initialTeams,
+				playoffSeries,
+				options,
+			);
 
 			// Mark players as retired - don't delete, so we have full season stats and awards.
 			// This is done down here because it needs to be after the playoffSeries stuff adds the "Won Championship" award.

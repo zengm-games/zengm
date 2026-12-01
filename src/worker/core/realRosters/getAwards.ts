@@ -1,85 +1,48 @@
 import { PHASE, PLAYER, REAL_PLAYERS_INFO } from "../../../common/constants.ts";
-import {
-	groupByUnique,
-	omit,
-	orderBy,
-	assertDefined,
-} from "../../../common/utils.ts";
+import { groupByUnique, omit, assertDefined } from "../../../common/utils.ts";
 import type {
 	AwardInfoIndividual,
-	AwardInfoTeam,
 	Awards,
-	GameAttributesLeague,
 	GetLeagueOptionsReal,
-	PlayerAward,
 	TeamSeasonWithoutKey,
 } from "../../../common/types.ts";
 import type formatPlayerFactory from "./formatPlayerFactory.ts";
 import type formatScheduledEvents from "./formatScheduledEvents.ts";
+import type genPlayoffSeries from "./genPlayoffSeries.ts";
 import type { Basketball } from "./loadData.basketball.ts";
-import {
-	formatPlayerAward,
-	getDefaultAwardsByShortName,
-} from "./formatPlayerAward.ts";
+import { getAwardsBySeason } from "./awards.ts";
 
 type Teams = ReturnType<typeof formatScheduledEvents>["initialTeams"];
 
+type SeasonPlayoffSeries = ReturnType<typeof genPlayoffSeries>;
+
 type Player = ReturnType<Awaited<ReturnType<typeof formatPlayerFactory>>>;
 
-type AwardsBySeason = Record<
-	number,
-	{
-		slug: string;
-		award: PlayerAward;
-	}[]
->;
-
-let awardsBySeason: AwardsBySeason | undefined;
-
-const initAwardsBySeason = (
-	awards: Basketball["awards"],
-	defaultAwardsByShortName: Record<
-		string,
-		{
-			award: GameAttributesLeague["awards"][number];
-			index: number;
-		}
-	>,
-) => {
-	const bySeason: AwardsBySeason = {};
-
-	for (const [slug, awardsPlayer] of Object.entries(awards)) {
-		if (awardsPlayer) {
-			for (const awardTemp of awardsPlayer) {
-				const season = awardTemp.season;
-				if (!bySeason[season]) {
-					bySeason[season] = [];
-				}
-
-				let award: PlayerAward;
-				if (awardTemp.type !== undefined) {
-					award = awardTemp;
-				} else {
-					award = formatPlayerAward(awardTemp, defaultAwardsByShortName);
-				}
-
-				bySeason[season].push({
-					slug,
-					award,
-				});
-			}
-		}
+// Like processAwards, playoff series awards are grouped by the series the winner played in
+const getPlayoffSeriesGroup = (
+	seasonPlayoffSeries: SeasonPlayoffSeries | undefined,
+	roundIndex: number,
+	tid: number | undefined,
+): AwardInfoIndividual["group"] => {
+	const series = seasonPlayoffSeries?.series
+		.at(roundIndex)
+		?.find(
+			(series) =>
+				series.home.tid === tid || (series.away && series.away.tid === tid),
+		);
+	if (series?.away) {
+		return {
+			type: "playoffSeries",
+			tids: [series.home.tid, series.away.tid],
+		};
 	}
-
-	return bySeason;
 };
-
-let playersBySlug: Record<string, Player> | undefined;
 
 const getAwards = (
 	awards: Basketball["awards"],
 	players: Player[],
 	teams: Teams,
+	playoffSeries: SeasonPlayoffSeries[] | undefined,
 	options: GetLeagueOptionsReal,
 ) => {
 	if (
@@ -89,14 +52,8 @@ const getAwards = (
 		return;
 	}
 
-	const defaultAwardsByShortName = getDefaultAwardsByShortName();
-
-	if (!awardsBySeason) {
-		awardsBySeason = initAwardsBySeason(awards, defaultAwardsByShortName);
-	}
-	if (!playersBySlug) {
-		playersBySlug = groupByUnique(players, "srID");
-	}
+	const awardsBySeason = getAwardsBySeason(awards);
+	const playersBySlug = groupByUnique(players, "srID");
 
 	const seasonsRange: [number, number] = [
 		options.realStats === "all"
@@ -155,78 +112,61 @@ const getAwards = (
 	}
 
 	for (let season = seasonsRange[0]; season <= seasonsRange[1]; season++) {
-		const seasonAwards = awardsBySeason[season] ?? [];
+		const seasonAwards = awardsBySeason.get(season) ?? [];
+		const seasonPlayoffSeries = playoffSeries?.find(
+			(row) => row.season === season,
+		);
 
-		assertDefined(playersBySlug);
-
-		const individualAwardsByShortName: Record<string, AwardInfoIndividual> = {};
-		const teamAwardsByShortName: Record<string, AwardInfoTeam> = {};
-
-		const builtInAwards: Awards["awards"] = [];
-		for (const { slug, award } of seasonAwards) {
-			if (award.type !== undefined) {
-				continue;
-			}
-
-			const info = defaultAwardsByShortName[award.shortName]?.award;
-			if (!info) {
-				throw new Error("Should never happen");
-			}
-
-			const common = omit(info, ["group"]);
-
-			const p = playersBySlug[slug]!;
-			const pidAndTid: {
-				pid: number;
-				tid: number;
-			} = {
-				pid: p.pid,
-				tid: PLAYER.DOES_NOT_EXIST,
-			};
+		const getPidAndTid = (slug: string) => {
+			const p = playersBySlug[slug];
+			assertDefined(p);
 			const stats = p.stats?.findLast((row) => row.season === season);
-			if (stats) {
-				pidAndTid.tid = stats.tid;
-			} else {
-				console.log("tid not found", season, slug, award, p);
+			if (!stats) {
+				console.log("tid not found", season, slug, p);
+			}
+			return {
+				pid: p.pid,
+				tid: stats?.tid ?? PLAYER.DOES_NOT_EXIST,
+			};
+		};
+
+		const builtInAwards: Awards["awards"] = seasonAwards.map((seasonAward) => {
+			const common = omit(seasonAward.setting, ["group"]);
+
+			if (seasonAward.type === "individual") {
+				const award: AwardInfoIndividual = {
+					...common,
+					numTeams: undefined,
+
+					// Array.from rather than map, so missing ranks become empty objects. Only one winner per rank, any co-winners are just in player.awards.
+					winner: Array.from(seasonAward.slugsByRank, (slugs) => {
+						const slug = slugs?.[0];
+						return slug === undefined ? {} : getPidAndTid(slug);
+					}),
+				};
+
+				if (typeof award.statRange === "number") {
+					const group = getPlayoffSeriesGroup(
+						seasonPlayoffSeries,
+						award.statRange,
+						award.winner[0]?.tid,
+					);
+					if (group) {
+						award.group = group;
+					}
+				}
+
+				return award;
 			}
 
-			const numTeams = award.numTeams;
-			if (numTeams === undefined) {
-				// Individual award
-				let individualAward = individualAwardsByShortName[info.shortName];
-				if (!individualAward) {
-					individualAward = {
-						...common,
-						numTeams: undefined,
-						winner: [],
-					};
-					builtInAwards.push(individualAward);
-					individualAwardsByShortName[info.shortName] = individualAward;
-				}
-				const index = award.rank - 1;
-				individualAward.winner[index] = pidAndTid;
-
-				// Make sure there are never any undefined slots
-				for (let i = 0; i < index; i++) {
-					individualAward.winner[i] ??= {};
-				}
-			} else {
-				// Team award
-				const teamIndex = award.rank - 1;
-				let teamAward = teamAwardsByShortName[info.shortName];
-				if (!teamAward) {
-					teamAward = {
-						...common,
-						numTeams,
-						winner: [],
-					};
-					builtInAwards.push(teamAward);
-					teamAwardsByShortName[info.shortName] = teamAward;
-				}
-				teamAward.winner[teamIndex] ??= [];
-				teamAward.winner[teamIndex].push(pidAndTid);
-			}
-		}
+			return {
+				...common,
+				numTeams: seasonAward.setting.numTeams,
+				winner: Array.from(seasonAward.slugsByTeam, (slugs) =>
+					(slugs ?? []).map(getPidAndTid),
+				),
+			};
+		});
 
 		const getBestTids = (record: Map<number, TeamSeasonWithoutKey>) => {
 			const output: Record<number, number> = {};
@@ -245,11 +185,7 @@ const getAwards = (
 			bestRecordConfs: getBestTids(bestRecordInfo.bestRecordConfs),
 			bestRecordDivs: getBestTids(bestRecordInfo.bestRecordDivs),
 
-			awards: orderBy(
-				builtInAwards,
-				(award) => defaultAwardsByShortName[award.shortName]?.index ?? Infinity,
-				"asc",
-			),
+			awards: builtInAwards,
 		};
 
 		allAwards.push(awards);

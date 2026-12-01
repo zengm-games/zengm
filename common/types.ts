@@ -16,6 +16,7 @@ const awardPlayerSchema = z.object({
 export type AwardPlayer = z.infer<typeof awardPlayerSchema>;
 
 const awardInfoCommonSchema = z.object({
+	// For awards in the awards object, shortName+group should be unique per season
 	shortName: z.string(),
 	name: z.string(),
 	formula: z.string(),

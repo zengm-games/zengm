@@ -19,10 +19,7 @@ import { getEWA } from "../../util/advStats.basketball.ts";
 import { getRealContracts } from "./getRealContracts.ts";
 import { estimatePaymentTeams } from "../contract/convertLegacyContracts.ts";
 import { helpers } from "../../util/index.ts";
-import {
-	formatPlayerAward,
-	getDefaultAwardsByShortName,
-} from "./formatPlayerAward.ts";
+import { formatPlayerAward, getAwardsBySeason } from "./awards.ts";
 
 const MINUTES_PER_GAME = 48;
 
@@ -63,7 +60,7 @@ const formatPlayerFactory = async (
 		basketballStats = await loadStatsBasketball();
 	}
 
-	const defaultAwardsByShortName = getDefaultAwardsByShortName();
+	const awardsBySeason = getAwardsBySeason(basketball.awards);
 
 	const tidCache: Record<string, number | undefined> = {};
 	const getTidNormal = (abbrev?: string): number | undefined => {
@@ -280,7 +277,7 @@ const formatPlayerFactory = async (
 									return award;
 								}
 
-								return formatPlayerAward(award, defaultAwardsByShortName);
+								return formatPlayerAward(award, slug, awardsBySeason);
 							})
 					: undefined;
 		}

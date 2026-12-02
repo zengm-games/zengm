@@ -52,13 +52,31 @@ export const getTeammateJerseyNumbers = async (
 	return jerseyNumbers;
 };
 
-const getRetiredJerseyNumbers = async (tid: number) => {
-	const t = await idb.cache.teams.get(tid);
-	if (t?.retiredJerseyNumbers) {
-		return t.retiredJerseyNumbers.map((row) => row.number);
+// Retired numbers belonging to pidsAllowed are not included, so they can still be worn
+const getRetiredJerseyNumbers = async (
+	tid: number,
+	pidsAllowed: number[] = [],
+) => {
+	if (tid < 0) {
+		return [];
 	}
 
-	return [];
+	const t = await idb.cache.teams.get(tid);
+	return (t?.retiredJerseyNumbers ?? [])
+		.filter((row) => row.pid === undefined || !pidsAllowed.includes(row.pid))
+		.map((row) => row.number);
+};
+
+// Numbers worn by teammates (other than pidsIgnore) or retired by the team (except for pidsRetiredAllowed)
+export const getUnavailableJerseyNumbers = async (
+	tid: number,
+	pidsIgnore: number[],
+	pidsRetiredAllowed: number[] = [],
+) => {
+	return new Set([
+		...(await getTeammateJerseyNumbers(tid, pidsIgnore)),
+		...(await getRetiredJerseyNumbers(tid, pidsRetiredAllowed)),
+	]);
 };
 
 // When every number in the settings is taken, pick from 100-199, then 200-299, etc.

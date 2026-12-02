@@ -2,6 +2,7 @@ import { afterEach, assert, beforeAll, describe, test } from "vitest";
 import { resetCache, resetG } from "../../../test/helpers.ts";
 import { player } from "../index.ts";
 import genJerseyNumber, {
+	getUnavailableJerseyNumbers,
 	isJerseyNumberAllowedForPos,
 } from "./genJerseyNumber.ts";
 import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
@@ -116,5 +117,38 @@ describe("custom jerseyNumbers setting", () => {
 		assert.isTrue(isJerseyNumberAllowedForPos("A", "Y"));
 		assert.isFalse(isJerseyNumberAllowedForPos("7", "Y"));
 		assert.isFalse(isJerseyNumberAllowedForPos("99", "X"));
+	});
+});
+
+describe("getUnavailableJerseyNumbers", () => {
+	beforeAll(async () => {
+		await resetCache({
+			players: [
+				{ pid: 1, tid: 0, jerseyNumber: "5", draft: { year: 2020 } },
+				{ pid: 2, tid: 0, jerseyNumber: "6", draft: { year: 2020 } },
+				{ pid: 3, tid: 1, jerseyNumber: "7", draft: { year: 2020 } },
+			],
+			teams: [
+				{
+					tid: 0,
+					retiredJerseyNumbers: [{ number: "23", pid: 10 }, { number: "33" }],
+				},
+			],
+		});
+	});
+
+	test("includes teammates and retired numbers", async () => {
+		const unavailable = await getUnavailableJerseyNumbers(0, [2]);
+		assert.deepStrictEqual([...unavailable].sort(), ["23", "33", "5"]);
+	});
+
+	test("allows numbers retired for specific players", async () => {
+		const unavailable = await getUnavailableJerseyNumbers(0, [], [10]);
+		assert.deepStrictEqual([...unavailable].sort(), ["33", "5", "6"]);
+	});
+
+	test("nothing is unavailable for players not on a team", async () => {
+		const unavailable = await getUnavailableJerseyNumbers(-1, []);
+		assert.strictEqual(unavailable.size, 0);
 	});
 });

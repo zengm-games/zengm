@@ -5,7 +5,7 @@ import type { Player, Relative, RelativeType } from "../../../common/types.ts";
 import player from "./index.ts";
 import setJerseyNumber from "./setJerseyNumber.ts";
 import {
-	getTeammateJerseyNumbers,
+	getUnavailableJerseyNumbers,
 	isJerseyNumberAllowedForPos,
 } from "./genJerseyNumber.ts";
 import {
@@ -102,28 +102,14 @@ const makeSimilarJerseyNumber = async (
 		return;
 	}
 
-	// Team conflict checks
-	if (newRelative.tid >= 0) {
-		const teammateJerseyNumbers = await getTeammateJerseyNumbers(
-			newRelative.tid,
-			[newRelative.pid],
-		);
-		if (teammateJerseyNumbers.includes(existingRelative.jerseyNumber)) {
-			return;
-		}
-
-		const t = await idb.cache.teams.get(newRelative.tid);
-		if (t?.retiredJerseyNumbers) {
-			for (const info of t.retiredJerseyNumbers) {
-				// For retired jersey number, allow it if somehow the retired number belongs to the relative, just for fun
-				if (
-					info.number === existingRelative.jerseyNumber &&
-					info.pid !== existingRelative.pid
-				) {
-					return;
-				}
-			}
-		}
+	// A number retired for the existing relative is allowed, just for fun
+	const unavailable = await getUnavailableJerseyNumbers(
+		newRelative.tid,
+		[newRelative.pid],
+		[existingRelative.pid],
+	);
+	if (unavailable.has(existingRelative.jerseyNumber)) {
+		return;
 	}
 
 	setJerseyNumber(newRelative, existingRelative.jerseyNumber);

@@ -6,7 +6,6 @@ import clsx from "clsx";
 import {
 	type Defaults,
 	formatPlayerBioInfoState,
-	isInvalidNumber,
 	type PageInfo,
 	parseAndValidate,
 	type PlayerBioInfoState,
@@ -23,36 +22,11 @@ import {
 import { downloadFile } from "../../util/downloadFile.ts";
 import { CountryFlag } from "../../components/CountryFlag.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
-
-export const smallColStyle = {
-	marginLeft: 10,
-	width: 81,
-};
-
-export const PlayerBioInfoRowButton = ({
-	className,
-	onClick,
-	title,
-	icon,
-}: {
-	className: string;
-	onClick: () => void;
-	title: string;
-	icon: string;
-}) => {
-	return (
-		<button
-			className={`${className} btn btn-link ps-2 pe-0 py-0 border-0`}
-			onClick={onClick}
-			style={{ fontSize: 20, marginTop: 10 }}
-			title={title}
-			aria-label={title}
-			type="button"
-		>
-			<span className={`glyphicon ${icon}`} />
-		</button>
-	);
-};
+import {
+	isInvalidNumber,
+	RowButton,
+	smallColStyle,
+} from "./WeightedRowsEditor.tsx";
 
 const ImportButton = ({
 	defaults,
@@ -554,7 +528,7 @@ export const CountriesEditor = ({
 										style={{ marginTop: 10 }}
 									/>
 								</div>
-								<PlayerBioInfoRowButton
+								<RowButton
 									className="text-reset"
 									onClick={() => {
 										setInfoState((data) => {
@@ -576,7 +550,7 @@ export const CountriesEditor = ({
 									title="Clone"
 									icon="glyphicon-plus"
 								/>
-								<PlayerBioInfoRowButton
+								<RowButton
 									className="text-danger"
 									onClick={() => {
 										setInfoState((data) => ({

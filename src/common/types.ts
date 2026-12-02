@@ -671,6 +671,7 @@ export type GameAttributesLeague = {
 	inflationStd: number;
 	injuries?: InjuriesSetting;
 	injuryRate: number;
+	jerseyNumbers?: JerseyNumbers;
 	lid: number;
 	lowestDifficulty: number;
 	luxuryPayroll: number;
@@ -1897,6 +1898,16 @@ export type PlayerFiltered<Options extends PlayerFormatOptions> =
 	>;
 
 export type Race = "asian" | "black" | "brown" | "white";
+
+// Jersey number -> relative weight. Only numbers listed here can be generated, and weights must be positive
+export type JerseyNumberWeights = Record<string, number>;
+
+export type JerseyNumbers = {
+	// Used for positions without their own entry, and as a uniform fallback when all of a position's numbers are taken
+	default: JerseyNumberWeights;
+
+	positions?: Record<string, JerseyNumberWeights>;
+};
 
 export type PlayerBioInfo = {
 	// This either overwrites a built-in country, or adds a new country

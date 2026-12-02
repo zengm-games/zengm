@@ -262,9 +262,6 @@ export const formatPlayerBioInfoState = (
 
 export type PlayerBioInfoState = ReturnType<typeof formatPlayerBioInfoState>;
 
-export const isInvalidNumber = (number: number) =>
-	Number.isNaN(number) || number <= 0;
-
 // Assume it's all already validated by sub-pages, except the list of countries
 export const parseAndValidate = (state: PlayerBioInfoState) => {
 	const output: Required<PlayerBioInfo> = {

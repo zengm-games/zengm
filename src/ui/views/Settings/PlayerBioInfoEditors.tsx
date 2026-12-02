@@ -1,16 +1,14 @@
 import { type ChangeEvent, useRef, useState } from "react";
-import { Dropdown } from "react-bootstrap";
 import { helpers } from "../../util/helpers.ts";
 import { showNotification } from "../../util/showNotification.ts";
 import clsx from "clsx";
-import { isInvalidNumber, type PlayerBioInfoState } from "./PlayerBioInfo.tsx";
-import {
-	PlayerBioInfoRowButton,
-	smallColStyle,
-} from "./PlayerBioInfoCountries.tsx";
-import PlayerBioInfoSortButton from "./PlayerBioInfoSortButton.tsx";
+import type { PlayerBioInfoState } from "./PlayerBioInfo.tsx";
 import { Modal } from "../../components/Modal.tsx";
-import { orderBy } from "../../../common/utils.ts";
+import {
+	isInvalidNumber,
+	validateWeightedRows,
+	WeightedRowsEditor,
+} from "./WeightedRowsEditor.tsx";
 
 type RaceRow = PlayerBioInfoState["countries"][number]["races"][number];
 
@@ -169,110 +167,13 @@ const parseAndValidateColleges = (
 	fractionSkipCollege: string,
 	defaults: boolean,
 ) => {
-	for (const row of colleges) {
-		const number = helpers.localeParseFloat(row.frequency);
-		if (Number.isNaN(number)) {
-			throw new Error(
-				`Invalid frequency "${row.frequency}" for college "${row.name}"`,
-			);
-		}
-	}
+	validateWeightedRows(colleges, "college");
 
 	if (isInvalidFractionSkipCollege(fractionSkipCollege, defaults)) {
 		throw new Error(
 			`Invalid fraction skip college value "${fractionSkipCollege}"`,
 		);
 	}
-};
-
-const CollegesControls = ({
-	defaultRows,
-	rows,
-	position,
-	onSave,
-}: {
-	defaultRows: CollegeRow[];
-	rows: CollegeRow[];
-	position: "top" | "bottom";
-	onSave: (rows: CollegeRow[]) => void;
-}) => {
-	return (
-		<>
-			<div className="btn-group">
-				<button
-					className="btn btn-light-bordered"
-					onClick={() => {
-						const newCollege = {
-							name: "College",
-							frequency: "1",
-						};
-						if (position === "top") {
-							onSave([newCollege, ...rows]);
-						} else {
-							onSave([...rows, newCollege]);
-						}
-					}}
-				>
-					Add
-				</button>
-				<Dropdown>
-					<Dropdown.Toggle
-						className="btn-light-bordered btn-light-bordered-group-left btn-light-bordered-group-right"
-						variant="foo"
-						id="dropdown-colleges-reset"
-					>
-						Reset
-					</Dropdown.Toggle>
-					<Dropdown.Menu>
-						<Dropdown.Item
-							onClick={() => {
-								onSave(defaultRows);
-							}}
-						>
-							Default
-						</Dropdown.Item>
-						<Dropdown.Item
-							onClick={() => {
-								onSave([]);
-							}}
-						>
-							Clear
-						</Dropdown.Item>
-						<Dropdown.Item
-							onClick={() => {
-								onSave(
-									rows.map((row) => {
-										return {
-											...row,
-											frequency: "1",
-										};
-									}),
-								);
-							}}
-						>
-							Set all frequencies to 1
-						</Dropdown.Item>
-					</Dropdown.Menu>
-				</Dropdown>
-				<PlayerBioInfoSortButton
-					type="colleges"
-					onClick={(field, direction) => {
-						let colleges: typeof rows;
-						if (field === "name") {
-							colleges = orderBy(rows, field, direction);
-						} else {
-							colleges = orderBy(
-								rows,
-								(row) => Number.parseInt(row.frequency),
-								direction,
-							);
-						}
-						onSave(colleges);
-					}}
-				/>
-			</div>
-		</>
-	);
 };
 
 export const CollegesEditor = ({
@@ -348,23 +249,6 @@ export const CollegesEditor = ({
 		onSave(rowsEdited);
 	};
 
-	const handleChange =
-		(field: "name" | "frequency", i: number) =>
-		(event: ChangeEvent<HTMLInputElement>) => {
-			setRowsEdited((rows) =>
-				rows.map((row, j) => {
-					if (i !== j) {
-						return row;
-					}
-
-					return {
-						...row,
-						[field]: event.target.value,
-					};
-				}),
-			);
-		};
-
 	const isInvalidFraction = isInvalidFractionSkipCollege(
 		fractionSkipCollegeEdited,
 		defaults,
@@ -406,66 +290,14 @@ export const CollegesEditor = ({
 					</div>
 				</form>
 
-				<CollegesControls
+				<WeightedRowsEditor
 					defaultRows={defaultRows}
-					position="top"
+					nameLabel="College"
+					newRowName="College"
 					rows={rowsEdited}
-					onSave={setRowsEdited}
-				/>
-
-				<form
+					sortType="colleges"
+					onChange={setRowsEdited}
 					onSubmit={handleSave}
-					style={{
-						maxWidth: 350,
-					}}
-					className="my-3"
-				>
-					<input type="submit" className="d-none" />
-					<div className="d-flex fw-bold" style={{ marginRight: 26 }}>
-						<div className="flex-grow-1">College</div>
-						<div style={smallColStyle}>Frequency</div>
-					</div>
-					{rowsEdited.map((row, i) => (
-						<div key={i} className="d-flex">
-							<div className="d-flex mt-2 flex-grow-1">
-								<div className="flex-grow-1">
-									<input
-										type="text"
-										className="form-control"
-										value={row.name}
-										onChange={handleChange("name", i)}
-									/>
-								</div>
-								<div style={smallColStyle}>
-									<input
-										type="text"
-										className={clsx("form-control", {
-											"is-invalid": isInvalidNumber(
-												helpers.localeParseFloat(row.frequency),
-											),
-										})}
-										value={row.frequency}
-										onChange={handleChange("frequency", i)}
-									/>
-								</div>
-							</div>
-							<PlayerBioInfoRowButton
-								className="text-danger"
-								onClick={() => {
-									setRowsEdited((rows) => rows.filter((row2) => row !== row2));
-								}}
-								title="Delete"
-								icon="glyphicon-remove"
-							/>
-						</div>
-					))}
-				</form>
-
-				<CollegesControls
-					defaultRows={defaultRows}
-					position="bottom"
-					rows={rowsEdited}
-					onSave={setRowsEdited}
 				/>
 			</Modal.Body>
 			<Modal.Footer>
@@ -480,9 +312,6 @@ export const CollegesEditor = ({
 	);
 };
 
-type NameRow =
-	PlayerBioInfoState["countries"][number]["names"]["first"][number];
-
 type NameRows = PlayerBioInfoState["countries"][number]["names"];
 
 const parseAndValidateNames = (names: NameRows) => {
@@ -491,107 +320,8 @@ const parseAndValidateNames = (names: NameRows) => {
 			throw new Error(`You must define at least one ${key} name.`);
 		}
 
-		for (const row of names[key]) {
-			const number = helpers.localeParseFloat(row.frequency);
-			if (Number.isNaN(number)) {
-				throw new Error(
-					`Invalid frequency "${row.frequency}" for ${key} name "${row.name}"`,
-				);
-			}
-		}
+		validateWeightedRows(names[key], `${key} name`);
 	}
-};
-
-const NamesControls = ({
-	defaultRows,
-	rows,
-	position,
-	onSave,
-}: {
-	defaultRows: NameRow[] | undefined;
-	rows: NameRow[];
-	position: "top" | "bottom";
-	onSave: (rows: NameRow[]) => void;
-}) => {
-	return (
-		<>
-			<div className="btn-group">
-				<button
-					className="btn btn-light-bordered"
-					onClick={() => {
-						const newName = {
-							name: "Name",
-							frequency: "1",
-						};
-						if (position === "top") {
-							onSave([newName, ...rows]);
-						} else {
-							onSave([...rows, newName]);
-						}
-					}}
-				>
-					Add
-				</button>
-				<Dropdown>
-					<Dropdown.Toggle
-						className="btn-light-bordered btn-light-bordered-group-left btn-light-bordered-group-right"
-						variant="foo"
-						id="dropdown-names-reset"
-					>
-						Reset
-					</Dropdown.Toggle>
-					<Dropdown.Menu>
-						{defaultRows ? (
-							<Dropdown.Item
-								onClick={() => {
-									onSave(defaultRows);
-								}}
-							>
-								Default
-							</Dropdown.Item>
-						) : null}
-						<Dropdown.Item
-							onClick={() => {
-								onSave([]);
-							}}
-						>
-							Clear
-						</Dropdown.Item>
-						<Dropdown.Item
-							onClick={() => {
-								onSave(
-									rows.map((row) => {
-										return {
-											...row,
-											frequency: "1",
-										};
-									}),
-								);
-							}}
-						>
-							Set all frequencies to 1
-						</Dropdown.Item>
-					</Dropdown.Menu>
-				</Dropdown>
-				<PlayerBioInfoSortButton
-					type="names"
-					onClick={(field, direction) => {
-						let names: typeof rows;
-						if (field === "name") {
-							names = orderBy(rows, field, direction);
-						} else {
-							names = orderBy(
-								rows,
-								(row) => Number.parseInt(row.frequency),
-								direction,
-							);
-						}
-						onSave(names);
-					}}
-				/>
-			</div>
-		</>
-	);
 };
 
 export const NamesEditor = ({
@@ -642,43 +372,10 @@ export const NamesEditor = ({
 		onSave(rowsEdited);
 	};
 
-	const handleChange =
-		(field: "name" | "frequency", i: number) =>
-		(event: ChangeEvent<HTMLInputElement>) => {
-			setRowsEdited((rows) => ({
-				...rows,
-				[firstOrLast]: rows[firstOrLast].map((row, j) => {
-					if (i !== j) {
-						return row;
-					}
-
-					return {
-						...row,
-						[field]: event.target.value,
-					};
-				}),
-			}));
-		};
-
-	const setRowsEditedWrapper =
-		(type: "first" | "last") => (rowsNew: NameRow[]) => {
-			setRowsEdited((rows) => ({
-				...rows,
-				[type]: rowsNew,
-			}));
-		};
-
 	return (
 		<>
 			<Modal.Body>
-				<NamesControls
-					defaultRows={defaultRows?.[firstOrLast]}
-					position="top"
-					rows={rowsEdited[firstOrLast]}
-					onSave={setRowsEditedWrapper(firstOrLast)}
-				/>
-
-				<ul className="nav nav-tabs mt-3">
+				<ul className="nav nav-tabs mb-3">
 					{(["first", "last"] as const).map((type) => (
 						<li key={type} className="nav-item">
 							<button
@@ -697,70 +394,21 @@ export const NamesEditor = ({
 					))}
 				</ul>
 
-				{rowsEdited[firstOrLast].length > 0 ? (
-					<form
-						onSubmit={handleSave}
-						style={{
-							maxWidth: 350,
-						}}
-						className="my-3"
-					>
-						<input type="submit" className="d-none" />
-						<div className="d-flex fw-bold" style={{ marginRight: 26 }}>
-							<div className="flex-grow-1">Name</div>
-							<div style={smallColStyle}>Frequency</div>
-						</div>
-						{rowsEdited[firstOrLast].map((row, i) => (
-							<div key={i} className="d-flex">
-								<div className="d-flex mt-2 flex-grow-1">
-									<div className="flex-grow-1">
-										<input
-											type="text"
-											className="form-control"
-											value={row.name}
-											onChange={handleChange("name", i)}
-										/>
-									</div>
-									<div style={smallColStyle}>
-										<input
-											type="text"
-											className={clsx("form-control", {
-												"is-invalid": isInvalidNumber(
-													helpers.localeParseFloat(row.frequency),
-												),
-											})}
-											value={row.frequency}
-											onChange={handleChange("frequency", i)}
-										/>
-									</div>
-								</div>
-								<PlayerBioInfoRowButton
-									className="text-danger"
-									onClick={() => {
-										setRowsEditedWrapper(firstOrLast)(
-											rowsEdited[firstOrLast].filter((row2) => row !== row2),
-										);
-									}}
-									title="Delete"
-									icon="glyphicon-remove"
-								/>
-							</div>
-						))}
-					</form>
-				) : (
-					<div className="mt-3 text-danger">
-						You must define at least one {firstOrLast} name.
-					</div>
-				)}
-
-				{rowsEdited[firstOrLast].length > 0 ? (
-					<NamesControls
-						defaultRows={defaultRows?.[firstOrLast]}
-						position="bottom"
-						rows={rowsEdited[firstOrLast]}
-						onSave={setRowsEditedWrapper(firstOrLast)}
-					/>
-				) : null}
+				<WeightedRowsEditor
+					defaultRows={defaultRows?.[firstOrLast]}
+					emptyMessage={`You must define at least one ${firstOrLast} name.`}
+					nameLabel="Name"
+					newRowName="Name"
+					rows={rowsEdited[firstOrLast]}
+					sortType="names"
+					onChange={(rowsNew) => {
+						setRowsEdited((rows) => ({
+							...rows,
+							[firstOrLast]: rowsNew,
+						}));
+					}}
+					onSubmit={handleSave}
+				/>
 			</Modal.Body>
 			<Modal.Footer>
 				<button className="btn btn-secondary" onClick={handleCancel}>

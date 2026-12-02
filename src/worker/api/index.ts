@@ -2297,21 +2297,16 @@ const getRandomJerseyNumber = async ({
 	pos: string;
 	tid: number;
 }) => {
-	const jerseyNumber = await player.genJerseyNumber(
-		{
-			pid,
-			tid,
-			ratings: [
-				{
-					pos,
-				},
-			],
-			stats: [],
-		},
-		undefined,
-		undefined,
-		true,
-	);
+	const jerseyNumber = await player.genJerseyNumber({
+		pid,
+		tid,
+		ratings: [
+			{
+				pos,
+			},
+		],
+		stats: [],
+	});
 
 	return jerseyNumber;
 };

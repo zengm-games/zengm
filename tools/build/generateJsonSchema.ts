@@ -1119,6 +1119,29 @@ export const generateJsonSchema = (sport: Sport | "test") => {
 					otherTeamsWantToHire: {
 						type: "boolean",
 					},
+					jerseyNumbers: {
+						type: "object",
+						properties: {
+							default: {
+								type: "object",
+								additionalProperties: {
+									type: "number",
+									exclusiveMinimum: 0,
+								},
+							},
+							positions: {
+								type: "object",
+								additionalProperties: {
+									type: "object",
+									additionalProperties: {
+										type: "number",
+										exclusiveMinimum: 0,
+									},
+								},
+							},
+						},
+						required: ["default"],
+					},
 					playerBioInfo: {
 						type: "object",
 						properties: {

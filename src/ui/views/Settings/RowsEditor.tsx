@@ -12,6 +12,7 @@ import { Modal } from "../../components/Modal.tsx";
 import { downloadFile } from "../../util/downloadFile.ts";
 import { confirm } from "../../util/confirm.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
+import { isInvalidNumber } from "./WeightedRowsEditor.tsx";
 
 type Rows<Type> = Type extends "injuries" ? InjuriesSetting : TragicDeaths;
 type RowsState<Type> = Type extends "injuries"
@@ -230,8 +231,6 @@ const Controls = <Type extends "injuries" | "tragicDeaths">({
 		</>
 	);
 };
-
-const isInvalidNumber = (number: number) => Number.isNaN(number) || number <= 0;
 
 const parseAndValidate = <Type extends "injuries" | "tragicDeaths">(
 	type: Type,

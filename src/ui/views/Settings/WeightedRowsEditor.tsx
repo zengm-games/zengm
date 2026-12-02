@@ -1,0 +1,267 @@
+import { type ChangeEvent, type FormEvent, useId } from "react";
+import { Dropdown } from "react-bootstrap";
+import clsx from "clsx";
+import { helpers } from "../../util/helpers.ts";
+import { orderBy } from "../../../common/utils.ts";
+import PlayerBioInfoSortButton from "./PlayerBioInfoSortButton.tsx";
+
+export const isInvalidNumber = (number: number) =>
+	Number.isNaN(number) || number <= 0;
+
+export const smallColStyle = {
+	marginLeft: 10,
+	width: 81,
+};
+
+export const RowButton = ({
+	className,
+	onClick,
+	title,
+	icon,
+}: {
+	className: string;
+	onClick: () => void;
+	title: string;
+	icon: string;
+}) => {
+	return (
+		<button
+			className={`${className} btn btn-link ps-2 pe-0 py-0 border-0`}
+			onClick={onClick}
+			style={{ fontSize: 20, marginTop: 10 }}
+			title={title}
+			aria-label={title}
+			type="button"
+		>
+			<span className={`glyphicon ${icon}`} />
+		</button>
+	);
+};
+
+// A value (college name, first name, etc.) and its relative frequency, both as strings because they are edited in text inputs
+export type WeightedRow = {
+	name: string;
+	frequency: string;
+};
+
+export const validateWeightedRows = (
+	rows: WeightedRow[],
+	description: string,
+) => {
+	for (const row of rows) {
+		const number = helpers.localeParseFloat(row.frequency);
+		if (Number.isNaN(number)) {
+			throw new Error(
+				`Invalid frequency "${row.frequency}" for ${description} "${row.name}"`,
+			);
+		}
+	}
+};
+
+type SortType = "colleges" | "names";
+
+const Controls = ({
+	defaultRows,
+	newRowName,
+	position,
+	rows,
+	sortType,
+	onChange,
+}: {
+	defaultRows: WeightedRow[] | undefined;
+	newRowName: string;
+	position: "top" | "bottom";
+	rows: WeightedRow[];
+	sortType: SortType;
+	onChange: (rows: WeightedRow[]) => void;
+}) => {
+	const id = useId();
+
+	return (
+		<div className="btn-group">
+			<button
+				className="btn btn-light-bordered"
+				onClick={() => {
+					const newRow = {
+						name: newRowName,
+						frequency: "1",
+					};
+					if (position === "top") {
+						onChange([newRow, ...rows]);
+					} else {
+						onChange([...rows, newRow]);
+					}
+				}}
+			>
+				Add
+			</button>
+			<Dropdown>
+				<Dropdown.Toggle
+					className="btn-light-bordered btn-light-bordered-group-left btn-light-bordered-group-right"
+					variant="foo"
+					id={id}
+				>
+					Reset
+				</Dropdown.Toggle>
+				<Dropdown.Menu>
+					{defaultRows ? (
+						<Dropdown.Item
+							onClick={() => {
+								onChange(defaultRows);
+							}}
+						>
+							Default
+						</Dropdown.Item>
+					) : null}
+					<Dropdown.Item
+						onClick={() => {
+							onChange([]);
+						}}
+					>
+						Clear
+					</Dropdown.Item>
+					<Dropdown.Item
+						onClick={() => {
+							onChange(
+								rows.map((row) => ({
+									...row,
+									frequency: "1",
+								})),
+							);
+						}}
+					>
+						Set all frequencies to 1
+					</Dropdown.Item>
+				</Dropdown.Menu>
+			</Dropdown>
+			<PlayerBioInfoSortButton
+				type={sortType}
+				onClick={(field, direction) => {
+					if (field === "name") {
+						onChange(orderBy(rows, "name", direction));
+					} else {
+						onChange(
+							orderBy(
+								rows,
+								(row) => helpers.localeParseFloat(row.frequency),
+								direction,
+							),
+						);
+					}
+				}}
+			/>
+		</div>
+	);
+};
+
+// Editable list of values with frequencies, with add/reset/sort controls above and below
+export const WeightedRowsEditor = ({
+	defaultRows,
+	emptyMessage,
+	nameLabel,
+	newRowName,
+	rows,
+	sortType,
+	onChange,
+	onSubmit,
+}: {
+	// Undefined means there is no default to reset to
+	defaultRows: WeightedRow[] | undefined;
+
+	// Shown instead of the list when there are no rows
+	emptyMessage?: string;
+
+	nameLabel: string;
+	newRowName: string;
+	rows: WeightedRow[];
+	sortType: SortType;
+	onChange: (rows: WeightedRow[]) => void;
+	onSubmit: (event: FormEvent) => void;
+}) => {
+	const handleChange =
+		(field: keyof WeightedRow, i: number) =>
+		(event: ChangeEvent<HTMLInputElement>) => {
+			onChange(
+				rows.map((row, j) => {
+					if (i !== j) {
+						return row;
+					}
+
+					return {
+						...row,
+						[field]: event.target.value,
+					};
+				}),
+			);
+		};
+
+	const controlsProps = {
+		defaultRows,
+		newRowName,
+		rows,
+		sortType,
+		onChange,
+	};
+
+	return (
+		<>
+			<Controls {...controlsProps} position="top" />
+
+			{rows.length > 0 ? (
+				<>
+					<form
+						onSubmit={onSubmit}
+						style={{
+							maxWidth: 350,
+						}}
+						className="my-3"
+					>
+						<input type="submit" className="d-none" />
+						<div className="d-flex fw-bold" style={{ marginRight: 26 }}>
+							<div className="flex-grow-1">{nameLabel}</div>
+							<div style={smallColStyle}>Frequency</div>
+						</div>
+						{rows.map((row, i) => (
+							<div key={i} className="d-flex">
+								<div className="d-flex mt-2 flex-grow-1">
+									<div className="flex-grow-1">
+										<input
+											type="text"
+											className="form-control"
+											value={row.name}
+											onChange={handleChange("name", i)}
+										/>
+									</div>
+									<div style={smallColStyle}>
+										<input
+											type="text"
+											className={clsx("form-control", {
+												"is-invalid": isInvalidNumber(
+													helpers.localeParseFloat(row.frequency),
+												),
+											})}
+											value={row.frequency}
+											onChange={handleChange("frequency", i)}
+										/>
+									</div>
+								</div>
+								<RowButton
+									className="text-danger"
+									onClick={() => {
+										onChange(rows.filter((row2, j) => j !== i));
+									}}
+									title="Delete"
+									icon="glyphicon-remove"
+								/>
+							</div>
+						))}
+					</form>
+
+					<Controls {...controlsProps} position="bottom" />
+				</>
+			) : emptyMessage !== undefined ? (
+				<div className="mt-3 text-danger">{emptyMessage}</div>
+			) : null}
+		</>
+	);
+};

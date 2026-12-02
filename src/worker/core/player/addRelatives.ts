@@ -6,7 +6,7 @@ import player from "./index.ts";
 import setJerseyNumber from "./setJerseyNumber.ts";
 import {
 	getTeammateJerseyNumbers,
-	JERSEY_NUMBERS_BY_POSITION,
+	isJerseyNumberAllowedForPos,
 } from "./genJerseyNumber.ts";
 import {
 	fromRoman,
@@ -84,7 +84,7 @@ const addRelative = (p: Player, relative: Relative) => {
 };
 
 // Normally this code runs for a draft prospect, but in a new league it runs for random players already on teams! Great!
-// This does not check if existingRelative.jerseyNumber is currently a valid number. If it's invalid, probably it was manually edited, so might as well keep it for fun
+// The number must be allowed for the new relative's position
 const makeSimilarJerseyNumber = async (
 	existingRelative: Player,
 	newRelative: Player,
@@ -93,10 +93,13 @@ const makeSimilarJerseyNumber = async (
 		return;
 	}
 
-	if (JERSEY_NUMBERS_BY_POSITION) {
-		if (last(existingRelative.ratings).pos !== last(newRelative.ratings).pos) {
-			return;
-		}
+	if (
+		!isJerseyNumberAllowedForPos(
+			existingRelative.jerseyNumber,
+			last(newRelative.ratings).pos,
+		)
+	) {
+		return;
 	}
 
 	// Team conflict checks

@@ -97,7 +97,7 @@ const rowsToWeights = (rows: WeightedRow[], description: string) => {
 		const frequency = helpers.localeParseFloat(row.frequency);
 		if (isInvalidNumber(frequency)) {
 			throw new Error(
-				`${description} has an invalid frequency "${row.frequency}" for the number "${name}" - must be a positive number.`,
+				`${description} has an invalid weight "${row.frequency}" for the number "${name}" - must be a positive number.`,
 			);
 		}
 

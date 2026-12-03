@@ -286,7 +286,7 @@ export const parseAndValidate = (state: PlayerBioInfoState) => {
 		const frequency = helpers.localeParseFloat(row.frequency);
 		if (Number.isNaN(frequency)) {
 			throw new Error(
-				`Invalid frequency "${row.frequency}" for country "${row.country}"`,
+				`Invalid weight "${row.frequency}" for country "${row.country}"`,
 			);
 		}
 		output.frequencies[row.country] = frequency;

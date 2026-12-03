@@ -246,7 +246,7 @@ const Controls = ({
 									}));
 								}}
 							>
-								Set all frequencies to 1
+								Set all weights to 1
 							</Dropdown.Item>
 						</Dropdown.Menu>
 					</Dropdown>
@@ -358,8 +358,8 @@ export const CountriesEditor = ({
 				</p>
 				<p>
 					The probability of a new player being from a certain country being
-					selected is its "frequency" value divided by the sum of all
-					frequencies. Names, colleges, and races work the same way.
+					selected is its "weight" value divided by the sum of all weights.
+					Names, colleges, and races work the same way.
 				</p>
 
 				<div className="mb-3">
@@ -400,7 +400,7 @@ export const CountriesEditor = ({
 						<input type="submit" className="d-none" />
 						<div className="d-flex fw-bold" style={{ marginRight: 78 }}>
 							<div className="flex-grow-1">Country</div>
-							<div style={smallColStyle}>Frequency</div>
+							<div style={smallColStyle}>Weight</div>
 							<div style={smallColStyle}>Names</div>
 							<div style={smallColStyle}>Colleges</div>
 							<div style={smallColStyle}>Races</div>

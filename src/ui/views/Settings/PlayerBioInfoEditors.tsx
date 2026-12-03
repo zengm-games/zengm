@@ -23,7 +23,7 @@ const parseAndValidateRaces = (races: RaceRow[]) => {
 		const number = helpers.localeParseFloat(row.frequency);
 		if (Number.isNaN(number)) {
 			throw new Error(
-				`Invalid frequency "${row.frequency}" for race "${row.race}"`,
+				`Invalid weight "${row.frequency}" for race "${row.race}"`,
 			);
 		}
 	}
@@ -113,7 +113,7 @@ export const RacesEditor = ({
 					<input type="submit" className="d-none" />
 					<div className="row g-2 fw-bold">
 						<div className="col-6">Race</div>
-						<div className="col-6">Frequency</div>
+						<div className="col-6">Weight</div>
 					</div>
 					{rowsEdited.map((rows, i) => (
 						<div key={rows.race} className="row g-2 align-items-center mt-0">

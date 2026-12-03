@@ -40,7 +40,7 @@ export const RowButton = ({
 	);
 };
 
-// A value (college name, first name, etc.) and its relative frequency, both as strings because they are edited in text inputs
+// A value (college name, first name, etc.) and its relative weight (called frequency in the code), both as strings because they are edited in text inputs
 export type WeightedRow = {
 	name: string;
 	frequency: string;
@@ -54,7 +54,7 @@ export const validateWeightedRows = (
 		const number = helpers.localeParseFloat(row.frequency);
 		if (Number.isNaN(number)) {
 			throw new Error(
-				`Invalid frequency "${row.frequency}" for ${description} "${row.name}"`,
+				`Invalid weight "${row.frequency}" for ${description} "${row.name}"`,
 			);
 		}
 	}
@@ -156,7 +156,7 @@ const Controls = ({
 							);
 						}}
 					>
-						Set all frequencies to 1
+						Set all weights to 1
 					</Dropdown.Item>
 				</Dropdown.Menu>
 			</Dropdown>
@@ -180,7 +180,7 @@ const Controls = ({
 	);
 };
 
-// Editable list of values with frequencies, with add/reset/sort controls above and below
+// Editable list of values with weights, with add/reset/sort controls above and below
 export const WeightedRowsEditor = ({
 	defaultRows,
 	emptyMessage,
@@ -202,7 +202,7 @@ export const WeightedRowsEditor = ({
 	newRowName: string;
 	rows: WeightedRow[];
 
-	// Show each row's share of the total frequency, which is its probability of being picked
+	// Show each row's share of the total weight, which is its probability of being picked
 	showPercentages?: boolean;
 
 	sortType: SortType;
@@ -260,7 +260,7 @@ export const WeightedRowsEditor = ({
 						<input type="submit" className="d-none" />
 						<div className="d-flex fw-bold" style={{ marginRight: 26 }}>
 							<div className="flex-grow-1">{nameLabel}</div>
-							<div style={smallColStyle}>Frequency</div>
+							<div style={smallColStyle}>Weight</div>
 							{showPercentages ? (
 								<div style={smallColStyle} className="text-end">
 									Probability

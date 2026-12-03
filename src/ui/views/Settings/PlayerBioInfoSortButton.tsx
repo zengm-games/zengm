@@ -14,6 +14,7 @@ type SortField<Type extends SortType> =
 		: "name" | "frequency";
 type SortDirection = "asc" | "desc";
 
+// Field and label for sorting by name
 const NAME_KEYS = {
 	colleges: ["name", "Name"],
 	countries: ["country", "Country"],
@@ -86,14 +87,14 @@ const SortButton = <Type extends SortType>({
 						handleClick("frequency" as SortField<Type>, "asc");
 					}}
 				>
-					Frequency (asc)
+					Weight (asc)
 				</Dropdown.Item>
 				<Dropdown.Item
 					onClick={() => {
 						handleClick("frequency" as SortField<Type>, "desc");
 					}}
 				>
-					Frequency (desc)
+					Weight (desc)
 				</Dropdown.Item>
 			</Dropdown.Menu>
 		</Dropdown>

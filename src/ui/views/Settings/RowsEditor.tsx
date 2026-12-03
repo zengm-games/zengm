@@ -47,10 +47,12 @@ const formatRows = <Type extends "injuries" | "tragicDeaths">(
 	});
 };
 
-const getColumns = (type: "injuries" | "tragicDeaths") =>
-	type === "injuries"
-		? ["name", "frequency", "games"]
-		: ["reason", "frequency"];
+// CSV columns, which call frequency "weight" like the UI does. Files exported before that used "frequency", which is still accepted on import
+const getCsvColumns = (type: "injuries" | "tragicDeaths") =>
+	type === "injuries" ? ["name", "weight", "games"] : ["reason", "weight"];
+
+const csvColumnToStateKey = (column: string) =>
+	column === "weight" ? "frequency" : column;
 
 const ImportButton = <Type extends "injuries" | "tragicDeaths">({
 	setErrorMessage,
@@ -75,10 +77,16 @@ const ImportButton = <Type extends "injuries" | "tragicDeaths">({
 					// @ts-expect-error
 					const rows = csvParse(event2.currentTarget.result);
 
-					const columns = getColumns(type);
+					const columns = getCsvColumns(type);
+
+					const weightColumn = rows.columns.includes("weight")
+						? "weight"
+						: "frequency";
+					const getFileColumn = (column: string) =>
+						column === "weight" ? weightColumn : column;
 
 					for (const column of columns) {
-						if (!rows.columns.includes(column)) {
+						if (!rows.columns.includes(getFileColumn(column))) {
 							setErrorMessage(
 								`File should be a CSV file with columns: ${columns.join(", ")}`,
 							);
@@ -86,7 +94,18 @@ const ImportButton = <Type extends "injuries" | "tragicDeaths">({
 						}
 					}
 
-					setRows(formatRows(rows as any));
+					setRows(
+						rows.map((row) => {
+							const formatted: Record<string, unknown> = {
+								id: Math.random(),
+							};
+							for (const column of columns) {
+								formatted[csvColumnToStateKey(column)] =
+									row[getFileColumn(column)] ?? "";
+							}
+							return formatted;
+						}) as RowsState<Type>,
+					);
 				} catch (error) {
 					setErrorMessage(error.message);
 					return;
@@ -110,7 +129,17 @@ const ExportButton = <Type extends "injuries" | "tragicDeaths">({
 	<button
 		className="btn btn-light-bordered"
 		onClick={() => {
-			const output = csvFormat(rows as any, getColumns(type));
+			const columns = getCsvColumns(type);
+			const output = csvFormat(
+				rows.map((row: Record<string, unknown>) => {
+					const csvRow: Record<string, unknown> = {};
+					for (const column of columns) {
+						csvRow[column] = row[csvColumnToStateKey(column)];
+					}
+					return csvRow;
+				}),
+				columns,
+			);
 
 			downloadFile(`${type}.csv`, output, "text/csv");
 		}}
@@ -210,7 +239,7 @@ const Controls = <Type extends "injuries" | "tragicDeaths">({
 									);
 								}}
 							>
-								Set all frequencies to 1
+								Set all weights to 1
 							</Dropdown.Item>
 						</Dropdown.Menu>
 					</Dropdown>
@@ -251,12 +280,14 @@ const parseAndValidate = <Type extends "injuries" | "tragicDeaths">(
 		};
 	}) as Rows<Type>;
 
+	const description = type === "injuries" ? "Injury" : "Tragic death";
+
 	for (const row of rows) {
 		const name = type === "injuries" ? (row as any).name : (row as any).reason;
 
 		if (isInvalidNumber(row.frequency)) {
 			throw new Error(
-				`Injury "${name}" has an invalid frequency - must be a positive number.`,
+				`${description} "${name}" has an invalid weight - must be a positive number.`,
 			);
 		}
 
@@ -409,7 +440,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 						Rate" setting, which is viewable on the main League Settings page.
 						When {aOrAn} {singular} occurs, the type of {singular} is randomly
 						selected from this list. The probability of a type being selected is
-						its "frequency" value divided by the sum of all frequencies.
+						its "weight" value divided by the sum of all weights.
 					</p>
 					{type === "injuries" ? (
 						<p>
@@ -443,13 +474,13 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 								{type === "injuries" ? (
 									<>
 										<div className="col-6">Name</div>
-										<div className="col-3">Frequency</div>
+										<div className="col-3">Weight</div>
 										<div className="col-3">Games</div>
 									</>
 								) : (
 									<>
 										<div className="col-9 col-md-10 col-xl-11">Reason</div>
-										<div className="col-3 col-md-2 col-xl-1">Frequency</div>
+										<div className="col-3 col-md-2 col-xl-1">Weight</div>
 									</>
 								)}
 							</div>

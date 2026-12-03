@@ -3,7 +3,9 @@ import { Dropdown } from "react-bootstrap";
 import clsx from "clsx";
 import { helpers } from "../../util/helpers.ts";
 import { orderBy } from "../../../common/utils.ts";
-import PlayerBioInfoSortButton from "./PlayerBioInfoSortButton.tsx";
+import PlayerBioInfoSortButton, {
+	type SortType as SortButtonType,
+} from "./PlayerBioInfoSortButton.tsx";
 
 export const isInvalidNumber = (number: number) =>
 	Number.isNaN(number) || number <= 0;
@@ -58,7 +60,31 @@ export const validateWeightedRows = (
 	}
 };
 
-type SortType = "colleges" | "names";
+type SortType = Exclude<SortButtonType, "countries">;
+
+const isNumeric = (name: string) => /^\d+$/.test(name);
+
+// Jersey numbers sort numerically with "00" before "0", followed by any non-numeric names. Everything else sorts alphabetically
+export const sortRowsByName = <T extends WeightedRow>(
+	rows: T[],
+	sortType: SortType,
+	direction: "asc" | "desc",
+) => {
+	if (sortType !== "jerseyNumbers") {
+		return orderBy(rows, "name", direction);
+	}
+
+	return orderBy(
+		rows,
+		[
+			(row) => (isNumeric(row.name) ? 0 : 1),
+			(row) => (isNumeric(row.name) ? Number(row.name) : 0),
+			(row) => row.name.length,
+			"name",
+		],
+		[direction, direction, direction === "asc" ? "desc" : "asc", direction],
+	);
+};
 
 const Controls = ({
 	defaultRows,
@@ -138,7 +164,7 @@ const Controls = ({
 				type={sortType}
 				onClick={(field, direction) => {
 					if (field === "name") {
-						onChange(orderBy(rows, "name", direction));
+						onChange(sortRowsByName(rows, sortType, direction));
 					} else {
 						onChange(
 							orderBy(
@@ -161,6 +187,7 @@ export const WeightedRowsEditor = ({
 	nameLabel,
 	newRowName,
 	rows,
+	showPercentages,
 	sortType,
 	onChange,
 	onSubmit,
@@ -174,10 +201,24 @@ export const WeightedRowsEditor = ({
 	nameLabel: string;
 	newRowName: string;
 	rows: WeightedRow[];
+
+	// Show each row's share of the total frequency, which is its probability of being picked
+	showPercentages?: boolean;
+
 	sortType: SortType;
 	onChange: (rows: WeightedRow[]) => void;
 	onSubmit: (event: FormEvent) => void;
 }) => {
+	const frequencies = rows.map((row) => {
+		const frequency = helpers.localeParseFloat(row.frequency);
+		return isInvalidNumber(frequency) ? 0 : frequency;
+	});
+	const totalFrequency = frequencies.reduce((sum, x) => sum + x, 0);
+	const formatPercentage = (i: number) =>
+		totalFrequency > 0
+			? `${((100 * frequencies[i]!) / totalFrequency).toFixed(1)}%`
+			: "";
+
 	const handleChange =
 		(field: keyof WeightedRow, i: number) =>
 		(event: ChangeEvent<HTMLInputElement>) => {
@@ -212,7 +253,7 @@ export const WeightedRowsEditor = ({
 					<form
 						onSubmit={onSubmit}
 						style={{
-							maxWidth: 350,
+							maxWidth: showPercentages ? 441 : 350,
 						}}
 						className="my-3"
 					>
@@ -220,6 +261,11 @@ export const WeightedRowsEditor = ({
 						<div className="d-flex fw-bold" style={{ marginRight: 26 }}>
 							<div className="flex-grow-1">{nameLabel}</div>
 							<div style={smallColStyle}>Frequency</div>
+							{showPercentages ? (
+								<div style={smallColStyle} className="text-end">
+									Probability
+								</div>
+							) : null}
 						</div>
 						{rows.map((row, i) => (
 							<div key={i} className="d-flex">
@@ -244,6 +290,14 @@ export const WeightedRowsEditor = ({
 											onChange={handleChange("frequency", i)}
 										/>
 									</div>
+									{showPercentages ? (
+										<div
+											style={smallColStyle}
+											className="text-end align-self-center"
+										>
+											{formatPercentage(i)}
+										</div>
+									) : null}
 								</div>
 								<RowButton
 									className="text-danger"

@@ -1,43 +1,57 @@
 import { useId } from "react";
 import { Dropdown } from "react-bootstrap";
-import { helpers } from "../../util/helpers.ts";
 import type { PLAYER_BIO_INFO_SORT_DEFAULT } from "./PlayerBioInfo.tsx";
 import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
 
 type PlayerBioInfoSortDefault = typeof PLAYER_BIO_INFO_SORT_DEFAULT;
 
-const SortButton = <Type extends "names" | "colleges" | "countries">({
+// Player bio info sorts are remembered in localStorage, since that's used to sort lists when they are first shown. Jersey numbers are always shown sorted by number, so nothing to remember
+export type SortType = keyof PlayerBioInfoSortDefault | "jerseyNumbers";
+
+type SortField<Type extends SortType> =
+	Type extends keyof PlayerBioInfoSortDefault
+		? PlayerBioInfoSortDefault[Type][0]
+		: "name" | "frequency";
+type SortDirection = "asc" | "desc";
+
+const NAME_KEYS = {
+	colleges: ["name", "Name"],
+	countries: ["country", "Country"],
+	jerseyNumbers: ["name", "Number"],
+	names: ["name", "Name"],
+} as const;
+
+const SortButton = <Type extends SortType>({
 	onClick,
 	type,
 }: {
-	onClick: (
-		field: PlayerBioInfoSortDefault[Type][0],
-		direction: PlayerBioInfoSortDefault[Type][1],
-	) => void;
+	onClick: (field: SortField<Type>, direction: SortDirection) => void;
 	type: Type;
 }) => {
-	const nameKey = type === "countries" ? "country" : "name";
+	const [nameKey, nameLabel] = NAME_KEYS[type] as readonly [
+		SortField<Type>,
+		string,
+	];
 
 	const id = useId();
 
-	const handleClick = (
-		field: PlayerBioInfoSortDefault[Type][0],
-		direction: PlayerBioInfoSortDefault[Type][1],
-	) => {
-		let prev;
-		try {
-			const temp = safeLocalStorage.getItem("playerBioInfoSort");
-			if (temp) {
-				prev = JSON.parse(temp);
+	const handleClick = (field: SortField<Type>, direction: SortDirection) => {
+		if (type !== "jerseyNumbers") {
+			let prev;
+			try {
+				const temp = safeLocalStorage.getItem("playerBioInfoSort");
+				if (temp) {
+					prev = JSON.parse(temp);
+				}
+			} catch {}
+
+			if (!prev) {
+				prev = {};
 			}
-		} catch {}
 
-		if (!prev) {
-			prev = {};
+			prev[type] = [field, direction];
+			safeLocalStorage.setItem("playerBioInfoSort", JSON.stringify(prev));
 		}
-
-		prev[type] = [field, direction];
-		safeLocalStorage.setItem("playerBioInfoSort", JSON.stringify(prev));
 
 		onClick(field, direction);
 	};
@@ -58,25 +72,25 @@ const SortButton = <Type extends "names" | "colleges" | "countries">({
 						handleClick(nameKey, "asc");
 					}}
 				>
-					{helpers.upperCaseFirstLetter(nameKey)} (asc)
+					{nameLabel} (asc)
 				</Dropdown.Item>
 				<Dropdown.Item
 					onClick={() => {
 						handleClick(nameKey, "desc");
 					}}
 				>
-					{helpers.upperCaseFirstLetter(nameKey)} (desc)
+					{nameLabel} (desc)
 				</Dropdown.Item>
 				<Dropdown.Item
 					onClick={() => {
-						handleClick("frequency", "asc");
+						handleClick("frequency" as SortField<Type>, "asc");
 					}}
 				>
 					Frequency (asc)
 				</Dropdown.Item>
 				<Dropdown.Item
 					onClick={() => {
-						handleClick("frequency", "desc");
+						handleClick("frequency" as SortField<Type>, "desc");
 					}}
 				>
 					Frequency (desc)

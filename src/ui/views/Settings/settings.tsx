@@ -20,6 +20,7 @@ import type { HandleChange, HandleChangeRaw } from "./SettingsFormOptions.tsx";
 import type { State } from "./SettingsForm.tsx";
 import RowsEditor from "./RowsEditor.tsx";
 import PlayerBioInfo2 from "./PlayerBioInfo.tsx";
+import { JerseyNumbersEditor } from "./JerseyNumbersEditor.tsx";
 import type {
 	GameAttributesLeague,
 	RealDraftRatings,
@@ -1721,6 +1722,24 @@ export const settings: Setting[] = (
 						godModeRequired={godModeRequired}
 						onChange={handleChangeRaw("playerBioInfo")}
 						gender={state.gender as any}
+					/>
+				);
+			},
+		},
+		{
+			category: "Players",
+			key: "jerseyNumbers",
+			name: "Jersey Numbers",
+			type: "custom",
+			description:
+				"Customize which jersey numbers players get, which can depend on position.",
+			customForm: ({ disabled, handleChangeRaw, godModeRequired, state }) => {
+				return (
+					<JerseyNumbersEditor
+						defaultValue={state.jerseyNumbers}
+						disabled={disabled}
+						godModeRequired={godModeRequired}
+						onChange={handleChangeRaw("jerseyNumbers")}
 					/>
 				);
 			},

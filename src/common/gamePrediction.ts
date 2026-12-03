@@ -251,3 +251,12 @@ export const formatOdds = (prob: number, resolved?: boolean) => {
 
 	return `${Math.round(prob * 100)}%`;
 };
+
+// Sort order matching formatOdds: a resolved 0% is below any unresolved odds (even a simulated prob of 0, which is displayed as "<1%"), and a resolved 100% is above any unresolved odds. Returns a value from -1 to 2.
+export const getOddsSortValue = (prob: number, resolved?: boolean) => {
+	if (resolved) {
+		return prob === 0 ? -1 : 2;
+	}
+
+	return prob;
+};

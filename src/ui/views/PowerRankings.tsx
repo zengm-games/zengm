@@ -7,7 +7,7 @@ import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
 import type { TeamOdds } from "../../worker/core/team/getTeamOdds.ts";
 import { POSITIONS, RATINGS } from "../../common/constants.ts";
-import { formatOdds } from "../../common/gamePrediction.ts";
+import { formatOdds, getOddsSortValue } from "../../common/gamePrediction.ts";
 import { TextUnderlineBar } from "../components/TextUnderlineBar.tsx";
 import {
 	teamMovOrDiffStat,
@@ -182,7 +182,8 @@ const PowerRankings = ({
 			searchValue: text,
 
 			// Rank is the tiebreaker. Teams with no odds sort below any real value.
-			sortValue: (odds?.prob ?? -1) - rank * 1e-6,
+			sortValue:
+				(odds ? getOddsSortValue(odds.prob, odds.resolved) : -2) - rank * 1e-6,
 		};
 	};
 

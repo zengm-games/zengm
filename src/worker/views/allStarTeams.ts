@@ -43,7 +43,7 @@ const getPlayerInfo = async (
 	}
 
 	const p2 = await player.format(p, {
-		attrs: ["pid", "injury", "watch", "age", "numAllStar"],
+		attrs: ["pid", "injury", "watch", "age", "numAllStar", "hof"],
 		ratings: ["ovr", "skills", "pos"],
 		season,
 		stats: [...stats, "jerseyNumber", ...extraStats],

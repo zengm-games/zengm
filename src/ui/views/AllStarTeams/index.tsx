@@ -8,7 +8,12 @@ import type { View } from "../../../common/types.ts";
 import EditAllStars from "./EditAllStars.tsx";
 import { wait } from "../../../common/wait.ts";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
-import type { DataTableRow } from "../../components/DataTable/index.tsx";
+import type {
+	DataTableCell,
+	DataTableRow,
+} from "../../components/DataTable/index.tsx";
+import { wrappedTeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 import { useLocal } from "../../util/local.ts";
 
 const PlayersTable = ({
@@ -77,20 +82,22 @@ const PlayersTable = ({
 			return !pidsRemove.includes(p.pid);
 		})
 		.map((p, i) => {
-			const data = [
+			const data: DataTableCell[] = [
 				wrappedPlayerNameLabels({
 					pid: p.pid,
 					injury: p.injury,
 					jerseyNumber: p.stats.jerseyNumber,
 					pos: p.bestPos,
-					skills: p.skills,
+					skills: p.ratings.skills,
 					defaultWatch: p.watch,
 					legacyName: p.name,
 					count: p.numAllStar,
 				}),
-				<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`, season])}>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.tid,
+					abbrev: p.abbrev,
+					season,
+				}),
 				p.age,
 				!challengeNoRatings ? p.ratings.ovr : null,
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
@@ -100,16 +107,18 @@ const PlayersTable = ({
 			}
 			if (showDraftCol && onDraft) {
 				data.unshift(
-					<button
-						className="btn btn-xs btn-primary"
-						disabled={!usersTurn || p.injury.gamesRemaining > 0}
-						onClick={() => {
-							onDraft(p.pid);
-						}}
-						title="Draft player"
-					>
-						Draft
-					</button>,
+					wrappedActionCell(
+						<button
+							className="btn btn-xs btn-primary"
+							disabled={!usersTurn || p.injury.gamesRemaining > 0}
+							onClick={() => {
+								onDraft(p.pid);
+							}}
+							title="Draft player"
+						>
+							Draft
+						</button>,
+					),
 				);
 			}
 

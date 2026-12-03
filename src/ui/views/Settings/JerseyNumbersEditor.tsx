@@ -204,11 +204,7 @@ const AddRangeForm = ({
 					setMax(event.target.value);
 				}}
 			/>
-			<button
-				type="submit"
-				className="btn btn-light-bordered"
-				disabled={!valid}
-			>
+			<button type="submit" className="btn btn-secondary" disabled={!valid}>
 				Add
 			</button>
 		</form>
@@ -395,10 +391,11 @@ const JerseyNumbersModal = ({
 				<Modal.Title>Jersey Numbers</Modal.Title>
 			</Modal.Header>
 			<Modal.Body>
+				{/* Stays on one line as long as possible. The select grows to fit its text when there's room, otherwise it truncates it (like "QB (same as default)"), and only wraps if it can't fit its minimum width */}
 				<div className="d-flex flex-wrap gap-2 justify-content-between mb-3">
 					<select
 						className="form-select"
-						style={{ width: "auto" }}
+						style={{ flex: "1 1 0", minWidth: "6rem", maxWidth: "max-content" }}
 						value={selected}
 						onChange={(event) => {
 							setSelected(event.target.value);
@@ -412,14 +409,15 @@ const JerseyNumbersModal = ({
 							</option>
 						))}
 					</select>
-					<div className="btn-group">
+					<div className="btn-group flex-shrink-0">
 						<ImportFileButton
 							accept=".json,.gz,application/json,application/gzip"
+							label="Import all"
 							variant="light-bordered"
 							withFile={handleImport}
 						/>
 						<button className="btn btn-light-bordered" onClick={handleExport}>
-							Export
+							Export all
 						</button>
 						<button className="btn btn-light-bordered" onClick={handleResetAll}>
 							Reset all

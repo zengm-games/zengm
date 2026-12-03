@@ -6,7 +6,7 @@ import {
 	getDropdownUrlPart,
 	type DropdownLabel,
 	type DropdownOption,
-	type DropdownOptionsSource,
+	type DynamicDropdownSource,
 	findDropdownOption,
 } from "../hooks/useDropdownOptions.tsx";
 import { realtimeUpdate } from "../util/realtimeUpdate.ts";
@@ -17,11 +17,39 @@ type DropdownButtons = "forward" | "reverse";
 
 export type TitleBarDropdownField<Key extends string = string> = {
 	key: Key;
-	options: DropdownOptionsSource;
 	value: number | string;
 
 	// Next/previous buttons next to the dropdown. Teams default to "forward", seasons default to "reverse" because they are listed newest first, and anything else defaults to no buttons.
 	buttons?: DropdownButtons;
+} & (
+	| {
+			options: DynamicDropdownSource;
+
+			// Accessible name of the dropdown, since there is no visible label. Defaults to a name based on options.type.
+			label?: string;
+	  }
+	| {
+			options: DropdownOption[];
+			label: string;
+	  }
+);
+
+const DYNAMIC_SOURCE_LABELS: Record<DynamicDropdownSource["type"], string> = {
+	teams: "Team",
+	seasons: "Season",
+	upcomingSeasons: "Season",
+};
+
+const getLabel = (field: TitleBarDropdownField) => {
+	if (field.label !== undefined) {
+		return field.label;
+	}
+
+	if (Array.isArray(field.options)) {
+		throw new Error("Should never happen");
+	}
+
+	return DYNAMIC_SOURCE_LABELS[field.options.type];
 };
 
 export type TitleBarDropdown = {
@@ -68,11 +96,13 @@ const SUPPORTS_FIELD_SIZING_CONTENT = CSS.supports("field-sizing", "content");
 const Select = ({
 	buttons,
 	handleChange,
+	label,
 	options,
 	value,
 }: {
 	buttons: DropdownButtons | undefined;
 	handleChange: (option: DropdownOption) => void;
+	label: string;
 	options: DropdownOption[];
 	value: number | string;
 }) => {
@@ -164,6 +194,7 @@ const Select = ({
 				/>
 			) : null}
 			<select
+				aria-label={label}
 				value={String(value)}
 				className="dropdown-select"
 				onChange={(event) => {
@@ -214,6 +245,7 @@ export const Dropdown = ({ dropdown }: { dropdown: TitleBarDropdown }) => {
 						key={field.key}
 						buttons={getButtons(field)}
 						handleChange={(option) => handleChange(i, option)}
+						label={getLabel(field)}
 						options={fieldOptions[i]!}
 						value={field.value}
 					/>

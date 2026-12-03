@@ -136,10 +136,16 @@ const Depth = ({
 		}),
 		dropdown: {
 			fields: [
-				{ key: "pos", options: dropdownOptions.depth, value: pos },
+				{
+					key: "pos",
+					label: "Position",
+					options: dropdownOptions.depth,
+					value: pos,
+				},
 				{ key: "team", options: { type: "teams" }, value: tid },
 				{
 					key: "playoffs",
+					label: "Regular season or playoffs",
 					options: dropdownOptions.playoffsCombined,
 					value: playoffs,
 				},

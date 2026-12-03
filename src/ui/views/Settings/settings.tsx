@@ -349,6 +349,7 @@ export const settings: Setting[] = (
 									disabled={disabled || !custom}
 									type="text"
 									className="form-control form-control-sm"
+									aria-label={REAL_DRAFT_RATINGS_INFO[mode].shortName}
 									inputMode="decimal"
 									style={{ width: 50 }}
 									value={weights[mode]}
@@ -2879,6 +2880,7 @@ export const settings: Setting[] = (
 									disabled={disabled}
 									type="text"
 									className="form-control form-control-sm d-inline-block"
+									aria-label="Number of past seasons"
 									value={saveOldBoxScores.pastSeasons}
 									style={{ width: 35 }}
 									onChange={(event) => {
@@ -2893,6 +2895,7 @@ export const settings: Setting[] = (
 							<select
 								disabled={disabled}
 								className="form-select form-select-sm"
+								aria-label="Past seasons"
 								value={saveOldBoxScores.pastSeasonsType ?? "none"}
 								style={{ width: SELECT_WIDTH }}
 								onChange={handleChangeSelect("pastSeasonsType")}
@@ -2912,6 +2915,7 @@ export const settings: Setting[] = (
 									<select
 										disabled={disabled}
 										className="form-select form-select-sm"
+										aria-label={title}
 										value={saveOldBoxScores[key] ?? "none"}
 										style={{ width: SELECT_WIDTH }}
 										onChange={handleChangeSelect(key)}
@@ -2928,6 +2932,7 @@ export const settings: Setting[] = (
 							<select
 								disabled={disabled}
 								className="form-select form-select-sm"
+								aria-label="All-Star Games"
 								value={saveOldBoxScores.allStar ?? "none"}
 								style={{ width: SELECT_WIDTH }}
 								onChange={handleChangeSelect("allStar")}

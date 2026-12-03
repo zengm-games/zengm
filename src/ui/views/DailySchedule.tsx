@@ -29,8 +29,14 @@ const DailySchedule = ({
 		dropdown: {
 			fields: [
 				{ key: "season", options: { type: "seasons" }, value: season },
-				{ key: "day", options: days, value: day, buttons: "forward" },
-				{ key: "cid", options: cids, value: cid ?? "all" },
+				{
+					key: "day",
+					label: "Day",
+					options: days,
+					value: day,
+					buttons: "forward",
+				},
+				{ key: "cid", label: "Conference", options: cids, value: cid ?? "all" },
 			],
 			view: "dailySchedule",
 		},

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 export const TeamLogoInline = ({
-	alt,
+	alt = "",
 	className,
 	imgURL,
 	imgURLSmall,
@@ -9,6 +9,7 @@ export const TeamLogoInline = ({
 	size = 24,
 	style,
 }: {
+	// Defaults to empty, for the common case where the team name is displayed next to the logo
 	alt?: string;
 	className?: string;
 	imgURL?: string;

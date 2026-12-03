@@ -60,6 +60,7 @@ const PowerRankings = ({
 					? [
 							{
 								key: "playoffs",
+								label: "Regular season or playoffs",
 								options: dropdownOptions.playoffs,
 								value: playoffs,
 							} as const,

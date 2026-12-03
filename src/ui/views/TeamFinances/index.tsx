@@ -388,6 +388,7 @@ const FinancesForm = ({
 										<input
 											type="text"
 											className="form-control text-center"
+											aria-label={`${expenseCategory.title} expense level`}
 											disabled={formDisabledKey}
 											onChange={handleChange(expenseCategory.key)}
 											value={level}
@@ -475,6 +476,7 @@ const FinancesForm = ({
 						<input
 							type="text"
 							className="form-control"
+							aria-label="Ticket price"
 							disabled
 							value={formatTicketPrice(autoTicketPrice)}
 						/>
@@ -482,6 +484,7 @@ const FinancesForm = ({
 						<input
 							type="text"
 							className="form-control"
+							aria-label="Ticket price"
 							disabled={formDisabled || state.autoTicketPrice}
 							onChange={handleChange("ticketPrice")}
 							value={state.ticketPrice}
@@ -736,7 +739,12 @@ const TeamFinances = ({
 		dropdown: {
 			fields: [
 				{ key: "team", options: { type: "teams" }, value: tid },
-				{ key: "show", options: dropdownOptions.shows, value: show },
+				{
+					key: "show",
+					label: "Seasons shown",
+					options: dropdownOptions.shows,
+					value: show,
+				},
 			],
 			view: "teamFinances",
 		},

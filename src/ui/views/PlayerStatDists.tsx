@@ -53,6 +53,7 @@ const PlayerStatDists = ({
 				{ key: "season", options: { type: "seasons" }, value: season },
 				{
 					key: "statType",
+					label: "Stat type",
 					options: dropdownOptions.statTypesDists,
 					value: statType,
 				},

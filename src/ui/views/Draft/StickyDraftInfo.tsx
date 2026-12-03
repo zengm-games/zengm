@@ -19,7 +19,12 @@ const Logo = ({
 	}
 
 	return (
-		<a href={helpers.leagueUrl(["roster", `${t.abbrev}_${tid}`])}>
+		// Hidden from screen readers and keyboard navigation because it duplicates the team name link next to it
+		<a
+			href={helpers.leagueUrl(["roster", `${t.abbrev}_${tid}`])}
+			aria-hidden
+			tabIndex={-1}
+		>
 			<TeamLogoInline
 				imgURL={t.imgURL}
 				imgURLSmall={t.imgURLSmall}

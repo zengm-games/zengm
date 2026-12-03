@@ -97,7 +97,12 @@ const PlayingTime = ({ p, userTid }: { p: Player; userTid: number }) => {
 		>
 			{ptModifiers.map(({ text, ptModifier, title }) => {
 				return (
-					<option key={ptModifier} value={ptModifier} aria-label={title}>
+					<option
+						key={ptModifier}
+						value={ptModifier}
+						// Include the visible text, for voice control users
+						aria-label={text === " " ? title : `${text} ${title}`}
+					>
 						{text}
 					</option>
 				);

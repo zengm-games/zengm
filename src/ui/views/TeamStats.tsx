@@ -36,10 +36,16 @@ const TeamStats = ({
 				{ key: "season", options: { type: "seasons" }, value: season },
 				{
 					key: "teamOpponent",
+					label: "Stat type",
 					options: dropdownOptions.teamOpponentAdvanced,
 					value: teamOpponent,
 				},
-				{ key: "playoffs", options: dropdownOptions.playoffs, value: playoffs },
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffs,
+					value: playoffs,
+				},
 			],
 			view: "teamStats",
 		},

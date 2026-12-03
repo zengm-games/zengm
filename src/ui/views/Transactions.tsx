@@ -27,6 +27,7 @@ const Transactions = ({
 				},
 				{
 					key: "eventType",
+					label: "Transaction type",
 					options: dropdownOptions.eventType,
 					value: eventType,
 				},

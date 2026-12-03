@@ -34,6 +34,7 @@ const Input = ({
 	godModeRequired,
 	id,
 	maxWidth,
+	name,
 	onChange,
 	type,
 	value,
@@ -126,6 +127,7 @@ const Input = ({
 					<input
 						type="text"
 						className="form-control"
+						aria-label={`${name} custom value`}
 						disabled={selectValue !== "custom"}
 						onChange={onChange}
 						value={parsed[1]}
@@ -394,6 +396,7 @@ const SettingsFormOptions = ({
 						(godMode || showGodModeSettings) ? (
 							<select
 								className="form-select mb-3"
+								aria-label="Game simulation preset"
 								style={{
 									width: "inherit",
 								}}

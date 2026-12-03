@@ -193,11 +193,13 @@ const PlayerGameLog = ({
 			fields: [
 				{
 					key: "profile",
+					label: "Player page",
 					options: dropdownOptions.playerProfile,
 					value: "gameLog",
 				},
 				{
 					key: "season",
+					label: "Season",
 					options: seasonsWithStats.map((season) => ({
 						key: season,
 						label: String(season),

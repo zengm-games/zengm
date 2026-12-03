@@ -28,7 +28,12 @@ const HeadToHeadAll = ({
 					options: { type: "seasons", all: true },
 					value: season,
 				},
-				{ key: "type", options: dropdownOptions.playoffsCombined, value: type },
+				{
+					key: "type",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffsCombined,
+					value: type,
+				},
 			],
 			view: "headToHeadAll",
 		},

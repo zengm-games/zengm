@@ -35,10 +35,16 @@ const LeagueStats = ({
 				},
 				{
 					key: "teamOpponent",
+					label: "Stat type",
 					options: dropdownOptions.teamAdvanced,
 					value: teamOpponent,
 				},
-				{ key: "playoffs", options: dropdownOptions.playoffs, value: playoffs },
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffs,
+					value: playoffs,
+				},
 			],
 			view: "leagueStats",
 		},

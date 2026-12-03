@@ -104,11 +104,13 @@ const PlayerStats = ({
 				},
 				{
 					key: "statType",
+					label: "Stat type",
 					options: dropdownOptions.statTypesAdv,
 					value: statType,
 				},
 				{
 					key: "playoffs",
+					label: "Regular season or playoffs",
 					options: dropdownOptions.playoffsCombined,
 					value: playoffs,
 				},

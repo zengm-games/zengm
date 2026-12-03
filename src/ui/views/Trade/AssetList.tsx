@@ -42,6 +42,7 @@ const genPlayerRows = (
 					<input
 						className="form-check-input"
 						type="checkbox"
+						aria-label={`Include ${p.firstName} ${p.lastName} in trade`}
 						title={p.untradableMsg}
 						checked={p.included}
 						disabled={p.untradable}
@@ -55,6 +56,7 @@ const genPlayerRows = (
 						<input
 							className="form-check-input"
 							type="checkbox"
+							aria-label={`Exclude ${p.firstName} ${p.lastName} from counter offers`}
 							checked={p.excluded || p.untradable}
 							disabled={p.untradable}
 							onChange={() => {
@@ -104,6 +106,7 @@ const genPickRows = (
 						className="form-check-input"
 						name="other-dpids"
 						type="checkbox"
+						aria-label="Include this pick in trade"
 						checked={pick.included}
 						onChange={() => {
 							handleToggle(userOrOther, "pick", "include", pick.dpid);
@@ -114,6 +117,7 @@ const genPickRows = (
 					<input
 						className="form-check-input"
 						type="checkbox"
+						aria-label="Exclude this pick from counter offers"
 						title="Exclude this pick from counter offers"
 						checked={pick.excluded}
 						onChange={() => {

@@ -48,11 +48,13 @@ const TeamRecords = ({
 			fields: [
 				{
 					key: "byType",
+					label: "Group by",
 					options: dropdownOptions.teamRecordType,
 					value: byType,
 				},
 				{
 					key: "filter",
+					label: "Teams",
 					options: dropdownOptions.teamRecordsFilter,
 					value: filter,
 				},

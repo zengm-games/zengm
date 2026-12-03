@@ -42,7 +42,12 @@ const AwardsRecords = ({
 		title: "Awards Records",
 		dropdown: {
 			fields: [
-				{ key: "awardType", options: awardTypeOptions, value: awardType },
+				{
+					key: "awardType",
+					label: "Award type",
+					options: awardTypeOptions,
+					value: awardType,
+				},
 			],
 			view: "awardsRecords",
 		},

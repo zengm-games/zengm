@@ -60,6 +60,7 @@ const Player2 = ({
 						fields: [
 							{
 								key: "profile",
+								label: "Player page",
 								options: dropdownOptions.playerProfile,
 								value: "overview",
 							},

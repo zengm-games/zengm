@@ -122,6 +122,7 @@ export const SortableHandle = ({
 					isDragged ? "cursor-grabbing" : "cursor-grab",
 				)}
 				ref={setActivatorNodeRef}
+				aria-label="Reorder row"
 				{...listeners}
 				{...attributes}
 			/>

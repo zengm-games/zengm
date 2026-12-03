@@ -25,7 +25,12 @@ const Notes = (props: View<"notes">) => {
 		title: "Notes",
 		dropdown: {
 			fields: [
-				{ key: "type", options: dropdownOptions.notesType, value: props.type },
+				{
+					key: "type",
+					label: "Note type",
+					options: dropdownOptions.notesType,
+					value: props.type,
+				},
 			],
 			view: "notes",
 		},

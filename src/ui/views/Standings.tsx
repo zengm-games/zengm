@@ -418,7 +418,12 @@ const Standings = ({
 		dropdown: {
 			fields: [
 				{ key: "season", options: { type: "seasons" }, value: season },
-				{ key: "type", options: dropdownOptions.standingsType, value: type },
+				{
+					key: "type",
+					label: "Standings type",
+					options: dropdownOptions.standingsType,
+					value: type,
+				},
 			],
 			view: "standings",
 		},

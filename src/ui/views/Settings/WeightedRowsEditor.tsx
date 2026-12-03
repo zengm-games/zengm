@@ -15,6 +15,60 @@ export const smallColStyle = {
 	width: 81,
 };
 
+// Created when first needed, since this is rarely used
+let percentageFormats:
+	| {
+			large: Intl.NumberFormat;
+			small: Intl.NumberFormat;
+	  }
+	| undefined;
+
+const getPercentageFormats = () => {
+	percentageFormats ??= {
+		large: new Intl.NumberFormat(undefined, {
+			minimumFractionDigits: 1,
+			maximumFractionDigits: 1,
+		}),
+
+		// Small percentages would round to 0.0%, which is not useful in long lists like names, so show significant digits instead
+		small: new Intl.NumberFormat(undefined, {
+			maximumSignificantDigits: 2,
+		}),
+	};
+	return percentageFormats;
+};
+
+// Each weight's share of the total, which is its probability of being picked, formatted as a percentage. Invalid weights count as 0
+export const getPercentages = (weights: string[]) => {
+	const numbers = weights.map((weight) => {
+		const number = helpers.localeParseFloat(weight);
+		return isInvalidNumber(number) ? 0 : number;
+	});
+	const total = numbers.reduce((sum, x) => sum + x, 0);
+
+	return numbers.map((number) => {
+		if (total === 0) {
+			return "";
+		}
+
+		const percentage = (100 * number) / total;
+		if (percentage === 0) {
+			return "0%";
+		}
+
+		const formats = getPercentageFormats();
+		const format = percentage >= 1 ? formats.large : formats.small;
+		return `${format.format(percentage)}%`;
+	});
+};
+
+export const PERCENTAGE_HEADER = "Probability";
+
+// Same padding and line height as an input, so it lines up with the inputs in the same row
+export const PercentageText = ({ value }: { value: string }) => (
+	<div className="form-control-plaintext text-end text-nowrap">{value}</div>
+);
+
 export const RowButton = ({
 	className,
 	onClick,
@@ -187,7 +241,6 @@ export const WeightedRowsEditor = ({
 	nameLabel,
 	newRowName,
 	rows,
-	showPercentages,
 	sortType,
 	onChange,
 	onSubmit,
@@ -202,22 +255,11 @@ export const WeightedRowsEditor = ({
 	newRowName: string;
 	rows: WeightedRow[];
 
-	// Show each row's share of the total weight, which is its probability of being picked
-	showPercentages?: boolean;
-
 	sortType: SortType;
 	onChange: (rows: WeightedRow[]) => void;
 	onSubmit: (event: FormEvent) => void;
 }) => {
-	const frequencies = rows.map((row) => {
-		const frequency = helpers.localeParseFloat(row.frequency);
-		return isInvalidNumber(frequency) ? 0 : frequency;
-	});
-	const totalFrequency = frequencies.reduce((sum, x) => sum + x, 0);
-	const formatPercentage = (i: number) =>
-		totalFrequency > 0
-			? `${((100 * frequencies[i]!) / totalFrequency).toFixed(1)}%`
-			: "";
+	const percentages = getPercentages(rows.map((row) => row.frequency));
 
 	const handleChange =
 		(field: keyof WeightedRow, i: number) =>
@@ -253,7 +295,7 @@ export const WeightedRowsEditor = ({
 					<form
 						onSubmit={onSubmit}
 						style={{
-							maxWidth: showPercentages ? 441 : 350,
+							maxWidth: 441,
 						}}
 						className="my-3"
 					>
@@ -261,11 +303,9 @@ export const WeightedRowsEditor = ({
 						<div className="d-flex fw-bold" style={{ marginRight: 26 }}>
 							<div className="flex-grow-1">{nameLabel}</div>
 							<div style={smallColStyle}>Weight</div>
-							{showPercentages ? (
-								<div style={smallColStyle} className="text-end">
-									Probability
-								</div>
-							) : null}
+							<div style={smallColStyle} className="text-end text-nowrap">
+								{PERCENTAGE_HEADER}
+							</div>
 						</div>
 						{rows.map((row, i) => (
 							<div key={i} className="d-flex">
@@ -290,14 +330,9 @@ export const WeightedRowsEditor = ({
 											onChange={handleChange("frequency", i)}
 										/>
 									</div>
-									{showPercentages ? (
-										<div
-											style={smallColStyle}
-											className="text-end align-self-center"
-										>
-											{formatPercentage(i)}
-										</div>
-									) : null}
+									<div style={smallColStyle}>
+										<PercentageText value={percentages[i]!} />
+									</div>
 								</div>
 								<RowButton
 									className="text-danger"

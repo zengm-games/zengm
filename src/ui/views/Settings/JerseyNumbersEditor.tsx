@@ -470,7 +470,6 @@ const JerseyNumbersModal = ({
 							nameLabel="Number"
 							newRowName=""
 							rows={selectedRows}
-							showPercentages
 							sortType="jerseyNumbers"
 							onChange={setSelectedRows}
 							onSubmit={handleSave}

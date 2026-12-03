@@ -5,7 +5,9 @@ import clsx from "clsx";
 import type { PlayerBioInfoState } from "./PlayerBioInfo.tsx";
 import { Modal } from "../../components/Modal.tsx";
 import {
+	getPercentages,
 	isInvalidNumber,
+	PERCENTAGE_HEADER,
 	validateWeightedRows,
 	WeightedRowsEditor,
 } from "./WeightedRowsEditor.tsx";
@@ -42,6 +44,8 @@ export const RacesEditor = ({
 }) => {
 	const [rowsEdited, setRowsEdited] = useState([...rows]);
 	const lastSavedState = useRef<RaceRow[] | undefined>(undefined);
+
+	const percentages = getPercentages(rowsEdited.map((row) => row.frequency));
 
 	const handleCancel = () => {
 		// Reset for next time
@@ -107,20 +111,21 @@ export const RacesEditor = ({
 				<form
 					onSubmit={handleSave}
 					style={{
-						maxWidth: 150,
+						maxWidth: 270,
 					}}
 				>
 					<input type="submit" className="d-none" />
 					<div className="row g-2 fw-bold">
-						<div className="col-6">Race</div>
-						<div className="col-6">Weight</div>
+						<div className="col-4">Race</div>
+						<div className="col-4">Weight</div>
+						<div className="col-4 text-end">{PERCENTAGE_HEADER}</div>
 					</div>
 					{rowsEdited.map((rows, i) => (
 						<div key={rows.race} className="row g-2 align-items-center mt-0">
-							<div className="col-6">
+							<div className="col-4">
 								{helpers.upperCaseFirstLetter(rows.race)}
 							</div>
-							<div className="col-6">
+							<div className="col-4">
 								<input
 									type="text"
 									className={clsx("form-control", {
@@ -132,6 +137,7 @@ export const RacesEditor = ({
 									onChange={handleChange("frequency", i)}
 								/>
 							</div>
+							<div className="col-4 text-end">{percentages[i]}</div>
 						</div>
 					))}
 				</form>

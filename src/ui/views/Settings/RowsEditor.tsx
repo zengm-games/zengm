@@ -12,7 +12,12 @@ import { Modal } from "../../components/Modal.tsx";
 import { downloadFile } from "../../util/downloadFile.ts";
 import { confirm } from "../../util/confirm.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
-import { isInvalidNumber } from "./WeightedRowsEditor.tsx";
+import {
+	getPercentages,
+	isInvalidNumber,
+	PERCENTAGE_HEADER,
+	PercentageText,
+} from "./WeightedRowsEditor.tsx";
 
 type Rows<Type> = Type extends "injuries" ? InjuriesSetting : TragicDeaths;
 type RowsState<Type> = Type extends "injuries"
@@ -407,6 +412,8 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 
 	const title = disabled ? godModeRequiredMessage(godModeRequired) : undefined;
 
+	const percentages = getPercentages(rows.map((row) => row.frequency));
+
 	const singular = type === "injuries" ? "injury" : "tragic death";
 	const singularCapitalized = type === "injuries" ? "Injury" : "Tragic Death";
 	const aOrAn = type === "injuries" ? "an" : "a";
@@ -473,14 +480,24 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 							<div className="row g-2" style={{ marginRight: 22 }}>
 								{type === "injuries" ? (
 									<>
-										<div className="col-6">Name</div>
-										<div className="col-3">Weight</div>
-										<div className="col-3">Games</div>
+										<div className="col-5 col-sm-6">Name</div>
+										<div className="col-3 col-sm-2">Weight</div>
+										<div className="d-none d-sm-block col-sm-2 text-end text-nowrap">
+											{PERCENTAGE_HEADER}
+										</div>
+										<div className="col-4 col-sm-2">Games</div>
 									</>
 								) : (
 									<>
-										<div className="col-9 col-md-10 col-xl-11">Reason</div>
-										<div className="col-3 col-md-2 col-xl-1">Weight</div>
+										<div className="col-9 col-sm-7 col-md-8 col-xl-10">
+											Reason
+										</div>
+										<div className="col-3 col-sm-2 col-md-2 col-xl-1">
+											Weight
+										</div>
+										<div className="d-none d-sm-block col-sm-3 col-md-2 col-xl-1 text-end text-nowrap">
+											{PERCENTAGE_HEADER}
+										</div>
 									</>
 								)}
 							</div>
@@ -502,7 +519,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 										<div className="row g-2 flex-grow-1" key={i}>
 											{type === "injuries" ? (
 												<>
-													<div className="col-6">
+													<div className="col-5 col-sm-6">
 														<input
 															type="text"
 															className="form-control"
@@ -510,7 +527,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 															onChange={handleChange("name", i)}
 														/>
 													</div>
-													<div className="col-3">
+													<div className="col-3 col-sm-2">
 														<input
 															type="text"
 															className={clsx("form-control", {
@@ -522,7 +539,10 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 															onChange={handleChange("frequency", i)}
 														/>
 													</div>
-													<div className="col-3">
+													<div className="d-none d-sm-block col-sm-2">
+														<PercentageText value={percentages[i]!} />
+													</div>
+													<div className="col-4 col-sm-2">
 														<input
 															type="text"
 															className={clsx("form-control", {
@@ -537,7 +557,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 												</>
 											) : (
 												<>
-													<div className="col-9 col-md-10 col-xl-11">
+													<div className="col-9 col-sm-7 col-md-8 col-xl-10">
 														<input
 															type="text"
 															className="form-control"
@@ -545,7 +565,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 															onChange={handleChange("reason", i)}
 														/>
 													</div>
-													<div className="col-3 col-md-2 col-xl-1">
+													<div className="col-3 col-sm-2 col-md-2 col-xl-1">
 														<input
 															type="text"
 															className={clsx("form-control", {
@@ -556,6 +576,9 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 															value={row.frequency}
 															onChange={handleChange("frequency", i)}
 														/>
+													</div>
+													<div className="d-none d-sm-block col-sm-3 col-md-2 col-xl-1">
+														<PercentageText value={percentages[i]!} />
 													</div>
 												</>
 											)}

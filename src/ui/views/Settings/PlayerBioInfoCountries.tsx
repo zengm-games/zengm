@@ -11,7 +11,7 @@ import {
 	type PlayerBioInfoState,
 	prune,
 } from "./PlayerBioInfo.tsx";
-import PlayerBioInfoSortButton from "./PlayerBioInfoSortButton.tsx";
+import { SortButton } from "./SortButton.tsx";
 import { HelpPopover } from "../../components/HelpPopover.tsx";
 import { Modal } from "../../components/Modal.tsx";
 import { orderBy } from "../../../common/utils.ts";
@@ -23,7 +23,7 @@ import { downloadFile } from "../../util/downloadFile.ts";
 import { CountryFlag } from "../../components/CountryFlag.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
 import {
-	isInvalidNumber,
+	isInvalidWeight,
 	RowButton,
 	smallColStyle,
 } from "./WeightedRowsEditor.tsx";
@@ -250,8 +250,10 @@ const Controls = ({
 							</Dropdown.Item>
 						</Dropdown.Menu>
 					</Dropdown>
-					<PlayerBioInfoSortButton
-						type="countries"
+					<SortButton
+						nameField="country"
+						nameLabel="Country"
+						storageKey="countries"
 						onClick={(field, direction) => {
 							let countries: (typeof infoState)["countries"];
 							if (field === "country") {
@@ -421,7 +423,7 @@ export const CountriesEditor = ({
 										<input
 											type="text"
 											className={clsx("form-control", {
-												"is-invalid": isInvalidNumber(
+												"is-invalid": isInvalidWeight(
 													helpers.localeParseFloat(country.frequency),
 												),
 											})}

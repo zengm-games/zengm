@@ -21,6 +21,7 @@ import { Modal } from "../../components/Modal.tsx";
 import { orderBy } from "../../../common/utils.ts";
 import { confirm } from "../../util/confirm.tsx";
 import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
+import { validateWeights } from "./WeightedRowsEditor.tsx";
 
 export type Defaults = Awaited<ReturnType<typeof initDefaults>>;
 
@@ -276,6 +277,8 @@ export const parseAndValidate = (state: PlayerBioInfoState) => {
 		frequencies: {},
 	};
 
+	validateWeights(state.countries, (row) => row.country, "country");
+
 	for (const row of state.countries) {
 		if (Object.hasOwn(output.frequencies, row.country)) {
 			throw new Error(
@@ -283,13 +286,7 @@ export const parseAndValidate = (state: PlayerBioInfoState) => {
 			);
 		}
 
-		const frequency = helpers.localeParseFloat(row.frequency);
-		if (Number.isNaN(frequency)) {
-			throw new Error(
-				`Invalid weight "${row.frequency}" for country "${row.country}"`,
-			);
-		}
-		output.frequencies[row.country] = frequency;
+		output.frequencies[row.country] = helpers.localeParseFloat(row.frequency);
 
 		const country: (typeof output)["countries"][string] = {};
 		for (const type of ["first", "last"] as const) {

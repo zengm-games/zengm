@@ -1,11 +1,12 @@
 import { idb } from "../../db/index.ts";
 import { g, helpers } from "../../util/index.ts";
 import { last, range } from "../../../common/utils.ts";
-import type {
-	JerseyNumbers,
-	JerseyNumberWeights,
-	NonEmptyArray,
-} from "../../../common/types.ts";
+import type { NonEmptyArray } from "../../../common/types.ts";
+import {
+	getEnabledJerseyNumbers,
+	getJerseyNumberWeightsForPos,
+	isJerseyNumberEnabled,
+} from "../../../common/jerseyNumbers.ts";
 import { choice } from "../../../common/random.ts";
 import { defaultJerseyNumbers } from "./defaultJerseyNumbers.ts";
 
@@ -13,19 +14,12 @@ const getJerseyNumbers = () => {
 	return g.get("jerseyNumbers") ?? defaultJerseyNumbers;
 };
 
-const getPositionWeights = (
-	jerseyNumbers: JerseyNumbers,
-	pos: string,
-): JerseyNumberWeights => {
-	return jerseyNumbers.positions?.[pos] ?? jerseyNumbers.default;
-};
-
 export const isJerseyNumberAllowedForPos = (
 	jerseyNumber: string,
 	pos: string,
 ) => {
-	return Object.hasOwn(
-		getPositionWeights(getJerseyNumbers(), pos),
+	return isJerseyNumberEnabled(
+		getJerseyNumberWeightsForPos(getJerseyNumbers(), pos),
 		jerseyNumber,
 	);
 };
@@ -113,12 +107,14 @@ const genJerseyNumber = async (
 		return prevJerseyNumber;
 	}
 
-	const teamJerseyNumbers =
-		teamJerseyNumbersInput ??
-		(await getTeammateJerseyNumbers(p.tid, p.pid !== undefined ? [p.pid] : []));
-	const retiredJerseyNumbers =
-		retiredJerseyNumbersInput ?? (await getRetiredJerseyNumbers(p.tid));
-	const taken = new Set([...teamJerseyNumbers, ...retiredJerseyNumbers]);
+	const taken = new Set([
+		...(teamJerseyNumbersInput ??
+			(await getTeammateJerseyNumbers(
+				p.tid,
+				p.pid !== undefined ? [p.pid] : [],
+			))),
+		...(retiredJerseyNumbersInput ?? (await getRetiredJerseyNumbers(p.tid))),
+	]);
 	const isAvailable = (jerseyNumber: string) => !taken.has(jerseyNumber);
 
 	if (prevJerseyNumber && isAvailable(prevJerseyNumber)) {
@@ -129,8 +125,12 @@ const genJerseyNumber = async (
 	const source = getJerseyNumbers();
 
 	// Position ranges are strict, and within them some numbers are more common than others
-	const positionWeights = getPositionWeights(source, last(p.ratings).pos);
-	const positionCandidates = Object.keys(positionWeights).filter(isAvailable);
+	const positionWeights = getJerseyNumberWeightsForPos(
+		source,
+		last(p.ratings).pos,
+	);
+	const positionCandidates =
+		getEnabledJerseyNumbers(positionWeights).filter(isAvailable);
 	if (positionCandidates.length > 0) {
 		return choice(
 			positionCandidates,
@@ -139,7 +139,9 @@ const genJerseyNumber = async (
 	}
 
 	// No position number available, so fall back to any default number, ignoring frequencies since this is already an unusual situation
-	const defaultCandidates = Object.keys(source.default).filter(isAvailable);
+	const defaultCandidates = getEnabledJerseyNumbers(source.default).filter(
+		isAvailable,
+	);
 	if (defaultCandidates.length > 0) {
 		return choice(defaultCandidates);
 	}

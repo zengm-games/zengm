@@ -14,10 +14,13 @@ import { confirm } from "../../util/confirm.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
 import {
 	getPercentages,
-	isInvalidNumber,
+	isInvalidWeight,
 	PERCENTAGE_HEADER,
 	PercentageText,
+	validateWeights,
 } from "./WeightedRowsEditor.tsx";
+
+const isInvalidGames = (games: number) => Number.isNaN(games) || games <= 0;
 
 type Rows<Type> = Type extends "injuries" ? InjuriesSetting : TragicDeaths;
 type RowsState<Type> = Type extends "injuries"
@@ -99,18 +102,16 @@ const ImportButton = <Type extends "injuries" | "tragicDeaths">({
 						}
 					}
 
-					setRows(
-						rows.map((row) => {
-							const formatted: Record<string, unknown> = {
-								id: Math.random(),
-							};
-							for (const column of columns) {
-								formatted[csvColumnToStateKey(column)] =
-									row[getFileColumn(column)] ?? "";
-							}
-							return formatted;
-						}) as RowsState<Type>,
+					// Keep only the expected columns, named like the state
+					const renamedRows = rows.map((row) =>
+						Object.fromEntries(
+							columns.map((column) => [
+								csvColumnToStateKey(column),
+								row[getFileColumn(column)],
+							]),
+						),
 					);
+					setRows(formatRows(renamedRows as unknown as Rows<Type>));
 				} catch (error) {
 					setErrorMessage(error.message);
 					return;
@@ -285,19 +286,20 @@ const parseAndValidate = <Type extends "injuries" | "tragicDeaths">(
 		};
 	}) as Rows<Type>;
 
-	const description = type === "injuries" ? "Injury" : "Tragic death";
+	const getName = (row: any): string =>
+		type === "injuries" ? row.name : row.reason;
+
+	validateWeights(
+		rowsState,
+		getName,
+		type === "injuries" ? "injury" : "tragic death",
+	);
 
 	for (const row of rows) {
-		const name = type === "injuries" ? (row as any).name : (row as any).reason;
-
-		if (isInvalidNumber(row.frequency)) {
-			throw new Error(
-				`${description} "${name}" has an invalid weight - must be a positive number.`,
-			);
-		}
+		const name = getName(row);
 
 		if (type === "injuries") {
-			if (isInvalidNumber((row as any).games)) {
+			if (isInvalidGames((row as any).games)) {
 				throw new Error(
 					`Injury "${name}" has an invalid number of games - must be a positive number.`,
 				);
@@ -531,7 +533,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 														<input
 															type="text"
 															className={clsx("form-control", {
-																"is-invalid": isInvalidNumber(
+																"is-invalid": isInvalidWeight(
 																	helpers.localeParseFloat(row.frequency),
 																),
 															})}
@@ -546,7 +548,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 														<input
 															type="text"
 															className={clsx("form-control", {
-																"is-invalid": isInvalidNumber(
+																"is-invalid": isInvalidGames(
 																	helpers.localeParseFloat((row as any).games),
 																),
 															})}
@@ -569,7 +571,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 														<input
 															type="text"
 															className={clsx("form-control", {
-																"is-invalid": isInvalidNumber(
+																"is-invalid": isInvalidWeight(
 																	helpers.localeParseFloat(row.frequency),
 																),
 															})}

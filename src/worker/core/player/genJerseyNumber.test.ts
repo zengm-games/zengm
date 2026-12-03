@@ -120,6 +120,28 @@ describe("custom jerseyNumbers setting", () => {
 	});
 });
 
+test("numbers with weight 0 are never picked or allowed", async () => {
+	g.setWithoutSavingToDB("jerseyNumbers", {
+		default: { A: 1, B: 0 },
+		positions: {
+			X: { "7": 1, "8": 0 },
+		},
+	});
+
+	const makePlayer = () => ({
+		tid: 0,
+		ratings: [{ pos: "X" }] as [{ pos: string }],
+		stats: [],
+	});
+
+	for (let i = 0; i < 50; i++) {
+		assert.strictEqual(await genJerseyNumber(makePlayer(), [], []), "7");
+		assert.strictEqual(await genJerseyNumber(makePlayer(), ["7"], []), "A");
+	}
+	assert.isFalse(isJerseyNumberAllowedForPos("8", "X"));
+	assert.isFalse(isJerseyNumberAllowedForPos("B", "Y"));
+});
+
 describe("getUnavailableJerseyNumbers", () => {
 	beforeAll(async () => {
 		await resetCache({

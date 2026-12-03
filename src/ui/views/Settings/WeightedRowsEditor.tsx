@@ -1,14 +1,14 @@
-import { type ChangeEvent, type FormEvent, useId } from "react";
+import { type ChangeEvent, type FormEvent, useId, useMemo } from "react";
 import { Dropdown } from "react-bootstrap";
 import clsx from "clsx";
 import { helpers } from "../../util/helpers.ts";
 import { orderBy } from "../../../common/utils.ts";
-import PlayerBioInfoSortButton, {
-	type SortType as SortButtonType,
-} from "./PlayerBioInfoSortButton.tsx";
+import { SortButton } from "./SortButton.tsx";
+import type { PLAYER_BIO_INFO_SORT_DEFAULT } from "./PlayerBioInfo.tsx";
 
-export const isInvalidNumber = (number: number) =>
-	Number.isNaN(number) || number <= 0;
+// A weight of 0 is allowed, it means the row is never picked
+export const isInvalidWeight = (weight: number) =>
+	Number.isNaN(weight) || weight < 0;
 
 export const smallColStyle = {
 	marginLeft: 10,
@@ -42,9 +42,9 @@ const getPercentageFormats = () => {
 export const getPercentages = (weights: string[]) => {
 	const numbers = weights.map((weight) => {
 		const number = helpers.localeParseFloat(weight);
-		return isInvalidNumber(number) ? 0 : number;
+		return isInvalidWeight(number) ? 0 : number;
 	});
-	const total = numbers.reduce((sum, x) => sum + x, 0);
+	const total = Math.sumPrecise(numbers);
 
 	return numbers.map((number) => {
 		if (total === 0) {
@@ -100,61 +100,67 @@ export type WeightedRow = {
 	frequency: string;
 };
 
-export const validateWeightedRows = (
-	rows: WeightedRow[],
+// Weights must be non-negative, and if there are any rows, at least one must be positive so something can be picked
+export const validateWeights = <T extends { frequency: string }>(
+	rows: T[],
+	getName: (row: T) => string,
 	description: string,
 ) => {
+	let anyPositive = false;
 	for (const row of rows) {
-		const number = helpers.localeParseFloat(row.frequency);
-		if (Number.isNaN(number)) {
+		const weight = helpers.localeParseFloat(row.frequency);
+		if (isInvalidWeight(weight)) {
 			throw new Error(
-				`Invalid weight "${row.frequency}" for ${description} "${row.name}"`,
+				`Invalid weight "${row.frequency}" for ${description} "${getName(row)}" - must be a number greater than or equal to 0.`,
 			);
 		}
+		if (weight > 0) {
+			anyPositive = true;
+		}
+	}
+
+	if (rows.length > 0 && !anyPositive) {
+		throw new Error(
+			`At least one ${description} must have a weight greater than 0.`,
+		);
 	}
 };
 
-type SortType = Exclude<SortButtonType, "countries">;
+type SortDirection = "asc" | "desc";
 
-const isNumeric = (name: string) => /^\d+$/.test(name);
+type SortByName = (
+	rows: WeightedRow[],
+	direction: SortDirection,
+) => WeightedRow[];
 
-// Jersey numbers sort numerically with "00" before "0", followed by any non-numeric names. Everything else sorts alphabetically
-export const sortRowsByName = <T extends WeightedRow>(
-	rows: T[],
-	sortType: SortType,
-	direction: "asc" | "desc",
-) => {
-	if (sortType !== "jerseyNumbers") {
-		return orderBy(rows, "name", direction);
-	}
+const sortByNameAlphabetically: SortByName = (rows, direction) =>
+	orderBy(rows, "name", direction);
 
-	return orderBy(
-		rows,
-		[
-			(row) => (isNumeric(row.name) ? 0 : 1),
-			(row) => (isNumeric(row.name) ? Number(row.name) : 0),
-			(row) => row.name.length,
-			"name",
-		],
-		[direction, direction, direction === "asc" ? "desc" : "asc", direction],
-	);
+type SortProps = {
+	// Undefined means the sort is not remembered
+	sortStorageKey?: keyof typeof PLAYER_BIO_INFO_SORT_DEFAULT;
+
+	// Defaults to alphabetical
+	sortByName?: SortByName;
 };
 
 const Controls = ({
 	defaultRows,
+	nameLabel,
 	newRowName,
 	position,
 	rows,
-	sortType,
+	sortByName = sortByNameAlphabetically,
+	sortStorageKey,
 	onChange,
 }: {
 	defaultRows: WeightedRow[] | undefined;
+	nameLabel: string;
 	newRowName: string;
 	position: "top" | "bottom";
 	rows: WeightedRow[];
-	sortType: SortType;
 	onChange: (rows: WeightedRow[]) => void;
-}) => {
+} & SortProps) => {
 	const id = useId();
 
 	return (
@@ -214,11 +220,13 @@ const Controls = ({
 					</Dropdown.Item>
 				</Dropdown.Menu>
 			</Dropdown>
-			<PlayerBioInfoSortButton
-				type={sortType}
+			<SortButton
+				nameField="name"
+				nameLabel={nameLabel}
+				storageKey={sortStorageKey}
 				onClick={(field, direction) => {
 					if (field === "name") {
-						onChange(sortRowsByName(rows, sortType, direction));
+						onChange(sortByName(rows, direction));
 					} else {
 						onChange(
 							orderBy(
@@ -241,7 +249,8 @@ export const WeightedRowsEditor = ({
 	nameLabel,
 	newRowName,
 	rows,
-	sortType,
+	sortByName,
+	sortStorageKey,
 	onChange,
 	onSubmit,
 }: {
@@ -254,12 +263,15 @@ export const WeightedRowsEditor = ({
 	nameLabel: string;
 	newRowName: string;
 	rows: WeightedRow[];
-
-	sortType: SortType;
 	onChange: (rows: WeightedRow[]) => void;
 	onSubmit: (event: FormEvent) => void;
-}) => {
-	const percentages = getPercentages(rows.map((row) => row.frequency));
+} & SortProps) => {
+	// Name lists can be long, so only recompute when a weight changes, not a name
+	const weightsJson = JSON.stringify(rows.map((row) => row.frequency));
+	const percentages = useMemo(
+		() => getPercentages(JSON.parse(weightsJson)),
+		[weightsJson],
+	);
 
 	const handleChange =
 		(field: keyof WeightedRow, i: number) =>
@@ -280,9 +292,11 @@ export const WeightedRowsEditor = ({
 
 	const controlsProps = {
 		defaultRows,
+		nameLabel,
 		newRowName,
 		rows,
-		sortType,
+		sortByName,
+		sortStorageKey,
 		onChange,
 	};
 
@@ -322,7 +336,7 @@ export const WeightedRowsEditor = ({
 										<input
 											type="text"
 											className={clsx("form-control", {
-												"is-invalid": isInvalidNumber(
+												"is-invalid": isInvalidWeight(
 													helpers.localeParseFloat(row.frequency),
 												),
 											})}

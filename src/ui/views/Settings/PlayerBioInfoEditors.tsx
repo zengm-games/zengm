@@ -6,9 +6,10 @@ import type { PlayerBioInfoState } from "./PlayerBioInfo.tsx";
 import { Modal } from "../../components/Modal.tsx";
 import {
 	getPercentages,
-	isInvalidNumber,
+	isInvalidWeight,
 	PERCENTAGE_HEADER,
-	validateWeightedRows,
+	PercentageText,
+	validateWeights,
 	WeightedRowsEditor,
 } from "./WeightedRowsEditor.tsx";
 
@@ -21,14 +22,9 @@ const parseAndValidateRaces = (races: RaceRow[]) => {
 		if (!VALID_RACES.has(row.race)) {
 			throw new Error(`Invalid race "${row.race}"`);
 		}
-
-		const number = helpers.localeParseFloat(row.frequency);
-		if (Number.isNaN(number)) {
-			throw new Error(
-				`Invalid weight "${row.frequency}" for race "${row.race}"`,
-			);
-		}
 	}
+
+	validateWeights(races, (row) => row.race, "race");
 };
 
 export const RacesEditor = ({
@@ -129,7 +125,7 @@ export const RacesEditor = ({
 								<input
 									type="text"
 									className={clsx("form-control", {
-										"is-invalid": isInvalidNumber(
+										"is-invalid": isInvalidWeight(
 											helpers.localeParseFloat(rows.frequency),
 										),
 									})}
@@ -137,7 +133,9 @@ export const RacesEditor = ({
 									onChange={handleChange("frequency", i)}
 								/>
 							</div>
-							<div className="col-4 text-end">{percentages[i]}</div>
+							<div className="col-4">
+								<PercentageText value={percentages[i]!} />
+							</div>
 						</div>
 					))}
 				</form>
@@ -173,7 +171,7 @@ const parseAndValidateColleges = (
 	fractionSkipCollege: string,
 	defaults: boolean,
 ) => {
-	validateWeightedRows(colleges, "college");
+	validateWeights(colleges, (row) => row.name, "college");
 
 	if (isInvalidFractionSkipCollege(fractionSkipCollege, defaults)) {
 		throw new Error(
@@ -301,7 +299,7 @@ export const CollegesEditor = ({
 					nameLabel="College"
 					newRowName="College"
 					rows={rowsEdited}
-					sortType="colleges"
+					sortStorageKey="colleges"
 					onChange={setRowsEdited}
 					onSubmit={handleSave}
 				/>
@@ -326,7 +324,7 @@ const parseAndValidateNames = (names: NameRows) => {
 			throw new Error(`You must define at least one ${key} name.`);
 		}
 
-		validateWeightedRows(names[key], `${key} name`);
+		validateWeights(names[key], (row) => row.name, `${key} name`);
 	}
 };
 
@@ -406,7 +404,7 @@ export const NamesEditor = ({
 					nameLabel="Name"
 					newRowName="Name"
 					rows={rowsEdited[firstOrLast]}
-					sortType="names"
+					sortStorageKey="names"
 					onChange={(rowsNew) => {
 						setRowsEdited((rows) => ({
 							...rows,

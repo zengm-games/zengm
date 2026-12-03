@@ -1899,7 +1899,7 @@ export type PlayerFiltered<Options extends PlayerFormatOptions> =
 
 export type Race = "asian" | "black" | "brown" | "white";
 
-// Jersey number -> relative weight. Only numbers listed here can be generated, and weights must be positive
+// Jersey number -> relative weight. Only numbers listed here can be generated, and a weight of 0 disables a number
 export type JerseyNumberWeights = Record<string, number>;
 
 export type JerseyNumbers = {

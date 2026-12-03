@@ -1,4 +1,12 @@
-import { type FormEvent, useRef, useState } from "react";
+import {
+	type FormEvent,
+	type SyntheticEvent,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { orderBy } from "../../../common/utils.ts";
+import { getJerseyNumberWeightsForPos } from "../../../common/jerseyNumbers.ts";
 import fastDeepEqual from "fast-deep-equal";
 import type {
 	JerseyNumbers,
@@ -18,8 +26,7 @@ import { Modal } from "../../components/Modal.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
 import { godModeRequiredMessage } from "./SettingsFormOptions.tsx";
 import {
-	isInvalidNumber,
-	sortRowsByName,
+	validateWeights,
 	type WeightedRow,
 	WeightedRowsEditor,
 } from "./WeightedRowsEditor.tsx";
@@ -33,13 +40,27 @@ type JerseyNumbersState = {
 
 const DEFAULT_KEY = "default";
 
+const isNumeric = (name: string) => /^\d+$/.test(name);
+
+// Numerically with "00" before "0", followed by any non-numeric names
+const sortJerseyNumberRows = (rows: WeightedRow[], direction: "asc" | "desc") =>
+	orderBy(
+		rows,
+		[
+			(row) => (isNumeric(row.name) ? 0 : 1),
+			(row) => (isNumeric(row.name) ? Number(row.name) : 0),
+			(row) => row.name.length,
+			"name",
+		],
+		[direction, direction, direction === "asc" ? "desc" : "asc", direction],
+	);
+
 const weightsToRows = (weights: JerseyNumberWeights) =>
-	sortRowsByName(
+	sortJerseyNumberRows(
 		Object.entries(weights).map(([name, frequency]) => ({
 			name,
 			frequency: String(frequency),
 		})),
-		"jerseyNumbers",
 		"asc",
 	);
 
@@ -57,11 +78,10 @@ const getPositions = (jerseyNumbers: JerseyNumbers) => {
 };
 
 // The built-in numbers, which are used when the setting is undefined
-type Defaults = JerseyNumbers;
 
 const formatState = (
 	jerseyNumbers: JerseyNumbers | undefined,
-	defaults: Defaults,
+	defaults: JerseyNumbers,
 ): JerseyNumbersState => {
 	const source = jerseyNumbers ?? defaults;
 
@@ -82,6 +102,8 @@ const rowsToWeights = (rows: WeightedRow[], description: string) => {
 		throw new Error(`${description} must have at least one number.`);
 	}
 
+	validateWeights(rows, (row) => row.name, `${description} number`);
+
 	const weights: JerseyNumberWeights = {};
 	for (const row of rows) {
 		const name = row.name.trim();
@@ -94,14 +116,7 @@ const rowsToWeights = (rows: WeightedRow[], description: string) => {
 			);
 		}
 
-		const frequency = helpers.localeParseFloat(row.frequency);
-		if (isInvalidNumber(frequency)) {
-			throw new Error(
-				`${description} has an invalid weight "${row.frequency}" for the number "${name}" - must be a positive number.`,
-			);
-		}
-
-		weights[name] = frequency;
+		weights[name] = helpers.localeParseFloat(row.frequency);
 	}
 	return weights;
 };
@@ -125,15 +140,15 @@ const parseAndValidate = (state: JerseyNumbersState): JerseyNumbers => {
 };
 
 // Store undefined rather than a copy of the defaults, so leagues get any future improvements to the defaults
-const pruneDefaults = (jerseyNumbers: JerseyNumbers, defaults: Defaults) =>
+const pruneDefaults = (jerseyNumbers: JerseyNumbers, defaults: JerseyNumbers) =>
 	fastDeepEqual(jerseyNumbers, defaults) ? undefined : jerseyNumbers;
 
-const getDefaultRows = (key: string, defaults: Defaults) => {
-	const weights =
+const getDefaultRows = (key: string, defaults: JerseyNumbers) => {
+	return weightsToRows(
 		key === DEFAULT_KEY
 			? defaults.default
-			: (defaults.positions?.[key] ?? defaults.default);
-	return weightsToRows(weights);
+			: getJerseyNumberWeightsForPos(defaults, key),
+	);
 };
 
 const AddRangeForm = ({
@@ -207,7 +222,7 @@ const JerseyNumbersModal = ({
 	onChange,
 	onHide,
 }: {
-	defaults: Defaults;
+	defaults: JerseyNumbers;
 	defaultValue: JerseyNumbers | undefined;
 	show: boolean;
 	onChange: (jerseyNumbers: JerseyNumbers | undefined) => void;
@@ -231,6 +246,12 @@ const JerseyNumbersModal = ({
 		setStateRaw(value);
 		setDirty(true);
 	};
+
+	// Only needed for Reset > Default, so don't rebuild it on every keystroke
+	const defaultRows = useMemo(
+		() => getDefaultRows(selected, defaults),
+		[selected, defaults],
+	);
 
 	const selectedRows =
 		selected === DEFAULT_KEY ? state.default : state.positions[selected];
@@ -281,24 +302,27 @@ const JerseyNumbersModal = ({
 		onHide();
 	};
 
-	const handleSave = (event: {
-		preventDefault: () => void;
-		stopPropagation: () => void;
-	}) => {
-		event.preventDefault();
-
-		// Don't submit parent form
-		event.stopPropagation();
-
-		let parsed;
+	// Shows an error and returns undefined if the state is invalid
+	const tryParse = () => {
 		try {
-			parsed = parseAndValidate(state);
+			return parseAndValidate(state);
 		} catch (error) {
 			showNotification({
 				type: "error",
 				text: error.message,
 				persistent: true,
 			});
+		}
+	};
+
+	const handleSave = (event: SyntheticEvent) => {
+		event.preventDefault();
+
+		// Don't submit parent form
+		event.stopPropagation();
+
+		const parsed = tryParse();
+		if (!parsed) {
 			return;
 		}
 
@@ -313,15 +337,8 @@ const JerseyNumbersModal = ({
 	};
 
 	const handleExport = () => {
-		let parsed;
-		try {
-			parsed = parseAndValidate(state);
-		} catch (error) {
-			showNotification({
-				type: "error",
-				text: error.message,
-				persistent: true,
-			});
+		const parsed = tryParse();
+		if (!parsed) {
 			return;
 		}
 
@@ -455,22 +472,18 @@ const JerseyNumbersModal = ({
 										}
 									}
 									setSelectedRows(
-										sortRowsByName(
-											[...selectedRows, ...newRows],
-											"jerseyNumbers",
-											"asc",
-										),
+										sortJerseyNumberRows([...selectedRows, ...newRows], "asc"),
 									);
 								}}
 							/>
 						</div>
 						<WeightedRowsEditor
-							defaultRows={getDefaultRows(selected, defaults)}
+							defaultRows={defaultRows}
 							emptyMessage="You must define at least one number."
 							nameLabel="Number"
 							newRowName=""
 							rows={selectedRows}
-							sortType="jerseyNumbers"
+							sortByName={sortJerseyNumberRows}
 							onChange={setSelectedRows}
 							onSubmit={handleSave}
 						/>
@@ -501,11 +514,13 @@ export const JerseyNumbersEditor = ({
 	onChange: (jerseyNumbers: JerseyNumbers | undefined) => void;
 }) => {
 	const [show, setShow] = useState(false);
-	const [defaults, setDefaults] = useState<Defaults | undefined>();
+	const [defaults, setJerseyNumbers] = useState<JerseyNumbers | undefined>();
 
 	const handleShow = async () => {
 		if (!defaults) {
-			setDefaults(await toWorker("main", "getDefaultJerseyNumbers", undefined));
+			setJerseyNumbers(
+				await toWorker("main", "getDefaultJerseyNumbers", undefined),
+			);
 		}
 
 		setShow(true);

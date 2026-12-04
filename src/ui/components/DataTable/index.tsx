@@ -624,9 +624,13 @@ export const DataTable = <Type extends MetadataType = undefined>({
 							{title ? (
 								<div
 									className={clsx(
-										"datatable-header-text text-truncate d-flex align-items-center",
+										"d-flex align-items-center",
 										bulkSelectRows ? "ms-2" : undefined,
 									)}
+									style={{
+										// Allow long titles to wrap rather than overflow the flex row
+										minWidth: 0,
+									}}
 								>
 									{title}
 								</div>

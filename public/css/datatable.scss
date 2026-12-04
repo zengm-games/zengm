@@ -84,17 +84,3 @@ table.table thead .sorting_desc {
 	// Keep in sync with minHeight in DataTable/index.tsx
 	margin-top: -35px;
 }
-
-.datatable-header-text {
-	// Usually we're putting some header in here, and this makes it nicely truncate, which is almost always desired
-	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6 {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-}

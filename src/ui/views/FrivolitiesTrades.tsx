@@ -243,7 +243,6 @@ const FrivolitiesTrades = ({
 				cols={cols}
 				defaultSort={[0, "asc"]}
 				name={`FrivolitiesTrades_${type}`}
-				nonfluid
 				rows={rows}
 				superCols={superCols}
 			/>

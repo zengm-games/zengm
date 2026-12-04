@@ -499,7 +499,6 @@ const Roster = ({
 				name="Roster"
 				rows={rows}
 				hideAllControls={editable}
-				nonfluid
 				sortableRows={
 					editable
 						? {

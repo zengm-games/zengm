@@ -173,7 +173,6 @@ const TeamRecords = ({
 				defaultSort={[0, "asc"]}
 				defaultStickyCols={1}
 				name="TeamRecords"
-				nonfluid
 				rows={rows}
 			/>
 		</>

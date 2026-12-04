@@ -1051,7 +1051,6 @@ const TeamFinances = ({
 				cols={cols}
 				defaultSort={[3, "desc"]}
 				name="TeamFinances"
-				nonfluid
 				footer={footer}
 				rows={rows}
 			/>

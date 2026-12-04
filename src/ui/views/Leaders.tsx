@@ -203,6 +203,7 @@ const Leaders = ({
 								<DataTable
 									cols={cols}
 									defaultSort={"disableSort"}
+									fluid
 									hideHeader
 									hideAllControls
 									name={`LeagueLeaders_${cat.stat}`}

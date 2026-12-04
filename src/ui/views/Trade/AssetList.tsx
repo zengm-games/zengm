@@ -233,6 +233,7 @@ const AssetList = ({
 					cols={playerCols}
 					defaultSort={[5, "desc"]}
 					defaultStickyCols={window.mobile ? 2 : 3}
+					fluid
 					name={`Trade:${userOrOtherKey}`}
 					rows={playerRows}
 				/>
@@ -277,6 +278,7 @@ const AssetList = ({
 					className="datatable-negative-margin-top"
 					cols={pickCols}
 					defaultSort={[1, "asc"]}
+					fluid
 					hideAllControls
 					name={`Trade:Picks:${userOrOtherKey}`}
 					rows={pickRows}

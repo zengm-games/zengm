@@ -110,3 +110,17 @@ table.table thead th.cell-align-right {
 	// Keep in sync with minHeight in DataTable/index.tsx
 	margin-top: -35px;
 }
+
+// Hidden rows that only affect column widths, see SizerRows.tsx. Zero height rather than visibility: collapse, which Safari does not support for table rows
+table.table .datatable-sizer-row {
+	visibility: hidden;
+	> td {
+		border-width: 0;
+		padding-bottom: 0;
+		padding-top: 0;
+		> div {
+			height: 0;
+			overflow: hidden;
+		}
+	}
+}

@@ -305,9 +305,25 @@ export const PlayerNameLabels = (props: Props) => {
 export const wrappedPlayerNameLabels = (props: Props) => {
 	const { firstName, lastName } = getFirstLastNames(props);
 
+	// Labels shown after the name, so the widest names in a table can be found. An injury icon is about as wide as 2 characters.
+	const widthText = [
+		props.jerseyNumber,
+		firstName,
+		lastName,
+		...(props.skills ?? []),
+		props.injury &&
+		(props.injury.gamesRemaining !== 0 || props.injury.type !== "Healthy")
+			? "XX"
+			: undefined,
+		props.abbrev,
+	]
+		.filter((part) => part !== undefined)
+		.join(" ");
+
 	return {
 		value: <PlayerNameLabels {...props} />,
 		sortValue: `${lastName} ${firstName}`,
 		searchValue: `${firstName} ${lastName}`,
+		widthText,
 	};
 };

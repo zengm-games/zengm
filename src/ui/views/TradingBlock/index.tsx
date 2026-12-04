@@ -424,6 +424,7 @@ const TradingBlock = ({
 						cols={cols}
 						defaultSort={[6, "desc"]}
 						defaultStickyCols={window.mobile ? 1 : 2}
+						fluid
 						name="TradingBlock"
 						rows={rows}
 						footer={footer}
@@ -434,6 +435,7 @@ const TradingBlock = ({
 						classNameWrapper="mb-0"
 						cols={pickCols}
 						defaultSort={[1, "asc"]}
+						fluid
 						hideAllControls
 						hideMenuToo
 						name={`TradingBlock:Picks`}

@@ -100,7 +100,6 @@ const FantasyDraft = ({ teams }: View<"fantasyDraft">) => {
 				rows={rows}
 				hideAllControls
 				hideMenuToo
-				nonfluid
 				sortableRows={{
 					highlightHandle: ({ row }) => userTids.includes(row.key as number),
 					onChange: ({ oldIndex, newIndex }) => {

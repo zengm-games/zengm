@@ -558,6 +558,7 @@ const Draft = ({
 						cols={colsUndrafted}
 						defaultSort={[0, "asc"]}
 						defaultStickyCols={window.mobile ? 1 : 2}
+						fluid
 						name="Draft:Undrafted"
 						pagination={rowsDrafted.length > 100}
 						rows={rowsUndrafted}
@@ -592,6 +593,7 @@ const Draft = ({
 						cols={colsDrafted}
 						defaultSort={sortableRows ? "disableSort" : [0, "asc"]}
 						defaultStickyCols={window.mobile ? 1 : 2}
+						fluid
 						hideAllControls={sortableRows}
 						name="Draft:Drafted"
 						pagination={sortableRows ? false : rowsDrafted.length > 100}

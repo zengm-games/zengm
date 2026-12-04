@@ -537,7 +537,6 @@ const Depth = ({
 					name={`Depth${pos}`}
 					rows={rows}
 					hideAllControls={editable}
-					nonfluid
 					showRowLabels={!!rowLabels}
 					sortableRows={
 						editable

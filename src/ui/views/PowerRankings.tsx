@@ -274,7 +274,6 @@ const PowerRankings = ({
 				defaultSort={[0, "asc"]}
 				defaultStickyCols={2}
 				name={teamOddsAvailable ? "PowerRankingsOdds" : "PowerRankings"}
-				nonfluid
 				rows={rows}
 				superCols={superCols}
 			/>

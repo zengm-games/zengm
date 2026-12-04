@@ -286,6 +286,7 @@ export const AwardRaceTable = ({
 					cols={cols}
 					defaultSort={[0, "asc"]}
 					defaultStickyCols={window.mobile ? 0 : 2}
+					fluid={!mip}
 					hideAllControls
 					name={`AwardRaces${getAwardKey(award)}`}
 					rows={rows}

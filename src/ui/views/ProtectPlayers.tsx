@@ -142,7 +142,6 @@ const PlayerList = ({
 					name="ProtectPlayers"
 					rows={rows}
 					hideAllControls
-					nonfluid
 				/>
 			</div>
 		</>

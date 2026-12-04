@@ -78,7 +78,6 @@ const StartingLineup = ({
 				defaultStickyCols={1}
 				hideAllControls
 				name="LeagueDashboard:StartingLineup"
-				nonfluid
 				rows={rows}
 				title={
 					<h2>

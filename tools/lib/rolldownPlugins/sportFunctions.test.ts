@@ -139,6 +139,28 @@ foo(whatever);`,
 		);
 	});
 
+	test("should replace bySport, with type assertion", () => {
+		return compare(
+			`const whatever = bySport(<const>{
+  basketball: ["a", "b"],
+  football: ["c"],
+});
+foo(whatever);`,
+			`foo(["a", "b"]);`,
+		);
+	});
+
+	test("should replace bySport, with non-null assertion", () => {
+		return compare(
+			`const whatever = bySport({
+  basketball: ["a", "b"],
+  football: ["c"],
+}!);
+foo(whatever);`,
+			`foo(["a", "b"]);`,
+		);
+	});
+
 	test("should replace bySport, with type argument", () => {
 		return compare(
 			`const whatever = bySport<string[]>({
@@ -184,6 +206,20 @@ describe("bySport parens", () => {
 		assert.strictEqual(
 			transform(`bySport({ basketball: a ? b : c, default: 1 }).foo;`),
 			`(a ? b : c).foo;`,
+		);
+		assert.strictEqual(
+			transform(`bySport({ basketball: 1, default: 2 }).toFixed(1);`),
+			`(1).toFixed(1);`,
+		);
+		assert.strictEqual(
+			transform(`x = bySport({ basketball: 1, default: 2 });`),
+			`x = 1;`,
+		);
+		assert.strictEqual(
+			transform(
+				`bySport({ basketball: bySport({ basketball: 1, default: 2 }), default: 2 }).toFixed(1);`,
+			),
+			`(1).toFixed(1);`,
 		);
 	});
 

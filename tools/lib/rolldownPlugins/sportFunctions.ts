@@ -6,11 +6,7 @@ import {
 } from "rolldown";
 import { parseSync } from "rolldown/utils";
 import { parseAndWalk, type WalkerCallbackContext } from "oxc-walker";
-import type {
-	Node,
-	ObjectExpression,
-	ObjectProperty,
-} from "@oxc-project/types";
+import type { Node, PropertyKey } from "@oxc-project/types";
 import type { Sport } from "../getSport.ts";
 
 // The purpose of this is to do dead code elimination (or allow the minifier to do it) by sport, without requiring ugly syntax like nested ternaries for handling multiple sports. Instead, we have this nicer bySport function.
@@ -18,19 +14,16 @@ import type { Sport } from "../getSport.ts";
 // This is needed even in dev mode because the way bySport is defined, the sport-specific code will run if it's present, which can produce errors.
 
 // Handles quoted and unquoted keys, like {key: 1} vs {"key": 1}
-const getObjectKey = (property: ObjectProperty): string => {
-	if (property.key.type === "Identifier") {
-		return property.key.name;
+const getObjectKey = (key: PropertyKey): string => {
+	if (key.type === "Identifier") {
+		return key.name;
 	}
 
-	if (
-		property.key.type === "Literal" &&
-		typeof property.key.value === "string"
-	) {
-		return property.key.value;
+	if (key.type === "Literal" && typeof key.value === "string") {
+		return key.value;
 	}
 
-	throw new Error(`Unknown node type "${property.key.type}"`);
+	throw new Error(`Unknown node type "${key.type}"`);
 };
 
 // Expression types that are always safe to splice into any surrounding position (as a call's
@@ -73,17 +66,40 @@ const SAFE_POSITIONS: Record<string, string[]> = {
 	VariableDeclarator: ["init"],
 };
 
-const needsParens = (
-	valueType: Node["type"],
-	parent: Node | null,
-	key: WalkerCallbackContext["key"],
-) => {
-	if (NEVER_NEEDS_PARENS.has(valueType)) {
-		return false;
+// How a value can be spliced in place of a bySport call:
+// - "anywhere": never needs parens
+// - "safePosition": doesn't need parens in SAFE_POSITIONS, but does elsewhere
+// - "nowhere": always needs parens
+type ParensRule = "anywhere" | "safePosition" | "nowhere";
+
+const getParensRule = (node: Node): ParensRule => {
+	// `1.toFixed()` is a syntax error, so a numeric literal can't be spliced in as a member expression's object
+	if (node.type === "Literal" && typeof node.value === "number") {
+		return "safePosition";
+	}
+
+	if (NEVER_NEEDS_PARENS.has(node.type)) {
+		return "anywhere";
 	}
 
 	// Would be ambiguous with multiple arguments/elements/etc, if it wasn't already wrapped in a ParenthesizedExpression
-	if (valueType === "SequenceExpression") {
+	if (node.type === "SequenceExpression") {
+		return "nowhere";
+	}
+
+	return "safePosition";
+};
+
+const needsParens = (
+	parensRule: ParensRule,
+	parent: Node | null,
+	key: WalkerCallbackContext["key"],
+) => {
+	if (parensRule === "anywhere") {
+		return false;
+	}
+
+	if (parensRule === "nowhere") {
 		return true;
 	}
 
@@ -112,8 +128,8 @@ export const sportFunctions = (
 		lang: "ts" | "tsx",
 		magicString: RolldownMagicString,
 	) => {
-		// For nested bySport calls, the inner call is replaced before the outer one is handled, so when the outer one is deciding whether to wrap its value in parens, it needs to know what the inner call was replaced with, not the original CallExpression node type. This maps each replaced bySport CallExpression to the type of its replacement.
-		const replacementTypes = new Map<Node, Node["type"]>();
+		// For nested bySport calls, the inner call is replaced before the outer one is handled, so when the outer one is deciding whether to wrap its value in parens, it needs to know what the inner call was replaced with, not the original CallExpression node. This maps each replaced bySport CallExpression to the parens rule of its replacement.
+		const replacementParensRules = new Map<Node, ParensRule>();
 
 		parseAndWalk(code, id, {
 			parseSync,
@@ -146,11 +162,13 @@ export const sportFunctions = (
 					//
 					// Also supports a "default" property, used for any non-matching sport.
 
-					// Unwrap things like `bySport({...} as const)` and `bySport({...} satisfies Whatever)`
+					// Unwrap things like `bySport({...} as const)`, `bySport({...} satisfies Whatever)`, `bySport(<const>{...})`, and `bySport({...}!)`
 					let argument: Node | undefined = node.arguments[0];
 					while (
 						argument?.type === "TSAsExpression" ||
 						argument?.type === "TSSatisfiesExpression" ||
+						argument?.type === "TSTypeAssertion" ||
+						argument?.type === "TSNonNullExpression" ||
 						argument?.type === "ParenthesizedExpression"
 					) {
 						argument = argument.expression;
@@ -161,8 +179,8 @@ export const sportFunctions = (
 						);
 					}
 
-					const propertiesByKey: Record<string, ObjectProperty> = {};
-					for (const property of (argument as ObjectExpression).properties) {
+					const valuesByKey: Record<string, Node> = {};
+					for (const property of argument.properties) {
 						if (property.type !== "Property") {
 							throw new Error(
 								`Unexpected bySport property type "${property.type}"`,
@@ -179,23 +197,23 @@ export const sportFunctions = (
 							);
 						}
 
-						propertiesByKey[getObjectKey(property)] = property;
+						valuesByKey[getObjectKey(property.key)] = property.value;
 					}
 
-					const value =
-						propertiesByKey[sport]?.value ?? propertiesByKey.default?.value;
+					const value = valuesByKey[sport] ?? valuesByKey.default;
 					if (value === undefined) {
 						throw new Error(`Missing sport (${sport}) and default`);
 					}
 
-					const valueType = replacementTypes.get(value) ?? value.type;
+					const parensRule =
+						replacementParensRules.get(value) ?? getParensRule(value);
 					const raw = magicString.slice(value.start, value.end);
-					if (needsParens(valueType, parent, key)) {
+					if (needsParens(parensRule, parent, key)) {
 						magicString.overwrite(node.start, node.end, `(${raw})`);
-						replacementTypes.set(node, "ParenthesizedExpression");
+						replacementParensRules.set(node, "anywhere");
 					} else {
 						magicString.overwrite(node.start, node.end, raw);
-						replacementTypes.set(node, valueType);
+						replacementParensRules.set(node, parensRule);
 					}
 				}
 			},
@@ -210,7 +228,7 @@ export const sportFunctions = (
 				code: "bySport",
 			},
 			handler(code, id, meta) {
-				// meta.magicString is only provided by Rolldown with experimental.nativeMagicString enabled. Vite's dev plugin container (used by Vitest) doesn't provide it, so create one ourselves in that case.
+				// meta.magicString is provided by Rolldown, but not by Vite's dev plugin container (used by Vitest), so create one ourselves in that case.
 				const isNative = meta.magicString !== undefined;
 				const magicString = meta.magicString ?? new RolldownMagicString(code);
 

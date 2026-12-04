@@ -39,7 +39,7 @@ const PlayersTable = ({
 	players: View<"allStarTeams">["teams"][number];
 	remaining?: View<"allStarTeams">["remaining"];
 	season: number;
-	stats: readonly string[];
+	stats: View<"allStarTeams">["stats"];
 	userTids: number[];
 	usersTurn?: boolean;
 }) => {
@@ -71,7 +71,7 @@ const PlayersTable = ({
 					}),
 				]
 	)
-		// Filter everything, because `players` might have empty slots too due to deleted players
+		// A revealed player might not be in remaining if the view data is out of date
 		.filter((p) => p !== undefined);
 
 	const rows: DataTableRow<"player">[] = playersAugmented
@@ -150,11 +150,14 @@ const PlayersTable = ({
 
 const AllStars = ({
 	allPossiblePlayers,
+	captainTids,
 	finalized,
 	gid,
+	nextDraftTeamIndex,
 	nextGameIsAllStar,
 	remaining,
 	season,
+	started: initialStarted,
 	stats,
 	teams,
 	teamNames,
@@ -177,15 +180,21 @@ const AllStars = ({
 	]);
 	const isCurrentSeason = season === currentSeason;
 
+	const isUserCaptain = (teamIndex: 0 | 1) => {
+		const tid = captainTids[teamIndex];
+		return tid !== undefined && userTids.includes(tid);
+	};
+
 	const draftType =
-		!spectator &&
-		type === "draft" &&
-		teams.some((t) => userTids.includes(t[0].tid))
+		!spectator && type === "draft" && (isUserCaptain(0) || isUserCaptain(1))
 			? "user"
 			: "auto";
 
+	// Only used when the draft starts, so nextDraftTeamIndex is the team picking first
+	const userPicksFirst = isUserCaptain(nextDraftTeamIndex);
+
 	const [actuallyFinalized, setActuallyFinalized] = useState(finalized);
-	const [started, setStarted] = useState(teams[0].length > 1);
+	const [started, setStarted] = useState(initialStarted);
 	const [revealed, setRevealed] = useState<number[]>([]);
 	const [editing, setEditing] = useState(false);
 
@@ -208,7 +217,7 @@ const AllStars = ({
 			return;
 		}
 
-		if (!userTids.includes(teams[0][0].tid)) {
+		if (!userPicksFirst) {
 			const { finalized: finalized2, pid } = await toWorker(
 				"main",
 				"allStarDraftOne",
@@ -219,12 +228,10 @@ const AllStars = ({
 			}
 			setActuallyFinalized(finalized2);
 		}
-	}, [draftType, reveal, teams, userTids]);
+	}, [draftType, reveal, userPicksFirst]);
 
 	const userDraftingBothTeams =
-		type === "draft" &&
-		userTids.includes(teams[0][0].tid) &&
-		userTids.includes(teams[1][0].tid);
+		type === "draft" && isUserCaptain(0) && isUserCaptain(1);
 	const onDraft = useCallback(
 		async (pid: number) => {
 			const finalized2 = await toWorker("main", "allStarDraftUser", pid);
@@ -255,10 +262,10 @@ const AllStars = ({
 		},
 	});
 
-	// Split up revealed into the two teams
+	// Split up revealed into the two teams, which alternate picks. After the loop, teamInd is the team that picks next.
 	const revealed0: number[] = [];
 	const revealed1: number[] = [];
-	let teamInd = teams[0].length > teams[1].length ? 1 : 0;
+	let teamInd: 0 | 1 = nextDraftTeamIndex;
 	for (const pid of revealed) {
 		if (teamInd === 0) {
 			revealed0.push(pid);
@@ -268,14 +275,7 @@ const AllStars = ({
 		teamInd = teamInd === 0 ? 1 : 0;
 	}
 
-	const usersTurn =
-		started &&
-		draftType === "user" &&
-		((teams[0].length + revealed0.length > teams[1].length + revealed1.length &&
-			userTids.includes(teams[1][0].tid)) ||
-			(teams[0].length + revealed0.length <=
-				teams[1].length + revealed1.length &&
-				userTids.includes(teams[0][0].tid)));
+	const usersTurn = started && draftType === "user" && isUserCaptain(teamInd);
 
 	const numPlayers =
 		teams[0].length +

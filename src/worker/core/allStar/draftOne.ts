@@ -1,5 +1,6 @@
 import { idb } from "../../db/index.ts";
 import { g } from "../../util/index.ts";
+import { getNextDraftTeamIndex } from "./getNextDraftTeamIndex.ts";
 import type { AllStarPlayer } from "../../../common/types.ts";
 
 const draftOne = async (
@@ -19,7 +20,7 @@ const draftOne = async (
 		};
 	}
 
-	const teamInd = allStars.teams[0].length > allStars.teams[1].length ? 1 : 0;
+	const teamInd = getNextDraftTeamIndex(allStars.teams);
 	const remaining = allStars.remaining.filter((p) => !p.injured);
 
 	let pick: AllStarPlayer;

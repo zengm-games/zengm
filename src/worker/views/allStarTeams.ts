@@ -73,17 +73,19 @@ const getPlayerInfo = async (
 	};
 };
 
-const augment = async (allStars: AllStars) => {
-	const remaining = (
-		await Promise.all(
-			allStars.remaining.map((info) => getPlayerInfo(info, allStars.season)),
-		)
+// Players deleted since the All-Stars were selected are left out
+const getPlayersInfo = async (players: AllStarPlayer[], season: number) =>
+	(
+		await Promise.all(players.map((info) => getPlayerInfo(info, season)))
 	).filter((p) => p !== undefined);
-	const teams = (await Promise.all(
-		allStars.teams.map((players) =>
-			Promise.all(players.map((info) => getPlayerInfo(info, allStars.season))),
-		),
-	)) as [any[], any[]];
+
+const augment = async (allStars: AllStars) => {
+	const [remaining, team0, team1] = await Promise.all([
+		getPlayersInfo(allStars.remaining, allStars.season),
+		getPlayersInfo(allStars.teams[0], allStars.season),
+		getPlayersInfo(allStars.teams[1], allStars.season),
+	]);
+	const teams = [team0, team1] as const;
 
 	if (__SPORT !== "basketball") {
 		for (const t of teams) {
@@ -93,9 +95,16 @@ const augment = async (allStars: AllStars) => {
 	}
 
 	return {
+		// From the stored teams, so they're still known if a captain was deleted
+		captainTids: [
+			allStars.teams[0][0]?.tid,
+			allStars.teams[1][0]?.tid,
+		] as const,
 		finalized: allStars.finalized,
 		gid: allStars.gid,
+		nextDraftTeamIndex: allStar.getNextDraftTeamIndex(allStars.teams),
 		remaining,
+		started: allStars.teams[0].length > 1,
 		teams,
 		teamNames: allStars.teamNames,
 	};
@@ -127,15 +136,12 @@ export default defineView({
 				return returnValue;
 			}
 
-			const { finalized, gid, teams, teamNames, remaining } =
-				await augment(allStars);
+			const augmented = await augment(allStars);
 
 			const nextGameIsAllStar =
 				season === g.get("season") && (await allStar.nextGameIsAllStar());
 
 			const godMode = g.get("godMode");
-
-			const started = teams[0].length > 1;
 
 			let allPossiblePlayers: {
 				pid: number;
@@ -144,7 +150,7 @@ export default defineView({
 				abbrev: string;
 				injury: PlayerInjury;
 			}[] = [];
-			if (godMode && (!started || allStars.type !== "draft")) {
+			if (godMode && (!augmented.started || allStars.type !== "draft")) {
 				allPossiblePlayers = orderBy(
 					await idb.cache.players.indexGetAll("playersByTid", [0, Infinity]),
 					["lastName", "firstName"],
@@ -158,15 +164,11 @@ export default defineView({
 			}
 
 			return {
+				...augmented,
 				allPossiblePlayers,
-				finalized,
-				gid,
 				nextGameIsAllStar,
-				remaining,
 				season,
 				stats,
-				teams,
-				teamNames,
 				type: allStars.type,
 			};
 		}

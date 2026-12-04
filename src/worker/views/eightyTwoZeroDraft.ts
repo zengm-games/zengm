@@ -4,11 +4,12 @@ import {
 	checkCanUse,
 	DEFAULT_EIGHTY_TWO_ZERO_DRAFT,
 } from "../api/eightyTwoZeroDraft.ts";
+import { getLeagues } from "../api/exhibitionGame.ts";
 import { defineView } from "../util/defineView.ts";
 
 export default defineView({
 	id: "eightyTwoZeroDraft",
-	load: () => {
+	load: async () => {
 		try {
 			checkCanUse();
 		} catch (error) {
@@ -20,6 +21,7 @@ export default defineView({
 		}
 
 		const draft = local.eightyTwoZeroDraft;
+		const leagues = await getLeagues();
 		const stats = bySport({
 			baseball: ["gp", "keyStats", "war"],
 			basketball: ["gp", "min", "pts", "trb", "ast", "per", "ws"],
@@ -33,6 +35,7 @@ export default defineView({
 				started: draft !== undefined,
 				...(draft ?? helpers.deepCopy(DEFAULT_EIGHTY_TWO_ZERO_DRAFT)),
 			},
+			leagues,
 			stats,
 		};
 	},

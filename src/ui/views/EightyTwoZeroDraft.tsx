@@ -252,15 +252,21 @@ const Lifelines = ({
 const MAX_WIDTH = 750;
 
 const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
-	const { leagues, stats, initialDraftState } = props;
+	const { currentLid, leagues, stats, initialDraftState } = props;
 	const [draftState, setDraftState] = useState(initialDraftState);
 	const [errorMessage, setErrorMessage] = useState<string | undefined>();
 	const [processing, setProcessing] = useState<Processing | undefined>();
 	const [selectedSource, setSelectedSource] = useState(() => {
-		if (REAL_PLAYERS_INFO) {
-			return "real";
+		if (
+			currentLid !== undefined &&
+			leagues.some((league) => league.lid === currentLid)
+		) {
+			return String(currentLid);
 		}
-		return leagues[0] ? String(leagues[0].lid) : "";
+		if (leagues[0]) {
+			return String(leagues[0].lid);
+		}
+		return REAL_PLAYERS_INFO ? "real" : "";
 	});
 	const [lockTopPlayers, setLockTopPlayers] = useLocalStorageState(
 		"lockTopPlayers",

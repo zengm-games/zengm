@@ -1,5 +1,5 @@
 import { bySport } from "../../common/sportFunctions.ts";
-import { helpers, local } from "../util/index.ts";
+import { g, helpers, local } from "../util/index.ts";
 import {
 	checkCanUse,
 	DEFAULT_EIGHTY_TWO_ZERO_DRAFT,
@@ -30,6 +30,7 @@ export default defineView({
 		});
 
 		return {
+			currentLid: g.get("lid"),
 			initialDraftState: {
 				loading: false,
 				started: draft !== undefined,

@@ -2015,16 +2015,6 @@ gradually reveal progs mode
   - after like half the season, always just current ratings. prior to that, depends on phase and games played
   - reveal with some polynomial, like x^n, so it's not predictable if a small increase will lead to a big increase later
 
-DataTable
-- places to use sortValue (implemented) and searchValue (not implemented yet):
-  - ImportPlayers inputs
-  - Height/Weight in PlayerBios needs searchValue
-  - NegotiateButtons (search for negotiate/refuses)
-  - sorting by skills on draft history
-  - would allow sorting by checked/unchecked for trade and trading block
-  - get rid of awkward children stuff - PlayerNameLabels, mood, ...
-    - then get rid of react-addons-text-content
-
 allow user to cancel relocation if it's their team?
 - what about contraction, what would that imply for future events?
 

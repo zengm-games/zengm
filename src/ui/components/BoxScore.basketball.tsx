@@ -57,6 +57,7 @@ const StatsTable = ({
 			},
 		},
 	);
+	const colAlignClasses = cols.map(getColAlignClass);
 
 	const { onClick, sortBys } = useBoxScoreSortBys({ cols });
 
@@ -134,7 +135,7 @@ const StatsTable = ({
 							p={p}
 							forceUpdate={forceRowUpdate}
 							season={season}
-							cols={cols}
+							colAlignClasses={colAlignClasses}
 							stats={stats}
 						/>
 					))}
@@ -152,7 +153,7 @@ const StatsTable = ({
 								value = formatBoxScoreStat(t, stat);
 							}
 							return (
-								<th className={getColAlignClass(cols[i]!)} key={stat}>
+								<th className={colAlignClasses[i]} key={stat}>
 									{value}
 								</th>
 							);
@@ -168,7 +169,7 @@ const StatsTable = ({
 								value = `${helpers.roundStat((100 * t[stat]) / t[`${stat}a`], `${stat}p`)}%`;
 							}
 							return (
-								<th className={getColAlignClass(cols[i]!)} key={stat}>
+								<th className={colAlignClasses[i]} key={stat}>
 									{value}
 								</th>
 							);

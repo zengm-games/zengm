@@ -15,7 +15,7 @@ import { TeamLogoInline } from "../../components/TeamLogoInline.tsx";
 import useTitleBar from "../../hooks/useTitleBar.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
-import type { Col, View } from "../../../common/types.ts";
+import type { View } from "../../../common/types.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { getSeconds } from "../../../common/formatClock.ts";
 import { LiveWinProbability } from "../../components/WinProbability.tsx";
@@ -42,7 +42,7 @@ import {
 import { updateRecordForGameResult } from "../../../common/updateRecordForGameResult.ts";
 
 type PlayerRowProps = {
-	cols: Col[];
+	colAlignClasses: (string | undefined)[];
 	exhibition?: boolean;
 	forceUpdate?: boolean;
 	i: number;

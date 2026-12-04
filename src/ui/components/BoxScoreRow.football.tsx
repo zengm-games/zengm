@@ -1,7 +1,5 @@
 import clsx from "clsx";
 import type { MouseEvent } from "react";
-import type { Col } from "../../common/types.ts";
-import { getColAlignClass } from "../util/getColAlignClass.ts";
 import { PlayerNameLabels } from "./PlayerNameLabels.tsx";
 import { helpers } from "../util/helpers.ts";
 import { BaseballDecision } from "../views/PlayerGameLog.tsx";
@@ -13,7 +11,7 @@ const width100 = {
 const BoxScoreRow = ({
 	allStarGame,
 	className,
-	cols,
+	colAlignClasses,
 	exhibition,
 	highlightCols,
 	onClick,
@@ -24,7 +22,7 @@ const BoxScoreRow = ({
 }: {
 	allStarGame?: boolean;
 	className?: string;
-	cols: Col[];
+	colAlignClasses: (string | undefined)[];
 	exhibition?: boolean;
 	highlightCols?: number[];
 	onClick?: (event: MouseEvent<HTMLTableRowElement>) => void;
@@ -55,36 +53,28 @@ const BoxScoreRow = ({
 					/>
 				) : null}
 			</td>
-			{stats.map((stat, i) => (
-				<td
-					key={stat}
-					className={clsx(
-						getColAlignClass(cols[i]!),
-						highlightCols?.includes(i) ? "sorting_highlight" : undefined,
-					)}
-				>
-					{__SPORT === "baseball" && stat === "gmsc" && p.gsPit === 0
-						? null
-						: helpers.roundStat(p.processed[stat], stat, true)}
-				</td>
-			))}
-			{seasonStats
-				? seasonStats.map((stat, j) => {
-						// Season stats come after game stats in cols
-						const i = stats.length + j;
-						return (
-							<td
-								key={stat}
-								className={clsx(
-									getColAlignClass(cols[i]!),
-									highlightCols?.includes(i) ? "sorting_highlight" : undefined,
-								)}
-							>
-								{helpers.roundStat(p.seasonStats[stat], stat, true)}
-							</td>
-						);
-					})
-				: null}
+			{[...stats, ...(seasonStats ?? [])].map((stat, i) => {
+				// Season stats come after game stats
+				let value;
+				if (i >= stats.length) {
+					value = helpers.roundStat(p.seasonStats[stat], stat, true);
+				} else if (__SPORT === "baseball" && stat === "gmsc" && p.gsPit === 0) {
+					value = null;
+				} else {
+					value = helpers.roundStat(p.processed[stat], stat, true);
+				}
+
+				return (
+					<td
+						key={i}
+						className={clsx(colAlignClasses[i], {
+							sorting_highlight: highlightCols?.includes(i),
+						})}
+					>
+						{value}
+					</td>
+				);
+			})}
 		</tr>
 	);
 };

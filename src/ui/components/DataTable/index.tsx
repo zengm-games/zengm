@@ -6,6 +6,7 @@ import {
 	useRef,
 	type CSSProperties,
 	useImperativeHandle,
+	useMemo,
 	type RefCallback,
 } from "react";
 import Controls from "./Controls.tsx";
@@ -438,27 +439,26 @@ export const DataTable = <Type extends MetadataType = undefined>({
 		? processedRows.slice(start - 1, end)
 		: processedRows;
 
-	// Sized based on all rows, not just the filtered ones, so column widths don't change while searching. Not needed for sortableRows, which has no pagination or filtering.
-	const sizerRows =
-		!sortableRows && processedRowsPage.length < rows.length
-			? getSizerRows(
-					processRows({
-						cols,
-						rankCol,
-						rows,
-						state: {
-							...state,
-							enableFilters: false,
-							searchText: "",
-							sortBys: undefined,
-						},
-					}),
-				)
-			: [];
-
 	const colOrderFiltered = state.colOrder.filter(
 		({ hidden, colIndex }) => !hidden && cols[colIndex],
 	);
+
+	// Based on all rows, not just the filtered ones, so column widths don't change while searching. Memoized because it doesn't depend on searching, sorting, or the current page.
+	const allSizerRows = useMemo(
+		() =>
+			getSizerRows({
+				colIndexes: state.colOrder
+					.filter(({ hidden, colIndex }) => !hidden && cols[colIndex])
+					.map(({ colIndex }) => colIndex),
+				rankCol,
+				rows,
+			}),
+		[cols, rankCol, rows, state.colOrder],
+	);
+
+	// Only needed when some rows are not rendered. sortableRows has no pagination or filtering.
+	const sizerRows =
+		!sortableRows && processedRowsPage.length < rows.length ? allSizerRows : [];
 
 	const highlightCols =
 		state.sortBys === undefined

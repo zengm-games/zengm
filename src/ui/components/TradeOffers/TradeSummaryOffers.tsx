@@ -59,13 +59,11 @@ export const TradeSummaryOffers = ({
 			<OfferTable
 				assetCols={[
 					{
-						align: "left",
 						title: "You receive",
 						sortSequence: ["desc", "asc"],
 						sortType: "number",
 					},
 					{
-						align: "left",
 						title: "You trade away",
 						sortSequence: ["desc", "asc"],
 						sortType: "number",

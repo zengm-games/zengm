@@ -67,7 +67,12 @@ export const OfferTable = ({
 	offerCols[4]!.desc = "Your team's change in ovr rating";
 	offerCols[5]!.title = "Other Ovr";
 	offerCols[5]!.desc = "Other team's change in ovr rating";
-	offerCols.splice(6, 0, ...assetCols);
+	// Asset columns sort by a number, but display lists of players and picks
+	offerCols.splice(
+		6,
+		0,
+		...assetCols.map((col) => ({ ...col, align: "left" as const })),
+	);
 
 	const offerRows = offers.map((offer, i) => {
 		const salaryCapOrPayroll =

@@ -55,6 +55,7 @@ const StatsTable = ({
 }) => {
 	const stats = PLAYER_GAME_STATS[type].stats;
 	const cols = getCols(stats.map((stat) => `stat:${stat}`));
+	const colAlignClasses = cols.map(getColAlignClass);
 
 	const { onClick, sortBys } = useBoxScoreSortBys({
 		cols,
@@ -127,7 +128,7 @@ const StatsTable = ({
 								i={i}
 								p={p}
 								season={season}
-								cols={cols}
+								colAlignClasses={colAlignClasses}
 								stats={stats}
 								forceUpdate={forceRowUpdate}
 								highlightCols={highlightCols}
@@ -139,7 +140,7 @@ const StatsTable = ({
 							<tr>
 								<th colSpan={2}>Total</th>
 								{stats.map((stat, i) => (
-									<th className={getColAlignClass(cols[i]!)} key={stat}>
+									<th className={colAlignClasses[i]} key={stat}>
 										{stat === "pm"
 											? null
 											: helpers.roundStat(sumsByStat[stat], stat, true)}

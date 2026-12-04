@@ -9,61 +9,55 @@ import type { DataTableCell, DataTableRow, MetadataType } from "./index.tsx";
 const NUM_CANDIDATES = 3;
 
 const getWidthEstimate = (cell: DataTableCell) => {
-	if (cell !== null && typeof cell === "object") {
-		// A message spanning the whole row isn't content of this column
-		if (cell.colSpanToEnd) {
-			return -1;
-		}
-
-		if (cell.widthText !== undefined) {
-			return cell.widthText.length;
-		}
+	if (
+		cell !== null &&
+		typeof cell === "object" &&
+		cell.widthText !== undefined
+	) {
+		return cell.widthText.length;
 	}
 
 	return getSearchVal(cell).length;
 };
 
-// rows should already be in display column order, like the output of processRows
-export const getSizerRows = (
-	rows: DataTableRow<MetadataType>[],
-): DataTableCell[][] => {
-	const numCols = rows[0]?.data.length ?? 0;
+// colIndexes are the displayed columns, in display order
+export const getSizerRows = ({
+	colIndexes,
+	rankCol,
+	rows,
+}: {
+	colIndexes: number[];
+	rankCol: number | undefined;
+	rows: DataTableRow<MetadataType>[];
+}): DataTableCell[][] => {
+	const candidatesByCol = colIndexes.map((colIndex) => {
+		// Ranks are numbers up to the number of rows
+		if (colIndex === rankCol) {
+			return [rows.length];
+		}
 
+		return (
+			rows
+				.map((row) => row.data[colIndex])
+				// A message spanning the whole row isn't content of this column
+				.filter(
+					(cell) =>
+						!(cell !== null && typeof cell === "object" && cell.colSpanToEnd),
+				)
+				.map((cell) => ({ cell, estimate: getWidthEstimate(cell) }))
+				.sort((a, b) => b.estimate - a.estimate)
+				.slice(0, NUM_CANDIDATES)
+				.map(({ cell }) => cell)
+		);
+	});
+
+	const numSizerRows = Math.max(
+		0,
+		...candidatesByCol.map((candidates) => candidates.length),
+	);
 	const sizerRows: DataTableCell[][] = [];
-	for (let i = 0; i < NUM_CANDIDATES; i++) {
-		sizerRows.push([]);
-	}
-
-	for (let j = 0; j < numCols; j++) {
-		// Sorted by estimate, descending
-		const candidates: { cell: DataTableCell; estimate: number }[] = [];
-
-		for (const row of rows) {
-			const cell = row.data[j];
-			const estimate = getWidthEstimate(cell);
-			if (estimate < 0) {
-				continue;
-			}
-
-			if (candidates.length === NUM_CANDIDATES) {
-				if (estimate <= candidates.at(-1)!.estimate) {
-					continue;
-				}
-				candidates.pop();
-			}
-
-			const index = candidates.findIndex(
-				(candidate) => estimate > candidate.estimate,
-			);
-			candidates.splice(index === -1 ? candidates.length : index, 0, {
-				cell,
-				estimate,
-			});
-		}
-
-		for (let i = 0; i < NUM_CANDIDATES; i++) {
-			sizerRows[i]![j] = candidates[i]?.cell;
-		}
+	for (let i = 0; i < numSizerRows; i++) {
+		sizerRows.push(candidatesByCol.map((candidates) => candidates[i]));
 	}
 
 	return sizerRows;

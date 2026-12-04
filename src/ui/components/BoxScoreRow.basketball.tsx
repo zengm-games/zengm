@@ -2,8 +2,6 @@ import clsx from "clsx";
 import type { MouseEvent } from "react";
 import { PlayerNameLabels } from "./PlayerNameLabels.tsx";
 import { helpers } from "../util/helpers.ts";
-import type { Col } from "../../common/types.ts";
-import { getColAlignClass } from "../util/getColAlignClass.ts";
 
 // Formats a stat for a player or a team total, since they have the same raw stats
 export const formatBoxScoreStat = (p: any, stat: string) => {
@@ -27,7 +25,7 @@ export const formatBoxScoreStat = (p: any, stat: string) => {
 
 const BoxScoreRow = ({
 	className,
-	cols,
+	colAlignClasses,
 	exhibition,
 	lastStarter,
 	liveGameInProgress,
@@ -37,7 +35,7 @@ const BoxScoreRow = ({
 	stats,
 }: {
 	className?: string;
-	cols: Col[];
+	colAlignClasses: (string | undefined)[];
 	exhibition?: boolean;
 	lastStarter?: boolean;
 	liveGameInProgress?: boolean;
@@ -60,7 +58,7 @@ const BoxScoreRow = ({
 		</td>
 	) : (
 		stats.map((stat, i) => (
-			<td className={getColAlignClass(cols[i]!)} key={stat}>
+			<td className={colAlignClasses[i]} key={stat}>
 				{formatBoxScoreStat(p, stat)}
 			</td>
 		))

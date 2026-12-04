@@ -4,7 +4,7 @@ import { TeamAbbrevLink } from "./TeamAbbrevLink.tsx";
 import { helpers } from "../util/helpers.ts";
 import { toWorker } from "../util/toWorker.ts";
 import type { Player, PlayerInjury } from "../../common/types.ts";
-import { InjuryIcon } from "./InjuryIcon.tsx";
+import { InjuryIcon, showsInjuryIcon } from "./InjuryIcon.tsx";
 import { SeasonIcons } from "./SeasonIcons.tsx";
 import { CountryFlag } from "./CountryFlag.tsx";
 import { useEffect, useState } from "react";
@@ -311,10 +311,7 @@ export const wrappedPlayerNameLabels = (props: Props) => {
 		firstName,
 		lastName,
 		...(props.skills ?? []),
-		props.injury &&
-		(props.injury.gamesRemaining !== 0 || props.injury.type !== "Healthy")
-			? "XX"
-			: undefined,
+		props.injury && showsInjuryIcon(props.injury) ? "XX" : undefined,
 		props.abbrev,
 	]
 		.filter((part) => part !== undefined)

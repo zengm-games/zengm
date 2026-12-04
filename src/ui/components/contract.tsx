@@ -74,6 +74,17 @@ const RemainingSeasons = ({
 	);
 };
 
+// Shared by ContractAmount and its text version, so the search text (also used to estimate column width) matches what is displayed
+const formatAmount = (
+	p: ContractAmountPlayer,
+	override: number | undefined,
+	forColumn: boolean | undefined,
+) => {
+	return helpers.formatCurrency(override ?? p.contract.amount, "M", undefined, {
+		fixedDecimals: forColumn,
+	});
+};
+
 export const ContractAmount = ({
 	forColumn,
 	p,
@@ -91,9 +102,7 @@ export const ContractAmount = ({
 			className={justDrafted ? "fst-italic" : undefined}
 			title={justDrafted ? NON_GUARANTEED_CONTRACT_TEXT : undefined}
 		>
-			{helpers.formatCurrency(override ?? p.contract.amount, "M", undefined, {
-				fixedDecimals: forColumn,
-			})}
+			{formatAmount(p, override, forColumn)}
 		</span>
 	);
 
@@ -114,15 +123,9 @@ export const ContractAmount = ({
 // Text version of ContractAmount, for searching
 const formatContractAmount = (
 	p: ContractAmountPlayer,
-	override: number | undefined,
-	forColumn: boolean,
+	{ forColumn, override }: { forColumn?: boolean; override?: number } = {},
 ) => {
-	const formatted = helpers.formatCurrency(
-		override ?? p.contract.amount,
-		"M",
-		undefined,
-		{ fixedDecimals: forColumn },
-	);
+	const formatted = formatAmount(p, override, forColumn);
 	if (override === undefined && p.contract.remainingSeasons) {
 		return `${formatted}*`;
 	}
@@ -136,7 +139,7 @@ export const wrappedContractAmount = (
 	return {
 		value: <ContractAmount forColumn p={p} override={override} />,
 		sortValue: p.contract.amount,
-		searchValue: formatContractAmount(p, override, true),
+		searchValue: formatContractAmount(p, { forColumn: true, override }),
 	};
 };
 
@@ -203,6 +206,6 @@ export const wrappedContract = (p: ContractPlayer) => {
 	return {
 		value: <Contract p={p} />,
 		sortValue: p.contract.amount,
-		searchValue: `${formatContractAmount(p, undefined, false)} thru ${p.contract.exp}`,
+		searchValue: `${formatContractAmount(p)} thru ${p.contract.exp}`,
 	};
 };

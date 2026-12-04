@@ -1,4 +1,4 @@
-import type { PlayerWithoutKey } from "../../common/types.ts";
+import type { PlayerWithoutKey } from "./types.ts";
 
 type PlayerLike = {
 	pid?: number;

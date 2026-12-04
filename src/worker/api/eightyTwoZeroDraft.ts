@@ -33,7 +33,7 @@ import {
 	countPickablePlayers,
 	getLockedCount,
 	getPickValidationError,
-} from "./eightyTwoZeroDraftHelpers.ts";
+} from "../../common/eightyTwoZeroDraftHelpers.ts";
 
 const NUM_EIGHTY_TWO_ZERO_DRAFT_ROUNDS = 12;
 

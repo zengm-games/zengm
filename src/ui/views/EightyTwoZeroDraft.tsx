@@ -3,7 +3,7 @@ import { REAL_PLAYERS_INFO } from "../../common/constants.ts";
 import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import { last } from "../../common/utils.ts";
-import { isDuplicatePlayer } from "../../worker/api/eightyTwoZeroDraftHelpers.ts";
+import { isDuplicatePlayer } from "../../common/eightyTwoZeroDraftHelpers.ts";
 import { ActionButton } from "../components/ActionButton.tsx";
 import {
 	DataTable,

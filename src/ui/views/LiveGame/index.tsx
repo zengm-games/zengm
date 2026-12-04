@@ -15,7 +15,7 @@ import { TeamLogoInline } from "../../components/TeamLogoInline.tsx";
 import useTitleBar from "../../hooks/useTitleBar.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
-import type { View } from "../../../common/types.ts";
+import type { Col, View } from "../../../common/types.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { getSeconds } from "../../../common/formatClock.ts";
 import { LiveWinProbability } from "../../components/WinProbability.tsx";
@@ -42,12 +42,14 @@ import {
 import { updateRecordForGameResult } from "../../../common/updateRecordForGameResult.ts";
 
 type PlayerRowProps = {
+	cols: Col[];
 	exhibition?: boolean;
 	forceUpdate?: boolean;
 	i: number;
 	liveGameInProgress?: boolean;
 	p: any;
 	season: number;
+	stats: string[];
 };
 
 class PlayerRow extends Component<PlayerRowProps> {

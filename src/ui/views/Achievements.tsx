@@ -7,6 +7,7 @@ import { useLocal } from "../util/local.ts";
 import type { View } from "../../common/types.ts";
 import { GAME_ACRONYM, GAME_NAME } from "../../common/constants.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
+import { alignClasses } from "../util/getColAlignClass.ts";
 
 const DIFFICULTIES = ["normal", "hard", "insane"] as const;
 const DIFFICULTIES_REVERSE = [...DIFFICULTIES].reverse();
@@ -42,10 +43,12 @@ const CompletionTable = ({ achievements }: View<"achievements">) => {
 					{levels.map((level) => (
 						<tr key={level.difficulty}>
 							<th>{level.difficulty}</th>
-							<td>
+							<td className={alignClasses.right}>
 								{level.count}/{filtered.length}
 							</td>
-							<td>{Math.round(level.percent * 100)}%</td>
+							<td className={alignClasses.right}>
+								{Math.round(level.percent * 100)}%
+							</td>
 						</tr>
 					))}
 				</tbody>

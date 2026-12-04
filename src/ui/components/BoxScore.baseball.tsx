@@ -28,6 +28,7 @@ import {
 import { processPlayerStats } from "../util/processPlayerStats.ts";
 import { filterPlayerStats } from "../../common/filterPlayerStats.ts";
 import { isAllStarTid } from "../../common/specialGames.ts";
+import { getColAlignClass } from "../util/getColAlignClass.ts";
 
 type Team = {
 	abbrev: string;
@@ -163,6 +164,7 @@ const StatsTable = ({
 								i={i}
 								p={p}
 								season={season}
+								cols={cols}
 								stats={stats}
 								seasonStats={seasonStats}
 								forceUpdate={forceRowUpdate}
@@ -174,8 +176,8 @@ const StatsTable = ({
 						<tfoot>
 							<tr>
 								<th colSpan={2}>Total</th>
-								{stats.map((stat) => (
-									<th key={stat}>
+								{stats.map((stat, i) => (
+									<th className={getColAlignClass(cols[i]!)} key={stat}>
 										{stat === "gmsc"
 											? null
 											: helpers.roundStat(sumsByStat[stat], stat, true)}

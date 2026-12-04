@@ -35,6 +35,7 @@ import { PlayPauseNext } from "../components/PlayPauseNext.tsx";
 import { ResponsiveTableWrapper } from "../components/ResponsiveTableWrapper.tsx";
 import { DraftAbbrev } from "../components/DraftAbbrev.tsx";
 import { HelpPopover } from "../components/HelpPopover.tsx";
+import { alignClasses } from "../util/getColAlignClass.ts";
 
 type MyDraftType = DraftType | "dummy";
 export const getDraftTypeDescription = (
@@ -257,7 +258,7 @@ const Row = ({
 
 		return (
 			<td
-				className={clsx({
+				className={clsx(alignClasses.right, {
 					"table-success": highlighted && !userTeam,
 					"table-info": highlighted && userTeam,
 				})}
@@ -280,7 +281,7 @@ const Row = ({
 					{
 						"table-info": userTeam,
 					},
-					"text-end",
+					alignClasses.right,
 				)}
 			>
 				{revealedPickNumber}
@@ -314,7 +315,7 @@ const Row = ({
 					</button>
 				)}
 			</td>
-			<td>
+			<td className={alignClasses.right}>
 				{usePts ? `${teams[originalTid]?.seasonAttrs.pts ?? 0} pts (` : null}
 				{helpers.formatRecord(
 					teams[originalTid]?.seasonAttrs ?? {
@@ -324,7 +325,7 @@ const Row = ({
 				)}
 				{usePts ? `)` : null}
 			</td>
-			<td>{chances}</td>
+			<td className={alignClasses.right}>{chances}</td>
 			{pickCols}
 		</tr>
 	);
@@ -362,7 +363,7 @@ const RowNonLottery = ({
 					{
 						"table-info": userTeam,
 					},
-					"text-end",
+					alignClasses.right,
 				)}
 			>
 				{dp.pick}
@@ -396,7 +397,7 @@ const RowNonLottery = ({
 					</button>
 				)}
 			</td>
-			<td>
+			<td className={alignClasses.right}>
 				{usePts ? `${t?.seasonAttrs.pts ?? 0} pts (` : null}
 				{helpers.formatRecord(
 					t?.seasonAttrs ?? {
@@ -727,13 +728,17 @@ const DraftLotteryTable = (props: Props) => {
 							</th>
 						</tr>
 						<tr>
-							<th title="Pick number">#</th>
+							<th className={alignClasses.right} title="Pick number">
+								#
+							</th>
 							<th>Team</th>
 							<th className={spectator ? "p-0" : undefined} />
-							<th>Record</th>
-							<th>Chances</th>
+							<th className={alignClasses.right}>Record</th>
+							<th className={alignClasses.right}>Chances</th>
 							{result.map((row, i) => (
-								<th key={i}>{helpers.ordinal(i + 1)}</th>
+								<th className={alignClasses.right} key={i}>
+									{helpers.ordinal(i + 1)}
+								</th>
 							))}
 						</tr>
 						<Rigged
@@ -776,10 +781,12 @@ const DraftLotteryTable = (props: Props) => {
 				>
 					<thead>
 						<tr>
-							<th title="Pick number">#</th>
+							<th className={alignClasses.right} title="Pick number">
+								#
+							</th>
 							<th>Team</th>
 							<th className={spectator ? "p-0" : undefined} />
-							<th>Record</th>
+							<th className={alignClasses.right}>Record</th>
 						</tr>
 					</thead>
 					<tbody>{otherDraftPickRows}</tbody>

@@ -20,6 +20,7 @@ import { Dropdown } from "react-bootstrap";
 import type { SortEvent } from "./updateSortBys.ts";
 import { onEnterOrSpace } from "../../util/onEnterOrSpace.ts";
 import type { SelectedRows } from "./useBulkSelectRows.ts";
+import { getColAlignClass } from "../../util/getColAlignClass.ts";
 
 const FilterHeader = ({
 	colOrder,
@@ -395,8 +396,9 @@ const Header = ({
 				{showRowLabels ? <th className="p-0" /> : null}
 				{sortable ? <th className="p-0" /> : null}
 				{colOrder.map(({ colIndex }) => {
+					const col = cols[colIndex]!;
 					const { classNames, desc, sortSequence, title, titleReact, width } =
-						cols[colIndex]!;
+						col;
 
 					const onSort = (event: SortEvent) => {
 						handleColClick(event, colIndex);
@@ -420,7 +422,7 @@ const Header = ({
 
 					return (
 						<th
-							className={clsx(classNames, sortClassName)}
+							className={clsx(classNames, getColAlignClass(col), sortClassName)}
 							key={colIndex}
 							onClick={onSort}
 							title={desc}

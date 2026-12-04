@@ -950,6 +950,12 @@ const formatCurrencyBase = (
 	amount: number,
 	initialUnits: "M" | "" = "",
 	precision: number = 2,
+	{
+		fixedDecimals = false,
+	}: {
+		// Keep trailing zeros, so amounts with the same units line up by place value in a column
+		fixedDecimals?: boolean;
+	} = {},
 ) => {
 	const baseExponent = initialUnits === "M" ? 6 : 0; // Input unit is in millions
 
@@ -988,7 +994,7 @@ const formatCurrencyBase = (
 	let numberString = abs.toFixed(precision);
 
 	// Remove last digits if 0
-	if (append !== "") {
+	if (append !== "" && !fixedDecimals) {
 		for (let i = 0; i < precision; i++) {
 			if (numberString.at(-1) === "0") {
 				numberString = numberString.slice(0, -1);

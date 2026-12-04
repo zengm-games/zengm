@@ -7,7 +7,10 @@ import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
-import { wrappedRatingWithChange } from "../components/RatingWithChange.tsx";
+import {
+	ratingWithChangeCol,
+	wrappedRatingWithChange,
+} from "../components/RatingWithChange.tsx";
 import { wrappedStatWithChange } from "../components/StatWithChange.tsx";
 import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { useLocal } from "../util/local.ts";
@@ -237,16 +240,21 @@ export const AwardRaceTable = ({
 		award.numTeams === undefined &&
 		award.opoyFormula !== undefined;
 
-	const cols = getCols([
-		"#",
-		"Name",
-		"Pos",
-		"Age",
-		"Team",
-		rookie ? "Pick" : "Record",
-		"Ovr",
-		...stats.map((stat) => `stat:${stat}`),
-	]);
+	const cols = getCols(
+		[
+			"#",
+			"Name",
+			"Pos",
+			"Age",
+			"Team",
+			rookie ? "Pick" : "Record",
+			"Ovr",
+			...stats.map((stat) => `stat:${stat}`),
+		],
+		{
+			Ovr: ratingWithChangeCol,
+		},
+	);
 	if (mip) {
 		cols.push(getCol("Compare"));
 	}

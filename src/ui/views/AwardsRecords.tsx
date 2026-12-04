@@ -56,6 +56,7 @@ const AwardsRecords = ({
 		["Name", "Count", "Year", "Last", "Pick", "Retired", "HOF"],
 		{
 			Year: {
+				align: "left",
 				searchType: "string",
 			},
 		},

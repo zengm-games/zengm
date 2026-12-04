@@ -20,7 +20,10 @@ import type {
 } from "../../components/DataTable/index.tsx";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
 import { wrappedMood } from "../../components/Mood.tsx";
-import { wrappedRatingWithChange } from "../../components/RatingWithChange.tsx";
+import {
+	ratingWithChangeCol,
+	wrappedRatingWithChange,
+} from "../../components/RatingWithChange.tsx";
 import type { BulkAction } from "../../components/DataTable/BulkActions.tsx";
 import { groupByUnique } from "../../../common/utils.ts";
 import { CountryFlag } from "../../components/CountryFlag.tsx";
@@ -166,6 +169,12 @@ const Roster = ({
 				title: "",
 				desc: "Country",
 			},
+			// Left aligned to match its neighbors Pos and Ovr
+			Age: {
+				align: "left",
+			},
+			Ovr: ratingWithChangeCol,
+			Pot: ratingWithChangeCol,
 			PT: {
 				titleReact: (
 					<>

@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
-import { type CSSProperties, Fragment } from "react";
+import { Fragment } from "react";
 import { TeamLogoInline } from "../components/TeamLogoInline.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { helpers } from "../util/helpers.ts";
@@ -12,6 +12,7 @@ import { ResponsiveTableWrapper } from "../components/ResponsiveTableWrapper.tsx
 import { getCol } from "../../common/getCol.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import { useLocal } from "../util/local.ts";
+import { alignClasses, getColAlignClass } from "../util/getColAlignClass.ts";
 
 type StandingsTeam =
 	View<"standings">["rankingGroups"]["league"][number][number];
@@ -143,24 +144,40 @@ const GroupStandingsRow = ({
 				t={t}
 				includeName
 			/>
-			<td>{t.seasonAttrs.won}</td>
-			<td>{t.seasonAttrs.lost}</td>
-			{otl ? <td>{t.seasonAttrs.otl}</td> : null}
-			{ties ? <td>{t.seasonAttrs.tied}</td> : null}
-			{usePts ? null : <td>{helpers.roundWinp(t.seasonAttrs.winp)}</td>}
-			<td>{usePts ? Math.round(t.seasonAttrs.pts) : t.gb[type]}</td>
-			{usePts ? <td>{helpers.roundWinp(t.seasonAttrs.ptsPct)}</td> : null}
-			<td>{record(t.seasonAttrs, "Home")}</td>
-			<td>{record(t.seasonAttrs, "Away")}</td>
-			<td>{record(t.seasonAttrs, "Div")}</td>
-			<td>{record(t.seasonAttrs, "Conf")}</td>
-			<td>{helpers.roundStat(t.stats.pts, "pts")}</td>
-			<td>{helpers.roundStat(t.stats.oppPts, "oppPts")}</td>
-			<td>
+			<td className={alignClasses.right}>{t.seasonAttrs.won}</td>
+			<td className={alignClasses.right}>{t.seasonAttrs.lost}</td>
+			{otl ? <td className={alignClasses.right}>{t.seasonAttrs.otl}</td> : null}
+			{ties ? (
+				<td className={alignClasses.right}>{t.seasonAttrs.tied}</td>
+			) : null}
+			{usePts ? null : (
+				<td className={alignClasses.right}>
+					{helpers.roundWinp(t.seasonAttrs.winp)}
+				</td>
+			)}
+			<td className={alignClasses.right}>
+				{usePts ? Math.round(t.seasonAttrs.pts) : t.gb[type]}
+			</td>
+			{usePts ? (
+				<td className={alignClasses.right}>
+					{helpers.roundWinp(t.seasonAttrs.ptsPct)}
+				</td>
+			) : null}
+			<td className={alignClasses.right}>{record(t.seasonAttrs, "Home")}</td>
+			<td className={alignClasses.right}>{record(t.seasonAttrs, "Away")}</td>
+			<td className={alignClasses.right}>{record(t.seasonAttrs, "Div")}</td>
+			<td className={alignClasses.right}>{record(t.seasonAttrs, "Conf")}</td>
+			<td className={alignClasses.right}>
+				{helpers.roundStat(t.stats.pts, "pts")}
+			</td>
+			<td className={alignClasses.right}>
+				{helpers.roundStat(t.stats.oppPts, "oppPts")}
+			</td>
+			<td className={alignClasses.right}>
 				<TeamMovOrDiff stats={t.stats} />
 			</td>
-			<td>{t.seasonAttrs.streak}</td>
-			<td>{t.seasonAttrs.lastTen}</td>
+			<td className={alignClasses.right}>{t.seasonAttrs.streak}</td>
+			<td className={alignClasses.right}>{t.seasonAttrs.lastTen}</td>
 			<td>
 				{showTiebreakers && t.tiebreaker ? TIEBREAKERS[t.tiebreaker] : null}
 			</td>
@@ -169,11 +186,9 @@ const GroupStandingsRow = ({
 };
 
 export const ColPtsOrGB = ({
-	alignRight,
 	pointsFormula,
 	usePts,
 }: {
-	alignRight?: true;
 	pointsFormula: string;
 	usePts: boolean;
 }) => {
@@ -182,12 +197,8 @@ export const ColPtsOrGB = ({
 		col.desc = `Points (${pointsFormula})`;
 	}
 
-	const style: CSSProperties | undefined = alignRight
-		? { textAlign: "right" }
-		: undefined;
-
 	return (
-		<th style={style} title={col.desc}>
+		<th className={getColAlignClass(col)} title={col.desc}>
 			{col.title}
 		</th>
 	);
@@ -232,35 +243,50 @@ const GroupStandings = ({
 				<thead>
 					<tr>
 						<th className="standings-name">{name}</th>
-						<th>W</th>
-						<th>L</th>
-						{otl ? <th>OTL</th> : null}
-						{ties ? <th>T</th> : null}
-						{usePts ? null : <th>%</th>}
+						<th className={alignClasses.right}>W</th>
+						<th className={alignClasses.right}>L</th>
+						{otl ? <th className={alignClasses.right}>OTL</th> : null}
+						{ties ? <th className={alignClasses.right}>T</th> : null}
+						{usePts ? null : <th className={alignClasses.right}>%</th>}
 						<ColPtsOrGB pointsFormula={pointsFormula} usePts={usePts} />
-						{usePts ? <th>PTS%</th> : null}
-						<th>Home</th>
-						<th>Road</th>
-						<th>Div</th>
-						<th>Conf</th>
-						{bySport({
-							baseball: <th title="Runs Scored">RS</th>,
-							hockey: <th title="Goals For">GF</th>,
-							default: <th title="Points Scored">PS</th>,
-						})}
-						{bySport({
-							baseball: <th title="Runs Allowed">RA</th>,
-							hockey: <th title="Goals Against">GA</th>,
-							default: <th title="Points Against">PA</th>,
-						})}
-						{bySport({
-							baseball: <th title="Run Differential">Diff</th>,
-							basketball: <th title="Average Margin of Victory">MOV</th>,
-							football: <th title="Point Differential">Diff</th>,
-							hockey: <th title="Goal Differential">Diff</th>,
-						})}
-						<th>Streak</th>
-						<th>L10</th>
+						{usePts ? <th className={alignClasses.right}>PTS%</th> : null}
+						<th className={alignClasses.right}>Home</th>
+						<th className={alignClasses.right}>Road</th>
+						<th className={alignClasses.right}>Div</th>
+						<th className={alignClasses.right}>Conf</th>
+						<th
+							className={alignClasses.right}
+							title={bySport({
+								baseball: "Runs Scored",
+								hockey: "Goals For",
+								default: "Points Scored",
+							})}
+						>
+							{bySport({ baseball: "RS", hockey: "GF", default: "PS" })}
+						</th>
+						<th
+							className={alignClasses.right}
+							title={bySport({
+								baseball: "Runs Allowed",
+								hockey: "Goals Against",
+								default: "Points Against",
+							})}
+						>
+							{bySport({ baseball: "RA", hockey: "GA", default: "PA" })}
+						</th>
+						<th
+							className={alignClasses.right}
+							title={bySport({
+								baseball: "Run Differential",
+								basketball: "Average Margin of Victory",
+								football: "Point Differential",
+								hockey: "Goal Differential",
+							})}
+						>
+							{bySport({ basketball: "MOV", default: "Diff" })}
+						</th>
+						<th className={alignClasses.right}>Streak</th>
+						<th className={alignClasses.right}>L10</th>
 						<th style={{ minWidth: 191 }}>Tiebreaker</th>
 					</tr>
 				</thead>
@@ -325,7 +351,7 @@ const SmallStandingsRow = ({
 				season={season}
 				t={t}
 			/>
-			<td className="text-end">
+			<td className={alignClasses.right}>
 				{usePts
 					? Math.round(t.seasonAttrs.pts)
 					: playoffsByConf !== false
@@ -366,11 +392,7 @@ const SmallStandings = ({
 			<thead>
 				<tr>
 					<th style={width100}>Team</th>
-					<ColPtsOrGB
-						alignRight
-						pointsFormula={pointsFormula}
-						usePts={usePts}
-					/>
+					<ColPtsOrGB pointsFormula={pointsFormula} usePts={usePts} />
 				</tr>
 			</thead>
 			<tbody>

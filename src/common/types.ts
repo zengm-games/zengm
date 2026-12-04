@@ -2149,6 +2149,8 @@ export type SortType =
 	| "pos";
 
 export type Col = {
+	// Default is right for sortType "number", left otherwise
+	align?: "left" | "center" | "right";
 	classNames?: any; // Just header
 	desc?: string;
 	noSearch?: boolean;

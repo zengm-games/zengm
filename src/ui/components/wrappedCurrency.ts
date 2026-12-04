@@ -5,7 +5,10 @@ export const wrappedCurrency = (
 	initialUnits?: "M" | "",
 	precision?: number,
 ) => {
-	const value = helpers.formatCurrency(amount, initialUnits, precision);
+	// fixedDecimals because this is for a table column
+	const value = helpers.formatCurrency(amount, initialUnits, precision, {
+		fixedDecimals: true,
+	});
 
 	return {
 		value,

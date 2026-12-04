@@ -85,6 +85,10 @@ const Players = ({
 			"Actions",
 		],
 		{
+			// On GM History this includes the team, like "2027 ATL"
+			"Last Season": {
+				align: "left",
+			},
 			Titles: {
 				titleReact: <span className="ring" />,
 			},

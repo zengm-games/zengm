@@ -33,7 +33,7 @@ const FooterRowCells = ({
 	footer: FooterRow;
 	stickyCols: number;
 }) => {
-	const { highlightCols } = use(DataTableContext);
+	const { colAlignClasses, highlightCols } = use(DataTableContext);
 
 	const cells = [];
 	for (let j = 0; j < colOrder.length; j++) {
@@ -59,7 +59,7 @@ const FooterRowCells = ({
 
 		cells.push(
 			<th
-				className={clsx(cell.classNames, {
+				className={clsx(cell.classNames, colAlignClasses[j], {
 					sorting_highlight: highlightCols.includes(j),
 					"sticky-divider":
 						j < lastStickyCol && j + colspan - 1 === lastStickyCol,

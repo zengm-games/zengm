@@ -66,6 +66,7 @@ const Row = ({
 }) => {
 	const {
 		clickable,
+		colAlignClasses,
 		highlightCols,
 		isFiltered,
 		showBulkSelectCheckboxes,
@@ -133,15 +134,12 @@ const Row = ({
 
 				const props: any = {};
 
-				const highlightCol = highlightCols.includes(i);
-				if (value?.classNames) {
-					props.className = clsx(
-						value.classNames,
-						highlightCol ? "sorting_highlight" : undefined,
-					);
-				} else if (highlightCol) {
-					props.className = "sorting_highlight";
-				}
+				// A cell spanning to the end of the row is a message rather than a value in this column, so it doesn't use the column's alignment
+				props.className = clsx(
+					value?.classNames,
+					value?.colSpanToEnd ? undefined : colAlignClasses[i],
+					highlightCols.includes(i) ? "sorting_highlight" : undefined,
+				);
 
 				if (value?.colSpanToEnd) {
 					props.colSpan = row.data.length - i;

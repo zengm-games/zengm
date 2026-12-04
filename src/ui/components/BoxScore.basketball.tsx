@@ -6,6 +6,8 @@ import { sortByStats, StatsHeader } from "./BoxScore.football.tsx";
 import { useBoxScoreSortBys } from "./useBoxScoreSortBys.ts";
 import { teamsInDisplayOrder } from "../util/boxScoreDisplayOrder.ts";
 import { isAllStarTid } from "../../common/specialGames.ts";
+import { getColAlignClass } from "../util/getColAlignClass.ts";
+import { formatBoxScoreStat } from "./BoxScoreRow.basketball.tsx";
 
 const StatsTable = ({
 	Row,
@@ -132,6 +134,8 @@ const StatsTable = ({
 							p={p}
 							forceUpdate={forceRowUpdate}
 							season={season}
+							cols={cols}
+							stats={stats}
 						/>
 					))}
 				</tbody>
@@ -140,47 +144,35 @@ const StatsTable = ({
 						<th>Total</th>
 						<th />
 						{typeof t.players[0].abbrev === "string" ? <th /> : null}
-						<th>{Number.isInteger(t.min) ? t.min : t.min.toFixed(1)}</th>
-						<th>
-							{t.fg}-{t.fga}
-						</th>
-						<th>
-							{t.tp}-{t.tpa}
-						</th>
-						<th>
-							{t.ft}-{t.fta}
-						</th>
-						<th>{t.orb}</th>
-						<th>{t.drb + t.orb}</th>
-						<th>{t.ast}</th>
-						<th>{t.tov}</th>
-						<th>{t.stl}</th>
-						<th>{t.blk}</th>
-						<th>{t.ba}</th>
-						<th>{t.pf}</th>
-						<th>{t.pts}</th>
-						<th />
-						<th />
+						{stats.map((stat, i) => {
+							let value;
+							if (stat === "min") {
+								value = Number.isInteger(t.min) ? t.min : t.min.toFixed(1);
+							} else if (stat !== "pm" && stat !== "gmsc") {
+								value = formatBoxScoreStat(t, stat);
+							}
+							return (
+								<th className={getColAlignClass(cols[i]!)} key={stat}>
+									{value}
+								</th>
+							);
+						})}
 					</tr>
 					<tr>
 						<th>Percentages</th>
 						<th />
 						{typeof t.players[0].abbrev === "string" ? <th /> : null}
-						<th />
-						<th>{helpers.roundStat((100 * t.fg) / t.fga, "fgp")}%</th>
-						<th>{helpers.roundStat((100 * t.tp) / t.tpa, "tpp")}%</th>
-						<th>{helpers.roundStat((100 * t.ft) / t.fta, "ftp")}%</th>
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
+						{stats.map((stat, i) => {
+							let value;
+							if (stat === "fg" || stat === "tp" || stat === "ft") {
+								value = `${helpers.roundStat((100 * t[stat]) / t[`${stat}a`], `${stat}p`)}%`;
+							}
+							return (
+								<th className={getColAlignClass(cols[i]!)} key={stat}>
+									{value}
+								</th>
+							);
+						})}
 					</tr>
 				</tfoot>
 			</table>

@@ -338,6 +338,10 @@ const ScheduledEvents = (props: View<"scheduledEvents">) => {
 	};
 
 	const cols = getCols(["Season", "Type", "", "Actions"], {
+		// Includes the phase, like "2028 Draft lottery"
+		Season: {
+			align: "left",
+		},
 		"": {
 			width: "100%",
 		},

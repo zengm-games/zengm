@@ -50,13 +50,11 @@ const HeadToHeadAll = ({
 			: teams.filter((t) => !t.disabled);
 
 	const cols = [
-		...getCols(["Team"]),
+		...getCols(["Team"], { Team: { align: "center" } }),
 		...teamsFiltered.map((t): Col => {
 			return {
-				classNames: clsx(
-					"text-center",
-					userTid === t.tid ? "table-info" : undefined,
-				),
+				align: "center",
+				classNames: userTid === t.tid ? "table-info" : undefined,
 				desc: `${t.region} ${t.name}`,
 				sortSequence: ["desc", "asc"],
 				sortType: "number",
@@ -69,7 +67,6 @@ const HeadToHeadAll = ({
 		const infoByTid = infoByTidByTid.get(t.tid);
 
 		return {
-			classNames: "text-center",
 			key: t.tid,
 			data: [
 				{

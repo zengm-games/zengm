@@ -597,6 +597,7 @@ const formatCurrency = (
 	amount: number,
 	initialUnits?: "M" | "",
 	precision?: number,
+	options?: Parameters<typeof commonHelpers.formatCurrencyBase>[4],
 ): string => {
 	const currencyFormat = local.getState().currencyFormat;
 	return commonHelpers.formatCurrencyBase(
@@ -604,6 +605,7 @@ const formatCurrency = (
 		amount,
 		initialUnits,
 		precision,
+		options,
 	);
 };
 

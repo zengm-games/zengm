@@ -11,6 +11,7 @@ import {
 } from "./DataTable/Header.tsx";
 import type { SortEvent } from "./DataTable/updateSortBys.ts";
 import clsx from "clsx";
+import { getColAlignClass } from "../util/getColAlignClass.ts";
 import {
 	formatDownAndDistance,
 	getScoreInfo,
@@ -87,7 +88,7 @@ export const StatsHeader = ({
 
 				return (
 					<th
-						className={className}
+						className={clsx(getColAlignClass(col), className)}
 						key={i}
 						onClick={onSort}
 						title={desc}
@@ -196,6 +197,7 @@ const StatsTableIndividual = ({
 								exhibition={exhibition}
 								i={i}
 								p={p}
+								cols={cols}
 								stats={stats}
 								highlightCols={highlightCols}
 								season={season}

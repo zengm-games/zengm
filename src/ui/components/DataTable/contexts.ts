@@ -4,6 +4,8 @@ import type { MetadataType, Props, SortBy } from "./index.tsx";
 
 export const DataTableContext = createContext<
 	{
+		// One entry per displayed column, in display order
+		colAlignClasses: (string | undefined)[];
 		highlightCols: number[];
 		isFiltered: boolean;
 		selectedRows: SelectedRows<MetadataType>;

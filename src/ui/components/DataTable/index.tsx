@@ -42,6 +42,7 @@ import { DataTableContext } from "./contexts.ts";
 import { useStickyTableHeader } from "./useStickyTableHeader.ts";
 import { downloadFile } from "../../util/downloadFile.ts";
 import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
+import { getColAlignClass } from "../../util/getColAlignClass.ts";
 
 export type SortBy = [number, SortOrder];
 
@@ -460,6 +461,9 @@ export const DataTable = <Type extends MetadataType = undefined>({
 
 	const dataTableContext = {
 		clickable,
+		colAlignClasses: colOrderFiltered.map(({ colIndex }) =>
+			getColAlignClass(cols[colIndex]!),
+		),
 		disableBulkSelectKeys,
 		isFiltered: processedRows.length !== rows.length,
 		highlightCols,

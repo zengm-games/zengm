@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { helpers } from "../../util/helpers.ts";
 import { ColPtsOrGB, TeamColumn } from "../Standings.tsx";
 import type { View } from "../../../common/types.ts";
+import { alignClasses } from "../../util/getColAlignClass.ts";
 
 const width100 = {
 	width: "100%",
@@ -34,11 +35,7 @@ const Standings = ({
 				<thead>
 					<tr>
 						<th style={width100}>{playoffsByConf ? "Conference" : "League"}</th>
-						<ColPtsOrGB
-							alignRight
-							pointsFormula={pointsFormula}
-							usePts={usePts}
-						/>
+						<ColPtsOrGB pointsFormula={pointsFormula} usePts={usePts} />
 					</tr>
 				</thead>
 				<tbody>
@@ -55,7 +52,7 @@ const Standings = ({
 								})}
 							>
 								<TeamColumn rank={t.rank} maxRank={maxRank} t={t} />
-								<td className="text-end">
+								<td className={alignClasses.right}>
 									{usePts ? Math.round(t.seasonAttrs.pts) : t.gb}
 								</td>
 							</tr>

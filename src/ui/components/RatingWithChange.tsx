@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import type { Col } from "../../common/types.ts";
 
 export const RatingWithChange = ({
 	change,
@@ -35,3 +36,8 @@ export const wrappedRatingWithChange = (rating: number, change: number) => {
 		searchValue: formatted,
 	};
 };
+
+// Use for columns containing wrappedRatingWithChange. Left aligned so the change can hang off the right side without shifting the rating.
+export const ratingWithChangeCol = {
+	align: "left",
+} as const satisfies Partial<Col>;

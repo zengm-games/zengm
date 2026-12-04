@@ -77,6 +77,23 @@ describe("formatCurrency", () => {
 		);
 	});
 
+	test("keep trailing 0s with fixedDecimals", () => {
+		const fixedDecimals = { fixedDecimals: true };
+		assert.strictEqual(
+			helpers.formatCurrencyBase(["$", ".", ""], 64.9, "M", 2, fixedDecimals),
+			"$64.90M",
+		);
+		assert.strictEqual(
+			helpers.formatCurrencyBase(["$", ".", ""], 64, "M", 2, fixedDecimals),
+			"$64.00M",
+		);
+		// Thousands never have decimals
+		assert.strictEqual(
+			helpers.formatCurrencyBase(["$", ".", ""], 0.6, "M", 2, fixedDecimals),
+			"$600k",
+		);
+	});
+
 	test("large numbers and scientific notation", () => {
 		assert.strictEqual(
 			helpers.formatCurrencyBase(["$", ".", ""], 64.363, "", 2),

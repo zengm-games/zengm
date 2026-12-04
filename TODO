@@ -2018,10 +2018,6 @@ gradually reveal progs mode
 allow user to cancel relocation if it's their team?
 - what about contraction, what would that imply for future events?
 
-contract formatting https://old.reddit.com/r/BasketballGM/comments/hotbbw/small_readability_issue_inconsistent_decimals_on/
-- always show 2 decimal places?
-- right align, and use tabular-nums so numbers are aligned?
-
 import/export players
 - maybe
   - export

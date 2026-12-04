@@ -12,9 +12,9 @@ const getWidthEstimate = (cell: DataTableCell) => {
 	if (
 		cell !== null &&
 		typeof cell === "object" &&
-		cell.widthText !== undefined
+		cell.widthEstimate !== undefined
 	) {
-		return cell.widthText.length;
+		return cell.widthEstimate;
 	}
 
 	return getSearchVal(cell).length;

@@ -92,8 +92,8 @@ type DataTableCellCommon = {
 	style?: CSSProperties;
 	title?: string;
 	colSpanToEnd?: boolean; // Maybe dangerous unless disableSort
-	// Text with about the same length as the rendered content, if searchValue is much shorter than it (like a player name with labels after it). Used to find the widest cells in a column, see SizerRows.
-	widthText?: string;
+	// Approximate width of the rendered content in characters, if that is much more than the length of searchValue (like a player name with labels after it). Used to find the widest cells in a column, see SizerRows.
+	widthEstimate?: number;
 };
 
 // A React element can't be sorted/searched directly, so sortValue/searchValue are required - use undefined for cells that should not be sortable/searchable, like buttons.

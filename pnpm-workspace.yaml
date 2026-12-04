@@ -1,2 +1,5 @@
 allowBuilds:
   unrs-resolver: false
+permissions:
+  "@tanstack/charts":
+    skills: false

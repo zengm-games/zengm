@@ -1,7 +1,13 @@
 import clsx from "clsx";
-import type { CSSProperties, ReactNode, Ref } from "react";
+import {
+	useRef,
+	type CSSProperties,
+	type ReactNode,
+	type RefObject,
+} from "react";
+import { useFitTablePadding } from "../hooks/useFitTablePadding.ts";
 
-// This used to be needed to handle event propagation for touch events, when SideBar was swipeable
+// This used to be needed to handle event propagation for touch events, when SideBar was swipeable. Now it scrolls wide tables horizontally, and fits the table cell padding to the available width.
 export const ResponsiveTableWrapper = ({
 	className,
 	children,
@@ -12,9 +18,13 @@ export const ResponsiveTableWrapper = ({
 	className?: string | null;
 	children: ReactNode;
 	nonfluid?: boolean;
-	ref?: Ref<HTMLDivElement>;
+	ref?: RefObject<HTMLDivElement | null>;
 	style?: CSSProperties;
 }) => {
+	const internalRef = useRef<HTMLDivElement>(null);
+	const wrapperRef = ref ?? internalRef;
+	useFitTablePadding(wrapperRef);
+
 	return (
 		<div
 			className={clsx(
@@ -24,7 +34,7 @@ export const ResponsiveTableWrapper = ({
 				},
 				className,
 			)}
-			ref={ref}
+			ref={wrapperRef}
 			style={style}
 		>
 			{children}

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useEffect, type RefObject } from "react";
+import { TABLE_PADDING_VAR } from "../../hooks/useFitTablePadding.ts";
 
 // This mess is needed rather than `position: sticky` because https://github.com/w3c/csswg-drafts/issues/8286
 // See useManualSticky for a simpler version of this
@@ -55,6 +56,12 @@ export const useStickyTableHeader = ({
 
 				cloneThs = clone.querySelectorAll<HTMLTableCellElement>("thead th");
 			}
+
+			// Match cell padding, which is set on the table by useFitTablePadding
+			clone.style.setProperty(
+				TABLE_PADDING_VAR,
+				table.style.getPropertyValue(TABLE_PADDING_VAR),
+			);
 
 			// Match table width
 			const rect = table.getBoundingClientRect();

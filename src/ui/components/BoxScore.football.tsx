@@ -352,7 +352,7 @@ const ScoringSummary = memo(
 		}
 
 		return (
-			<table className="table table-sm table-simple border-bottom align-top-all">
+			<table className="table table-sm border-bottom align-top-all">
 				<tbody>
 					{processedEvents.map((event, i) => {
 						let quarterHeader: ReactNode = null;

@@ -471,7 +471,7 @@ const FourFactors = ({ teams }: { teams: any[] }) => {
 			rootClose
 			trigger="click"
 		>
-			<table className="table table-sm table-simple mb-2 mb-sm-0 cursor-pointer">
+			<table className="table table-sm mb-2 mb-sm-0 cursor-pointer">
 				<thead>
 					<tr />
 					<tr>
@@ -549,7 +549,7 @@ const FourFactors = ({ teams }: { teams: any[] }) => {
 
 const FourFactorsFootball = ({ teams }: { teams: any[] }) => {
 	return (
-		<table className="table table-sm table-simple mb-2 mb-sm-0">
+		<table className="table table-sm mb-2 mb-sm-0">
 			<thead>
 				<tr />
 				<tr>
@@ -596,7 +596,7 @@ const FourFactorsFootball = ({ teams }: { teams: any[] }) => {
 
 const FourFactorsHockey = ({ teams }: { teams: any[] }) => {
 	return (
-		<table className="table table-sm table-simple mb-2 mb-sm-0">
+		<table className="table table-sm mb-2 mb-sm-0">
 			<thead>
 				<tr />
 				<tr>
@@ -913,7 +913,7 @@ const DetailedScore = ({
 			) : null}
 			<div className="d-sm-flex">
 				<div className="mx-xs-auto text-center">
-					<table className="table table-sm table-simple mb-2 mb-sm-0">
+					<table className="table table-sm mb-2 mb-sm-0">
 						<thead>
 							<tr>
 								<th />

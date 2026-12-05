@@ -5,7 +5,10 @@ import useTitleBar from "../../hooks/useTitleBar.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
 import type { View } from "../../../common/types.ts";
-import { SeasonIcons } from "../../components/SeasonIcons.tsx";
+import {
+	SeasonIcons,
+	seasonWithIconsCol,
+} from "../../components/SeasonIcons.tsx";
 import TopStuff from "./TopStuff.tsx";
 import { wrappedSalaryPayers } from "./SalaryPayers.tsx";
 import { PLAYER } from "../../../common/constants.ts";
@@ -143,17 +146,20 @@ const Player2 = ({
 			>
 				<DataTable
 					className="mb-3 datatable-negative-margin-top"
-					cols={getCols([
-						"Year",
-						"Team",
-						"Age",
-						"Pos",
-						"Ovr",
-						"Pot",
-						...ratings.map((rating) => `rating:${rating}`),
-						"Skills",
-						"Awards",
-					])}
+					cols={getCols(
+						[
+							"Year",
+							"Team",
+							"Age",
+							"Pos",
+							"Ovr",
+							"Pot",
+							...ratings.map((rating) => `rating:${rating}`),
+							"Skills",
+							"Awards",
+						],
+						{ Year: seasonWithIconsCol },
+					)}
 					defaultSort={[0, "asc"]}
 					defaultStickyCols={2}
 					controls="menu"
@@ -249,7 +255,9 @@ const Player2 = ({
 					<HideableSection title="Salaries">
 						<DataTable
 							className="datatable-negative-margin-top mb-3"
-							cols={getCols(["Year", "Team", "Amount"])}
+							cols={getCols(["Year", "Team", "Amount"], {
+								Year: seasonWithIconsCol,
+							})}
 							controls="menu"
 							defaultSort={[0, "asc"]}
 							footer={{

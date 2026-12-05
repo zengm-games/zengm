@@ -16,7 +16,10 @@ import {
 } from "./common.tsx";
 import { expandFieldingStats } from "../../util/expandFieldingStats.baseball.ts";
 import { wrappedStatGameHigh } from "../PlayerStats.tsx";
-import { SeasonIcons } from "../../components/SeasonIcons.tsx";
+import {
+	SeasonIcons,
+	seasonWithIconsCol,
+} from "../../components/SeasonIcons.tsx";
 import HideableSection from "../../components/HideableSection.tsx";
 import { DataTable } from "../../components/DataTable/index.tsx";
 import clsx, { type ClassValue } from "clsx";
@@ -154,17 +157,20 @@ export const StatsTable = ({
 				? p.careerStatsPlayoffs
 				: p.careerStats;
 
-	const cols = getCols([
-		"Year",
-		"Team",
-		"Age",
-		...stats.map((stat) =>
-			stat === "pos"
-				? "Pos"
-				: `stat:${stat.endsWith("Max") ? stat.replace("Max", "") : stat}`,
-		),
-		"Awards",
-	]);
+	const cols = getCols(
+		[
+			"Year",
+			"Team",
+			"Age",
+			...stats.map((stat) =>
+				stat === "pos"
+					? "Pos"
+					: `stat:${stat.endsWith("Max") ? stat.replace("Max", "") : stat}`,
+			),
+			"Awards",
+		],
+		{ Year: seasonWithIconsCol },
+	);
 
 	if (superCols) {
 		superCols = helpers.deepCopy(superCols);

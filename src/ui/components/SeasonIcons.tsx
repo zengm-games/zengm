@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { Player } from "../../common/types.ts";
+import type { Col, Player } from "../../common/types.ts";
 
 const prefixCount = (text: string, count: number) => {
 	if (count <= 1) {
@@ -8,6 +8,11 @@ const prefixCount = (text: string, count: number) => {
 
 	return `${count}x ${text}`;
 };
+
+// Use for year columns with SeasonIcons after the year. Left aligned so the icons can hang off the right side without shifting the year.
+export const seasonWithIconsCol = {
+	align: "left",
+} as const satisfies Partial<Col>;
 
 // If no season, then check whole career
 export const SeasonIcons = ({

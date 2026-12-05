@@ -19,6 +19,9 @@ $popover-body-padding-x: 0.75rem;
 $form-select-indicator-padding: 1.1rem;
 $form-select-bg-position: right 0.15rem center;
 
+// Horizontal padding of table-sm cells, which is most tables. Default is 0.25rem. This is a CSS variable so it can increase on larger screens, see --table-cell-padding-x-sm below.
+$table-cell-padding-x-sm: var(--table-cell-padding-x-sm);
+
 // Default is 1.5rem, but this saves a bit of space
 $grid-gutter-width: 1rem; // Needs to decrease too, or it overflows
 
@@ -375,6 +378,20 @@ a.god-mode.active {
 
 table {
 	white-space: nowrap;
+}
+
+:root {
+	--table-cell-padding-x-sm: 4px;
+}
+@include media-breakpoint-up(md) {
+	:root {
+		--table-cell-padding-x-sm: 6px;
+	}
+}
+@include media-breakpoint-up(xl) {
+	:root {
+		--table-cell-padding-x-sm: 8px;
+	}
 }
 
 .table {
@@ -1546,12 +1563,12 @@ $sticky-cols: (
 	}
 
 	table.#{$class}.table-sm {
-		// Add space for box-shadow - $table-cell-padding-x + 2px
+		// Add space for box-shadow
 		tr {
 			td:nth-child(#{$col-num}),
 			th:nth-child(#{$col-num}),
 			th.sticky-divider {
-				padding-right: 6px;
+				padding-right: calc($table-cell-padding-x-sm + 2px);
 			}
 		}
 	}

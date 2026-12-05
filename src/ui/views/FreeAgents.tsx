@@ -323,29 +323,29 @@ const FreeAgents = ({
 
 	return (
 		<>
-			{season === "current" ? (
-				<RosterComposition className="float-end mb-3" players={userPlayers} />
-			) : null}
 			<MoreLinks type="freeAgents" page="free_agents" />
 			{season === "current" ? (
-				<>
-					<RosterSalarySummary
-						capSpace={capSpace}
-						numRosterSpots={numRosterSpots}
-						payroll={payroll}
-					/>
+				<div className="d-flex gap-5">
+					<div>
+						<RosterSalarySummary
+							capSpace={capSpace}
+							numRosterSpots={numRosterSpots}
+							payroll={payroll}
+						/>
 
-					{showShowPlayersAffordButton ? (
-						<button
-							className="btn btn-secondary mb-3"
-							onClick={toggleShowAffordablePlayers}
-						>
-							{showAffordablePlayersFilterApplied
-								? "Show players with any asking price"
-								: "Show players you can afford now"}
-						</button>
-					) : null}
-				</>
+						{showShowPlayersAffordButton ? (
+							<button
+								className="btn btn-secondary mb-3"
+								onClick={toggleShowAffordablePlayers}
+							>
+								{showAffordablePlayersFilterApplied
+									? "Show players with any asking price"
+									: "Show players you can afford now"}
+							</button>
+						) : null}
+					</div>
+					<RosterComposition players={userPlayers} />
+				</div>
 			) : null}
 
 			{gameSimInProgress && !spectator ? (

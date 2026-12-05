@@ -2982,7 +2982,9 @@ const cols: {
 	"": {
 		sortSequence: ["desc", "asc"],
 	},
-	"#": {},
+	"#": {
+		sortType: "number",
+	},
 	"@": {
 		desc: "Home or Away",
 	},

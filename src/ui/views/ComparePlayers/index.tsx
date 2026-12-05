@@ -370,7 +370,7 @@ const ComparePlayers = ({
 		<>
 			{playersForm}
 			<div className="table-responsive">
-				<table className="table table-nonfluid table-sm border-top-0 text-center">
+				<table className="table table-simple table-nonfluid table-sm border-top-0 text-center">
 					<thead ref={setStickyElement} className="bg-white position-relative">
 						<tr>
 							{playersAndLegend.map(({ p, season }, i) => {

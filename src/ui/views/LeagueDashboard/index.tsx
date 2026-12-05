@@ -116,7 +116,7 @@ const LeagueDashboard = ({
 										<p>No messages!</p>
 									) : (
 										<>
-											<table className="table table-sm messages-table">
+											<table className="table table-sm table-simple messages-table">
 												<tbody>
 													{messages.map((m) => (
 														<tr

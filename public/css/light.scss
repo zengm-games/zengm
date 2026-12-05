@@ -382,12 +382,24 @@ table {
 	vertical-align: middle;
 }
 
-.align-top-all td {
-	vertical-align: top;
+// Vertical lines between columns, same color as the line under the header. This is an inset box-shadow rather than a border because with border-collapse, borders belong to the table rather than the cell, so they don't move with sticky columns (you can see through them, and the sticky columns jitter by a fraction of a pixel while scrolling). The second shadow is copied from Bootstrap's .table cells, which use it for striped/hover/active backgrounds - keep in sync when upgrading Bootstrap.
+.table:not(.table-simple) > :not(caption) > tr > :not(:first-child) {
+	box-shadow:
+		inset 1px 0 0 var(--bs-table-border-color),
+		inset 0 0 0 9999px
+			var(
+				--bs-table-bg-state,
+				var(--bs-table-bg-type, var(--bs-table-accent-bg))
+			);
 }
 
-.table:not(.table-bordered) {
+// For tables that aren't data tables, like the line score in box scores or the inbox on the dashboard. These keep the old simpler style: no vertical lines between columns, and a line above the table (use border-top-0 to remove). Most of these also leave out table-borderless, to get horizontal lines between rows from Bootstrap.
+.table-simple {
 	border-top: $table-border-width solid $table-border-color;
+}
+
+.align-top-all td {
+	vertical-align: top;
 }
 
 // .table is so this doesn't apply to a floating row while dragging

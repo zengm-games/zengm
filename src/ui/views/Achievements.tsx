@@ -38,7 +38,7 @@ const CompletionTable = ({ achievements }: View<"achievements">) => {
 			<p className="text-body-secondary text-small">
 				(Ignoring the Meta achievements)
 			</p>
-			<table className="table table-simple table-nonfluid">
+			<table className="table table-nonfluid">
 				<tbody>
 					{levels.map((level) => (
 						<tr key={level.difficulty}>

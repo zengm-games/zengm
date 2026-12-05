@@ -450,11 +450,7 @@ export const StatsTable = ({
 			description={hasLeader ? highlightLeaderText : null}
 		>
 			<DataTable
-				// The top border is the bottom line of the tabs above the table
-				classNameWrapper={clsx(
-					"border-top-light",
-					showSelectSeasonRangeButton ? "mb-2" : "mb-3",
-				)}
+				classNameWrapper={showSelectSeasonRangeButton ? "mb-2" : "mb-3"}
 				cols={cols}
 				controls="menu"
 				defaultSort={[0, "asc"]}

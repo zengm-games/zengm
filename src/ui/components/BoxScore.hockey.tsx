@@ -217,7 +217,7 @@ const ScoringSummary = ({
 	}
 
 	return (
-		<table className="table table-sm table-simple border-bottom">
+		<table className="table table-sm border-bottom">
 			<tbody>
 				{processedEvents.map((event, i) => {
 					let quarterHeader: ReactNode = null;

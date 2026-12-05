@@ -137,11 +137,11 @@ const PlayerList = ({
 			<div>
 				<DataTable
 					cols={cols}
+					controls="menu"
 					defaultSort={[5, "desc"]}
 					defaultStickyCols={window.mobile ? 1 : 2}
 					name="ProtectPlayers"
 					rows={rows}
-					hideAllControls
 				/>
 			</div>
 		</>

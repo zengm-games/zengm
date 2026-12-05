@@ -156,7 +156,7 @@ const Player2 = ({
 					])}
 					defaultSort={[0, "asc"]}
 					defaultStickyCols={2}
-					hideAllControls
+					controls="menu"
 					name="Player:Ratings"
 					rows={player.ratings.map((r, i) => {
 						return {
@@ -250,6 +250,7 @@ const Player2 = ({
 						<DataTable
 							className="datatable-negative-margin-top mb-3"
 							cols={getCols(["Year", "Team", "Amount"])}
+							controls="menu"
 							defaultSort={[0, "asc"]}
 							footer={{
 								data: [
@@ -258,7 +259,6 @@ const Player2 = ({
 									helpers.formatCurrency(player.salariesTotal, "M"),
 								],
 							}}
-							hideAllControls
 							name="Player:Salaries"
 							rows={player.salaries.map((s, i) => {
 								return {

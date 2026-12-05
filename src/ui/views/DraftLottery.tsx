@@ -945,11 +945,10 @@ const ColaTable = ({
 			<DataTable
 				className="mb-0"
 				cols={cols}
+				controls="menu"
 				defaultSort={[1, "desc"]}
-				hideAllControls
 				name="DraftLotteryCola"
 				rows={rows}
-				pagination={false}
 			/>
 		</div>
 	);

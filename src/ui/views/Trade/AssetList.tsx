@@ -277,9 +277,9 @@ const AssetList = ({
 				<DataTable
 					className="datatable-negative-margin-top"
 					cols={pickCols}
+					controls="menu"
 					defaultSort={[1, "asc"]}
 					fluid
-					hideAllControls
 					name={`Trade:Picks:${userOrOtherKey}`}
 					rows={pickRows}
 				/>

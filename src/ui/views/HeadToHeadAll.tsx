@@ -138,9 +138,9 @@ const HeadToHeadAll = ({
 
 					<DataTable
 						cols={cols}
+						controls="menu"
 						defaultSort={[0, "asc"]}
 						defaultStickyCols={1}
-						hideAllControls
 						name="HeadToHeadAll"
 						rows={rows}
 						striped={false}

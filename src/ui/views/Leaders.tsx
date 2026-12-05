@@ -155,7 +155,7 @@ const Leaders = ({
 											width: 1,
 										},
 									},
-									// Not sortable or searchable because of disableSort and hideAllControls
+									// Not sortable or searchable because of disableSort and controls="menu"
 									wrappedActionCell(
 										<>
 											<PlayerNameLabels
@@ -201,13 +201,14 @@ const Leaders = ({
 								style={{ marginTop: 14 }}
 							>
 								<DataTable
+									// Tighter spacing than the default margin, since these tables are in a grid
+									classNameWrapper="mb-2"
 									cols={cols}
+									controls="menu"
 									defaultSort={"disableSort"}
 									fluid
 									hideHeader
-									hideAllControls
 									name={`LeagueLeaders_${cat.stat}`}
-									pagination
 									rows={rows}
 									title={
 										<h3 title={desc}>

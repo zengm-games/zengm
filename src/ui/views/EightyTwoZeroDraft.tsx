@@ -156,11 +156,10 @@ const DraftedPlayersTable = ({
 			<h2>Drafted Players</h2>
 			<DataTable
 				cols={cols}
+				controls="none"
 				defaultSort={[0, "asc"]}
 				name="EightyTwoZeroDraft:Drafted"
 				rows={rows}
-				hideAllControls
-				hideMenuToo
 			/>
 		</div>
 	);
@@ -587,11 +586,10 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 
 			<DataTable
 				cols={cols}
+				controls="none"
 				defaultSort={[4, "desc"]}
 				name="EightyTwoZeroDraft:Undrafted"
 				rows={rows}
-				hideAllControls
-				hideMenuToo
 			/>
 
 			<DraftedPlayersTable

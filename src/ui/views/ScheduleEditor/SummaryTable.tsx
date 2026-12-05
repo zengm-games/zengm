@@ -204,8 +204,8 @@ export const SummaryTable = ({
 		<DataTable
 			className="text-center"
 			cols={cols}
+			controls="menu"
 			defaultSort="disableSort"
-			hideAllControls
 			name="ScheduleEditorSummary"
 			rows={rows}
 			stickyHeader

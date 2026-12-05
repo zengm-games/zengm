@@ -136,6 +136,20 @@ export type DataTableHandle = {
 	getFilters: () => string[];
 };
 
+// What to show above the table. full: search, filters, and the menu, plus page controls if pagination is enabled. menu: just the menu. none: nothing, other than the title if there is one.
+export type Controls = "full" | "menu" | "none";
+
+// Pagination needs the page controls, so it's only allowed with the full controls
+type ControlsProps =
+	| {
+			controls?: "full";
+			pagination?: boolean;
+	  }
+	| {
+			controls: Exclude<Controls, "full">;
+			pagination?: never;
+	  };
+
 // Type is inferred only from rows, and then NoInfer means everything else has to match that
 export type Props<Type extends MetadataType = undefined> = {
 	className?: string;
@@ -147,18 +161,16 @@ export type Props<Type extends MetadataType = undefined> = {
 	defaultStickyCols?: StickyCols;
 	extraBulkActions?: BulkAction<NoInfer<Type>>[];
 	footer?: FooterRow | FooterRow[];
-	hideAllControls?: boolean; // When ReactNode, display as a title above the table
 	hideHeader?: boolean;
-	hideMenuToo?: boolean;
 	name: string;
 	// By default, a table is only as wide as its content (up to 100%, then it scrolls). Set this to stretch it to 100% width.
 	fluid?: boolean;
-	pagination?: boolean;
 	rankCol?: number;
 	ref?: RefCallback<DataTableHandle>;
 	rows: DataTableRow<Type>[];
 	showRowLabels?: boolean;
 	small?: boolean;
+	// Lets the user drag rows into a manual order. That order can't be combined with sorting, searching, filtering, or pagination, so those are all disabled regardless of the other props.
 	sortableRows?: {
 		disableRow?: DisableRow;
 		highlightHandle?: HighlightHandle;
@@ -175,7 +187,7 @@ export type Props<Type extends MetadataType = undefined> = {
 	controlledSelectedRows?: SelectedRows<NoInfer<Type>>;
 	alwaysShowBulkSelectRows?: boolean; // Often used along with controlledSelectedRows,
 	disableBulkSelectKeys?: Set<DataTableRow["key"]>;
-};
+} & ControlsProps;
 
 export const DataTable = <Type extends MetadataType = undefined>({
 	alwaysShowBulkSelectRows,
@@ -184,18 +196,17 @@ export const DataTable = <Type extends MetadataType = undefined>({
 	clickable = true,
 	cols,
 	controlledSelectedRows,
-	defaultSort,
+	controls: controlsProp = "full",
+	defaultSort: defaultSortProp,
 	defaultStickyCols = 0,
 	disableBulkSelectKeys,
 	disableSettingsCache,
 	extraBulkActions,
 	footer,
-	hideAllControls,
 	hideHeader,
-	hideMenuToo,
 	fluid,
 	name,
-	pagination,
+	pagination: paginationProp,
 	rankCol,
 	ref,
 	rows,
@@ -208,31 +219,17 @@ export const DataTable = <Type extends MetadataType = undefined>({
 	superCols,
 	title,
 }: Props<Type>) => {
-	if (sortableRows) {
-		if (!hideAllControls) {
-			throw new Error(
-				`If you enable sortableRows, you must also enable hideAllControls`,
-			);
-		}
-		if (pagination) {
-			throw new Error(
-				`If you enable sortableRows, you cannot enable pagination`,
-			);
-		}
-		if (defaultSort !== "disableSort") {
-			throw new Error(
-				`If you enable sortableRows, you must set defaultSort to "disableSort"`,
-			);
-		}
-	}
+	const controls =
+		sortableRows && controlsProp === "full" ? "menu" : controlsProp;
+	const defaultSort = sortableRows ? "disableSort" : defaultSortProp;
+	const pagination = !sortableRows && paginationProp;
 
-	const hideAllControlsBool = !!hideAllControls;
 	const { state, setStatePartial, resetState } = useDataTableState({
 		cols,
 		defaultSort,
 		defaultStickyCols,
 		disableSettingsCache,
-		hideAllControls: hideAllControlsBool,
+		controls,
 		name,
 	});
 
@@ -312,7 +309,7 @@ export const DataTable = <Type extends MetadataType = undefined>({
 			defaultSort,
 			defaultStickyCols,
 			disableSettingsCache,
-			hideAllControls: hideAllControlsBool,
+			controls,
 			name,
 		});
 
@@ -384,14 +381,14 @@ export const DataTable = <Type extends MetadataType = undefined>({
 	if (
 		name !== state.prevName ||
 		cols.length > state.colOrder.length ||
-		state.hideAllControls !== hideAllControlsBool
+		state.controls !== controls
 	) {
 		resetState({
 			cols,
 			defaultSort,
 			defaultStickyCols,
 			disableSettingsCache,
-			hideAllControls: hideAllControlsBool,
+			controls,
 			name,
 		});
 	}
@@ -628,7 +625,7 @@ export const DataTable = <Type extends MetadataType = undefined>({
 						"d-inline-block mw-100": !fluid,
 					})}
 				>
-					{!hideAllControls || !hideMenuToo || title ? (
+					{controls !== "none" || title ? (
 						<div
 							className="d-flex align-items-end"
 							style={{
@@ -641,13 +638,13 @@ export const DataTable = <Type extends MetadataType = undefined>({
 								<BulkActions
 									extraActions={extraBulkActions}
 									hasTitle={title !== undefined}
-									hideAllControls={hideAllControls}
+									controls={controls}
 									metadataType={metadataType}
 									name={name}
 									selectedRows={selectedRows}
 									wrapperRef={wrapperRef}
 								/>
-							) : pagination && !hideAllControls ? (
+							) : pagination ? (
 								<PerPage onChange={handlePerPage} value={state.perPage} />
 							) : null}
 							{title ? (
@@ -664,12 +661,11 @@ export const DataTable = <Type extends MetadataType = undefined>({
 									{title}
 								</div>
 							) : null}
-							{!hideMenuToo ? (
+							{controls !== "none" ? (
 								<Controls
 									alwaysShowBulkSelectRows={!!alwaysShowBulkSelectRows}
 									bulkSelectRows={bulkSelectRows}
 									enableFilters={state.enableFilters}
-									hideAllControls={hideAllControls}
 									metadataType={metadataType}
 									name={name}
 									onBulkSelectRows={handleBulkSelectRows}
@@ -679,6 +675,7 @@ export const DataTable = <Type extends MetadataType = undefined>({
 									onSelectColumns={handleSelectColumns}
 									onToggleFilters={handleToggleFilters}
 									searchText={state.searchText}
+									showSearchAndFilters={controls === "full"}
 								/>
 							) : null}
 						</div>
@@ -713,7 +710,7 @@ export const DataTable = <Type extends MetadataType = undefined>({
 							table
 						)}
 					</ResponsiveTableWrapper>
-					{!hideAllControls && pagination ? (
+					{pagination ? (
 						<div className="d-flex align-items-center">
 							<Info
 								end={end}

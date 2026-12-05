@@ -16,7 +16,7 @@ import { watchListDialog } from "./watchListDialog.tsx";
 import { exportPlayers } from "../../views/ExportPlayers.tsx";
 import { createPortal } from "react-dom";
 import { Modal } from "../Modal.tsx";
-import type { DataTableRowMetadata, MetadataType, Props } from "./index.tsx";
+import type { Controls, DataTableRowMetadata, MetadataType } from "./index.tsx";
 import clsx from "clsx";
 import { confirm } from "../../util/confirm.tsx";
 import { realtimeUpdate } from "../../util/realtimeUpdate.ts";
@@ -266,7 +266,7 @@ const BUTTON_WIDTH = 80;
 type BulkActionsProps<Type extends MetadataType> = {
 	extraActions: BulkAction<Type>[] | undefined;
 	hasTitle: boolean;
-	hideAllControls: Props["hideAllControls"];
+	controls: Controls;
 	metadataType: MetadataType;
 	name: string;
 	selectedRows: SelectedRows<Type>;
@@ -277,7 +277,7 @@ const BulkActionsUI = <Type extends MetadataType>({
 	builtInActions,
 	extraActions,
 	hasTitle,
-	hideAllControls,
+	controls,
 	metadataType,
 	name,
 	selectedRows,
@@ -304,10 +304,10 @@ const BulkActionsUI = <Type extends MetadataType>({
 
 		// Cutoff for when there is enough room to show inline buttons - changes when more buttons are shown or more space is available
 		const cutoff =
-			numActions * BUTTON_WIDTH + (hideAllControls ? 0 : CONTROLS_WIDTH);
+			numActions * BUTTON_WIDTH + (controls === "full" ? CONTROLS_WIDTH : 0);
 
 		return wrapperRef.current.offsetWidth >= cutoff;
-	}, [hasTitle, hideAllControls, numActions, wrapperRef]);
+	}, [controls, hasTitle, numActions, wrapperRef]);
 
 	const [showInlineButtons, setShowInlineButtons] = useState(false);
 

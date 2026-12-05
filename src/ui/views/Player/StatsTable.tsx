@@ -446,10 +446,10 @@ export const StatsTable = ({
 			<DataTable
 				classNameWrapper={showSelectSeasonRangeButton ? "mb-2" : "mb-3"}
 				cols={cols}
+				controls="menu"
 				defaultSort={[0, "asc"]}
 				defaultStickyCols={2}
 				footer={footer}
-				hideAllControls
 				name={`Player:${name}`}
 				rows={rows}
 				superCols={superCols}

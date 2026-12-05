@@ -14,7 +14,6 @@ const Controls = ({
 	alwaysShowBulkSelectRows,
 	bulkSelectRows,
 	enableFilters,
-	hideAllControls,
 	metadataType,
 	name,
 	onBulkSelectRows,
@@ -24,11 +23,11 @@ const Controls = ({
 	onSelectColumns,
 	onToggleFilters,
 	searchText,
+	showSearchAndFilters,
 }: {
 	alwaysShowBulkSelectRows: boolean;
 	bulkSelectRows: boolean;
 	enableFilters: boolean;
-	hideAllControls?: boolean;
 	metadataType: DataTableRowMetadata["type"] | undefined;
 	name: string;
 	onBulkSelectRows: () => void;
@@ -38,6 +37,7 @@ const Controls = ({
 	onSelectColumns: () => void;
 	onToggleFilters: () => void;
 	searchText: string;
+	showSearchAndFilters: boolean;
 }) => {
 	const positionFilterText = bySport({
 		baseball: (
@@ -69,7 +69,7 @@ const Controls = ({
 	return (
 		<div className="d-flex flex-grow-1 ms-1">
 			<div className="ms-auto" />
-			{!hideAllControls ? (
+			{showSearchAndFilters ? (
 				<>
 					<div className="d-flex align-items-center" style={style}>
 						<HelpPopover title="Filtering">

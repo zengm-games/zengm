@@ -1012,8 +1012,8 @@ const ScheduleEditor = ({
 				className="text-center"
 				clickable={false}
 				cols={cols}
+				controls="menu"
 				defaultSort="disableSort"
-				hideAllControls
 				name="ScheduleEditor"
 				rows={rows}
 				sortableRows={

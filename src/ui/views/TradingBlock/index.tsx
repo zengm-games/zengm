@@ -101,11 +101,10 @@ const OfferPlayers = ({
 			<DataTable
 				classNameWrapper={className}
 				cols={cols}
+				controls="none"
 				defaultSort={[5, "desc"]}
 				defaultStickyCols={window.mobile ? 0 : 1}
 				footer={footer}
-				hideAllControls
-				hideMenuToo
 				name="TradingBlockOffer"
 				rows={rows}
 			/>
@@ -434,10 +433,9 @@ const TradingBlock = ({
 					<DataTable
 						classNameWrapper="mb-0"
 						cols={pickCols}
+						controls="none"
 						defaultSort={[1, "asc"]}
 						fluid
-						hideAllControls
-						hideMenuToo
 						name={`TradingBlock:Picks`}
 						rows={pickRows}
 					/>

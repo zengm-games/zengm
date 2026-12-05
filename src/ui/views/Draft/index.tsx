@@ -591,12 +591,11 @@ const Draft = ({
 
 					<DataTable
 						cols={colsDrafted}
-						defaultSort={sortableRows ? "disableSort" : [0, "asc"]}
+						defaultSort={[0, "asc"]}
 						defaultStickyCols={window.mobile ? 1 : 2}
 						fluid
-						hideAllControls={sortableRows}
 						name="Draft:Drafted"
-						pagination={sortableRows ? false : rowsDrafted.length > 100}
+						pagination={rowsDrafted.length > 100}
 						rows={rowsDrafted}
 						sortableRows={
 							sortableRows

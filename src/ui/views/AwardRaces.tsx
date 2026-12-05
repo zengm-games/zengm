@@ -284,10 +284,10 @@ export const AwardRaceTable = ({
 				<DataTable
 					classNameWrapper="mb-1"
 					cols={cols}
+					controls="menu"
 					defaultSort={[0, "asc"]}
 					defaultStickyCols={window.mobile ? 0 : 2}
 					fluid={!mip}
-					hideAllControls
 					name={`AwardRaces${getAwardKey(award)}`}
 					rows={rows}
 					title={title}

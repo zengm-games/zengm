@@ -95,11 +95,10 @@ const FantasyDraft = ({ teams }: View<"fantasyDraft">) => {
 
 			<DataTable
 				cols={cols}
+				controls="none"
 				defaultSort={"disableSort"}
 				name="FantasyDraft"
 				rows={rows}
-				hideAllControls
-				hideMenuToo
 				sortableRows={{
 					highlightHandle: ({ row }) => userTids.includes(row.key as number),
 					onChange: ({ oldIndex, newIndex }) => {

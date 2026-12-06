@@ -24,7 +24,7 @@ export const MoreLinks = (
 		  }
 		| {
 				type: "playerRatings";
-				season: number;
+				season?: number;
 		  }
 		| {
 				type: "playerStats";
@@ -33,7 +33,7 @@ export const MoreLinks = (
 		  }
 		| {
 				type: "teamStats";
-				season: number;
+				season?: number;
 		  }
 		| {
 				type: "freeAgents";

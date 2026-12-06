@@ -1,12 +1,20 @@
 import { PHASE, PLAYER } from "../../common/constants.ts";
 import { g } from "../util/index.ts";
 import { defineView } from "../util/defineView.ts";
-import { getPlayers } from "./playerRatings.ts";
+import { getPlayers, validatePlayersTeam } from "./playerRatings.ts";
 import { player } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
 import { bySport } from "../../common/sportFunctions.ts";
-import { processInputs } from "./playerRatings.ts";
+import type { RouteParams } from "../../ui/router/types.ts";
+import { validateSeason } from "../util/processInputs.ts";
+
+const processInputs = (params: RouteParams<"playerBios">) => {
+	return {
+		season: validateSeason(params.season),
+		team: validatePlayersTeam(params.team),
+	};
+};
 
 export default defineView({
 	id: "playerBios",

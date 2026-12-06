@@ -1,3 +1,5 @@
+row highlighting for HOF, etc is pretty heavy handed
+
 contrat issues https://app.fastmail.com/mail/Inbox/AP4M2rq-fQjB.StlLLuPnluj7?u=433e4054
 - how are those issues handled IRL?
   - traded player gets more or less than contract depending on GP of teams in trade
@@ -2145,8 +2147,6 @@ ovr formula should change depending on game simulation settings, especially 3 po
 
 what would it really cost to store all game sim results?
 
-way to bookmark trades
-
 player stats popover
 - stats relative to league average
 - ovr/pot graph over time
@@ -2225,15 +2225,6 @@ more animations
 
 pages for each playoff series https://www.reddit.com/r/BasketballGM/comments/4qjahi/minor_suggestion_generate_separate_pages_for_each/
 
-login issues
-- DefinitelyNotDonaldTrump on discord can help debug
-  - from his debugging so far, the response from login.php is correct and the redirect to the account page happens, but local.username is still ""
-    - is it not working correctly, setting through localActions?
-    - or is it being overridden somewhere, like due to cross tab communication or the worker?
-  - also says it happens on both BBGM and FBGM, and that it happens regardless of how many windows are open
-  - console.log(document.cookie) - he says this returns an empty string, so i guess the cookie isn't being set somehow
-    - would explain things, if cookie was not being set somehow. but should also be checked on account.basketball-gm.com directly
-
 add toggle to table, to turn it into a heatmap showing which values are high or low. like think on a player stats table
 
 teams play better/worse when down/up
@@ -2275,11 +2266,6 @@ I should add easter eggs so that real historical figures sometimes appear in the
 FBGM rookie contract length
 - https://old.reddit.com/r/Football_GM/comments/eddhp1/fixing_ai_team_contract_logic/
 
-god mode options for tendencies
-- sport specific options, like shot tendencies, enabling/disabling 3 pointers, etc
-- have them as sliders, where 50 means "no effect", 0 means "never happens", and 100 means "always". then blend those rates with the default rates behind the scenes
-- maybe redo foulRateFactor this way
-
 illness @mattable#4273
 - pass to teammates or opponents
 - list of diseases, each with a different average length and probability to spread
@@ -2299,17 +2285,12 @@ team rating
 
 god mode options
 - population growth
-- inflation of other revenue/expenses
-- make them constant, or from a random distribution?
 
 hype revamp
 - make more transparent
 - YWT
 
 https://react-hook-form.com/ for forms
-
-more customize player options
-- fixed position
 
 football roster balance issues https://imgur.com/HmK00EF @Eddy
 
@@ -2345,7 +2326,6 @@ rookie contracts too high still?
 
 situationally aware play calling
 - pass or run, hurry up or milk the clock with lead
-- kneeling to run out clock
 - clocking ball to stop clock
 - hail mary as a separate play type?
   - needTouchdown
@@ -2363,10 +2343,6 @@ weight formula is not very good
 redo pot formulas?
 
 ---
-
-Add "All Seasons" option to various stat/ratings pages
-- Player Ratings
-- Team Stats
 
 injury later
 - injury history leads to chance of reinjury

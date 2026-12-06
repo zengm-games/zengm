@@ -36,7 +36,11 @@ const PlayerRatings = ({
 					},
 					value: team,
 				},
-				{ key: "season", options: { type: "seasons" }, value: season },
+				{
+					key: "season",
+					options: { type: "seasons", all: true, peak: true },
+					value: season,
+				},
 			],
 			view: "playerRatings",
 		},
@@ -64,10 +68,13 @@ const PlayerRatings = ({
 		}
 	}
 
+	const showSeasonCol = typeof season !== "number";
+
 	const cols = getCols([
 		"Name",
 		"Pos",
 		"Team",
+		...(showSeasonCol ? ["Season"] : []),
 		"Age",
 		"Contract",
 		"Exp",
@@ -98,18 +105,18 @@ const PlayerRatings = ({
 		}
 
 		return {
-			key: p.pid,
+			key: `${p.pid}-${p.season}`,
 			metadata: {
 				type: "player",
 				pid: p.pid,
-				season,
+				season: p.season,
 				playoffs: "regularSeason",
 			},
 			data: [
 				wrappedPlayerNameLabels({
 					pid: p.pid,
 					injury: p.injury,
-					season,
+					season: p.season,
 					skills: p.ratings.skills,
 					jerseyNumber: p.stats.jerseyNumber,
 					defaultWatch: p.watch,
@@ -117,17 +124,18 @@ const PlayerRatings = ({
 					firstNameShort: p.firstNameShort,
 					lastName: p.lastName,
 					awards: p.awards,
-					awardsSeason: season,
+					awardsSeason: p.season,
 				}),
 				p.ratings.pos,
 				wrappedTeamAbbrevLink({
 					tid: p.stats.tid,
 					abbrev: p.stats.abbrev,
-					season,
+					season: p.season,
 				}),
+				...(showSeasonCol ? [p.season] : []),
 				p.age,
 				p.contract.amount > 0 ? wrappedContractAmount(p) : null,
-				p.contract.amount > 0 && season === currentSeason
+				p.contract.amount > 0 && p.season === currentSeason
 					? wrappedContractExp(p)
 					: null,
 				showRatings ? p.ratings.ovr : null,
@@ -144,7 +152,11 @@ const PlayerRatings = ({
 
 	return (
 		<>
-			<MoreLinks type="playerRatings" page="player_ratings" season={season} />
+			<MoreLinks
+				type="playerRatings"
+				page="player_ratings"
+				season={typeof season === "number" ? season : undefined}
+			/>
 
 			{challengeNoRatings ? (
 				<p className="alert alert-danger d-inline-block">
@@ -162,7 +174,7 @@ const PlayerRatings = ({
 
 			<DataTable
 				cols={cols}
-				defaultSort={[6, "desc"]}
+				defaultSort={[showSeasonCol ? 7 : 6, "desc"]}
 				defaultStickyCols={window.mobile ? 0 : 1}
 				name="PlayerRatings"
 				pagination

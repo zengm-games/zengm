@@ -33,7 +33,11 @@ const TeamStats = ({
 		jumpToSeason: season,
 		dropdown: {
 			fields: [
-				{ key: "season", options: { type: "seasons" }, value: season },
+				{
+					key: "season",
+					options: { type: "seasons", all: true },
+					value: season,
+				},
 				{
 					key: "teamOpponent",
 					label: "Stat type",
@@ -54,7 +58,14 @@ const TeamStats = ({
 
 	const superCols = helpers.deepCopy(superColsRaw);
 
-	const basicColNames = ["#", "Team", "stat:gp", "W", "L"];
+	const basicColNames = [
+		"#",
+		"Team",
+		...(season === "all" ? ["Season"] : []),
+		"stat:gp",
+		"W",
+		"L",
+	];
 	if (otl) {
 		basicColNames.push("OTL");
 		if (superCols?.[0]) {
@@ -80,6 +91,10 @@ const TeamStats = ({
 	}
 	basicColNames.push("AvgAge");
 	if (superCols?.[0]) {
+		superCols[0].colspan += 1;
+	}
+
+	if (season === "all" && superCols?.[0]) {
 		superCols[0].colspan += 1;
 	}
 
@@ -221,12 +236,16 @@ const TeamStats = ({
 			}
 		}
 
+		const keyParts: (number | string)[] = [t.tid, t.season];
+		if (
+			__SPORT === "baseball" &&
+			(teamOpponent === "fielding" || teamOpponent === "oppFielding")
+		) {
+			keyParts.push(t.stats.pos);
+		}
+
 		return {
-			key:
-				__SPORT === "baseball" &&
-				(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-					? `${t.tid}-${t.stats.pos}`
-					: t.tid,
+			key: keyParts.join("-"),
 			data: [
 				null,
 				wrappedTeamLogoAndName(
@@ -234,9 +253,10 @@ const TeamStats = ({
 					helpers.leagueUrl([
 						"roster",
 						`${t.seasonAttrs.abbrev}_${t.tid}`,
-						season,
+						t.season,
 					]),
 				),
+				...(season === "all" ? [t.season] : []),
 				...Object.values(data),
 			],
 		};
@@ -252,6 +272,7 @@ const TeamStats = ({
 					data: [
 						null,
 						"Avg",
+						...(season === "all" ? [null] : []),
 						...Object.values(makeRowObject(averages as any, averages as any)),
 					],
 				}
@@ -259,11 +280,15 @@ const TeamStats = ({
 
 	return (
 		<>
-			<MoreLinks type="teamStats" page="team_stats" season={season} />
+			<MoreLinks
+				type="teamStats"
+				page="team_stats"
+				season={typeof season === "number" ? season : undefined}
+			/>
 
 			<DataTable
 				cols={cols}
-				defaultSort={[3, "desc"]}
+				defaultSort={[season === "all" ? 4 : 3, "desc"]}
 				defaultStickyCols={2}
 				name={`TeamStats${teamOpponent}`}
 				rankCol={0}

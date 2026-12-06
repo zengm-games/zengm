@@ -1103,7 +1103,7 @@ export type LocalStateUI = {
 	title?: string;
 	hideNewWindow: boolean;
 	jumpTo: boolean;
-	jumpToSeason?: number | "all" | "career";
+	jumpToSeason?: number | "all" | "career" | "peak";
 	dropdown?: TitleBarDropdown;
 	moreInfoSeason?: number;
 	moreInfoTid?: number;

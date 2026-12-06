@@ -44,6 +44,7 @@ type SeasonsSource = {
 	current?: boolean;
 	career?: boolean;
 	all?: boolean;
+	peak?: boolean;
 
 	// Include seasons before startingSeason that have draft classes, and exclude the current season until its draft happens
 	pastDrafts?: boolean;
@@ -186,6 +187,12 @@ const getSeasonOptions = (
 		options.push({
 			key: "all",
 			label: makeResponsiveDropdownOption("All", "All Seasons"),
+		});
+	}
+	if (source.peak) {
+		options.push({
+			key: "peak",
+			label: makeResponsiveDropdownOption("Peak", "Peak Season"),
 		});
 	}
 

@@ -10,6 +10,7 @@ import {
 	NUM_PLAYERS_PER_LINE,
 } from "../../common/constants.hockey.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
+import { DEPTH_CHART_DEFAULT_POS } from "../../common/constants.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { helpers } from "../util/index.ts";
 import { validateTeam } from "../util/processInputs.ts";
@@ -34,14 +35,7 @@ const processInputs = (params: RouteParams<"depth">) => {
 	}
 
 	const tid = validateTeam(params.team);
-	const DEFAULT_POS = bySport({
-		baseball: "L",
-		basketball: "G",
-		football: "QB",
-		hockey: "F",
-	});
-
-	const pos = params.pos ?? DEFAULT_POS;
+	const pos = params.pos ?? DEPTH_CHART_DEFAULT_POS;
 
 	return { playoffs: validateSeasonType(params.playoffs), pos, tid };
 };

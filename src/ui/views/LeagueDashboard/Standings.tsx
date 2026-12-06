@@ -14,8 +14,8 @@ const Standings = ({
 	maxPlayoffSeedNoPlayIn,
 	playoffsByConf,
 	pointsFormula,
+	tid,
 	usePts,
-	userTid,
 }: Pick<
 	View<"leagueDashboard">,
 	| "confOrAllTeams"
@@ -23,10 +23,9 @@ const Standings = ({
 	| "maxPlayoffSeedNoPlayIn"
 	| "playoffsByConf"
 	| "pointsFormula"
+	| "tid"
 	| "usePts"
-> & {
-	userTid: number;
-}) => {
+>) => {
 	const maxRank = Math.max(...confOrAllTeams.map((t) => t.rank));
 	const ptsOrGBCol = getPtsOrGBCol({ pointsFormula, usePts });
 
@@ -49,7 +48,7 @@ const Standings = ({
 										(i === maxPlayoffSeed - 1 ||
 											i === maxPlayoffSeedNoPlayIn - 1) &&
 										i < confOrAllTeams.length - 1,
-									"table-info": t.tid === userTid,
+									"table-info": t.tid === tid,
 								})}
 							>
 								<TeamColumn rank={t.rank} maxRank={maxRank} t={t} />

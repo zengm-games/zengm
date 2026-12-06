@@ -512,6 +512,14 @@ export const DEPTH_CHART_NAME = bySport({
 	hockey: "Lines",
 });
 
+// Depth chart page shown when the URL has no pos
+export const DEPTH_CHART_DEFAULT_POS = bySport({
+	baseball: "L",
+	basketball: "G",
+	football: "QB",
+	hockey: "F",
+});
+
 export const DEFAULT_TEAM_COLORS: [string, string, string] = [
 	"#000000",
 	"#cccccc",

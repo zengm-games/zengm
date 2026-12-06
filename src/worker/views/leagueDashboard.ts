@@ -14,9 +14,32 @@ import {
 	orderTeams,
 } from "../util/orderTeams.ts";
 import { getNumericStat } from "../../common/statValue.ts";
+import type { RouteParams } from "../../ui/router/types.ts";
+import { validateTeam } from "../util/processInputs.ts";
 
-const updateInbox = async ({ updateEvents }: ViewArgs) => {
-	if (updateEvents.has("firstRun") || updateEvents.has("newPhase")) {
+const processInputs = (params: RouteParams<"leagueDashboard">) => {
+	return { tid: validateTeam(params.team) };
+};
+
+type DashboardViewArgs = ViewArgs<typeof processInputs>;
+
+const updateInbox = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
+	if (
+		updateEvents.has("firstRun") ||
+		updateEvents.has("newPhase") ||
+		tid !== prevInputs?.tid
+	) {
+		// The inbox belongs to the user, so it's only shown on the user's team's dashboard
+		if (tid !== g.get("userTid")) {
+			return {
+				messages: undefined,
+			};
+		}
+
 		const messages = await idb.merged.messages.getAll({ limit: 2 });
 		messages.reverse();
 		return {
@@ -30,17 +53,22 @@ const updateInbox = async ({ updateEvents }: ViewArgs) => {
 	}
 };
 
-const updateTeam = async ({ updateEvents }: ViewArgs) => {
+const updateTeam = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
 	if (
 		updateEvents.has("firstRun") ||
 		updateEvents.has("gameSim") ||
 		updateEvents.has("playerMovement") ||
-		updateEvents.has("newPhase")
+		updateEvents.has("newPhase") ||
+		tid !== prevInputs?.tid
 	) {
-		const t = await idb.cache.teams.get(g.get("userTid"));
+		const t = await idb.cache.teams.get(tid);
 		const latestSeason = await idb.cache.teamSeasons.indexGet(
 			"teamSeasonsBySeasonTid",
-			[g.get("season"), g.get("userTid")],
+			[g.get("season"), tid],
 		);
 
 		const playoffRoundsWon = latestSeason?.playoffRoundsWon ?? -1;
@@ -55,8 +83,8 @@ const updateTeam = async ({ updateEvents }: ViewArgs) => {
 		);
 
 		return {
-			region: t?.region ?? "",
-			name: t?.name ?? "",
+			tid,
+			abbrev: t?.abbrev ?? "",
 			won: latestSeason?.won ?? 0,
 			lost: latestSeason?.lost ?? 0,
 			tied: latestSeason?.tied ?? 0,
@@ -68,21 +96,34 @@ const updateTeam = async ({ updateEvents }: ViewArgs) => {
 	}
 };
 
-const updatePayroll = async ({ updateEvents }: ViewArgs) => {
-	if (updateEvents.has("firstRun") || updateEvents.has("playerMovement")) {
-		const payroll = await team.getPayroll(g.get("userTid"));
+const updatePayroll = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
+	if (
+		updateEvents.has("firstRun") ||
+		updateEvents.has("playerMovement") ||
+		tid !== prevInputs?.tid
+	) {
+		const payroll = await team.getPayroll(tid);
 		return {
 			payroll, // [millions of dollars]
 		};
 	}
 };
 
-const updateTeams = async ({ updateEvents }: ViewArgs) => {
+const updateTeams = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
 	if (
 		updateEvents.has("firstRun") ||
 		updateEvents.has("gameSim") ||
 		updateEvents.has("playerMovement") ||
-		updateEvents.has("newPhase")
+		updateEvents.has("newPhase") ||
+		tid !== prevInputs?.tid
 	) {
 		const stats = bySport({
 			baseball: ["pts", "oppPts", "ops", "era"] as const,
@@ -108,7 +149,7 @@ const updateTeams = async ({ updateEvents }: ViewArgs) => {
 			season: g.get("season"),
 			showNoStats: true,
 		});
-		const t = teams.find((t2) => t2.tid === g.get("userTid"));
+		const t = teams.find((t2) => t2.tid === tid);
 		const cid = t !== undefined ? t.seasonAttrs.cid : undefined;
 		let att = 0;
 		let rank = 1;
@@ -131,7 +172,7 @@ const updateTeams = async ({ updateEvents }: ViewArgs) => {
 
 		for (const t2 of teamsRank) {
 			if (playoffsByConf === false || t2.seasonAttrs.cid === cid) {
-				if (t2.tid === g.get("userTid")) {
+				if (t2.tid === tid) {
 					teamStats = stats.map((stat, i) => {
 						return {
 							name: statNames[i]!,
@@ -154,7 +195,7 @@ const updateTeams = async ({ updateEvents }: ViewArgs) => {
 			teams.sort((a, b) => (b.stats as any)[stat] - (a.stats as any)[stat]);
 
 			for (const [j, t] of teams.entries()) {
-				if (t.tid === g.get("userTid")) {
+				if (t.tid === tid) {
 					const entry = teamStats.find((teamStat) => teamStat.stat === stat);
 
 					if (entry) {
@@ -183,12 +224,17 @@ const updateTeams = async ({ updateEvents }: ViewArgs) => {
 	}
 };
 
-const updatePlayers = async ({ updateEvents }: ViewArgs) => {
+const updatePlayers = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
 	if (
 		updateEvents.has("firstRun") ||
 		updateEvents.has("gameSim") ||
 		updateEvents.has("playerMovement") ||
-		updateEvents.has("newPhase")
+		updateEvents.has("newPhase") ||
+		tid !== prevInputs?.tid
 	) {
 		const startersStats = bySport({
 			baseball: ["war", "hr", "ba", "ops", "era", "ip"],
@@ -245,12 +291,12 @@ const updatePlayers = async ({ updateEvents }: ViewArgs) => {
 				});
 			} else {
 				leagueLeaders.push({
-					abbrev: g.get("teamInfoCache")[g.get("userTid")]!.abbrev,
+					abbrev: g.get("teamInfoCache")[tid]!.abbrev,
 					firstName: "",
 					lastName: "",
 					pid: 0,
 					stat,
-					tid: g.get("userTid"),
+					tid,
 					value: 0,
 				});
 			}
@@ -258,7 +304,7 @@ const updatePlayers = async ({ updateEvents }: ViewArgs) => {
 
 		const userPlayers = addFirstNameShort(
 			await player.formatAll(
-				playersAll.filter((p) => p.tid === g.get("userTid")),
+				playersAll.filter((p) => p.tid === tid),
 				{
 					attrs: [
 						"pid",
@@ -279,7 +325,7 @@ const updatePlayers = async ({ updateEvents }: ViewArgs) => {
 					showNoStats: true,
 					showRookies: true,
 					fuzz: true,
-					tid: g.get("userTid"),
+					tid,
 				},
 			),
 		);
@@ -334,7 +380,7 @@ const updatePlayers = async ({ updateEvents }: ViewArgs) => {
 			userPlayers.sort((a, b) => a.rosterOrder - b.rosterOrder);
 			starters = userPlayers.slice(0, Math.max(5, numPlayersOnCourt));
 		} else if (__SPORT === "hockey") {
-			const t = await idb.cache.teams.get(g.get("userTid"));
+			const t = await idb.cache.teams.get(tid);
 			if (t) {
 				const depth = t.depth as any;
 				const pids = [
@@ -367,9 +413,14 @@ const updatePlayers = async ({ updateEvents }: ViewArgs) => {
 	}
 };
 
-const updatePlayoffs = async ({ updateEvents }: ViewArgs) => {
+const updatePlayoffs = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
 	if (
 		updateEvents.has("firstRun") ||
+		tid !== prevInputs?.tid ||
 		(g.get("phase") >= PHASE.PLAYOFFS && updateEvents.has("gameSim")) ||
 		(updateEvents.has("newPhase") &&
 			(g.get("phase") === PHASE.PLAYOFFS || g.get("phase") === PHASE.PRESEASON))
@@ -383,7 +434,7 @@ const updatePlayoffs = async ({ updateEvents }: ViewArgs) => {
 		if (playoffSeries !== undefined && playoffSeries.series.length > 0) {
 			const series = await helpers.augmentSeries(playoffSeries.series);
 
-			// Find the latest playoff series with the user's team in it
+			// Find the latest playoff series with the selected team in it
 
 			let found = false;
 
@@ -399,8 +450,8 @@ const updatePlayoffs = async ({ updateEvents }: ViewArgs) => {
 				if (roundSeries) {
 					for (const [i, { away, home }] of roundSeries.entries()) {
 						if (
-							home.tid === g.get("userTid") ||
-							(away && away.tid === g.get("userTid") && !away.pendingPlayIn)
+							home.tid === tid ||
+							(away && away.tid === tid && !away.pendingPlayIn)
 						) {
 							foundSeries = roundSeries[i];
 							found = true;
@@ -425,10 +476,7 @@ const updatePlayoffs = async ({ updateEvents }: ViewArgs) => {
 				for (const playIn of playIns) {
 					for (let i = playIn.length - 1; i >= 0; i--) {
 						const { away, home } = playIn[i]!;
-						if (
-							home.tid === g.get("userTid") ||
-							away.tid === g.get("userTid")
-						) {
+						if (home.tid === tid || away.tid === tid) {
 							foundSeries = playIn[i];
 							found = true;
 							showPlayoffSeries = true;
@@ -456,8 +504,16 @@ const updatePlayoffs = async ({ updateEvents }: ViewArgs) => {
 	}
 };
 
-const updateStandings = async ({ updateEvents }: ViewArgs) => {
-	if (updateEvents.has("firstRun") || updateEvents.has("gameSim")) {
+const updateStandings = async ({
+	inputs: { tid },
+	prevInputs,
+	updateEvents,
+}: DashboardViewArgs) => {
+	if (
+		updateEvents.has("firstRun") ||
+		updateEvents.has("gameSim") ||
+		tid !== prevInputs?.tid
+	) {
 		const teams = await team.getFormattedAll({
 			attrs: ["tid"],
 			seasonAttrs: [
@@ -473,9 +529,8 @@ const updateStandings = async ({ updateEvents }: ViewArgs) => {
 			showNoStats: true,
 		});
 
-		// Find user's conference
-		const userTid = g.get("userTid");
-		const cid = teams.find((t) => t.tid === userTid)?.seasonAttrs.cid;
+		// Find selected team's conference
+		const cid = teams.find((t) => t.tid === tid)?.seasonAttrs.cid;
 
 		const playoffsByConf = await season.getPlayoffsByConf(g.get("season"));
 
@@ -508,16 +563,16 @@ const updateStandings = async ({ updateEvents }: ViewArgs) => {
 			}
 		}
 
-		// Keep only up to 16 teams or else it looks ugly, and always keep userTid
+		// Keep only up to 16 teams or else it looks ugly, and always keep the selected team
 		const NUM_TEAMS_TO_SHOW = 16;
-		let seenUserTid = false;
+		let seenTid = false;
 		confOrAllTeams = confOrAllTeams.filter((t) => {
-			if (t.tid === userTid) {
-				seenUserTid = true;
+			if (t.tid === tid) {
+				seenTid = true;
 				return true;
 			}
 
-			if (seenUserTid) {
+			if (seenTid) {
 				return t.rank <= NUM_TEAMS_TO_SHOW;
 			} else {
 				return t.rank < NUM_TEAMS_TO_SHOW;
@@ -593,6 +648,7 @@ const updateNewsFeed = async ({ updateEvents }: ViewArgs) => {
 
 export default defineView({
 	id: "leagueDashboard",
+	processInputs,
 	load: async (args) => {
 		// Woo TypeScript, gotta break this up into 3 parts or it just says fuck it and calls it any
 		const part1 = Object.assign(

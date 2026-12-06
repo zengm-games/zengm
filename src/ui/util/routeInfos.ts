@@ -18,6 +18,7 @@ export const routeInfos = {
 
 	// League views
 	"/l/:lid": "leagueDashboard",
+	"/l/:lid/dashboard/:team": "leagueDashboard",
 	"/l/:lid/new_team": "newTeam",
 	"/l/:lid/inbox": "inbox",
 	"/l/:lid/message": "message",

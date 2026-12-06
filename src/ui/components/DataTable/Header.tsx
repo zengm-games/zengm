@@ -397,8 +397,15 @@ const Header = ({
 				{sortable ? <th className="p-0" /> : null}
 				{colOrder.map(({ colIndex }) => {
 					const col = cols[colIndex]!;
-					const { classNames, desc, sortSequence, title, titleReact, width } =
-						col;
+					const {
+						classNames,
+						desc,
+						minWidth,
+						sortSequence,
+						title,
+						titleReact,
+						width,
+					} = col;
 
 					const onSort = (event: SortEvent) => {
 						handleColClick(event, colIndex);
@@ -426,7 +433,7 @@ const Header = ({
 							key={colIndex}
 							onClick={onSort}
 							title={desc}
-							style={{ width }}
+							style={{ minWidth, width }}
 							{...sortableHeaderProps}
 						>
 							{titleReact ?? title}

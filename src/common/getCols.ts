@@ -3347,7 +3347,9 @@ const cols: {
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 	},
-	Note: {},
+	Note: {
+		minWidth: "200px",
+	},
 	Odds: {
 		desc: "Pre-lottery odds of getting this pick",
 		sortSequence: ["desc", "asc"],

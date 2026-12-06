@@ -31,10 +31,10 @@ const fitTablePadding = (wrapper: HTMLDivElement) => {
 		),
 	);
 
-	// Measure the full width of the table with the max padding. This is the same no matter what padding is currently set, so the result doesn't depend on the previous result. Nothing is painted in between, since this is synchronous.
+	// Measure the smallest width of the table with the max padding, since the table only scrolls if that doesn't fit. For most tables this is the same as the full width, since cells don't wrap, but some columns have wrapping text like notes. This is the same no matter what padding is currently set, so the result doesn't depend on the previous result. Nothing is painted in between, since this is synchronous.
 	table.style.setProperty(TABLE_PADDING_VAR, `${maxPadding}px`);
 	const prevWidth = table.style.width;
-	table.style.width = "max-content";
+	table.style.width = "min-content";
 	const tableWidth = table.offsetWidth;
 
 	// For a nonfluid wrapper, this is the table width if the table fits, otherwise the max width of the wrapper

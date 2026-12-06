@@ -2157,6 +2157,8 @@ export type Col = {
 	sortSequence?: ReadonlyArray<SortOrder>;
 	sortType?: SortType;
 	searchType?: SortType;
+	// For a column with wrapping text, so it doesn't wrap at every word when the table is too wide for the screen
+	minWidth?: string;
 	title: string;
 	titleReact?: ReactNode;
 	width?: string;

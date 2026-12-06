@@ -452,12 +452,12 @@ table {
 	}
 }
 
-// Make table not stretch to 100% width automatically
+// Make table not stretch to 100% width automatically. Width is auto rather than something tiny like 1px, so a column with wrapping text (like a note) gets as much width as its text needs before it wraps, up to the available width.
 .table-nonfluid {
 	max-width: 100%;
 	width: unset;
 	.table {
-		width: 1px;
+		width: auto;
 	}
 }
 

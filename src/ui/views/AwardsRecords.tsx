@@ -59,6 +59,10 @@ const AwardsRecords = ({
 				align: "left",
 				searchType: "string",
 			},
+			// Checkmark rather than year, like HOF
+			Retired: {
+				align: "left",
+			},
 		},
 	);
 

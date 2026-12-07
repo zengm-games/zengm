@@ -15,13 +15,14 @@ import { Footer, type FooterRow } from "./Footer.tsx";
 import Header from "./Header.tsx";
 import Info from "./Info.tsx";
 import Row from "./Row.tsx";
-import { getSizerRows, SizerRow } from "./SizerRows.tsx";
+import { SizerRow, useSizerRows } from "./SizerRows.tsx";
 import Pagination from "./Pagination.tsx";
 import PerPage from "./PerPage.tsx";
 import getSearchVal from "./getSearchVal.tsx";
 import getSortVal from "./getSortVal.tsx";
 import { ResponsiveTableWrapper } from "../ResponsiveTableWrapper.tsx";
 import { helpers } from "../../util/helpers.ts";
+import { useViewData } from "../../util/viewManager.tsx";
 import type { Col, SortOrder, SuperCol } from "../../../common/types.ts";
 
 export type { Col, SuperCol };
@@ -440,22 +441,30 @@ export const DataTable = <Type extends MetadataType = undefined>({
 		({ hidden, colIndex }) => !hidden && cols[colIndex],
 	);
 
-	// Based on all rows, not just the filtered ones, so column widths don't change while searching. Memoized because it doesn't depend on searching, sorting, or the current page.
-	const allSizerRows = useMemo(
+	const sizerColIndexes = useMemo(
 		() =>
-			getSizerRows({
-				colIndexes: state.colOrder
-					.filter(({ hidden, colIndex }) => !hidden && cols[colIndex])
-					.map(({ colIndex }) => colIndex),
-				rankCol,
-				rows,
-			}),
-		[cols, rankCol, rows, state.colOrder],
+			state.colOrder
+				.filter(({ hidden, colIndex }) => !hidden && cols[colIndex])
+				.map(({ colIndex }) => colIndex),
+		[cols, state.colOrder],
 	);
 
-	// Only needed when some rows are not rendered. sortableRows has no pagination or filtering.
+	// Widths of removed rows are kept until the user goes to another page (or the same page again) or this becomes a different table, but not when the page is refreshed, like after signing a player
+	const navigationId = useViewData((viewData) => viewData.navigationId);
+
+	// Based on all rows, not just the filtered ones, so column widths don't change while searching
+	const { hasPrevCells, sizerRows: allSizerRows } = useSizerRows({
+		colIndexes: sizerColIndexes,
+		rankCol,
+		resetKey: `${navigationId}-${name}`,
+		rows,
+	});
+
+	// Only needed when some cells in the sizer rows are not rendered. sortableRows has no pagination or filtering.
 	const sizerRows =
-		!sortableRows && processedRowsPage.length < rows.length ? allSizerRows : [];
+		!sortableRows && (processedRowsPage.length < rows.length || hasPrevCells)
+			? allSizerRows
+			: [];
 
 	const highlightCols =
 		state.sortBys === undefined

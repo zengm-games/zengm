@@ -33,6 +33,9 @@ type State = {
 
 	// Incremented by each load that should scroll to the top of the page. It's a count rather than a boolean so that it still changes when two loads in a row should scroll.
 	scrollToTopCount: number;
+
+	// ViewManager.navigationId of the load that is shown. It changes when the user goes to a page (even the same one again), but not when the current page is refreshed, like after a player is signed.
+	navigationId: number;
 };
 
 type ViewInfo = {
@@ -57,6 +60,7 @@ export const useViewData = create<
 	idLoading: undefined,
 	inLeague: false,
 	data: {},
+	navigationId: 0,
 	actions: {
 		startLoading: (id: string) => set({ idLoading: id, loading: true }),
 		doneLoading: (id: string) =>
@@ -369,6 +373,7 @@ class ViewManager {
 			idLoaded: id,
 			idLoading: undefined,
 			inLeague,
+			navigationId,
 			scrollToTopCount:
 				useViewData.getState().scrollToTopCount + (scrollToTop ? 1 : 0),
 		};

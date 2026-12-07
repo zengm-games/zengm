@@ -5,6 +5,7 @@ import {
 	TWITTER_HANDLE,
 	WEBSITE_ROOT,
 } from "../../common/constants.ts";
+import { MAIN_CONTENT_ID } from "./mainContent.ts";
 import { showNotification } from "./showNotification.ts";
 import { fetchWrapper } from "../../common/fetchWrapper.ts";
 import { getLogoSpinnerUrl } from "../../../common/logoSpinners.ts";
@@ -35,9 +36,9 @@ const getLogoFirstFrame = async (gold: boolean) => {
 const takeScreenshotChunk = async () => {
 	const theme = window.getTheme();
 
-	const contentEl = document.getElementById("actual-actual-content");
+	const contentEl = document.getElementById(MAIN_CONTENT_ID);
 	if (!contentEl) {
-		throw new Error("Missing DOM element #actual-actual-content");
+		throw new Error(`Missing DOM element #${MAIN_CONTENT_ID}`);
 	}
 
 	const logo = document.querySelector(".navbar-brand .logo-spinner img");

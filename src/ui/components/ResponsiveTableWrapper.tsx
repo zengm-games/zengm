@@ -11,19 +11,27 @@ import { useFitTablePadding } from "../hooks/useFitTablePadding.ts";
 export const ResponsiveTableWrapper = ({
 	className,
 	children,
+	availableSpaceRef,
 	nonfluid,
 	ref,
 	style,
 }: {
 	className?: string | null;
 	children: ReactNode;
+
+	// Element whose width is the space available to the table, if it's not the wrapper, see useFitTablePadding
+	availableSpaceRef?: RefObject<HTMLElement | null>;
+
 	nonfluid?: boolean;
 	ref?: RefObject<HTMLDivElement | null>;
 	style?: CSSProperties;
 }) => {
 	const internalRef = useRef<HTMLDivElement>(null);
 	const wrapperRef = ref ?? internalRef;
-	useFitTablePadding(wrapperRef);
+	useFitTablePadding({
+		availableSpaceRef: availableSpaceRef ?? wrapperRef,
+		wrapperRef,
+	});
 
 	return (
 		<div

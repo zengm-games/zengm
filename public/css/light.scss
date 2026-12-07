@@ -19,7 +19,7 @@ $popover-body-padding-x: 0.75rem;
 $form-select-indicator-padding: 1.1rem;
 $form-select-bg-position: right 0.15rem center;
 
-// Horizontal padding of table-sm cells, which is most tables. Default is 0.25rem. This is a CSS variable so it can increase on larger screens, see --table-cell-padding-x-sm below. Tables in ResponsiveTableWrapper also reduce it to fit the available width, see useFitTablePadding.
+// Horizontal padding of table-sm cells, which is most tables. Default is 0.25rem. This is a CSS variable so it can increase on larger screens, see --table-cell-padding-x-sm below. Tables in ResponsiveTableWrapper override it to fit the available width, see useFitTablePadding.
 $table-cell-padding-x-sm: var(--table-cell-padding-x-sm);
 
 // Default is 1.5rem, but this saves a bit of space
@@ -380,7 +380,7 @@ table {
 	white-space: nowrap;
 }
 
-// Max padding at each screen size. The smallest value is also in useFitTablePadding.
+// Padding at each screen size, for tables not in ResponsiveTableWrapper. The smallest value is also in useFitTablePadding.
 :root {
 	--table-cell-padding-x-sm: 4px;
 }

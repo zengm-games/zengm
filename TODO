@@ -1,12 +1,41 @@
+team with good QB drafts QB with high pick too often
+
+some way to filter by watch list on tables https://discord.com/channels/290013534023057409/1577817726452367581/1577817726452367581
+
+on roster page, team name does not appear anywhere because the dropdown is abbreviated https://discord.com/channels/290013534023057409/1575550432703418378/1575550432703418378
+
+fbgm - no reason to kick an extra point after winning an overtime game with a touchdown https://discord.com/channels/290013534023057409/1559723962420691024/1559723962420691024
+
+option to watch list imported players https://discord.com/channels/290013534023057409/1555802487821181008/1555802487821181008
+
+show historical contract details
+- roster - past season contract https://discord.com/channels/290013534023057409/1552031218953101313/1552031218953101313
+- bios - past season exp
+
+Better roster summary on draft and free agents page https://discord.com/channels/290013534023057409/1548656327130222682/1548656327130222682
+- starter ovrs by pos
+- depth
+- basketball?
+
 Draft button on player pages https://www.reddit.com/r/BasketballGM/comments/53op85/feature_request/
 - https://discord.com/channels/290013534023057409/1532902646116257812/1532902646116257812
 
 button to undo or redo a players preseason progs https://discord.com/channels/290013534023057409/331882115119448065/1433886857481162893 https://discord.com/channels/290013534023057409/1530747851578146856/1530747851578146856
 - some way to bulk do it?
 
+baseball ghost runner https://discord.com/channels/290013534023057409/1557900041417400320/1557900041417400320
+
 row highlighting for HOF, etc is pretty heavy handed
 
-contrat issues https://app.fastmail.com/mail/Inbox/AP4M2rq-fQjB.StlLLuPnluj7?u=433e4054
+dispersal draft
+- https://en.wikipedia.org/wiki/Dispersal_draft
+- https://discord.com/channels/290013534023057409/1465710716668612826/1465710716668612826
+
+edit ovr lost to injury https://discord.com/channels/290013534023057409/1559269616436645918/1559269616436645918
+
+add quartile function to award formulas https://discord.com/channels/290013534023057409/1569419006295810059/1569419006295810059
+
+contract issues https://app.fastmail.com/mail/Inbox/AP4M2rq-fQjB.StlLLuPnluj7?u=433e4054
 - how are those issues handled IRL?
   - traded player gets more or less than contract depending on GP of teams in trade
   - player signed mid season for $X actually is paid less than $X on the salary table
@@ -110,7 +139,7 @@ When creating a new custom league, I'd love to just be able to import my setting
 
 btn-close vs glyphicon-remove vs CloseIcon
 
-make GOAT lab use stats with derived variables, similar to awards
+make GOAT lab use stats with derived variables, similar to awards https://discord.com/channels/290013534023057409/1544858658884550739/1544858658884550739
 - fixMax, etc
 
 draft history page goes too far back in real players leagues - 20 years back should be only for random players, or should be dynamic based on actual draft year values in database https://discord.com/channels/290013534023057409/1530673084346929322/1530673084346929322

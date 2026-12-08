@@ -438,6 +438,17 @@ class GameSim extends GameSimBase {
 				this.awaitingAfterTouchdown ||
 				this.playUntimedPossession
 			) {
+				if (
+					quarter === this.numPeriods &&
+					this.clock <= 0 &&
+					this.awaitingAfterTouchdown &&
+					!this.tryCanChangeOutcome()
+				) {
+					// Touchdown at the end of regulation decided the game, so skip the try
+					this.awaitingAfterTouchdown = false;
+					break;
+				}
+
 				this.simPlay();
 			}
 
@@ -516,6 +527,11 @@ class GameSim extends GameSimBase {
 		) {
 			this.simPlay();
 		}
+	}
+
+	// Whether the try after a touchdown could change who wins. The most it can swing the margin is 2 points either way (2 point conversion for the offense, or a return by the defense)
+	tryCanChangeOutcome() {
+		return Math.abs(this.team[0].stat.pts - this.team[1].stat.pts) <= 2;
 	}
 
 	getTopPlayerOnField(t: TeamNum, pos: Position) {
@@ -1252,8 +1268,7 @@ class GameSim extends GameSimBase {
 			((this.overtimeState !== undefined &&
 				this.overtimeType === "suddenDeath") ||
 				(this.overtimeState === "bothTeamsPossessed" &&
-					(!this.awaitingAfterTouchdown ||
-						Math.abs(this.team[0].stat.pts - this.team[1].stat.pts) > 2)))
+					(!this.awaitingAfterTouchdown || !this.tryCanChangeOutcome())))
 		) {
 			this.overtimeState = "over";
 		}

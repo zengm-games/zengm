@@ -31,16 +31,19 @@ const fitTablePadding = (wrapper: HTMLDivElement) => {
 
 	// Measure the smallest width of the table with the max padding, since the table only scrolls if that doesn't fit. For most tables this is the same as the full width, since cells don't wrap, but some columns have wrapping text like notes. This is the same no matter what padding is currently set, so the result doesn't depend on the previous result. Nothing is painted in between, since this is synchronous.
 	table.style.setProperty(TABLE_PADDING_VAR, `${MAX_PADDING}px`);
-	const prevWidth = table.style.width;
 	table.style.width = "min-content";
 	const tableWidth = table.offsetWidth;
 
 	// For a nonfluid wrapper, this is the table width if the table fits, otherwise the max width of the wrapper
 	const availableWidth = wrapper.clientWidth;
-	table.style.width = prevWidth;
+
+	const fits = tableWidth <= availableWidth;
+
+	// If it doesn't fit, fill the available width, like a fluid table. Padding is reduced to a whole number of pixels, so this spreads the leftover space over the columns, rather than leaving a gap after the last column. Otherwise, the width from CSS. Pixels rather than 100%, because a nonfluid wrapper's width depends on the table, so 100% would just be the width of the table with reduced padding.
+	table.style.width = fits ? "" : `${availableWidth}px`;
 
 	let padding = MAX_PADDING;
-	if (tableWidth > availableWidth) {
+	if (!fits) {
 		// Reduce padding just enough to fit, if possible
 		const numCols = getNumCols(table);
 		const minTableWidth =

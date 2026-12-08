@@ -168,6 +168,7 @@ const wrappedBaseballDecision = (p: DecisionPlayer, hideRecord: boolean) => {
 const PlayerGameLog = ({
 	bestPos,
 	customMenu,
+	draftStatus,
 	jerseyNumberInfos,
 	numGamesPlayoffSeries,
 	player,
@@ -337,6 +338,7 @@ const PlayerGameLog = ({
 			<TopStuff
 				bestPos={bestPos}
 				currentSeason={currentSeason}
+				draftStatus={draftStatus}
 				jerseyNumberInfos={jerseyNumberInfos}
 				player={player}
 				randomDebutsForeverPids={randomDebutsForeverPids}

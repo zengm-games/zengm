@@ -6,6 +6,8 @@ import genPicks from "./genPicks.ts";
 import genPlayers from "./genPlayers.ts";
 import genPlayersWithoutSaving from "./genPlayersWithoutSaving.ts";
 import getOrder from "./getOrder.ts";
+import { getUserDraftStatus } from "./getUserDraftStatus.ts";
+import { isDraftPhase } from "./isDraftPhase.ts";
 import getRookieContractLength from "./getRookieContractLength.ts";
 import getRookieSalaries from "./getRookieSalaries.ts";
 import {
@@ -28,6 +30,8 @@ export default {
 	getRookieSalaries,
 	getRookieSalary,
 	getRookieSalaryByPickNumber,
+	getUserDraftStatus,
+	isDraftPhase,
 	runPicks,
 	selectPlayer,
 };

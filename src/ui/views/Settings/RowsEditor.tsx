@@ -19,6 +19,7 @@ import {
 	PercentageText,
 	validateWeights,
 } from "./WeightedRowsEditor.tsx";
+import { ButtonWithTitle } from "../../components/ButtonWithTitle.tsx";
 
 const isInvalidGames = (games: number) => Number.isNaN(games) || games <= 0;
 
@@ -422,7 +423,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 
 	return (
 		<>
-			<button
+			<ButtonWithTitle
 				className="btn btn-secondary"
 				type="button"
 				disabled={disabled}
@@ -430,7 +431,7 @@ const RowsEditor = <Type extends "injuries" | "tragicDeaths">({
 				onClick={handleShow}
 			>
 				Customize
-			</button>
+			</ButtonWithTitle>
 
 			<Modal
 				show={show}

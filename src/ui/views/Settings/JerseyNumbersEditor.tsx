@@ -30,6 +30,7 @@ import {
 	type WeightedRow,
 	WeightedRowsEditor,
 } from "./WeightedRowsEditor.tsx";
+import { ButtonWithTitle } from "../../components/ButtonWithTitle.tsx";
 
 type JerseyNumbersState = {
 	default: WeightedRow[];
@@ -528,7 +529,7 @@ export const JerseyNumbersEditor = ({
 
 	return (
 		<>
-			<button
+			<ButtonWithTitle
 				className="btn btn-secondary"
 				type="button"
 				disabled={disabled}
@@ -536,7 +537,7 @@ export const JerseyNumbersEditor = ({
 				onClick={handleShow}
 			>
 				Customize
-			</button>
+			</ButtonWithTitle>
 
 			{defaults ? (
 				<JerseyNumbersModal

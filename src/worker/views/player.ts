@@ -6,7 +6,7 @@ import {
 	PLAYER_SUMMARY,
 	DEFAULT_JERSEY,
 } from "../../common/constants.ts";
-import { player } from "../core/index.ts";
+import { draft, player } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import { g, helpers } from "../util/index.ts";
 import type {
@@ -209,6 +209,8 @@ export const getCommon = async (
 	}
 
 	const willingToSign = !!(p.mood && p.mood.user && p.mood.user.willing);
+
+	const draftStatus = await draft.getUserDraftStatus(pRaw);
 
 	const retired = p.tid === PLAYER.RETIRED;
 
@@ -488,6 +490,7 @@ export const getCommon = async (
 		type: "normal" as const,
 		bestPos,
 		customMenu,
+		draftStatus,
 		jerseyNumberInfos,
 		pRaw,
 		pid,

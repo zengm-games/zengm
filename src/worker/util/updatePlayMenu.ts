@@ -166,11 +166,7 @@ const updatePlayMenu = async () => {
 
 	let keys: (keyof typeof allOptions)[] = [];
 
-	if (
-		g.get("phase") === PHASE.DRAFT ||
-		g.get("phase") === PHASE.FANTASY_DRAFT ||
-		g.get("phase") === PHASE.EXPANSION_DRAFT
-	) {
+	if (draft.isDraftPhase()) {
 		const draftPicks = await draft.getOrder();
 		const nextPick = draftPicks[0];
 

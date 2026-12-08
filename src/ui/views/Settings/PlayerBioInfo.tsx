@@ -22,6 +22,7 @@ import { orderBy } from "../../../common/utils.ts";
 import { confirm } from "../../util/confirm.tsx";
 import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
 import { validateWeights } from "./WeightedRowsEditor.tsx";
+import { ButtonWithTitle } from "../../components/ButtonWithTitle.tsx";
 
 export type Defaults = Awaited<ReturnType<typeof initDefaults>>;
 
@@ -845,7 +846,7 @@ const PlayerBioInfo2 = ({
 
 	return (
 		<>
-			<button
+			<ButtonWithTitle
 				className="btn btn-secondary"
 				type="button"
 				disabled={disabled}
@@ -853,7 +854,7 @@ const PlayerBioInfo2 = ({
 				onClick={handleShow}
 			>
 				Customize
-			</button>
+			</ButtonWithTitle>
 
 			{modal}
 		</>

@@ -5,6 +5,7 @@ import { WatchBlock } from "../../components/WatchBlock.tsx";
 import { ContractAmount } from "../../components/contract.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
+import { useAction } from "../../util/useAction.ts";
 import type {
 	GameAttributesLeague,
 	Phase,
@@ -284,6 +285,7 @@ const ComparePlayerButton = ({
 
 const TopStuff = ({
 	bestPos,
+	canChangeProgs,
 	currentSeason,
 	draftStatus,
 	jerseyNumberInfos,
@@ -301,6 +303,7 @@ const TopStuff = ({
 }: Pick<
 	View<"player">,
 	| "bestPos"
+	| "canChangeProgs"
 	| "draftStatus"
 	| "jerseyNumberInfos"
 	| "player"
@@ -440,7 +443,7 @@ const TopStuff = ({
 
 	const negotiationModal = useNegotiationModal();
 
-	const [drafting, setDrafting] = useState(false);
+	const { busy: drafting, run } = useAction();
 
 	const buttonsAvailableOutsideGodMode = (
 		<>
@@ -480,14 +483,7 @@ const TopStuff = ({
 				<ButtonWithTitle
 					className="btn btn-primary"
 					disabled={!draftStatus.usersTurn || drafting}
-					onClick={async () => {
-						setDrafting(true);
-						try {
-							await toWorker("main", "draftUser", player.pid);
-						} finally {
-							setDrafting(false);
-						}
-					}}
+					onClick={() => run(() => toWorker("main", "draftUser", player.pid))}
 					title={
 						draftStatus.usersTurn ? undefined : "It's not your turn to draft"
 					}
@@ -626,14 +622,14 @@ const TopStuff = ({
 							href={helpers.leagueUrl(["customize_player", player.pid])}
 							className={clsx(
 								"btn",
-								godMode ? "btn-outline-god-mode" : "btn-light-bordered",
+								godMode ? "btn-god-mode" : "btn-light-bordered",
 							)}
 						>
 							Edit
 						</a>
 						{godMode ? (
 							<button
-								className="btn btn-outline-god-mode"
+								className="btn btn-god-mode"
 								onClick={async () => {
 									const proceed = await confirm(
 										`Are you sure you want to delete ${player.name}?`,
@@ -658,14 +654,14 @@ const TopStuff = ({
 									player.pid,
 									"clone",
 								])}
-								className="btn btn-outline-god-mode"
+								className="btn btn-god-mode"
 							>
 								Clone
 							</a>
 						) : null}
 						{godMode && injured ? (
 							<button
-								className="btn btn-outline-god-mode"
+								className="btn btn-god-mode"
 								onClick={async () => {
 									await toWorker("main", "clearInjuries", [player.pid]);
 								}}
@@ -702,7 +698,15 @@ const TopStuff = ({
 
 				<div className="mt-3 mt-sm-0 text-nowrap overflow-auto small-scrollbar">
 					{showRatingsOverview ? (
-						<RatingsOverview ratings={player.ratings} season={season} />
+						<RatingsOverview
+							changeProgsPid={
+								godMode && canChangeProgs && !pastSeason
+									? player.pid
+									: undefined
+							}
+							ratings={player.ratings}
+							season={season}
+						/>
 					) : null}
 					{jerseyNumberInfos.length > 0 ? (
 						<div

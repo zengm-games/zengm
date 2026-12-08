@@ -5,11 +5,15 @@ import { ratingsGradientStyle } from "../../components/RatingsStatsPopover/ratin
 import { RatingWithChange } from "../../components/RatingWithChange.tsx";
 import { TextUnderlineBar } from "../../components/TextUnderlineBar.tsx";
 import { type ReactNode } from "react";
+import { ProgsDropdown } from "./ProgsDropdown.tsx";
 
 export const RatingsOverview = ({
+	changeProgsPid,
 	ratings,
 	season,
 }: {
+	// If defined, show ProgsDropdown for this player
+	changeProgsPid?: number;
 	ratings: any[];
 	season?: number;
 }) => {
@@ -495,6 +499,9 @@ export const RatingsOverview = ({
 					<RatingWithChange change={currentSeason.ovr - lastSeason.ovr}>
 						{currentSeason.ovr}
 					</RatingWithChange>
+					{changeProgsPid !== undefined ? (
+						<ProgsDropdown className="ms-2" pid={changeProgsPid} />
+					) : null}
 				</h2>
 				<h2>
 					Potential:{" "}

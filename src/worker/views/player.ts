@@ -212,6 +212,8 @@ export const getCommon = async (
 
 	const draftStatus = await draft.getUserDraftStatus(pRaw);
 
+	const canChangeProgs = player.canChangeProgs(pRaw);
+
 	const retired = p.tid === PLAYER.RETIRED;
 
 	let teamName = "";
@@ -489,6 +491,7 @@ export const getCommon = async (
 	return {
 		type: "normal" as const,
 		bestPos,
+		canChangeProgs,
 		customMenu,
 		draftStatus,
 		jerseyNumberInfos,

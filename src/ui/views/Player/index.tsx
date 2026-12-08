@@ -31,6 +31,7 @@ import { last, orderBy } from "../../../common/utils.ts";
 
 const Player2 = ({
 	bestPos,
+	canChangeProgs,
 	customMenu,
 	draftStatus,
 	events,
@@ -113,6 +114,7 @@ const Player2 = ({
 		<>
 			<TopStuff
 				bestPos={bestPos}
+				canChangeProgs={canChangeProgs}
 				currentSeason={currentSeason}
 				draftStatus={draftStatus}
 				jerseyNumberInfos={jerseyNumberInfos}

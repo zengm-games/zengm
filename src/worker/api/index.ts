@@ -512,6 +512,25 @@ const cancelContractNegotiation = async (pid: number) => {
 const checkAccount2 = (param: unknown, conditions: Conditions) =>
 	checkAccount(conditions);
 
+const changeProgs = async ({
+	pid,
+	type,
+}: {
+	pid: number;
+	type: "reroll" | "clear";
+}) => {
+	const p = await idb.cache.players.get(pid);
+	if (!p) {
+		throw new Error("Invalid pid");
+	}
+
+	await player.changeProgs(p, type);
+	await idb.cache.players.put(p);
+
+	await toUI("realtimeUpdate", [["playerMovement"]]);
+	await recomputeLocalUITeamOvrs();
+};
+
 const checkParticipationAchievement = async (
 	force: boolean,
 	conditions: Conditions,
@@ -5596,6 +5615,7 @@ const api = {
 		autoSortRoster,
 		beforeView,
 		cancelContractNegotiation,
+		changeProgs,
 		checkAccount: checkAccount2,
 		checkParticipationAchievement,
 		clearInjuries,

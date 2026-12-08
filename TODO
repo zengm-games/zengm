@@ -1,3 +1,9 @@
+Draft button on player pages https://www.reddit.com/r/BasketballGM/comments/53op85/feature_request/
+- https://discord.com/channels/290013534023057409/1532902646116257812/1532902646116257812
+
+button to undo or redo a players preseason progs https://discord.com/channels/290013534023057409/331882115119448065/1433886857481162893 https://discord.com/channels/290013534023057409/1530747851578146856/1530747851578146856
+- some way to bulk do it?
+
 row highlighting for HOF, etc is pretty heavy handed
 
 contrat issues https://app.fastmail.com/mail/Inbox/AP4M2rq-fQjB.StlLLuPnluj7?u=433e4054
@@ -392,9 +398,6 @@ some way to export play-by-play and box score
 - tricky to handle all the sport-specific stuff!
 
 some way to export season summary https://old.reddit.com/r/BasketballGM/comments/1nutcno/monthly_suggestions_thread/nhaadkv/
-
-button to undo or redo a players preseason progs https://discord.com/channels/290013534023057409/331882115119448065/1433886857481162893
-- some way to bulk do it?
 
 run all vitest tests in browser mode?
 
@@ -2512,7 +2515,6 @@ Trade/Signing Negotiation Difficulty - Have from a scale of 1-100. 1 = Signing p
 
 ---
 
-Draft button on player pages https://www.reddit.com/r/BasketballGM/comments/53op85/feature_request/
 Trade Away button on your own players
 
 Draft
@@ -2521,9 +2523,6 @@ Draft
     https://www.reddit.com/message/messages/6ip35c
 
 ---
-
-filters on event log
-  tragic deaths https://www.reddit.com/r/BasketballGM/comments/52ljuy/would_it_be_possible_to_add_a_memorial_page/d7ou7ov?context=3
 
 substitutions fucked up in long games https://www.reddit.com/r/BasketballGM/comments/44nv0s/100000_minute_quarters/
 

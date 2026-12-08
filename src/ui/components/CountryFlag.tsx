@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
+import { normalizeIntl } from "../../common/normalizeIntl.ts";
 import { helpers } from "../util/helpers.ts";
 import { useLocal } from "../util/local.ts";
 
@@ -22,6 +23,7 @@ const countryCodes: Record<string, string> = {
 	Austria: "at",
 	Azerbaijan: "az",
 	Bahamas: "bs",
+	"The Bahamas": "bs",
 	Bahrain: "bh",
 	Bangladesh: "bd",
 	Barbados: "bb",
@@ -39,6 +41,7 @@ const countryCodes: Record<string, string> = {
 	Brazil: "br",
 	"British Indian Ocean Territory": "io",
 	"Brunei Darussalam": "bn",
+	Brunei: "bn",
 	Bulgaria: "bg",
 	"Burkina Faso": "bf",
 	Burundi: "bi",
@@ -64,9 +67,12 @@ const countryCodes: Record<string, string> = {
 	Curaçao: "cw",
 	Cyprus: "cy",
 	"Czech Republic": "cz",
+	Czechia: "cz",
 	"Ivory Coast": "ci",
+	"Côte d'Ivoire": "ci",
 	"Democratic Republic of the Congo": "cd",
 	Congo: "cd",
+	"DR Congo": "cd",
 	Denmark: "dk",
 	Djibouti: "dj",
 	Dominica: "dm",
@@ -82,6 +88,7 @@ const countryCodes: Record<string, string> = {
 	"Falkland Islands": "fk",
 	"Faroe Islands": "fo",
 	"Federated States of Micronesia": "fm",
+	Micronesia: "fm",
 	Fiji: "fj",
 	Finland: "fi",
 	France: "fr",
@@ -91,6 +98,7 @@ const countryCodes: Record<string, string> = {
 	Gabon: "ga",
 	Galicia: "es-ga",
 	Gambia: "gm",
+	"The Gambia": "gm",
 	Georgia: "ge",
 	Germany: "de",
 	Ghana: "gh",
@@ -108,6 +116,7 @@ const countryCodes: Record<string, string> = {
 	Haiti: "ht",
 	"Heard Island and McDonald Islands": "hm",
 	"Holy See": "va",
+	"Vatican City": "va",
 	Honduras: "hn",
 	"Hong Kong": "hk",
 	Hungary: "hu",
@@ -117,6 +126,7 @@ const countryCodes: Record<string, string> = {
 	Iran: "ir",
 	Iraq: "iq",
 	Ireland: "ie",
+	"Republic of Ireland": "ie",
 	"Isle of Man": "im",
 	Israel: "il",
 	Italy: "it",
@@ -140,6 +150,7 @@ const countryCodes: Record<string, string> = {
 	Lithuania: "lt",
 	Luxembourg: "lu",
 	Macau: "mo",
+	Macao: "mo",
 	Madagascar: "mg",
 	Malawi: "mw",
 	Malaysia: "my",
@@ -153,6 +164,7 @@ const countryCodes: Record<string, string> = {
 	Mayotte: "yt",
 	Mexico: "mx",
 	Moldova: "md",
+	"Republic of Moldova": "md",
 	Monaco: "mc",
 	Mongolia: "mn",
 	Montenegro: "me",
@@ -160,6 +172,7 @@ const countryCodes: Record<string, string> = {
 	Morocco: "ma",
 	Mozambique: "mz",
 	Myanmar: "mm",
+	Burma: "mm",
 	Namibia: "na",
 	Nauru: "nr",
 	Nepal: "np",
@@ -193,6 +206,7 @@ const countryCodes: Record<string, string> = {
 	"Republic of the Congo": "cg",
 	Romania: "ro",
 	Russia: "ru",
+	"Russian Federation": "ru",
 	Rwanda: "rw",
 	Réunion: "re",
 	"Saint Barthélemy": "bl",
@@ -229,9 +243,11 @@ const countryCodes: Record<string, string> = {
 	Suriname: "sr",
 	"Svalbard and Jan Mayen": "sj",
 	Swaziland: "sz",
+	Eswatini: "sz",
 	Sweden: "se",
 	Switzerland: "ch",
 	Syria: "sy",
+	"Syrian Arab Republic": "sy",
 	Taiwan: "tw",
 	Tajikistan: "tj",
 	Tanzania: "tz",
@@ -244,6 +260,7 @@ const countryCodes: Record<string, string> = {
 	"Trinidad and Tobago": "tt",
 	Tunisia: "tn",
 	Turkey: "tr",
+	Türkiye: "tr",
 	Turkmenistan: "tm",
 	"Turks and Caicos Islands": "tc",
 	Tuvalu: "tv",
@@ -251,14 +268,17 @@ const countryCodes: Record<string, string> = {
 	Ukraine: "ua",
 	"United Arab Emirates": "ae",
 	"United Kingdom": "gb",
+	"Great Britain": "gb",
 	"United States Minor Outlying Islands": "um",
 	"United States of America": "us",
+	"United States": "us",
 	USA: "us",
 	Uruguay: "uy",
 	Uzbekistan: "uz",
 	Vanuatu: "vu",
 	Venezuela: "ve",
 	Vietnam: "vn",
+	"Viet Nam": "vn",
 	"British Virgin Islands": "vg",
 	"U.S. Virgin Islands": "vi",
 	"Virgin Islands": "vi",
@@ -269,6 +289,17 @@ const countryCodes: Record<string, string> = {
 	Zambia: "zm",
 	Zimbabwe: "zw",
 };
+
+// Ignore diacritics and case, so "Curacao" and "Curaçao" both work without listing every spelling above
+const countryCodesNormalized = new Map(
+	Object.entries(countryCodes).map(([name, code]) => [
+		normalizeIntl(name),
+		code,
+	]),
+);
+
+const getCountryCode = (name: string) =>
+	countryCodesNormalized.get(normalizeIntl(name));
 
 export const CountryFlag = ({
 	className,
@@ -302,12 +333,13 @@ export const CountryFlag = ({
 		);
 	}
 
-	const code = countryCodes[country] ?? countryCodes[country2];
+	const codeFromCountry = getCountryCode(country);
+	const code = codeFromCountry ?? getCountryCode(country2);
 	if (code) {
 		return (
 			<span
 				className={clsx(`fi fi-${code}`, className)}
-				title={countryCodes[country] ? country : country2}
+				title={codeFromCountry ? country : country2}
 				style={style}
 			></span>
 		);

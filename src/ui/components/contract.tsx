@@ -154,17 +154,23 @@ export const wrappedContractAmount = (
 	};
 };
 
+// For a contract from a past season, pass that season, so expiring means it was in its last season then
+type ContractSeasonOptions = {
+	season?: number;
+};
+
 export const ContractExp = ({
 	p,
 	override,
-}: {
+	season,
+}: ContractSeasonOptions & {
 	p: ContractPlayer;
 	override?: number;
 }) => {
 	const justDrafted = useJustDrafted(p);
 
-	const { season } = useLocal(["season"]);
-	const expiring = season === p.contract.exp;
+	const { season: currentSeason } = useLocal(["season"]);
+	const expiring = (season ?? currentSeason) === p.contract.exp;
 
 	return (
 		<span
@@ -185,11 +191,14 @@ export const ContractExp = ({
 	);
 };
 
-export const wrappedContractExp = (p: ContractPlayer, override?: number) => {
+export const wrappedContractExp = (
+	p: ContractPlayer,
+	{ override, season }: ContractSeasonOptions & { override?: number } = {},
+) => {
 	const formatted = override ?? p.contract.exp;
 
 	return {
-		value: <ContractExp p={p} override={override} />,
+		value: <ContractExp p={p} override={override} season={season} />,
 		sortValue: formatted,
 		searchValue: formatted,
 	};
@@ -198,7 +207,8 @@ export const wrappedContractExp = (p: ContractPlayer, override?: number) => {
 export const Contract = ({
 	fixedDecimals,
 	p,
-}: ContractFormatOptions & { p: ContractPlayer }) => {
+	season,
+}: ContractFormatOptions & ContractSeasonOptions & { p: ContractPlayer }) => {
 	const justDrafted = useJustDrafted(p);
 
 	return (
@@ -211,14 +221,17 @@ export const Contract = ({
 				{" "}
 				thru{" "}
 			</span>
-			<ContractExp p={p} />
+			<ContractExp p={p} season={season} />
 		</>
 	);
 };
 
-export const wrappedContract = (p: ContractPlayer) => {
+export const wrappedContract = (
+	p: ContractPlayer,
+	{ season }: ContractSeasonOptions = {},
+) => {
 	return {
-		value: <Contract fixedDecimals p={p} />,
+		value: <Contract fixedDecimals p={p} season={season} />,
 		sortValue: p.contract.amount,
 		searchValue: `${formatContractAmount(p, { fixedDecimals: true })} thru ${p.contract.exp}`,
 	};

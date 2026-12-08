@@ -3,6 +3,7 @@ import { player, trade } from "../index.ts";
 import { g, helpers } from "../../util/index.ts";
 import { processPlayerStats as processPlayerStats2 } from "../../util/processPlayerStats.ts";
 import type {
+	Contract,
 	FormattedContract,
 	Player,
 	PlayerFiltered,
@@ -20,8 +21,12 @@ import { bySport } from "../../../common/sportFunctions.ts";
 import { actualPhase } from "../../util/actualPhase.ts";
 import { getPayrollSeason } from "../../util/getPayrollSeason.ts";
 import { last } from "../../../common/utils.ts";
-import { getCurrentContract } from "../../../common/contracts.ts";
 import {
+	getContractInSeason,
+	getCurrentContract,
+} from "../../../common/contracts.ts";
+import {
+	contractToSummary,
 	getContractSummary,
 	getRemainingContractSeasons,
 	isFlatContract,
@@ -181,6 +186,46 @@ const getSalaryRows = (p: Player) => {
 	return rows;
 };
 
+// A contract as of a season, with amount and exp summarizing it from that season on. Contract demands are always flat, so they don't need this.
+const formatContract = (
+	contract: Contract,
+	season: number,
+): FormattedContract => {
+	const summary = contractToSummary(contract, season);
+	const formatted: FormattedContract = {
+		...summary,
+		amount: summary.amount / 1000, // [millions of dollars]
+	};
+
+	// Only the seasons from this season on, which is what amount and exp describe. That also means a contract whose different amounts were all in earlier seasons is flat from then on.
+	const remaining = getRemainingContractSeasons(contract, season);
+	if (!isFlatContract(remaining)) {
+		formatted.remainingSeasons = remaining.amounts.map((amount, i) => ({
+			season: remaining.start + i,
+			amount: amount / 1000, // [millions of dollars]
+		}));
+	}
+
+	return formatted;
+};
+
+// The contract he had in a season, as it was then. See getContractInSeason for which contract that is. If he had none, amount is 0.
+export const formatContractInSeason = (
+	p: Pick<Player, "contracts">,
+	season: number,
+	tid?: number,
+): FormattedContract => {
+	const contract = getContractInSeason(p.contracts, season, tid);
+	if (contract) {
+		return formatContract(contract, season);
+	}
+
+	return {
+		amount: 0,
+		exp: season,
+	};
+};
+
 // Total of all salaries, past and future, in thousands of dollars. Pass salaryRows if they were already computed.
 export const getSalariesTotal = (
 	p: Player,
@@ -259,42 +304,28 @@ const processAttrs = (
 				);
 			}
 		} else if (attr === "contract") {
-			if (
-				seasonRange === undefined &&
-				(g.get("season") === season || season === undefined)
-			) {
-				// No contract for a retired player, since showing his old one would look like he's still being paid
-				const summary = getContractSummary(p) ?? {
-					amount: 0,
-					exp: g.get("season"),
-				};
-				const contract: FormattedContract = {
-					...summary,
-					amount: summary.amount / 1000, // [millions of dollars]
-				};
-
-				// Contract demands are always flat
-				const currentContract = getCurrentContract(p);
-				if (currentContract) {
-					// Only the seasons from the payroll season on, which is what amount and exp describe. That also means a contract whose different amounts were all in past seasons is now flat.
-					const remaining = getRemainingContractSeasons(
-						currentContract,
-						getPayrollSeason(),
-					);
-					if (!isFlatContract(remaining)) {
-						contract.remainingSeasons = remaining.amounts.map((amount, i) => ({
-							season: remaining.start + i,
-							amount: amount / 1000, // [millions of dollars]
-						}));
-					}
-				}
-
-				output.contract = contract;
-			} else {
+			if (seasonRange !== undefined) {
 				output.contract = {
 					amount: getSalary(),
 					exp: season,
 				};
+			} else if (season === undefined || season === g.get("season")) {
+				const currentContract = getCurrentContract(p);
+				if (currentContract) {
+					output.contract = formatContract(currentContract, getPayrollSeason());
+				} else {
+					// Contract demand, or nothing for a retired player, since showing his old one would look like he's still being paid
+					const summary = getContractSummary(p) ?? {
+						amount: 0,
+						exp: g.get("season"),
+					};
+					output.contract = {
+						...summary,
+						amount: summary.amount / 1000, // [millions of dollars]
+					};
+				}
+			} else {
+				output.contract = formatContractInSeason(p, season, tid);
 			}
 		} else if (attr === "abbrev") {
 			output.abbrev = helpers.getAbbrev(p.tid);

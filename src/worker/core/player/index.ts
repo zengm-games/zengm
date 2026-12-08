@@ -14,6 +14,7 @@ import {
 	createFormatter,
 	format,
 	formatAll,
+	formatContractInSeason,
 	getSalariesTotal,
 	loadAbbrevs,
 } from "./format.ts";
@@ -68,6 +69,7 @@ export default {
 	develop,
 	format,
 	formatAll,
+	formatContractInSeason,
 	fuzzRating,
 	fuzzOvrs,
 	genContract,

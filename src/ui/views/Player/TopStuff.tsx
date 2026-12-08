@@ -363,25 +363,14 @@ const TopStuff = ({
 		);
 	}
 
+	// For a past season, player.contract is the contract he had then, if any
+	const pastSeason = season !== undefined && season !== currentSeason;
 	let contractInfo: ReactNode = null;
-	if (season !== undefined || showContract) {
-		let amount: ReactNode;
-		let exp;
-		if (season === undefined || season === currentSeason) {
-			amount = <ContractAmount p={player} />;
-			exp = player.contract.exp;
-		} else {
-			const salary = player.salaries.findLast(
-				(row) => row.season === season,
-			)?.amount;
-			amount =
-				salary !== undefined ? helpers.formatCurrency(salary, "M") : "???";
-		}
-
+	if (pastSeason ? player.contract.amount > 0 : showContract) {
 		contractInfo = (
 			<>
-				{freeAgent ? "Asking for" : "Contract"}: {amount}
-				{exp !== undefined ? ` thru ${exp}` : null}
+				{freeAgent && !pastSeason ? "Asking for" : "Contract"}:{" "}
+				<ContractAmount p={player} /> thru {player.contract.exp}
 				<br />
 			</>
 		);

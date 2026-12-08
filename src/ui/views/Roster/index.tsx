@@ -154,7 +154,7 @@ const Roster = ({
 			"Age",
 			"Ovr",
 			"Pot",
-			...(season === currentSeason ? ["Contract"] : []),
+			"Contract",
 			"stat:yearsWithTeam",
 			"Country",
 			...stats.map((stat) => `stat:${stat}`),
@@ -304,7 +304,7 @@ const Roster = ({
 				showRatings
 					? wrappedRatingWithChange(p.ratings.pot, p.ratings.dpot)
 					: null,
-				...(season === currentSeason ? [wrappedContract(p)] : []),
+				p.contract.amount > 0 ? wrappedContract(p, { season }) : null,
 				playoffs === "playoffs" ? null : p.stats.yearsWithTeam,
 				{
 					value: (

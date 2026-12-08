@@ -46,11 +46,10 @@ const PlayerRatings = ({
 		},
 	});
 
-	const {
-		challengeNoRatings,
-		season: currentSeason,
-		userTid,
-	} = useLocal(["challengeNoRatings", "season", "userTid"]);
+	const { challengeNoRatings, userTid } = useLocal([
+		"challengeNoRatings",
+		"userTid",
+	]);
 
 	const ovrsPotsColNames: string[] = [];
 	if (
@@ -135,8 +134,8 @@ const PlayerRatings = ({
 				...(showSeasonCol ? [p.season] : []),
 				p.age,
 				p.contract.amount > 0 ? wrappedContractAmount(p) : null,
-				p.contract.amount > 0 && p.season === currentSeason
-					? wrappedContractExp(p)
+				p.contract.amount > 0
+					? wrappedContractExp(p, { season: p.season })
 					: null,
 				showRatings ? p.ratings.ovr : null,
 				showRatings ? p.ratings.pot : null,

@@ -431,6 +431,11 @@ export const getCommon = async (
 	}
 
 	if (season !== undefined) {
+		// The contract he had then, rather than his current one
+		if (season !== g.get("season")) {
+			p.contract = player.formatContractInSeason(pRaw, season);
+		}
+
 		// Age/experience
 		if (p.stats.length > 0) {
 			const offset = season - g.get("season");

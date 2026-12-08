@@ -41,11 +41,10 @@ const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 		},
 	});
 
-	const {
-		challengeNoRatings,
-		season: currentSeason,
-		userTid,
-	} = useLocal(["challengeNoRatings", "season", "userTid"]);
+	const { challengeNoRatings, userTid } = useLocal([
+		"challengeNoRatings",
+		"userTid",
+	]);
 
 	const cols = getCols([
 		"Name",
@@ -121,9 +120,7 @@ const PlayerBios = ({ players, season, stats, team }: View<"playerBios">) => {
 					p,
 				}),
 				p.contract.amount > 0 ? wrappedContractAmount(p) : null,
-				p.contract.amount > 0 && season === currentSeason
-					? wrappedContractExp(p)
-					: null,
+				p.contract.amount > 0 ? wrappedContractExp(p, { season }) : null,
 				{
 					value: (
 						<>

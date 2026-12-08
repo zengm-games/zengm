@@ -148,10 +148,13 @@ export const getRemainingContractSeasons = (
 	};
 };
 
-// amount is for the payroll season, so it adds up to the payroll. For an expiring contract during the re-signing phase, it's from its last season, which is what the player is still being paid.
-export const contractToSummary = (contract: Contract): FlatContractInfo => {
+// amount is for the payroll season by default, so it adds up to the payroll. For an expiring contract during the re-signing phase, it's from its last season, which is what the player is still being paid.
+export const contractToSummary = (
+	contract: Contract,
+	season: number = getPayrollSeason(),
+): FlatContractInfo => {
 	const summary: FlatContractInfo = {
-		amount: getNearestContractAmount(contract, getPayrollSeason()),
+		amount: getNearestContractAmount(contract, season),
 		exp: getContractExp(contract),
 	};
 	if (contract.type === "rookie") {

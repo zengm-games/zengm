@@ -1,7 +1,9 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
+import { REAL_PLAYERS_INFO } from "../../common/constants.ts";
 import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import { last } from "../../common/utils.ts";
+import { isDuplicatePlayer } from "../../common/eightyTwoZeroDraftHelpers.ts";
 import { ActionButton } from "../components/ActionButton.tsx";
 import {
 	DataTable,
@@ -249,10 +251,22 @@ const Lifelines = ({
 const MAX_WIDTH = 750;
 
 const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
-	const { stats, initialDraftState } = props;
+	const { currentLid, leagues, stats, initialDraftState } = props;
 	const [draftState, setDraftState] = useState(initialDraftState);
 	const [errorMessage, setErrorMessage] = useState<string | undefined>();
 	const [processing, setProcessing] = useState<Processing | undefined>();
+	const [selectedSource, setSelectedSource] = useState(() => {
+		if (
+			currentLid !== undefined &&
+			leagues.some((league) => league.lid === currentLid)
+		) {
+			return String(currentLid);
+		}
+		if (leagues[0]) {
+			return String(leagues[0].lid);
+		}
+		return REAL_PLAYERS_INFO ? "real" : "";
+	});
 	const [lockTopPlayers, setLockTopPlayers] = useLocalStorageState(
 		"lockTopPlayers",
 		{ defaultValue: true },
@@ -271,10 +285,15 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 		setErrorMessage(undefined);
 		setProcessing("start");
 		try {
+			const source =
+				selectedSource === "real"
+					? ({ type: "real" } as const)
+					: ({ type: "league", lid: Number(selectedSource) } as const);
 			setDraftState(
 				await toWorker("eightyTwoZeroDraft", "start", {
 					eliteBallKnowerMode,
 					lockTopPlayers,
+					source,
 				}),
 			);
 		} catch (error) {
@@ -353,8 +372,8 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 				</p>
 
 				<p>
-					In each round of the draft, you are shown one random real historical
-					team to select a player from.
+					In each round of the draft, you are shown one random team to select a
+					player from.
 				</p>
 
 				<p>
@@ -363,6 +382,29 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 				</p>
 
 				{errorMessage ? <p className="text-danger">{errorMessage}</p> : null}
+
+				<div className="mb-3" style={{ maxWidth: 350 }}>
+					<label className="form-label" htmlFor="eighty-two-zero-source">
+						League
+					</label>
+					<select
+						id="eighty-two-zero-source"
+						className="form-select"
+						value={selectedSource}
+						onChange={(e) => {
+							setSelectedSource(e.target.value);
+						}}
+					>
+						{REAL_PLAYERS_INFO ? (
+							<option value="real">Real Players</option>
+						) : null}
+						{leagues.map((league) => (
+							<option key={league.lid} value={league.lid}>
+								{league.name}
+							</option>
+						))}
+					</select>
+				</div>
 
 				<div className="mb-1 d-flex align-items-center">
 					<div className="form-check mb-0">
@@ -459,10 +501,6 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 		return <p>Loading...</p>;
 	}
 
-	const draftedSrIDs = new Set(
-		draftState.picks.map((pick) => pick.p.srID).filter(Boolean),
-	);
-
 	const cols = getCols(
 		[
 			"",
@@ -484,7 +522,7 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 	);
 
 	const rows: DataTableRow[] = currentTeam.players.map(({ p, locked }, i) => {
-		const alreadyDrafted = p.srID !== undefined && draftedSrIDs.has(p.srID);
+		const alreadyDrafted = isDuplicatePlayer(p, draftState.picks);
 		const disabled = locked || alreadyDrafted || processing !== undefined;
 
 		return {

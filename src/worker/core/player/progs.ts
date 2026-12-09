@@ -90,12 +90,23 @@ export const changeProgs = async (p: Player, type: ProgsChangeType) => {
 	await updateValues(p);
 };
 
-// Change progs for every player where that's possible, and return the players that changed
-export const changeProgsAll = async (type: ProgsChangeType) => {
+// Change progs for every player on a team (or every player in the league, if tid is undefined) where that's possible, and return the players that changed
+export const changeProgsBulk = async ({
+	tid,
+	type,
+}: {
+	tid: number | undefined;
+	type: ProgsChangeType;
+}) => {
+	const players =
+		tid === undefined
+			? await idb.cache.players.getAll()
+			: await idb.cache.players.indexGetAll("playersByTid", tid);
+
 	const coachingLevels = new Map<number, number>();
 
 	const playersChanged: Player[] = [];
-	for (const p of await idb.cache.players.getAll()) {
+	for (const p of players) {
 		const rows = getProgsRows(p);
 		if (!rows) {
 			continue;

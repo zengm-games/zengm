@@ -532,8 +532,10 @@ const changeProgs = async ({
 };
 
 // Returns the number of players changed
-const changeProgsAll = async (type: "reroll" | "clear") => {
-	const players = await player.changeProgsAll(type);
+const changeProgsBulk = async (
+	options: Parameters<typeof player.changeProgsBulk>[0],
+) => {
+	const players = await player.changeProgsBulk(options);
 	await idb.cache.players.putAll(players);
 
 	await toUI("realtimeUpdate", [["playerMovement"]]);
@@ -5627,7 +5629,7 @@ const api = {
 		beforeView,
 		cancelContractNegotiation,
 		changeProgs,
-		changeProgsAll,
+		changeProgsBulk,
 		checkAccount: checkAccount2,
 		checkParticipationAchievement,
 		clearInjuries,

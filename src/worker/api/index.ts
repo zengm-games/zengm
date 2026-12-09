@@ -531,6 +531,17 @@ const changeProgs = async ({
 	await recomputeLocalUITeamOvrs();
 };
 
+// Returns the number of players changed
+const changeProgsAll = async (type: "reroll" | "clear") => {
+	const players = await player.changeProgsAll(type);
+	await idb.cache.players.putAll(players);
+
+	await toUI("realtimeUpdate", [["playerMovement"]]);
+	await recomputeLocalUITeamOvrs();
+
+	return players.length;
+};
+
 const checkParticipationAchievement = async (
 	force: boolean,
 	conditions: Conditions,
@@ -5616,6 +5627,7 @@ const api = {
 		beforeView,
 		cancelContractNegotiation,
 		changeProgs,
+		changeProgsAll,
 		checkAccount: checkAccount2,
 		checkParticipationAchievement,
 		clearInjuries,

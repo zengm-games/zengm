@@ -1,7 +1,7 @@
 import { PLAYER } from "../../../common/constants.ts";
 import type { Player } from "../../../common/types.ts";
 import { idb } from "../../db/index.ts";
-import { g } from "../../util/index.ts";
+import { g, local } from "../../util/index.ts";
 import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
 import getLevelLastThree from "../finances/getLevelLastThree.ts";
 import develop from "./develop.ts";
@@ -50,14 +50,15 @@ const getCoachingLevel = async (tid: number) => {
 	return getLevelLastThree("coaching", { t, teamSeasons });
 };
 
-// Reroll redoes this season's progs from last season's ratings, clear sets this season's ratings equal to last season's ratings
-export const changeProgs = async (p: Player, type: "reroll" | "clear") => {
-	const rows = getProgsRows(p);
-	if (!rows) {
-		throw new Error("Progs can't be changed for this player");
-	}
-	const { current, prev } = rows;
+type ProgsChangeType = "reroll" | "clear";
 
+// Reroll redoes this season's progs from last season's ratings, clear sets this season's ratings equal to last season's ratings. Call updateValues after this.
+const changeRatings = async (
+	p: Player,
+	{ current, prev }: NonNullable<ReturnType<typeof getProgsRows>>,
+	type: ProgsChangeType,
+	coachingLevel: number,
+) => {
 	// Like addRatingsRow, but keeping the current row's fuzz, since that already accounts for this season's scouting
 	p.ratings[p.ratings.length - 1] = {
 		...prev,
@@ -70,13 +71,51 @@ export const changeProgs = async (p: Player, type: "reroll" | "clear") => {
 	const weight = p.weight;
 
 	if (type === "reroll") {
-		await develop(p, 1, false, await getCoachingLevel(p.tid));
+		await develop(p, 1, false, coachingLevel);
 	} else {
 		// 0 years just updates ovr/pot/pos/skills
 		await develop(p, 0);
 	}
 
 	p.weight = weight;
+};
 
+export const changeProgs = async (p: Player, type: ProgsChangeType) => {
+	const rows = getProgsRows(p);
+	if (!rows) {
+		throw new Error("Progs can't be changed for this player");
+	}
+
+	await changeRatings(p, rows, type, await getCoachingLevel(p.tid));
 	await updateValues(p);
+};
+
+// Change progs for every player where that's possible, and return the players that changed
+export const changeProgsAll = async (type: ProgsChangeType) => {
+	const coachingLevels = new Map<number, number>();
+
+	const playersChanged: Player[] = [];
+	for (const p of await idb.cache.players.getAll()) {
+		const rows = getProgsRows(p);
+		if (!rows) {
+			continue;
+		}
+
+		let coachingLevel = coachingLevels.get(p.tid);
+		if (coachingLevel === undefined) {
+			coachingLevel = await getCoachingLevel(p.tid);
+			coachingLevels.set(p.tid, coachingLevel);
+		}
+
+		await changeRatings(p, rows, type, coachingLevel);
+		playersChanged.push(p);
+	}
+
+	// Like newPhasePreseason, update player values after the new ovr mean/std is calculated
+	local.playerOvrMeanStdStale = true;
+	for (const p of playersChanged) {
+		await updateValues(p);
+	}
+
+	return playersChanged;
 };

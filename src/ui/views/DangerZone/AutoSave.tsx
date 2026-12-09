@@ -27,7 +27,7 @@ const AutoSave = ({
 
 			{autoSaveTemp ? (
 				<button
-					className="btn btn-light-bordered"
+					className="btn btn-danger"
 					disabled={disabled}
 					onClick={() =>
 						run(async () => {

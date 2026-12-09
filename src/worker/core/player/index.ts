@@ -39,7 +39,7 @@ import moodInfos from "./moodInfos.ts";
 import name from "./name.ts";
 import ovr from "./ovr.ts";
 import pos from "./pos.ts";
-import { canChangeProgs, changeProgs } from "./progs.ts";
+import { canChangeProgs, changeProgs, changeProgsAll } from "./progs.ts";
 import release from "./release.ts";
 import remove from "./remove.ts";
 import retire from "./retire.ts";
@@ -65,6 +65,7 @@ export default {
 	bonus,
 	canChangeProgs,
 	changeProgs,
+	changeProgsAll,
 	checkJerseyNumberRetirement,
 	checkStatisticalFeat,
 	compositeRating,

@@ -25,7 +25,9 @@
 	border: 1px solid $gray-400;
 	font-weight: normal;
 	font-size: 12px;
-	width: 100%;
+	// Fill the column, but don't make it wider. width: 100% would fill the column too, but the column would also be at least as wide as the default width of a text input (about 20 characters), which would make the table much wider when filters are shown.
+	min-width: 100%;
+	width: 0;
 }
 
 // Without this, these buttons appear on top of notification bubbles. Bootstrap docs say the z-index here is just for handling border overlaps, meh whatever.

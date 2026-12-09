@@ -136,3 +136,60 @@ test("walk-off scoring", async () => {
 		}
 	}
 });
+
+test("ghost runner", async () => {
+	const game = await initGameSim(true);
+	game.ghostRunnerInning = 10;
+	game.inning = 10;
+	game.o = 1;
+	game.d = 0;
+
+	// Before the ghost runner inning, nobody is placed on base
+	game.inning = 9;
+	assert.strictEqual(game.placeGhostRunner(), undefined);
+	assert.strictEqual(game.bases[1], undefined);
+	game.inning = 10;
+
+	// 4th batter made the last plate appearance, so the 5th batter leads off and the 4th batter is the ghost runner
+	const t = game.team[game.o];
+	t.atBat = 3;
+	const expectedPid = t.playersInGameByBattingOrder[3].p.id;
+
+	const ghostRunnerBase = game.placeGhostRunner();
+	assert(ghostRunnerBase);
+	assert.strictEqual(ghostRunnerBase.p.id, expectedPid);
+	assert.strictEqual(game.bases[1], ghostRunnerBase);
+	assert.strictEqual(game.bases[0], undefined);
+	assert.strictEqual(game.bases[2], undefined);
+
+	// Ghost runner scoring is a run, but not an earned run
+	const pitcher = game.team[game.d].playersInGameByPos.P.p;
+	game.doScore(ghostRunnerBase);
+	assert.strictEqual(pitcher.stat.rPit, 1);
+	assert.strictEqual(pitcher.stat.er, 0);
+	assert.strictEqual(game.team[game.d].t.stat.er, 0);
+	assert.strictEqual(game.team[game.o].t.stat.pts, 1);
+
+	// Wraps around to the last spot in the order before the first batter
+	t.atBat = -1;
+	assert.strictEqual(
+		game.placeGhostRunner()!.p.id,
+		t.playersInGameByBattingOrder[8].p.id,
+	);
+});
+
+test("ghost runner is logged in play-by-play when simming a side", async () => {
+	const game = await initGameSim(true);
+	game.ghostRunnerInning = 1;
+
+	const t = game.team[game.o];
+	const expectedPid = t.playersInGameByBattingOrder[8].p.id;
+	game.simSide();
+
+	const event = game.playByPlay
+		.getPlayByPlay()
+		?.find((event) => event.type === "ghostRunner");
+	assert(event);
+	assert.strictEqual(event.pid, expectedPid);
+	assert.deepStrictEqual(event.bases, [undefined, expectedPid, undefined]);
+});

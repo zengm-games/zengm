@@ -155,6 +155,11 @@ export type PlayByPlayEventInput =
 			bases: [number | undefined, number | undefined, number | undefined];
 	  }
 	| {
+			type: "ghostRunner";
+			pid: number;
+			bases: [number | undefined, number | undefined, number | undefined];
+	  }
+	| {
 			type: "sub";
 			pidOff: number;
 			pidOn: number;

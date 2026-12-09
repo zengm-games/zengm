@@ -50,7 +50,7 @@ type OccupiedBase = {
 	// Used to determine which pitcher a run counts for
 	responsiblePitcherPid: number;
 
-	// Used to determine if it's an ER or not (along with outsIfNoErrors)
+	// Used to determine if it's an ER or not (along with outsIfNoErrors). Ghost runners count as reaching on error, like in MLB.
 	reachedOnError: boolean;
 };
 
@@ -62,6 +62,9 @@ class GameSim extends GameSimBase {
 	numInnings: number;
 
 	inning: number;
+
+	// First inning with a ghost runner starting on 2nd base, null means no ghost runner
+	ghostRunnerInning: number | null;
 
 	bases!: [
 		OccupiedBase | undefined,
@@ -138,6 +141,10 @@ class GameSim extends GameSimBase {
 		this.d = 0;
 
 		this.numInnings = g.get("numPeriods");
+
+		this.ghostRunnerInning = playoffs
+			? g.get("ghostRunnerPlayoffs", "current")
+			: g.get("ghostRunner", "current");
 
 		this.inning = 1;
 
@@ -2704,6 +2711,21 @@ class GameSim extends GameSimBase {
 		}
 	}
 
+	placeGhostRunner() {
+		if (
+			this.ghostRunnerInning === null ||
+			this.inning < this.ghostRunnerInning
+		) {
+			return;
+		}
+
+		const p = this.team[this.o].getGhostRunner().p;
+		const occupiedBase = this.makeOccupiedBase(p, true);
+		this.bases[1] = occupiedBase;
+
+		return occupiedBase;
+	}
+
 	simSide() {
 		this.playByPlay.logEvent({
 			type: "sideStart",
@@ -2711,8 +2733,24 @@ class GameSim extends GameSimBase {
 			t: this.o,
 			pitcherPid: this.team[this.d].playersInGameByPos.P.p.id,
 		});
+
+		// Place the ghost runner before the relief pitcher check, so pitching decisions (like if it's a save situation) account for the runner on base
+		const ghostRunnerBase = this.placeGhostRunner();
+
 		if (this.inning > 1) {
 			this.checkReliefPitcher(true);
+		}
+
+		if (ghostRunnerBase) {
+			// The ghost runner is charged to whoever pitches to start the inning, which is only known after the relief pitcher check
+			ghostRunnerBase.responsiblePitcherPid =
+				this.team[this.d].playersInGameByPos.P.p.id;
+
+			this.playByPlay.logEvent({
+				type: "ghostRunner",
+				pid: ghostRunnerBase.p.id,
+				bases: this.getSportState().bases,
+			});
 		}
 
 		while (true) {

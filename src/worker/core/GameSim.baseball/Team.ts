@@ -283,6 +283,13 @@ class Team<DH extends boolean> {
 		this.atBat = (this.atBat + 1) % NUM_BATTERS_PER_SIDE;
 	}
 
+	// The player in the batting order immediately before the batter who will lead off the next half inning. atBat is -1 before the first batter, which wraps around to the last spot in the order
+	getGhostRunner() {
+		return this.playersInGameByBattingOrder[
+			(this.atBat + NUM_BATTERS_PER_SIDE) % NUM_BATTERS_PER_SIDE
+		]!;
+	}
+
 	moveToPreviousBatter() {
 		this.atBat -= 1;
 		if (this.atBat < 0) {

@@ -2593,6 +2593,37 @@ export const settings: Setting[] = (
 
 			return setting;
 		}),
+		...(["ghostRunner", "ghostRunnerPlayoffs"] as const).map((key) => {
+			const playoffs = key === "ghostRunnerPlayoffs";
+
+			const setting: Setting = {
+				category: "Game Simulation",
+				key,
+				name: `Ghost Runner Inning${playoffs ? " (Playoffs)" : ""}`,
+				type: "intOrNull",
+				descriptionLong: (
+					<>
+						<p>
+							Starting in this inning, every half inning of a
+							{playoffs ? " playoff" : ""} game begins with a runner on 2nd
+							base.
+						</p>
+						<p>
+							{playoffs
+								? "Leave blank to disable the ghost runner in the playoffs."
+								: "Leave blank to disable the ghost runner."}
+						</p>
+					</>
+				),
+				validator: (value) => {
+					if (typeof value === "number" && value < 1) {
+						throw new Error("Must be blank or at least 1");
+					}
+				},
+			};
+
+			return setting;
+		}),
 		...(["footballOvertime", "footballOvertimePlayoffs"] as const).map(
 			(key) => {
 				const playoffs = key === "footballOvertimePlayoffs";

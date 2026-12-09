@@ -420,6 +420,10 @@ export const getText = (
 
 			break;
 		}
+		case "ghostRunner": {
+			text = `${getName(event.pid)} starts the inning on 2nd base`;
+			break;
+		}
 		case "reliefPitcher": {
 			text = `Pitching change! ${getName(event.pidOn)} comes on for ${getName(
 				event.pidOff,
@@ -669,7 +673,8 @@ export class LiveGamePlaybackBaseball extends LiveGamePlaybackBase<
 			e.type === "balk" ||
 			e.type === "wildPitch" ||
 			e.type === "passedBall" ||
-			e.type === "hitByPitch"
+			e.type === "hitByPitch" ||
+			e.type === "ghostRunner"
 		) {
 			this.sportState.bases = e.bases;
 		} else if (e.type === "shootoutStart") {

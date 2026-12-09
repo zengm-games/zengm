@@ -1678,6 +1678,28 @@ export const generateJsonSchema = (sport: Sport | "test") => {
 					footballOvertimePlayoffs: {
 						enum: ["suddenDeath", "exceptFg", "bothPossess"],
 					},
+					ghostRunner: {
+						anyOf: [
+							{
+								type: "integer",
+								minimum: 1,
+							},
+							{
+								type: "null",
+							},
+						],
+					},
+					ghostRunnerPlayoffs: {
+						anyOf: [
+							{
+								type: "integer",
+								minimum: 1,
+							},
+							{
+								type: "null",
+							},
+						],
+					},
 					easterEggPlayers: {
 						type: "boolean",
 					},

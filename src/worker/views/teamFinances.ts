@@ -62,10 +62,17 @@ export default defineView({
 			const contractTotals = Array(numSeasons).fill(0);
 			const contracts = addFirstNameShort(
 				contractsRaw.map((contract) => {
-					const amounts: number[] = [];
+					// undefined for seasons the contract doesn't cover, like the current season for a rookie drafted after the regular season
+					const amounts: (number | undefined)[] = [];
 
 					for (let i = season; i <= contract.exp; i++) {
-						const amount = (getContractAmount(contract, i) ?? 0) / 1000;
+						const amountRaw = getContractAmount(contract, i);
+						if (amountRaw === undefined) {
+							amounts.push(undefined);
+							continue;
+						}
+
+						const amount = amountRaw / 1000;
 						amounts.push(amount);
 						if (contractTotals[i - season] !== undefined) {
 							contractTotals[i - season] += amount;

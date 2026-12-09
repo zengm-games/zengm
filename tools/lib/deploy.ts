@@ -6,24 +6,41 @@ import { build } from "../build/build.ts";
 import { bySport } from "./bySport.ts";
 import { type Sport } from "./getSport.ts";
 
-const getSubdomain = () => {
-	const inputSubdomain = process.argv[2] ?? "play";
+// test is basketball-gm.com only
+const validSubdomains = ["beta", "play", "test"] as const;
+type Subdomain = (typeof validSubdomains)[number];
+const isSubdomain = (x: string): x is Subdomain => {
+	return validSubdomains.includes(x as any);
+};
 
-	// test is basketball-gm.com only
-	const validSubdomains = ["beta", "play", "test"] as const;
-	type Subdomain = (typeof validSubdomains)[number];
-	const isSubdomain = (x: string): x is Subdomain => {
-		return validSubdomains.includes(x as any);
-	};
+const getCurrentBranch = () => {
+	return execSync("git branch --show-current").toString().trim();
+};
 
-	if (isSubdomain(inputSubdomain)) {
-		return inputSubdomain;
+// Parse the subdomain from the CLI and confirm it's OK to deploy there. Call this before anything slow or interactive, so problems are caught early.
+export const getDeploySubdomain = () => {
+	const subdomain = process.argv[2] ?? "play";
+
+	if (!isSubdomain(subdomain)) {
+		throw new Error(
+			`Invalid subdomain ${subdomain} - should be ${validSubdomains.join(
+				"/",
+			)} (default is play)`,
+		);
 	}
-	throw new Error(
-		`Invalid subdomain ${inputSubdomain} - should be ${validSubdomains.join(
-			"/",
-		)} (default is play)`,
-	);
+
+	if (subdomain === "play") {
+		// Confirm we're on the master branch if we're deploying to prod
+		const branch = getCurrentBranch();
+		if (branch !== "master") {
+			console.log(
+				`Deploying to prod from a non-master branch (${branch}) is not allowed`,
+			);
+			process.exit(1);
+		}
+	}
+
+	return subdomain;
 };
 
 const NUM_RETRIES = 10;
@@ -58,30 +75,17 @@ const mySpawn = async (command: string, args: string[]) => {
 	}
 };
 
-const getCurrentBranch = () => {
-	return execSync("git branch --show-current").toString().trim();
-};
-
-export const deploy = async (sport: Sport, versionNumber: string) => {
+export const deploy = async (
+	sport: Sport,
+	subdomain: Subdomain,
+	versionNumber: string,
+) => {
 	const cloudflareConfig = JSON.parse(
 		await readFile(
 			new URL("../../../../.config/cloudflare.json", import.meta.url),
 			"utf8",
 		),
 	);
-
-	const subdomain = getSubdomain();
-
-	if (subdomain === "play") {
-		// Confirm we're on the master branch if we're deploying to prod
-		const branch = getCurrentBranch();
-		if (branch !== "master") {
-			console.log(
-				`Deploying to prod from a non-master branch (${branch}) is not allowed`,
-			);
-			process.exit(1);
-		}
-	}
 
 	await build(sport, versionNumber);
 

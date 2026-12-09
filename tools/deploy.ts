@@ -1,5 +1,9 @@
-import { generateVersionNumber } from "./build/generateVersionNumber.ts";
-import { deploy } from "./lib/deploy.ts";
+import { deploy, getDeploySubdomain } from "./lib/deploy.ts";
+import { getDeployVersionNumber } from "./lib/getDeployVersionNumber.ts";
 import { getSport } from "./lib/getSport.ts";
 
-await deploy(getSport(), generateVersionNumber());
+const sport = getSport();
+const subdomain = getDeploySubdomain();
+const versionNumber = await getDeployVersionNumber();
+
+await deploy(sport, subdomain, versionNumber);

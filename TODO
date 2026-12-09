@@ -1,15 +1,17 @@
-team with good QB drafts QB with high pick too often
-
-some way to filter by watch list on tables https://discord.com/channels/290013534023057409/1577817726452367581/1577817726452367581
-
-on roster page, team name does not appear anywhere because the dropdown is abbreviated https://discord.com/channels/290013534023057409/1575550432703418378/1575550432703418378
-
 option to watch list imported players https://discord.com/channels/290013534023057409/1555802487821181008/1555802487821181008
 
 Better roster summary on draft and free agents page https://discord.com/channels/290013534023057409/1548656327130222682/1548656327130222682
 - starter ovrs by pos
 - depth
 - basketball?
+
+on roster page, team name does not appear anywhere because the dropdown is abbreviated https://discord.com/channels/290013534023057409/1575550432703418378/1575550432703418378
+
+team with good QB drafts QB with high pick too often
+
+minify svg https://github.com/rawify/SVGD.js
+
+some way to filter by watch list on tables https://discord.com/channels/290013534023057409/1577817726452367581/1577817726452367581
 
 row highlighting for HOF, etc is pretty heavy handed
 
@@ -1072,6 +1074,8 @@ scheduled events for roster size changes https://discord.com/channels/2900135340
 FBGM
 - some positions have weird heights, like really short OL/CB/LB
 - scorigami
+  - where to store data?
+  - notification if it happens - but this assumes some baseline of existing data, otherwise every game is a notification
 - hail mary as clock runs down
 - too many block in the back penalties? https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJGkWRpLHMglFTjVxwkhwRlrP?compose=DmwnWrRnZVhxHCNkTVdJSMmbHbGPgCRltRlKvmhtGwHmGsdBjvVRTGPpCVpwjFrcmmLvVZMKmdrl
 - for recovered onside kick, kick shows as 1st and goal in drive chart https://discord.com/channels/290013534023057409/290015591216054273/1270384918748200972

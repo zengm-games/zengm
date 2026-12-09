@@ -58,7 +58,8 @@
 			window.bbgmVersion = "VERSION_NUMBER";
 			window.useSharedWorker = typeof SharedWorker !== "undefined";
 
-			window.mobile = window.screen.width < 768 || window.screen.height < 768;
+			// screen dimensions are in CSS pixels, so desktop display scaling shrinks them (1920x1080 at 150% is 1280x720). Phones are at most ~440 on their short side, so 600 separates them from scaled desktops.
+			window.mobile = Math.min(window.screen.width, window.screen.height) < 600;
 
 			function loadCSS(filename) {
 				var el = document.createElement("link");

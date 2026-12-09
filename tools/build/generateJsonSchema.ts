@@ -1624,6 +1624,10 @@ export const generateJsonSchema = (sport: Sport | "test") => {
 					tradeProposalsSeed: {
 						type: "integer",
 					},
+					numProgRerolls: {
+						type: "integer",
+						minimum: 0,
+					},
 					rpdPot: {
 						type: "boolean",
 					},

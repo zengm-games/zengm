@@ -28,6 +28,7 @@ import {
 } from "../../common/contracts.ts";
 import type { Contract, Player } from "../../common/types.ts";
 import { wrappedActionCell } from "../components/wrappedActionCell.ts";
+import { Flag } from "../components/WatchBlock.tsx";
 
 // For a player from a player export (either the current format with embedded contracts, or the legacy format with contract and salaries), the contract he had in some season, to use as the default when importing him. undefined if unknown.
 const getExportedPlayerContract = (
@@ -92,12 +93,14 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 	const {
 		challengeNoRatings,
 		godMode,
+		numWatchColors,
 		phase,
 		season: currentSeason,
 		teamInfoCache,
 	} = useLocal([
 		"challengeNoRatings",
 		"godMode",
+		"numWatchColors",
 		"phase",
 		"season",
 		"teamInfoCache",
@@ -127,6 +130,11 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 			defaultValue: true,
 		},
 	);
+	const [addToWatchList, setAddToWatchList] = useState(false);
+	const [watchColor, setWatchColor] = useState(1);
+
+	// In case numWatchColors was decreased since watchColor was set
+	const actualWatchColor = Math.min(watchColor, numWatchColors);
 
 	const teams = [
 		{
@@ -562,6 +570,32 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 							Include stats
 						</label>
 					</div>
+					<div className="form-check">
+						<label className="form-check-label">
+							<input
+								className="form-check-input"
+								onChange={() => {
+									setAddToWatchList((value) => !value);
+								}}
+								type="checkbox"
+								checked={addToWatchList}
+							/>
+							Add to watch list
+							{numWatchColors === 1 ? (
+								<Flag className="ms-1" watch={actualWatchColor} />
+							) : null}
+						</label>
+						{numWatchColors > 1 ? (
+							<Flag
+								className="ms-1"
+								onClick={() => {
+									setWatchColor((actualWatchColor % numWatchColors) + 1);
+								}}
+								title="Cycle watch list"
+								watch={actualWatchColor}
+							/>
+						) : null}
+					</div>
 
 					<ActionButton
 						className="my-3"
@@ -575,6 +609,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 									includeStats,
 									leagueFileVersion,
 									players: players.filter((p, i) => selectedRows.map.has(i)),
+									watch: addToWatchList ? actualWatchColor : 0,
 								});
 								setStatus("success");
 							} catch (error) {

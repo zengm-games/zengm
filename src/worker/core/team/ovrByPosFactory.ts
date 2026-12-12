@@ -1,12 +1,9 @@
 import { POSITION_COUNTS } from "../../../common/constants.ts";
-import { NUM_STARTING_PITCHERS } from "../../../common/constants.baseball.ts";
-import type { Position } from "../../../common/types.baseball.ts";
-import {
-	DEF_POSITIONS_DH,
-	getDepthDefense,
-	getDepthPitchers,
-} from "./genDepth.baseball.ts";
 import type { Depth } from "./ovr.ts";
+import {
+	getPositionGroups,
+	type PositionGroupPlayer,
+} from "./positionGroups.baseball.ts";
 
 type Player = {
 	value: number;
@@ -17,80 +14,21 @@ type Player = {
 	};
 };
 
-type PlayerInfo<P extends Player = Player> = {
-	p: P;
-	pos: string;
-	value: number;
-};
 type Group = { pos: string; values: number[]; terms: number[] };
 
-const getPlayerInfo = <P extends Player>(
-	players: P[],
-	useValue: boolean | undefined,
-	orderedPlayers = players,
-): PlayerInfo<P>[] => {
-	const baseballPositions = new Map<Player, string>();
-	if (__SPORT === "baseball" && players.length > 0) {
-		// Hypothetical additions can change every starter, so always build fresh
-		// depth charts using the original roster order. Players are identified by
-		// index because some have no pid yet, like draft prospects.
-		const depthPlayers = players.map((p, i) => ({
-			pid: i,
-			ratings: p.ratings as {
-				ovrs: Record<Position, number>;
-				pos: Position;
-			},
-		}));
-		const startingPositionPlayers = getDepthDefense(depthPlayers, true).slice(
-			0,
-			DEF_POSITIONS_DH.length,
-		);
-		for (const [i, index] of startingPositionPlayers.entries()) {
-			baseballPositions.set(players[index]!, DEF_POSITIONS_DH[i]!);
-		}
-		const startingPitchers = getDepthPitchers(depthPlayers).slice(
-			0,
-			NUM_STARTING_PITCHERS,
-		);
-		for (const index of startingPitchers) {
-			const p = players[index]!;
-			if (!baseballPositions.has(p)) {
-				baseballPositions.set(p, "SP");
-			}
-		}
+// A player's ovr at a position, or their value adjusted for how well they play that position
+const getValue = (p: Player, pos: string, useValue: boolean | undefined) => {
+	const posOvr = p.ratings.ovrs?.[pos] ?? p.ratings.ovr;
+	if (!useValue) {
+		return posOvr;
 	}
 
-	return orderedPlayers.map((p) => {
-		const pos = baseballPositions.get(p) ?? p.ratings.pos;
-		const posOvr = p.ratings.ovrs?.[pos] ?? p.ratings.ovr;
-
-		let value;
-		if (useValue) {
-			value = p.value;
-			if (pos !== p.ratings.pos) {
-				// value reflects the player's natural position, so adjust it for how well they play the position they were assigned to in the depth chart. Otherwise a good pitcher playing catcher counts as a good catcher.
-				value += posOvr - p.ratings.ovr;
-			}
-		} else {
-			value = posOvr;
-		}
-
-		return { p, pos, value };
-	});
-};
-
-const groupValues = (playerInfo: PlayerInfo[], onlyPos?: string) => {
-	const valuesByPos: Record<string, number[]> = {};
-	for (const { pos, value } of playerInfo) {
-		if (onlyPos !== undefined && onlyPos !== pos) {
-			continue;
-		}
-		if (!valuesByPos[pos]) {
-			valuesByPos[pos] = [];
-		}
-		valuesByPos[pos].push(value);
+	if (pos !== p.ratings.pos) {
+		// value reflects the player's natural position, so adjust it for how well they play this one. Otherwise a good pitcher playing catcher counts as a good catcher.
+		return p.value + posOvr - p.ratings.ovr;
 	}
-	return Object.entries(valuesByPos);
+
+	return p.value;
 };
 
 const addTerms = (predictedMOV: number, terms: number[]) => {
@@ -105,6 +43,27 @@ const ovrByPosFactory = (
 	intercept: number,
 	scale: (predictedMOV: number) => number,
 ) => {
+	// Players counted at each position, sorted by value. Outside of baseball, that's just every player at their natural position.
+	const getGroups = <P extends Player>(
+		players: P[],
+		useValue: boolean | undefined,
+	): Map<string, PositionGroupPlayer<P>[]> => {
+		if (__SPORT === "baseball") {
+			return getPositionGroups(players, {
+				getNumStarters: (pos) => weightsByPos[pos]!.length,
+				getValue: (p, pos) => getValue(p, pos, useValue),
+			});
+		}
+
+		const playerInfo = players.map((p) => ({
+			p,
+			pos: p.ratings.pos,
+			value: getValue(p, p.ratings.pos, useValue),
+		}));
+		playerInfo.sort((a, b) => b.value - a.value);
+		return Map.groupBy(playerInfo, (info) => info.pos);
+	};
+
 	const getWeight = (pos: string, i: number) => {
 		const weights = weightsByPos[pos]!;
 		let weight = weights[i];
@@ -152,11 +111,12 @@ const ovrByPosFactory = (
 			useValue,
 		}: { depth?: Depth; onlyPos?: string; useValue?: boolean },
 	) => {
-		const playerInfo = getPlayerInfo(players, useValue);
-		playerInfo.sort((a, b) => b.value - a.value);
-
 		let predictedMOV = intercept;
-		for (const [pos, values] of groupValues(playerInfo, onlyPos)) {
+		for (const [pos, group] of getGroups(players, useValue)) {
+			if (onlyPos !== undefined && onlyPos !== pos) {
+				continue;
+			}
+			const values = group.map((info) => info.value);
 			predictedMOV = addTerms(predictedMOV, getTerms(pos, values, depth));
 		}
 
@@ -168,14 +128,11 @@ const ovrByPosFactory = (
 
 	// Players at a position in the order they count towards ovr, with the value used for each. The first numStarters of them are the starters.
 	const getDepth = <P extends Player>(players: P[], pos: string) => {
-		const playerInfo = getPlayerInfo(players, false).filter(
-			(info) => info.pos === pos,
-		);
-		playerInfo.sort((a, b) => b.value - a.value);
+		const group = getGroups(players, false).get(pos) ?? [];
 
 		return {
 			numStarters: weightsByPos[pos]!.length,
-			players: playerInfo.map(({ p, value }) => ({ p, value })),
+			players: group.map(({ p, value }) => ({ p, value })),
 		};
 	};
 
@@ -186,26 +143,11 @@ const ovrByPosFactory = (
 			getTerms(pos, values, "all", (coefficientsByPos[pos] ??= []));
 
 		if (__SPORT === "baseball") {
-			const sorted = players.toSorted((a, b) => b.value - a.value);
-			const evaluate = (candidate?: Player) => {
-				const roster = candidate ? [...players, candidate] : players;
-				let orderedPlayers = sorted;
-				if (candidate) {
-					orderedPlayers = sorted.slice();
-					let index = 0;
-					// Appended candidates follow existing equal-valued players.
-					while (
-						index < sorted.length &&
-						sorted[index]!.value >= candidate.value
-					) {
-						index += 1;
-					}
-					orderedPlayers.splice(index, 0, candidate);
-				}
+			// A new player can change the starters and the bench at every position, so evaluate the whole roster again
+			const evaluate = (roster: Player[]) => {
 				let predictedMOV = intercept;
-				for (const [pos, values] of groupValues(
-					getPlayerInfo(roster, true, orderedPlayers),
-				)) {
+				for (const [pos, group] of getGroups(roster, true)) {
+					const values = group.map((info) => info.value);
 					predictedMOV = addTerms(
 						predictedMOV,
 						getWholeRosterTerms(pos, values),
@@ -215,18 +157,22 @@ const ovrByPosFactory = (
 			};
 
 			return {
-				baseline: evaluate(),
-				withPlayer: (p: Player) => evaluate(p),
+				baseline: evaluate(players),
+				withPlayer: (p: Player) => evaluate([...players, p]),
 			};
 		}
 
-		const playerInfo = getPlayerInfo(players, true);
-		playerInfo.sort((a, b) => b.value - a.value);
-		const groups: Group[] = groupValues(playerInfo).map(([pos, values]) => ({
-			pos,
-			values,
-			terms: getWholeRosterTerms(pos, values),
-		}));
+		const groups: Group[] = Array.from(
+			getGroups(players, true),
+			([pos, group]) => {
+				const values = group.map((info) => info.value);
+				return {
+					pos,
+					values,
+					terms: getWholeRosterTerms(pos, values),
+				};
+			},
+		);
 		const groupsByPos = new Map(groups.map((group) => [group.pos, group]));
 		let baseline = intercept;
 		for (const group of groups) {

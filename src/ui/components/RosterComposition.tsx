@@ -141,6 +141,9 @@ const DepthHeader = ({
 	);
 };
 
+// Only in baseball can players at a position have a different main position, because the bench at each position comes from all bench players
+const SHOW_PLAYER_POS = __SPORT === "baseball";
+
 const DepthRows = ({
 	label,
 	players,
@@ -160,6 +163,11 @@ const DepthRows = ({
 					<RatingsStatsPopover pid={p.pid} />
 				</span>
 			</div>
+			{SHOW_PLAYER_POS ? (
+				<div className="text-nowrap" title="Main position">
+					{p.pos}
+				</div>
+			) : null}
 			{__SPORT === "basketball" ? (
 				<div className="text-end text-nowrap">
 					{p.value} {label}
@@ -178,12 +186,21 @@ const DepthRows = ({
 	));
 };
 
+// Compared to POSITION_COUNTS. Not in basketball, where everything is by rating rather than position, or baseball, where bench players are shared between positions so the number of players at a position doesn't mean much.
+const SHOW_RECOMMENDED_COUNT = bySport({
+	baseball: false,
+	basketball: false,
+	football: true,
+	hockey: true,
+});
+
 // Rows use the body text color, blend into the popover background, and have no borders or rounded corners, so only the hover/focus highlight and chevron mark them as clickable. Rows are as wide as the popover/modal, with padding matching the popover/modal padding, so the highlight reaches the border while the text lines up with the title.
 // The rows share columns (with subgrid), so the label, ranks, and counts line up like a table
 const LIST_GROUP_STYLE = {
 	display: "grid",
-	gridTemplateColumns:
-		__SPORT === "basketball" ? "auto auto auto 1fr" : "auto auto auto auto 1fr",
+	gridTemplateColumns: SHOW_RECOMMENDED_COUNT
+		? "auto auto auto auto 1fr"
+		: "auto auto auto 1fr",
 	columnGap: "0.5rem",
 	"--bs-list-group-action-color": "var(--bs-body-color)",
 	"--bs-list-group-bg": "transparent",
@@ -240,22 +257,19 @@ const DepthDetails = ({
 		<div
 			className="d-grid"
 			style={{
-				// Name, then rating in basketball, ovr/pot, age, and contract
-				gridTemplateColumns:
-					__SPORT === "basketball"
-						? "1fr auto auto auto auto"
-						: "1fr auto auto auto",
+				// Name, then main position in baseball, rating in basketball, ovr/pot, age, and contract
+				gridTemplateColumns: [
+					"1fr",
+					...(SHOW_PLAYER_POS ? ["auto"] : []),
+					...(__SPORT === "basketball" ? ["auto"] : []),
+					"auto auto auto",
+				].join(" "),
 				columnGap: "1rem",
 			}}
 		>
 			<DepthHeader depth="starters" info={info} />
 			<DepthRows label={label} players={info.starters} />
-			<DepthHeader
-				className="mt-2"
-				depth="bench"
-
-				info={info}
-			/>
+			<DepthHeader className="mt-2" depth="bench" info={info} />
 			<DepthRows label={label} players={info.bench} />
 		</div>
 	);
@@ -277,7 +291,7 @@ const HelpText = () => {
 				starters and the bench. For example, if you see:
 			</p>
 			<p>
-				{example} S2 B25{__SPORT === "basketball" ? null : " 2/3"}
+				{example} S2 B25{SHOW_RECOMMENDED_COUNT ? " 2/3" : null}
 			</p>
 			<p>
 				That means the team's starting{" "}
@@ -286,7 +300,13 @@ const HelpText = () => {
 				bench ranks 25th. Better backups count more than worse ones, because
 				they're more likely to play when there are injuries.
 			</p>
-			{__SPORT !== "basketball" ? (
+			{__SPORT === "baseball" ? (
+				<p>
+					The bench at each position is the top 3 backups there (top 5 for RP),
+					so the same bench player can count at several positions.
+				</p>
+			) : null}
+			{SHOW_RECOMMENDED_COUNT ? (
 				<p>
 					The team has two {example}s, but it's recommended to have three. If
 					the roster is too unbalanced, the team may not perform very well,
@@ -348,7 +368,7 @@ const RankKeyList = ({
 						<span>{label.short}</span>
 						<ShortRank depth="starters" info={info} label={label.short} />
 						<ShortRank depth="bench" info={info} label={label.short} />
-						{__SPORT !== "basketball" ? (
+						{SHOW_RECOMMENDED_COUNT ? (
 							<RecommendedCount
 								count={info.starters.length + info.bench.length}
 								pos={rankKey}

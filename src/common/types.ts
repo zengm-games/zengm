@@ -2742,6 +2742,9 @@ export type RosterCompositionPlayer = {
 	name: string;
 	age: number;
 
+	// The player's main position, which can be different from the position being ranked
+	pos: string;
+
 	// At the position being ranked, except in basketball where it's the player's normal ovr and pot
 	ovr: number;
 	pot: number;

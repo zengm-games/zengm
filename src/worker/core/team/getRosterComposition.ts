@@ -155,6 +155,7 @@ export const getRosterComposition = async (
 					pid: p.pid,
 					name: p.name,
 					age: p.age,
+					pos: p.ratings.pos,
 					ovr: __SPORT === "basketball" ? p.ratings.ovr : ovrs[key]!,
 					pot: __SPORT === "basketball" ? p.ratings.pot : pots[key]!,
 					value,

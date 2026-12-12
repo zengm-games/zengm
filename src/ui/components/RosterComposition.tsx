@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { ContractAmount } from "./contract.tsx";
 import { HelpPopover } from "./HelpPopover.tsx";
+import { InjuryIcon } from "./InjuryIcon.tsx";
 import { RatingsStatsPopover } from "./RatingsStatsPopover/index.tsx";
 import { POSITION_COUNTS, TEAM_OVR_RANK_KEYS } from "../../common/constants.ts";
 import { getCols } from "../../common/getCols.ts";
@@ -159,6 +160,7 @@ const DepthRows = ({
 		<Fragment key={p.pid}>
 			<div className="text-nowrap">
 				<a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a>
+				<InjuryIcon injury={p.injury} />
 				<span className="ms-1">
 					<RatingsStatsPopover pid={p.pid} />
 				</span>

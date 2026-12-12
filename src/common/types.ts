@@ -2745,6 +2745,9 @@ export type RosterCompositionPlayer = {
 	// The player's main position, which can be different from the position being ranked
 	pos: string;
 
+	// Only shown, not used in the ranks, which are for a healthy roster
+	injury: PlayerInjury;
+
 	// At the position being ranked, except in basketball where it's the player's normal ovr and pot
 	ovr: number;
 	pot: number;

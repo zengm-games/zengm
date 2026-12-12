@@ -274,17 +274,6 @@ export default defineView({
 				})),
 			];
 
-			const userPlayersAll = await idb.cache.players.indexGetAll(
-				"playersByTid",
-				g.get("userTid"),
-			);
-			const userPlayers = await player.formatAll(userPlayersAll, {
-				attrs: [],
-				ratings: ["pos"],
-				stats: [],
-				season: g.get("season"),
-			});
-
 			const userNextPickYear = await getUserNextPickYear();
 
 			const teamsByTid = await getDraftTeamsByTid(g.get("season"));
@@ -298,7 +287,6 @@ export default defineView({
 				teamsByTid,
 				undrafted,
 				userNextPickYear,
-				userPlayers,
 			};
 		}
 	},

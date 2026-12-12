@@ -174,8 +174,6 @@ export const Mood = ({ className, defaultType, maxWidth, p }: Props) => {
 
 	const showProbWilling = p.tid >= 0;
 
-	const id = `mood-popover-${p.pid}`;
-
 	let signText;
 	if (type === "user") {
 		if (p.tid === userTid) {
@@ -330,7 +328,6 @@ export const Mood = ({ className, defaultType, maxWidth, p }: Props) => {
 
 	return (
 		<ResponsivePopover
-			id={id}
 			modalHeader={modalHeader}
 			modalBody={modalBody}
 			popoverContent={popoverContent}

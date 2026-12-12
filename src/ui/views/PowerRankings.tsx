@@ -6,7 +6,7 @@ import { getCols } from "../../common/getCols.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
 import type { TeamOdds } from "../../worker/core/team/getTeamOdds.ts";
-import { POSITIONS, RATINGS } from "../../common/constants.ts";
+import { TEAM_OVR_RANK_KEYS } from "../../common/constants.ts";
 import { formatOdds, getOddsSortValue } from "../../common/gamePrediction.ts";
 import { TextUnderlineBar } from "../components/TextUnderlineBar.tsx";
 import {
@@ -14,7 +14,6 @@ import {
 	wrappedTeamMovOrDiff,
 } from "../components/MovOrDiff.tsx";
 import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
-import { bySport } from "../../common/sportFunctions.ts";
 import { useLocal } from "../util/local.ts";
 
 const Other = ({
@@ -79,20 +78,11 @@ const PowerRankings = ({
 	const [showHealthy, setShowHealthy] = useState(true);
 	const actualShowHealthy = showHealthy || currentSeason !== season;
 
-	const [otherKeys, otherKeysTitle, otherKeysPrefix] = bySport({
-		baseball: [
-			POSITIONS.filter((pos) => pos !== "DH"),
-			"Position Ranks",
-			"pos",
-		],
-		basketball: [RATINGS, "Rating Ranks", "rating"],
-		football: [
-			POSITIONS.filter((pos) => pos !== "KR" && pos !== "PR"),
-			"Position Ranks",
-			"pos",
-		],
-		hockey: [POSITIONS, "Position Ranks", "pos"],
-	});
+	const otherKeys = TEAM_OVR_RANK_KEYS;
+	const [otherKeysTitle, otherKeysPrefix] =
+		__SPORT === "basketball"
+			? ["Rating Ranks", "rating"]
+			: ["Position Ranks", "pos"];
 
 	const superCols = [
 		{

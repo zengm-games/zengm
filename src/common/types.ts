@@ -2736,3 +2736,36 @@ export type SavedTradingBlock = {
 };
 
 export type TeamNum = 0 | 1;
+
+export type RosterCompositionPlayer = {
+	pid: number;
+	name: string;
+	age: number;
+
+	// At the position being ranked, except in basketball where it's the player's normal ovr and pot
+	ovr: number;
+	pot: number;
+
+	// The rating being ranked, in basketball. Otherwise it's the same as ovr.
+	value: number;
+
+	contract: Pick<FormattedContract, "amount" | "rookie" | "remainingSeasons">;
+	draft: {
+		year: number;
+	};
+};
+
+export type RosterComposition = {
+	// For each of TEAM_OVR_RANK_KEYS, the team's players who count towards that part of team ovr, split into starters and bench, and how the team compares to all teams in each. Strength is from -1 to 1, for how far that part of team ovr is below or above the league average, scaled so it's comparable across keys and so larger values mean a larger effect on team ovr.
+	byKey: Record<
+		string,
+		{
+			starterRank: number;
+			benchRank: number;
+			starterStrength: number;
+			benchStrength: number;
+			starters: RosterCompositionPlayer[];
+			bench: RosterCompositionPlayer[];
+		}
+	>;
+};

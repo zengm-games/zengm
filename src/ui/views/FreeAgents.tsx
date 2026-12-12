@@ -22,7 +22,6 @@ import {
 	type DataTableRow,
 } from "../components/DataTable/index.tsx";
 import { NegotiateButtons } from "../components/NegotiateButtons.tsx";
-import { RosterComposition } from "../components/RosterComposition.tsx";
 import { RosterSalarySummary } from "../components/RosterSalarySummary.tsx";
 import {
 	NegotiationModal,
@@ -121,7 +120,6 @@ const FreeAgents = ({
 	season,
 	stats,
 	type,
-	userPlayers,
 }: View<"freeAgents">) => {
 	const seasonsFreeAgents = useSeasonsFreeAgents();
 
@@ -334,26 +332,23 @@ const FreeAgents = ({
 		<>
 			<MoreLinks type="freeAgents" page="free_agents" />
 			{season === "current" ? (
-				<div className="d-flex gap-5">
-					<div>
-						<RosterSalarySummary
-							capSpace={capSpace}
-							numRosterSpots={numRosterSpots}
-							payroll={payroll}
-						/>
+				<div>
+					<RosterSalarySummary
+						capSpace={capSpace}
+						numRosterSpots={numRosterSpots}
+						payroll={payroll}
+					/>
 
-						{showShowPlayersAffordButton ? (
-							<button
-								className="btn btn-secondary mb-3"
-								onClick={toggleShowAffordablePlayers}
-							>
-								{showAffordablePlayersFilterApplied
-									? "Show players with any asking price"
-									: "Show players you can afford now"}
-							</button>
-						) : null}
-					</div>
-					<RosterComposition players={userPlayers} />
+					{showShowPlayersAffordButton ? (
+						<button
+							className="btn btn-secondary mb-3"
+							onClick={toggleShowAffordablePlayers}
+						>
+							{showAffordablePlayersFilterApplied
+								? "Show players with any asking price"
+								: "Show players you can afford now"}
+						</button>
+					) : null}
 				</div>
 			) : null}
 

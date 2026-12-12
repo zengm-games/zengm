@@ -1,24 +1,26 @@
-import { type ReactNode, useRef, useState } from "react";
-import { OverlayTrigger, Popover } from "react-bootstrap";
+import { type ReactNode, useState } from "react";
+import type { ComponentProps } from "react";
+import { ClickPopover } from "./ClickPopover.tsx";
 import { Modal } from "./Modal.tsx";
 
 export const ResponsivePopover = ({
-	id,
 	modalHeader,
 	modalBody,
+	placement,
 	popoverContent,
+	popoverMaxWidth,
 	renderTarget,
 	toggle,
 }: {
-	id: string;
 	modalHeader: ReactNode;
 	modalBody: ReactNode;
+	placement?: ComponentProps<typeof ClickPopover>["placement"];
 	popoverContent: ReactNode;
+	popoverMaxWidth?: ComponentProps<typeof ClickPopover>["maxWidth"];
 	renderTarget: (props: { onClick?: () => void }) => ReactNode;
 	toggle?: () => void;
 }) => {
 	const [showModal, setShowModal] = useState(false);
-	const ref = useRef(null);
 
 	if (window.mobile) {
 		return (
@@ -46,18 +48,13 @@ export const ResponsivePopover = ({
 	}
 
 	return (
-		<OverlayTrigger
-			trigger="click"
-			placement="auto"
-			overlay={
-				<Popover id={id}>
-					<Popover.Body>{popoverContent}</Popover.Body>
-				</Popover>
-			}
-			rootClose
-			onEnter={toggle}
+		<ClickPopover
+			maxWidth={popoverMaxWidth}
+			placement={placement}
+			onShow={toggle}
+			renderTarget={renderTarget}
 		>
-			<span ref={ref}>{renderTarget({})}</span>
-		</OverlayTrigger>
+			{popoverContent}
+		</ClickPopover>
 	);
 };

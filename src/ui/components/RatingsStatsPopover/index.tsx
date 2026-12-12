@@ -200,8 +200,6 @@ export const RatingsStatsPopover = ({
 		);
 	}
 
-	const id = `ratings-stats-popover-${player.pid}`;
-
 	const modalHeader = nameBlock;
 	const modalBody = (
 		<>
@@ -229,7 +227,6 @@ export const RatingsStatsPopover = ({
 
 	return (
 		<ResponsivePopover
-			id={id}
 			modalHeader={modalHeader}
 			modalBody={modalBody}
 			popoverContent={popoverContent}

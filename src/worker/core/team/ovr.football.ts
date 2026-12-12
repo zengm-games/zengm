@@ -5,7 +5,7 @@ import ovrByPosFactory from "./ovrByPosFactory.ts";
 
 const intercept = -86.54640888008547;
 
-// minLength - number of players at this position who typically play in a game, barring injuries. These are the only players used when wholeRoster is false (normal power rankings).
+// minLength - number of players at this position who typically play in a game, barring injuries. These are the starters, the only players used in team ovr. Players beyond this count get decreasing weights, see getWeight in ovrByPosFactory.
 const weights: Record<PrimaryPosition, number[]> = {
 	QB: [0.12532827],
 	RB: [0.05026595],
@@ -26,5 +26,9 @@ const scale = (predictedMOV: number) => {
 	return Math.round(rawOVR);
 };
 
-const { ovr, prepareWholeRoster } = ovrByPosFactory(weights, intercept, scale);
-export { ovr, prepareWholeRoster };
+const { getDepth, ovr, prepareWholeRoster } = ovrByPosFactory(
+	weights,
+	intercept,
+	scale,
+);
+export { getDepth, ovr, prepareWholeRoster };

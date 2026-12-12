@@ -4,11 +4,8 @@ import type { TeamFiltered } from "../../common/types.ts";
 import { defineView, type ViewArgs } from "../util/defineView.ts";
 import { player, team } from "../core/index.ts";
 import { getTeamOdds, isTeamOddsAvailable } from "../core/team/getTeamOdds.ts";
-import {
-	NOT_REAL_POSITIONS,
-	POSITIONS,
-	RATINGS,
-} from "../../common/constants.ts";
+import { RATINGS } from "../../common/constants.ts";
+import { getOvrsByRankKey, valuesToRanks } from "../core/team/ovrRanks.ts";
 import hasTies from "../core/season/hasTies.ts";
 import { getActualPlayThroughInjuries } from "../core/game/loadTeams.ts";
 import { PHASE } from "../../common/constants.ts";
@@ -39,9 +36,9 @@ const otherToRanks = (
 
 	for (const field of ["other", "otherCurrent"] as const) {
 		for (const key of Object.keys(teams[0].powerRankings[field])) {
-			const values = teams.map((t) => t.powerRankings[field][key]!);
-			const sorted = values.toSorted((a, b) => b - a);
-			const ranks = values.map((value) => sorted.indexOf(value) + 1);
+			const ranks = valuesToRanks(
+				teams.map((t) => t.powerRankings[field][key]!),
+			);
 			for (const [t, rank] of Iterator.zip([teams, ranks], {
 				mode: "strict",
 			})) {
@@ -152,42 +149,16 @@ export const addPowerRankingsStuffToTeams = async <
 		// Modulate point differential by recent record: +10 for 10-0 in last 10 and -10 for 0-10
 		score += -10 + 2 * winsLastTen;
 
-		const other: Record<string, number> = {};
-		const otherCurrent: Record<string, number> = {};
-		if (__SPORT === "basketball") {
-			for (const rating of RATINGS) {
-				other[rating] = team.ovr(teamPlayers, {
-					playoffs: playoffs === "playoffs",
-					rating,
-				});
-				otherCurrent[rating] = team.ovr(teamPlayers, {
-					accountForInjuredPlayers: {
-						numDaysInFuture: 0,
-						playThroughInjuries,
-					},
-					playoffs: playoffs === "playoffs",
-					rating,
-				});
-			}
-		} else {
-			for (const pos of POSITIONS) {
-				if (NOT_REAL_POSITIONS.has(pos)) {
-					continue;
-				}
-				other[pos] = team.ovr(teamPlayers, {
-					playoffs: playoffs === "playoffs",
-					onlyPos: pos,
-				});
-				otherCurrent[pos] = team.ovr(teamPlayers, {
-					accountForInjuredPlayers: {
-						numDaysInFuture: 0,
-						playThroughInjuries,
-					},
-					playoffs: playoffs === "playoffs",
-					onlyPos: pos,
-				});
-			}
-		}
+		const other = getOvrsByRankKey(teamPlayers, {
+			playoffs: playoffs === "playoffs",
+		});
+		const otherCurrent = getOvrsByRankKey(teamPlayers, {
+			accountForInjuredPlayers: {
+				numDaysInFuture: 0,
+				playThroughInjuries,
+			},
+			playoffs: playoffs === "playoffs",
+		});
 
 		return {
 			...t,

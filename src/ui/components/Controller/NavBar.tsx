@@ -5,6 +5,7 @@ import { localActions, useLocal } from "../../util/local.ts";
 import { useViewData } from "../../util/viewManager.tsx";
 import DropdownLinks from "../DropdownLinks.tsx";
 import LogoAndText from "../LogoAndText.tsx";
+import { NavBarRosterComposition } from "./NavBarRosterComposition.tsx";
 import PlayMenu from "../PlayMenu.tsx";
 import { menuItems } from "../../util/menuItems.tsx";
 import type { Phase } from "../../../common/types.ts";
@@ -135,6 +136,7 @@ export const NavBar = ({ updating }: { updating: boolean }) => {
 				) : null}
 				{inLeague ? <PhaseStatusBlock /> : null}
 				<div className="flex-grow-1" />
+				{inLeague ? <NavBarRosterComposition /> : null}
 				<div className="d-none d-sm-flex">
 					<DropdownLinks
 						godMode={godMode}

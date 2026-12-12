@@ -346,24 +346,16 @@ export default defineView({
 			// Default sort, used for the compare players link
 			players = orderBy(players, (p) => p.contract.amount, "desc");
 
-			const userPlayers = await player.formatAll(playersByType.user, {
-				attrs: [],
-				ratings: ["pos"],
-				stats: [],
-				season: g.get("season"),
-			});
-
 			return {
 				capSpace,
 				challengeNoFreeAgents: g.get("challengeNoFreeAgents"),
 				freeAgencySeason,
-				numRosterSpots: g.get("maxRosterSize") - userPlayers.length,
+				numRosterSpots: g.get("maxRosterSize") - playersByType.user.length,
 				payroll: payroll / 1000,
 				players,
 				season,
 				stats: FREE_AGENT_STATS,
 				type,
-				userPlayers,
 			};
 		}
 	},

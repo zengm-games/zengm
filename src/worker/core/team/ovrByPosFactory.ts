@@ -6,6 +6,7 @@ import {
 	getDepthDefense,
 	getDepthPitchers,
 } from "./genDepth.baseball.ts";
+import type { Depth } from "./ovr.ts";
 
 type Player = {
 	value: number;
@@ -16,14 +17,18 @@ type Player = {
 	};
 };
 
-type PlayerInfo = { pos: string; value: number };
+type PlayerInfo<P extends Player = Player> = {
+	p: P;
+	pos: string;
+	value: number;
+};
 type Group = { pos: string; values: number[]; terms: number[] };
 
-const getPlayerInfo = (
-	players: Player[],
-	wholeRoster: boolean | undefined,
+const getPlayerInfo = <P extends Player>(
+	players: P[],
+	useValue: boolean | undefined,
 	orderedPlayers = players,
-) => {
+): PlayerInfo<P>[] => {
 	const baseballPositions = new Map<Player, string>();
 	if (__SPORT === "baseball" && players.length > 0) {
 		// Hypothetical additions can change every starter, so always build fresh
@@ -60,7 +65,7 @@ const getPlayerInfo = (
 		const posOvr = p.ratings.ovrs?.[pos] ?? p.ratings.ovr;
 
 		let value;
-		if (wholeRoster) {
+		if (useValue) {
 			value = p.value;
 			if (pos !== p.ratings.pos) {
 				// value reflects the player's natural position, so adjust it for how well they play the position they were assigned to in the depth chart. Otherwise a good pitcher playing catcher counts as a good catcher.
@@ -70,7 +75,7 @@ const getPlayerInfo = (
 			value = posOvr;
 		}
 
-		return { pos, value };
+		return { p, pos, value };
 	});
 };
 
@@ -120,13 +125,15 @@ const ovrByPosFactory = (
 	const getTerms = (
 		pos: string,
 		values: number[],
-		wholeRoster: boolean | undefined,
+		depth: Depth,
 		coefficients?: number[],
 	) => {
 		const minLength = weightsByPos[pos]!.length;
-		const count = wholeRoster ? Math.max(values.length, minLength) : minLength;
+		const start = depth === "bench" ? minLength : 0;
+		const count =
+			depth === "starters" ? minLength : Math.max(values.length, minLength);
 		const terms = [];
-		for (let i = 0; i < count; i++) {
+		for (let i = start; i < count; i++) {
 			// Prepared batches reuse coefficients, including extrapolated bench
 			// weights. Both evaluators use the same coefficient and padding rules.
 			const weight = coefficients
@@ -139,23 +146,44 @@ const ovrByPosFactory = (
 
 	const ovr = (
 		players: Player[],
-		{ onlyPos, wholeRoster }: { onlyPos?: string; wholeRoster?: boolean },
+		{
+			depth = "starters",
+			onlyPos,
+			useValue,
+		}: { depth?: Depth; onlyPos?: string; useValue?: boolean },
 	) => {
-		const playerInfo = getPlayerInfo(players, wholeRoster);
+		const playerInfo = getPlayerInfo(players, useValue);
 		playerInfo.sort((a, b) => b.value - a.value);
 
 		let predictedMOV = intercept;
 		for (const [pos, values] of groupValues(playerInfo, onlyPos)) {
-			predictedMOV = addTerms(predictedMOV, getTerms(pos, values, wholeRoster));
+			predictedMOV = addTerms(predictedMOV, getTerms(pos, values, depth));
 		}
-		return onlyPos || wholeRoster ? predictedMOV : scale(predictedMOV);
+
+		// The scale was fit for starters rated by ovr, so it doesn't apply to bench players or value
+		return onlyPos || depth !== "starters" || useValue
+			? predictedMOV
+			: scale(predictedMOV);
 	};
 
-	// A preparation belongs to one roster at a point in time. Then you can more efficiently evaluate how adding one player to the team changes ovr, for a set of candidate players (such as draft prospects or free agents). Overall this is just like 2% faster for simming an entire season in FBGM, so not a huge improvement given the complexity, but maybe worth it.
+	// Players at a position in the order they count towards ovr, with the value used for each. The first numStarters of them are the starters.
+	const getDepth = <P extends Player>(players: P[], pos: string) => {
+		const playerInfo = getPlayerInfo(players, false).filter(
+			(info) => info.pos === pos,
+		);
+		playerInfo.sort((a, b) => b.value - a.value);
+
+		return {
+			numStarters: weightsByPos[pos]!.length,
+			players: playerInfo.map(({ p, value }) => ({ p, value })),
+		};
+	};
+
+	// Same as ovr with depth "all" and useValue. A preparation belongs to one roster at a point in time. Then you can more efficiently evaluate how adding one player to the team changes ovr, for a set of candidate players (such as draft prospects or free agents). Overall this is just like 2% faster for simming an entire season in FBGM, so not a huge improvement given the complexity, but maybe worth it.
 	const prepareWholeRoster = (players: Player[]) => {
 		const coefficientsByPos: Record<string, number[]> = {};
 		const getWholeRosterTerms = (pos: string, values: number[]) =>
-			getTerms(pos, values, true, (coefficientsByPos[pos] ??= []));
+			getTerms(pos, values, "all", (coefficientsByPos[pos] ??= []));
 
 		if (__SPORT === "baseball") {
 			const sorted = players.toSorted((a, b) => b.value - a.value);
@@ -247,7 +275,7 @@ const ovrByPosFactory = (
 		};
 	};
 
-	return { ovr, prepareWholeRoster };
+	return { getDepth, ovr, prepareWholeRoster };
 };
 
 export default ovrByPosFactory;

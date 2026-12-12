@@ -19,7 +19,6 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { groupByUnique } from "../../../common/utils.ts";
 import { StickyDraftInfo } from "./StickyDraftInfo.tsx";
 import { wrappedDraftAbbrev } from "../../components/DraftAbbrev.tsx";
-import { RosterComposition } from "../../components/RosterComposition.tsx";
 import { confirm } from "../../util/confirm.tsx";
 import { getCol } from "../../../common/getCol.ts";
 import { PHASE } from "../../../common/constants.ts";
@@ -46,7 +45,6 @@ const Draft = ({
 	teamsByTid,
 	undrafted,
 	userNextPickYear,
-	userPlayers,
 }: View<"draft">) => {
 	const {
 		challengeNoRatings,
@@ -499,17 +497,13 @@ const Draft = ({
 				userNextPickYear={userNextPickYear}
 				userTids={userTids}
 			/>
-			<div className="d-sm-flex gap-3">
-				{messages.length > 0 ? (
-					<div>
-						{messages.map((message, i) => (
-							<Fragment key={i}>{message}</Fragment>
-						))}
-					</div>
-				) : null}
-
-				<RosterComposition className="mb-3" players={userPlayers} />
-			</div>
+			{messages.length > 0 ? (
+				<div>
+					{messages.map((message, i) => (
+						<Fragment key={i}>{message}</Fragment>
+					))}
+				</div>
+			) : null}
 
 			{undrafted.length > 1 ? (
 				<div className="mb-3">

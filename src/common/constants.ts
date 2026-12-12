@@ -610,6 +610,12 @@ export const NOT_REAL_POSITIONS_AWARDS = new Set(
 	}),
 );
 
+// Teams are ranked by the parts of their team ovr from each of these, like on the Power Rankings page. In basketball positions don't matter much, so those parts come from individual ratings instead.
+export const TEAM_OVR_RANK_KEYS: string[] =
+	__SPORT === "basketball"
+		? RATINGS
+		: POSITIONS.filter((pos) => !NOT_REAL_POSITIONS.has(pos));
+
 export const COLA_ALPHA = 1000;
 export const COLA_OPT_OUT_PENALTY = 2000;
 

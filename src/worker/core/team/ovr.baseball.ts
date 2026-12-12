@@ -7,7 +7,7 @@ const intercept = -4.7;
 
 const scale2 = 0.005;
 
-// minLength - number of players at this position who typically play in a game, barring injuries. These are the only players used when wholeRoster is false (normal power rankings).
+// minLength - number of players at this position who typically play in a game, barring injuries. These are the starters, the only players used in team ovr. Players beyond this count get decreasing weights, see getWeight in ovrByPosFactory.
 const weights: Record<Position, number[]> = {
 	SP: [1 * scale2, 1 * scale2, 1 * scale2, 0.9 * scale2, 0.8 * scale2],
 	RP: [0.8 * scale2, 0.8 * scale2, 0.7 * scale2, 0.7 * scale2, 0.6 * scale2],
@@ -28,5 +28,9 @@ const scale = (predictedMOV: number) => {
 	return Math.round(rawOVR);
 };
 
-const { ovr, prepareWholeRoster } = ovrByPosFactory(weights, intercept, scale);
-export { ovr, prepareWholeRoster };
+const { getDepth, ovr, prepareWholeRoster } = ovrByPosFactory(
+	weights,
+	intercept,
+	scale,
+);
+export { getDepth, ovr, prepareWholeRoster };

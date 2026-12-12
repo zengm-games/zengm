@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import { OverlayTrigger, Popover } from "react-bootstrap";
+import { ClickPopover } from "./ClickPopover.tsx";
 import type { FormattedContract } from "../../common/types.ts";
 import { helpers } from "../util/helpers.ts";
 import { useLocal } from "../util/local.ts";
@@ -37,40 +37,31 @@ const RemainingSeasons = ({
 	remainingSeasons: NonNullable<FormattedContract["remainingSeasons"]>;
 }) => {
 	return (
-		<OverlayTrigger
-			trigger="click"
-			placement="auto"
-			overlay={
-				<Popover>
-					<Popover.Body>
-						<ul className="list-unstyled mb-0">
-							{remainingSeasons.map(({ season, amount }) => (
-								<li
-									key={season}
-									className="d-flex justify-content-between gap-3"
-								>
-									<div>{season}</div>
-									<div>{helpers.formatCurrency(amount, "M")}</div>
-								</li>
-							))}
-						</ul>
-					</Popover.Body>
-				</Popover>
-			}
-			rootClose
+		<ClickPopover
+			renderTarget={({ onClick }) => (
+				<button
+					onClick={onClick}
+					className={clsx(
+						"btn btn-link p-0 border-0 align-baseline text-reset",
+						hangingAsterisk ? "position-relative" : undefined,
+					)}
+					title="Different amounts in different seasons"
+					type="button"
+				>
+					{children}
+					{hangingAsterisk ? <span className="position-absolute">*</span> : "*"}
+				</button>
+			)}
 		>
-			<button
-				className={clsx(
-					"btn btn-link p-0 border-0 align-baseline text-reset",
-					hangingAsterisk ? "position-relative" : undefined,
-				)}
-				title="Different amounts in different seasons"
-				type="button"
-			>
-				{children}
-				{hangingAsterisk ? <span className="position-absolute">*</span> : "*"}
-			</button>
-		</OverlayTrigger>
+			<ul className="list-unstyled mb-0">
+				{remainingSeasons.map(({ season, amount }) => (
+					<li key={season} className="d-flex justify-content-between gap-3">
+						<div>{season}</div>
+						<div>{helpers.formatCurrency(amount, "M")}</div>
+					</li>
+				))}
+			</ul>
+		</ClickPopover>
 	);
 };
 

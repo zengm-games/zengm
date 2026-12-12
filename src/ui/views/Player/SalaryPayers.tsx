@@ -1,4 +1,4 @@
-import { OverlayTrigger, Popover } from "react-bootstrap";
+import { ClickPopover } from "../../components/ClickPopover.tsx";
 import type { PlayerSalaryRow } from "../../../common/types.ts";
 import { TeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
 import { helpers } from "../../util/helpers.ts";
@@ -38,38 +38,29 @@ const SalaryPayers = ({
 	}
 
 	return (
-		<OverlayTrigger
-			trigger="click"
-			placement="auto"
-			overlay={
-				<Popover>
-					<Popover.Body>
-						<ul className="list-unstyled mb-0">
-							{payers.map((payer) => (
-								<li
-									key={payer.tid}
-									className="d-flex justify-content-between gap-2"
-								>
-									<div>
-										<PayerAbbrev payer={payer} season={season} />
-									</div>
-									<div>{helpers.formatCurrency(payer.amount, "M")}</div>
-								</li>
-							))}
-						</ul>
-					</Popover.Body>
-				</Popover>
-			}
-			rootClose
+		<ClickPopover
+			renderTarget={({ onClick }) => (
+				<button
+					onClick={onClick}
+					className="btn btn-link p-0"
+					title="Paid by multiple teams"
+					type="button"
+				>
+					{payers[0]!.abbrev}+{payers.length - 1}
+				</button>
+			)}
 		>
-			<button
-				className="btn btn-link p-0"
-				title="Paid by multiple teams"
-				type="button"
-			>
-				{payers[0]!.abbrev}+{payers.length - 1}
-			</button>
-		</OverlayTrigger>
+			<ul className="list-unstyled mb-0">
+				{payers.map((payer) => (
+					<li key={payer.tid} className="d-flex justify-content-between gap-2">
+						<div>
+							<PayerAbbrev payer={payer} season={season} />
+						</div>
+						<div>{helpers.formatCurrency(payer.amount, "M")}</div>
+					</li>
+				))}
+			</ul>
+		</ClickPopover>
 	);
 };
 

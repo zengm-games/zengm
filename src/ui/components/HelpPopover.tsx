@@ -1,5 +1,5 @@
-import { OverlayTrigger, Popover } from "react-bootstrap";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { ClickPopover } from "./ClickPopover.tsx";
 
 export const HelpPopover = ({
 	children,
@@ -19,26 +19,20 @@ export const HelpPopover = ({
 	}
 	className += " icon-button glyphicon glyphicon-question-sign help-icon";
 
-	const id = useId();
-
 	return (
-		<OverlayTrigger
-			trigger="click"
-			placement="auto"
-			overlay={
-				<Popover id={id}>
-					{title ? <Popover.Header as="h3">{title}</Popover.Header> : null}
-					<Popover.Body>{children}</Popover.Body>
-				</Popover>
-			}
-			rootClose
+		<ClickPopover
+			header={title}
+			renderTarget={({ onClick }) => (
+				<button
+					type="button"
+					className={className}
+					style={style}
+					aria-label={title ? `Help: ${title}` : "Help"}
+					onClick={onClick}
+				/>
+			)}
 		>
-			<button
-				type="button"
-				className={className}
-				style={style}
-				aria-label={title ? `Help: ${title}` : "Help"}
-			/>
-		</OverlayTrigger>
+			{children}
+		</ClickPopover>
 	);
 };

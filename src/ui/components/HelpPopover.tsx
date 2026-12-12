@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import { ClickPopover } from "./ClickPopover.tsx";
 
@@ -14,18 +15,16 @@ export const HelpPopover = ({
 	};
 	title?: string;
 }) => {
-	if (!className) {
-		className = "";
-	}
-	className += " icon-button glyphicon glyphicon-question-sign help-icon";
-
 	return (
 		<ClickPopover
 			header={title}
 			renderTarget={({ onClick }) => (
 				<button
 					type="button"
-					className={className}
+					className={clsx(
+						className,
+						"icon-button glyphicon glyphicon-question-sign help-icon",
+					)}
 					style={style}
 					aria-label={title ? `Help: ${title}` : "Help"}
 					onClick={onClick}

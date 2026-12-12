@@ -39,7 +39,10 @@ export const ResponsivePopover = ({
 						setShowModal(false);
 					}}
 				>
-					<Modal.Header closeButton>{modalHeader}</Modal.Header>
+					<Modal.Header closeButton>
+						{/* Wrapped because .modal-header is a flex container, which would make each part of the header a separate flex item and drop spaces between them */}
+						<div>{modalHeader}</div>
+					</Modal.Header>
 					<Modal.Body>{modalBody}</Modal.Body>
 				</Modal>
 			</>

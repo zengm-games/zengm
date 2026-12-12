@@ -5527,7 +5527,6 @@ const validatePlayoffSettings = ({
 	});
 };
 
-// For the user's team, available everywhere from the navbar
 const getRosterComposition = () => {
 	return team.getRosterComposition(g.get("userTid"));
 };

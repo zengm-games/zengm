@@ -42,7 +42,13 @@ const ovrByPosFactory = (
 	weightsByPos: Record<string, number[]>,
 	intercept: number,
 	scale: (predictedMOV: number) => number,
+	// Positions where fewer players are starters than the ones in weightsByPos, which all count in normal team ovr
+	numStartersByPos: Record<string, number> = {},
 ) => {
+	// Starters are only used to split players into starters and bench for roster composition
+	const getNumStarters = (pos: string) =>
+		numStartersByPos[pos] ?? weightsByPos[pos]!.length;
+
 	// Players counted at each position, sorted by value. Outside of baseball, that's just every player at their natural position.
 	const getGroups = <P extends Player>(
 		players: P[],
@@ -50,7 +56,7 @@ const ovrByPosFactory = (
 	): Map<string, PositionGroupPlayer<P>[]> => {
 		if (__SPORT === "baseball") {
 			return getPositionGroups(players, {
-				getNumStarters: (pos) => weightsByPos[pos]!.length,
+				getNumStarters,
 				getValue: (p, pos) => getValue(p, pos, useValue),
 			});
 		}
@@ -81,18 +87,25 @@ const ovrByPosFactory = (
 		return weight;
 	};
 
+	// depth undefined means normal team ovr, which counts the players in weightsByPos
 	const getTerms = (
 		pos: string,
 		values: number[],
-		depth: Depth,
+		depth: Depth | undefined,
 		coefficients?: number[],
 	) => {
 		const minLength = weightsByPos[pos]!.length;
-		const start = depth === "bench" ? minLength : 0;
-		const count =
-			depth === "starters" ? minLength : Math.max(values.length, minLength);
+		let start = 0;
+		let end = Math.max(values.length, minLength);
+		if (depth === undefined) {
+			end = minLength;
+		} else if (depth === "starters") {
+			end = getNumStarters(pos);
+		} else if (depth === "bench") {
+			start = getNumStarters(pos);
+		}
 		const terms = [];
-		for (let i = start; i < count; i++) {
+		for (let i = start; i < end; i++) {
 			// Prepared batches reuse coefficients, including extrapolated bench
 			// weights. Both evaluators use the same coefficient and padding rules.
 			const weight = coefficients
@@ -106,7 +119,7 @@ const ovrByPosFactory = (
 	const ovr = (
 		players: Player[],
 		{
-			depth = "starters",
+			depth,
 			onlyPos,
 			useValue,
 		}: { depth?: Depth; onlyPos?: string; useValue?: boolean },
@@ -120,8 +133,8 @@ const ovrByPosFactory = (
 			predictedMOV = addTerms(predictedMOV, getTerms(pos, values, depth));
 		}
 
-		// The scale was fit for starters rated by ovr, so it doesn't apply to bench players or value
-		return onlyPos || depth !== "starters" || useValue
+		// The scale was fit for normal team ovr rated by ovr, so it doesn't apply to other subsets of players or value
+		return onlyPos || depth !== undefined || useValue
 			? predictedMOV
 			: scale(predictedMOV);
 	};
@@ -131,7 +144,7 @@ const ovrByPosFactory = (
 		const group = getGroups(players, false).get(pos) ?? [];
 
 		return {
-			numStarters: weightsByPos[pos]!.length,
+			numStarters: getNumStarters(pos),
 			players: group.map(({ p, value }) => ({ p, value })),
 		};
 	};

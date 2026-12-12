@@ -5,7 +5,7 @@ import ovrByPosFactory from "./ovrByPosFactory.ts";
 
 const intercept = -9.269895772377641;
 
-// minLength - number of players at this position who typically play in a game, barring injuries. These are the starters, the only players used in team ovr. Players beyond this count get decreasing weights, see getWeight in ovrByPosFactory.
+// minLength - number of players at this position who typically play in a game, barring injuries. These are the only players used in normal team ovr, and they're the starters except where numStarters says otherwise. Players beyond this count get decreasing weights, see getWeight in ovrByPosFactory.
 const weights: Record<Position, number[]> = {
 	C: [0.01062436, 0.0118963, 0.01141282, 0.00359347],
 	W: [
@@ -24,9 +24,15 @@ const scale = (predictedMOV: number) => {
 	return Math.round(rawOVR);
 };
 
+// The backup goalie counts in normal team ovr because he starts some games, but he's not a starter in roster composition
+const numStarters = {
+	G: 1,
+};
+
 const { getDepth, ovr, prepareWholeRoster } = ovrByPosFactory(
 	weights,
 	intercept,
 	scale,
+	numStarters,
 );
 export { getDepth, ovr, prepareWholeRoster };

@@ -25,7 +25,7 @@ type Options = {
 		numDaysInFuture: number;
 		playThroughInjuries: [number, number];
 	};
-	// Which players count. Defaults to the ones used in normal team ovr, which is starters except in basketball where it's all. Bench players get decreasing weights.
+	// Which players count. Defaults to the ones used in normal team ovr: all in basketball, otherwise the starters, plus the backup goalie in hockey since he starts some games. Bench players get decreasing weights.
 	depth?: Depth;
 	onlyPos?: string;
 	playoffs?: boolean;

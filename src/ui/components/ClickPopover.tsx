@@ -1,11 +1,52 @@
 import {
 	type CSSProperties,
 	type ReactNode,
+	useCallback,
+	useEffect,
 	useId,
 	useRef,
 	useState,
 } from "react";
 import { Overlay, type OverlayProps, Popover } from "react-bootstrap";
+import type { OverlayInjectedProps } from "react-bootstrap/Overlay";
+
+// Popper only repositions on scroll and resize events, so when the content changes size while open (like data loading, or switching to wider content), the popover would stay where it was positioned for the old size, and then jump to the right place when closing. So also reposition whenever the popover changes size.
+const RepositioningPopover = ({
+	popper,
+	ref,
+	...props
+}: OverlayInjectedProps & {
+	children: ReactNode;
+	id: string;
+	onClickCapture: (event: { nativeEvent: Event }) => void;
+	onKeyUpCapture: (event: { nativeEvent: Event }) => void;
+}) => {
+	const [element, setElement] = useState<HTMLElement | null>(null);
+
+	useEffect(() => {
+		if (!element) {
+			return;
+		}
+
+		const observer = new ResizeObserver(() => {
+			popper.scheduleUpdate?.();
+		});
+		observer.observe(element);
+		return () => {
+			observer.disconnect();
+		};
+	}, [element, popper]);
+
+	const mergedRef = useCallback(
+		(node: HTMLElement | null) => {
+			setElement(node);
+			ref(node);
+		},
+		[ref],
+	);
+
+	return <Popover {...props} ref={mergedRef} popper={popper} />;
+};
 
 // A popover that opens when its target is clicked and closes when you click elsewhere or press escape.
 //
@@ -22,13 +63,17 @@ export const ClickPopover = ({
 	header?: ReactNode;
 	// Overrides the default max width of popovers, like "none" to fit wide content
 	maxWidth?: CSSProperties["maxWidth"];
-	onShow?: () => void;
+	// If this returns a promise (like for loading data), the popover is shown after it resolves, so it's positioned for its real content rather than for a loading placeholder of a different size
+	onShow?: () => void | Promise<void>;
 	placement?: OverlayProps["placement"];
 	renderTarget: (props: { onClick: () => void }) => ReactNode;
 }) => {
 	const id = useId();
 	const [show, setShow] = useState(false);
 	const [target, setTarget] = useState<HTMLSpanElement | null>(null);
+
+	// Ignore clicks while waiting for onShow
+	const opening = useRef(false);
 
 	// The most recent native event that passed through this popover in the React tree. Clicks and keyups first go through React's handlers and then reach the document listener that calls onHide, so onHide can check if its event came from inside.
 	const insideEvent = useRef<Event | undefined>(undefined);
@@ -40,11 +85,22 @@ export const ClickPopover = ({
 		<>
 			<span ref={setTarget}>
 				{renderTarget({
-					onClick: () => {
-						if (!show) {
-							onShow?.();
+					onClick: async () => {
+						if (show) {
+							setShow(false);
+							return;
 						}
-						setShow(!show);
+
+						if (opening.current) {
+							return;
+						}
+						opening.current = true;
+						try {
+							await onShow?.();
+						} finally {
+							opening.current = false;
+						}
+						setShow(true);
 					},
 				})}
 			</span>
@@ -61,15 +117,22 @@ export const ClickPopover = ({
 					}
 				}}
 			>
-				<Popover
-					id={id}
-					style={maxWidth !== undefined ? { maxWidth } : undefined}
-					onClickCapture={recordInsideEvent}
-					onKeyUpCapture={recordInsideEvent}
-				>
-					{header ? <Popover.Header as="h3">{header}</Popover.Header> : null}
-					<Popover.Body>{children}</Popover.Body>
-				</Popover>
+				{(overlayProps) => (
+					<RepositioningPopover
+						{...overlayProps}
+						id={id}
+						style={
+							maxWidth !== undefined
+								? { ...overlayProps.style, maxWidth }
+								: overlayProps.style
+						}
+						onClickCapture={recordInsideEvent}
+						onKeyUpCapture={recordInsideEvent}
+					>
+						{header ? <Popover.Header as="h3">{header}</Popover.Header> : null}
+						<Popover.Body>{children}</Popover.Body>
+					</RepositioningPopover>
+				)}
 			</Overlay>
 		</>
 	);

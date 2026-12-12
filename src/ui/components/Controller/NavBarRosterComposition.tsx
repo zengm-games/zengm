@@ -18,23 +18,28 @@ export const NavBarRosterComposition = () => {
 	// Position (or rating in basketball) whose details are shown instead of the list
 	const [selectedKey, setSelectedKey] = useState<string | undefined>();
 
+	// Called before opening, so it opens with the data already loaded
 	const loadData = async () => {
-		setSelectedKey(undefined);
-		setRosterComposition(undefined);
-		setRosterComposition(
-			await toWorker("main", "getRosterComposition", undefined),
+		const newRosterComposition = await toWorker(
+			"main",
+			"getRosterComposition",
+			undefined,
 		);
+		setSelectedKey(undefined);
+		setRosterComposition(newRosterComposition);
 	};
 
-	const body = rosterComposition ? (
-		<RosterCompositionBody
-			rosterComposition={rosterComposition}
-			selectedKey={selectedKey}
-			onSelect={setSelectedKey}
-		/>
-	) : (
-		<div>Loading...</div>
-	);
+	// rosterComposition is only undefined if the user's team doesn't exist
+	let body = null;
+	if (rosterComposition) {
+		body = (
+			<RosterCompositionBody
+				rosterComposition={rosterComposition}
+				selectedKey={selectedKey}
+				onSelect={setSelectedKey}
+			/>
+		);
+	}
 
 	const title =
 		selectedKey === undefined ? (
@@ -68,9 +73,7 @@ export const NavBarRosterComposition = () => {
 							<span className="glyphicon glyphicon-th-list" />
 						</button>
 					)}
-					toggle={() => {
-						void loadData();
-					}}
+					toggle={loadData}
 				/>
 			</Nav.Item>
 		</Nav>

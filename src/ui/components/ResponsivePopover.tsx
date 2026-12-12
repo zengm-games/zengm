@@ -18,7 +18,8 @@ export const ResponsivePopover = ({
 	popoverContent: ReactNode;
 	popoverMaxWidth?: ComponentProps<typeof ClickPopover>["maxWidth"];
 	renderTarget: (props: { onClick?: () => void }) => ReactNode;
-	toggle?: () => void;
+	// Called when opening. If this returns a promise, the popover/modal opens after it resolves.
+	toggle?: () => void | Promise<void>;
 }) => {
 	const [showModal, setShowModal] = useState(false);
 
@@ -26,11 +27,9 @@ export const ResponsivePopover = ({
 		return (
 			<>
 				{renderTarget({
-					onClick: () => {
+					onClick: async () => {
+						await toggle?.();
 						setShowModal(true);
-						if (toggle) {
-							toggle();
-						}
 					},
 				})}
 				<Modal

@@ -41,6 +41,9 @@ const genRatings = (sport: Sport) => {
 			minimum: 0,
 			maximum: 100,
 		},
+		progsRerolled: {
+			const: true,
+		},
 		season: {
 			type: "integer",
 		},

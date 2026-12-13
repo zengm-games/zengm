@@ -132,6 +132,7 @@ export type PlayerRatings = {
 	fuzz: number;
 	injuryIndex?: number;
 	locked?: boolean;
+	progsRerolled?: true;
 	ovr: number;
 	pot: number;
 	ovrs: Record<Position, number>;

@@ -66,6 +66,9 @@ const changeRatings = async (
 		season: current.season,
 		fuzz: current.fuzz,
 		injuryIndex: undefined,
+
+		// Flag both reroll and clear, as an audit log for multiplayer leagues. This also replaces any flag copied from last season's row.
+		progsRerolled: true,
 	};
 
 	// develop can change weight in football, but changing progs should only affect ratings
@@ -81,8 +84,8 @@ const changeRatings = async (
 	p.weight = weight;
 };
 
-// Audit log for multiplayer leagues, see numProgRerolls in defaultGameAttributes
-const recordReroll = async () => {
+// Audit log for multiplayer leagues, see numProgRerolls in defaultGameAttributes. Counts both rerolls and clears.
+const recordProgsChange = async () => {
 	await setGameAttributes({
 		numProgRerolls: g.get("numProgRerolls") + 1,
 	});
@@ -97,9 +100,7 @@ export const changeProgs = async (p: Player, type: ProgsChangeType) => {
 	await changeRatings(p, rows, type, await getCoachingLevel(p.tid));
 	await updateValues(p);
 
-	if (type === "reroll") {
-		await recordReroll();
-	}
+	await recordProgsChange();
 };
 
 // Change progs for every player on a team (or every player in the league, if tid is undefined) where that's possible, and return the players that changed
@@ -140,8 +141,8 @@ export const changeProgsBulk = async ({
 		await updateValues(p);
 	}
 
-	if (type === "reroll" && playersChanged.length > 0) {
-		await recordReroll();
+	if (playersChanged.length > 0) {
+		await recordProgsChange();
 	}
 
 	return playersChanged;

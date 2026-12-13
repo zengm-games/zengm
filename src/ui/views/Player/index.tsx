@@ -173,8 +173,12 @@ const Player2 = ({
 							key: i,
 							data: [
 								{
+									classNames: r.progsRerolled ? "god-mode" : undefined,
 									searchValue: r.season,
 									sortValue: i,
+									title: r.progsRerolled
+										? "Progs were rerolled or cleared in God Mode"
+										: undefined,
 									value: (
 										<>
 											<SeasonLink pid={player.pid} season={r.season} />{" "}

@@ -17,6 +17,9 @@ const addRatingsRow = (
 		injuryIndex: undefined,
 	};
 
+	// Only applies to the row where the progs were rerolled, not a new season's row or an injury row
+	delete newRatings.progsRerolled;
+
 	if (scoutingLevel !== undefined) {
 		newRatings.fuzz = (newRatings.fuzz + genFuzz(scoutingLevel)) / 2;
 	}

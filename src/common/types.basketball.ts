@@ -79,6 +79,7 @@ export type PlayerRatings = {
 	ins: number;
 	jmp: number;
 	locked?: boolean;
+	progsRerolled?: true;
 	oiq: number;
 	ovr: number;
 	pos: string;

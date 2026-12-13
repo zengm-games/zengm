@@ -604,7 +604,8 @@ const processRatings = (
 				attr !== "season" &&
 				attr !== "hgt" &&
 				attr !== "pos" &&
-				attr !== "injuryIndex"
+				attr !== "injuryIndex" &&
+				attr !== "progsRerolled"
 			) {
 				row[attr] = player.fuzzRating(pr[attr], pr.fuzz);
 			} else {

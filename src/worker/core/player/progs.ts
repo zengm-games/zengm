@@ -68,7 +68,7 @@ const changeRatings = async (
 		injuryIndex: undefined,
 
 		// Flag both reroll and clear, as an audit log for multiplayer leagues. This also replaces any flag copied from last season's row.
-		progsRerolled: true,
+		godMode: true,
 	};
 
 	// develop can change weight in football, but changing progs should only affect ratings

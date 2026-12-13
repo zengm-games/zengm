@@ -162,6 +162,11 @@ const develop = async (
 		}
 	}
 
+	// Locked ratings skipped progs, so they're different than they would have been without God Mode
+	if (ratings.locked && years > 0) {
+		ratings.godMode = true;
+	}
+
 	// years===0 condition is so editing locked player in God Mode will update ovr and pot
 	if (!ratings.locked || years === 0) {
 		// Run these even for players developing 0 seasons

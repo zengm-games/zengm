@@ -173,11 +173,11 @@ const Player2 = ({
 							key: i,
 							data: [
 								{
-									classNames: r.progsRerolled ? "god-mode" : undefined,
+									classNames: r.godMode ? "god-mode" : undefined,
 									searchValue: r.season,
 									sortValue: i,
-									title: r.progsRerolled
-										? "Progs were rerolled or cleared in God Mode"
+									title: r.godMode
+										? "Ratings were changed in God Mode"
 										: undefined,
 									value: (
 										<>

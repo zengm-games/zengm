@@ -5142,6 +5142,17 @@ const upsertCustomizedPlayer = async (
 	// Contracts can't be edited directly in the UI, so use the current ones, which might have changed since the UI got them (like payments from games played)
 	const prevPlayer =
 		p.pid !== undefined ? await idb.merged.players.get(p.pid) : undefined;
+
+	// Flag edited ratings, as an audit log for multiplayer leagues. Only the latest ratings row can be edited on the Customize Player page, and only in God Mode.
+	if (prevPlayer) {
+		const ratings = last(p.ratings);
+		const prevRatings = last(prevPlayer.ratings);
+		if (
+			RATINGS.some((key) => (ratings as any)[key] !== (prevRatings as any)[key])
+		) {
+			ratings.godMode = true;
+		}
+	}
 	p.contracts = prevPlayer ? helpers.deepCopy(prevPlayer.contracts) : [];
 	applyCustomizedContract(p, originalTid, contractInput, contractSeasons);
 	updateOwedByTids(p);

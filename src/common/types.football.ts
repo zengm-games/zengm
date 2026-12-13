@@ -192,7 +192,7 @@ export type PlayerRatings = {
 	skills: string[];
 	injuryIndex?: number;
 	locked?: boolean;
-	progsRerolled?: true;
+	godMode?: true;
 };
 
 export type RatingKey =

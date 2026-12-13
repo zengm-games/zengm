@@ -41,7 +41,7 @@ const genRatings = (sport: Sport) => {
 			minimum: 0,
 			maximum: 100,
 		},
-		progsRerolled: {
+		godMode: {
 			const: true,
 		},
 		season: {

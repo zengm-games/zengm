@@ -1250,8 +1250,8 @@ export type MinimalPlayerRatings = {
 	spd: number;
 	endu: number;
 	locked?: boolean;
-	// Set if this season's progs were rerolled or cleared in God Mode, otherwise not present
-	progsRerolled?: true;
+	// Set if these ratings were changed in God Mode (progs rerolled or cleared, edited on the Customize Player page, or locked so progs were skipped), otherwise not present
+	godMode?: true;
 };
 
 export type PlayerWithoutKey<PlayerRatings = MinimalPlayerRatings> = {
@@ -1485,7 +1485,7 @@ type PlayerRatingsPlus = Record<PlayerRatingKey, number> & {
 	ovr: number;
 	pos: string;
 	pot: number;
-	progsRerolled?: true;
+	godMode?: true;
 	season: number;
 	skills: string[];
 	tid: number | undefined;

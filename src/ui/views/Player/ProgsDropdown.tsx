@@ -25,7 +25,8 @@ export const ProgsDropdown = ({
 				title="Change progs"
 				variant="no-class"
 			>
-				Progs
+				{/* Just the arrow on small screens, otherwise the ratings overview header can overflow */}
+				<span className="d-none d-md-inline">Progs</span>
 			</Dropdown.Toggle>
 			<Dropdown.Menu>
 				<Dropdown.Item onClick={() => changeProgs("reroll")}>

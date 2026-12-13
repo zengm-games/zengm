@@ -65,7 +65,7 @@ export const NavBarRosterComposition = () => {
 					renderTarget={({ onClick }) => (
 						<button
 							type="button"
-							className="nav-link"
+							className="nav-link px-2"
 							title="Roster composition"
 							aria-label="Roster composition"
 							onClick={onClick}

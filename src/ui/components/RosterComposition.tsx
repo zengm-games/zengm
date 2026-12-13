@@ -2,13 +2,14 @@ import clsx from "clsx";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { ContractAmount } from "./contract.tsx";
 import { HelpPopover } from "./HelpPopover.tsx";
-import { InjuryIcon } from "./InjuryIcon.tsx";
-import { RatingsStatsPopover } from "./RatingsStatsPopover/index.tsx";
+import { PlayerNameLabels } from "./PlayerNameLabels.tsx";
 import { POSITION_COUNTS, TEAM_OVR_RANK_KEYS } from "../../common/constants.ts";
 import { getCols } from "../../common/getCols.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import type {
 	RosterComposition as RosterCompositionType,
+	RosterCompositionDepth,
+	RosterCompositionKey,
 	RosterCompositionPlayer,
 } from "../../common/types.ts";
 import { gradientStyleFactory } from "../util/gradientStyleFactory.ts";
@@ -38,35 +39,24 @@ export const getRankKeyTitle = (rankKey: string) => {
 	return `${getRosterCompositionLabel(rankKey).long} rankings`;
 };
 
-type DepthRankInfo = Pick<
-	RosterCompositionType["byKey"][string],
-	| "bench"
-	| "benchRank"
-	| "benchStrength"
-	| "starterRank"
-	| "starterStrength"
-	| "starters"
->;
-
-const getDepthName = (depth: "starters" | "bench", info: DepthRankInfo) => {
+const getDepthName = (
+	depth: RosterCompositionDepth,
+	info: RosterCompositionKey,
+) => {
 	if (depth === "bench") {
 		return "Bench";
 	}
 
-	return info.starters.length === 1 ? "Starter" : "Starters";
-};
-
-const getDepthRank = (depth: "starters" | "bench", info: DepthRankInfo) => {
-	return depth === "starters" ? info.starterRank : info.benchRank;
+	return info.starters.players.length === 1 ? "Starter" : "Starters";
 };
 
 // Tooltip in RankKeyList, which needs to say which position/rating it is
 const getDepthRankTooltip = (
 	label: string,
-	depth: "starters" | "bench",
-	info: DepthRankInfo,
+	depth: RosterCompositionDepth,
+	info: RosterCompositionKey,
 ) => {
-	return `${label} ${getDepthName(depth, info).toLowerCase()} rank: ${helpers.ordinal(getDepthRank(depth, info))}`;
+	return `${label} ${getDepthName(depth, info).toLowerCase()} rank: ${helpers.ordinal(info[depth].rank)}`;
 };
 
 const strengthStyle = gradientStyleFactory(-1, 0, 0, 1);
@@ -81,17 +71,14 @@ const Rank = ({
 }: {
 	children: ReactNode;
 	className?: string;
-	depth: "starters" | "bench";
-	info: DepthRankInfo;
+	depth: RosterCompositionDepth;
+	info: RosterCompositionKey;
 	title?: string;
 }) => {
-	const strength =
-		depth === "starters" ? info.starterStrength : info.benchStrength;
-
 	return (
 		<span
 			className={clsx("px-1 rounded", className)}
-			style={strengthStyle(strength)}
+			style={strengthStyle(info[depth].strength)}
 			title={title}
 		>
 			{children}
@@ -105,8 +92,8 @@ const ShortRank = ({
 	info,
 	label,
 }: {
-	depth: "starters" | "bench";
-	info: DepthRankInfo;
+	depth: RosterCompositionDepth;
+	info: RosterCompositionKey;
 	label: string;
 }) => {
 	return (
@@ -117,7 +104,7 @@ const ShortRank = ({
 			title={getDepthRankTooltip(label, depth, info)}
 		>
 			{depth === "starters" ? "S" : "B"}
-			{getDepthRank(depth, info)}
+			{info[depth].rank}
 		</Rank>
 	);
 };
@@ -129,14 +116,14 @@ const DepthHeader = ({
 	info,
 }: {
 	className?: string;
-	depth: "starters" | "bench";
-	info: DepthRankInfo;
+	depth: RosterCompositionDepth;
+	info: RosterCompositionKey;
 }) => {
 	return (
 		<b className={className} style={FULL_WIDTH}>
 			{getDepthName(depth, info)}:{" "}
 			<Rank depth={depth} info={info}>
-				{helpers.ordinal(getDepthRank(depth, info))}
+				{helpers.ordinal(info[depth].rank)}
 			</Rank>
 		</b>
 	);
@@ -159,11 +146,7 @@ const DepthRows = ({
 	return players.map((p) => (
 		<Fragment key={p.pid}>
 			<div className="text-nowrap">
-				<a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a>
-				<InjuryIcon injury={p.injury} />
-				<span className="ms-1">
-					<RatingsStatsPopover pid={p.pid} />
-				</span>
+				<PlayerNameLabels injury={p.injury} legacyName={p.name} pid={p.pid} />
 			</div>
 			{SHOW_PLAYER_POS ? (
 				<div className="text-nowrap" title="Main position">
@@ -250,7 +233,7 @@ const DepthDetails = ({
 	info,
 	rankKey,
 }: {
-	info: RosterCompositionType["byKey"][string];
+	info: RosterCompositionKey;
 	rankKey: string;
 }) => {
 	const label = getRosterCompositionLabel(rankKey).short;
@@ -270,9 +253,9 @@ const DepthDetails = ({
 			}}
 		>
 			<DepthHeader depth="starters" info={info} />
-			<DepthRows label={label} players={info.starters} />
+			<DepthRows label={label} players={info.starters.players} />
 			<DepthHeader className="mt-2" depth="bench" info={info} />
-			<DepthRows label={label} players={info.bench} />
+			<DepthRows label={label} players={info.bench.players} />
 		</div>
 	);
 };
@@ -372,7 +355,7 @@ const RankKeyList = ({
 						<ShortRank depth="bench" info={info} label={label.short} />
 						{SHOW_RECOMMENDED_COUNT ? (
 							<RecommendedCount
-								count={info.starters.length + info.bench.length}
+								count={info.starters.players.length + info.bench.players.length}
 								pos={rankKey}
 							/>
 						) : null}

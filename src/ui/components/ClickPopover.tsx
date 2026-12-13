@@ -121,11 +121,7 @@ export const ClickPopover = ({
 					<RepositioningPopover
 						{...overlayProps}
 						id={id}
-						style={
-							maxWidth !== undefined
-								? { ...overlayProps.style, maxWidth }
-								: overlayProps.style
-						}
+						style={{ ...overlayProps.style, maxWidth }}
 						onClickCapture={recordInsideEvent}
 						onKeyUpCapture={recordInsideEvent}
 					>

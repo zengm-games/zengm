@@ -5,15 +5,14 @@ import {
 } from "../../../common/constants.ts";
 import type {
 	RosterComposition,
+	RosterCompositionDepth,
 	RosterCompositionPlayer,
 } from "../../../common/types.ts";
 import { idb } from "../../db/index.ts";
-import { g } from "../../util/index.ts";
+import { g, helpers } from "../../util/index.ts";
 import player from "../player/index.ts";
 import { getDepth } from "./ovr.ts";
 import { getOvrsByRankKey, valuesToRanks } from "./ovrRanks.ts";
-
-type Depth = "starters" | "bench";
 
 const getImpacts = (ovrsByTeam: Record<string, number>[]) => {
 	const impactsByTeam = ovrsByTeam.map(() => ({}) as Record<string, number>);
@@ -42,8 +41,8 @@ const BENCH_IMPORTANCE = 0.5;
 const MAX_BENCH_STRENGTH = 0.7;
 
 const getStrengthScales = (
-	impactsByDepth: Record<Depth, Record<string, number>[]>,
-): Record<Depth, { scale: number; max: number }> => {
+	impactsByDepth: Record<RosterCompositionDepth, Record<string, number>[]>,
+): Record<RosterCompositionDepth, { scale: number; max: number }> => {
 	if (__SPORT === "basketball") {
 		// Bench players are part of team ovr, so their impacts can be compared to starters directly
 		const scale = getImpactScale([
@@ -110,21 +109,15 @@ export const getRosterComposition = async (
 	const playersByTid = Map.groupBy(players, (p) => p.tid);
 
 	const playoffs = g.get("phase") === PHASE.PLAYOFFS;
+	const getOvrsByTeam = (depth: RosterCompositionDepth) =>
+		teams.map((t) =>
+			getOvrsByRankKey(playersByTid.get(t.tid) ?? [], { depth, playoffs }),
+		);
 	const ovrsByDepth = {
-		starters: teams.map((t) =>
-			getOvrsByRankKey(playersByTid.get(t.tid) ?? [], {
-				depth: "starters",
-				playoffs,
-			}),
-		),
-		bench: teams.map((t) =>
-			getOvrsByRankKey(playersByTid.get(t.tid) ?? [], {
-				depth: "bench",
-				playoffs,
-			}),
-		),
+		starters: getOvrsByTeam("starters"),
+		bench: getOvrsByTeam("bench"),
 	};
-	const getRank = (depth: Depth, key: string) =>
+	const getRank = (depth: RosterCompositionDepth, key: string) =>
 		valuesToRanks(ovrsByDepth[depth].map((ovrs) => ovrs[key]!))[teamIndex]!;
 
 	// Difference from the league average, for every team
@@ -133,13 +126,13 @@ export const getRosterComposition = async (
 		bench: getImpacts(ovrsByDepth.bench),
 	};
 	const strengthScales = getStrengthScales(impactsByDepth);
-	const getStrength = (depth: Depth, key: string) => {
+	const getStrength = (depth: RosterCompositionDepth, key: string) => {
 		const { scale, max } = strengthScales[depth];
 		if (scale === 0) {
 			return 0;
 		}
 		const strength = impactsByDepth[depth][teamIndex]![key]! / scale;
-		return Math.max(-max, Math.min(max, strength));
+		return helpers.bound(strength, -max, max);
 	};
 
 	const teamPlayers = playersByTid.get(tid) ?? [];
@@ -168,13 +161,20 @@ export const getRosterComposition = async (
 			},
 		);
 
+		const getDepthInfo = (
+			depth: RosterCompositionDepth,
+			players: RosterCompositionPlayer[],
+		) => ({
+			rank: getRank(depth, key),
+			strength: getStrength(depth, key),
+			players,
+		});
 		byKey[key] = {
-			starterRank: getRank("starters", key),
-			benchRank: getRank("bench", key),
-			starterStrength: getStrength("starters", key),
-			benchStrength: getStrength("bench", key),
-			starters: depthPlayers.slice(0, depth.numStarters),
-			bench: depthPlayers.slice(depth.numStarters),
+			starters: getDepthInfo(
+				"starters",
+				depthPlayers.slice(0, depth.numStarters),
+			),
+			bench: getDepthInfo("bench", depthPlayers.slice(depth.numStarters)),
 		};
 	}
 

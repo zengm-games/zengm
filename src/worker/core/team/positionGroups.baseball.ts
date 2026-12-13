@@ -5,17 +5,13 @@ import {
 	getDepthDefense,
 	getDepthPitchers,
 } from "./genDepth.baseball.ts";
+import type { PositionGroupPlayer } from "./ovrByPosFactory.ts";
 
 type Player = {
 	ratings: {
 		ovrs?: Record<string, number> | undefined;
 		pos: string;
 	};
-};
-
-export type PositionGroupPlayer<P> = {
-	p: P;
-	value: number;
 };
 
 // How many bench players count at each position, after the starters. In games, the best available player replaces an injured starter, so any bench player can be a backup at several positions. More than one counts at each position, otherwise a team with one good utility player would look deep everywhere.

@@ -1,9 +1,5 @@
 import { POSITION_COUNTS } from "../../../common/constants.ts";
 import type { Depth } from "./ovr.ts";
-import {
-	getPositionGroups,
-	type PositionGroupPlayer,
-} from "./positionGroups.baseball.ts";
 
 type Player = {
 	value: number;
@@ -15,6 +11,31 @@ type Player = {
 };
 
 type Group = { pos: string; values: number[]; terms: number[] };
+
+export type PositionGroupPlayer<P> = {
+	p: P;
+	value: number;
+};
+
+// Players counted at each position, sorted by value
+export type GetPositionGroups = <P extends Player>(
+	players: P[],
+	options: {
+		getNumStarters: (pos: string) => number;
+		getValue: (p: P, pos: string) => number;
+	},
+) => Map<string, PositionGroupPlayer<P>[]>;
+
+// Every player at their natural position
+const getNaturalPositionGroups: GetPositionGroups = (players, { getValue }) => {
+	const playerInfo = players.map((p) => ({
+		p,
+		pos: p.ratings.pos,
+		value: getValue(p, p.ratings.pos),
+	}));
+	playerInfo.sort((a, b) => b.value - a.value);
+	return Map.groupBy(playerInfo, (info) => info.pos);
+};
 
 // A player's ovr at a position, or their value adjusted for how well they play that position
 const getValue = (p: Player, pos: string, useValue: boolean | undefined) => {
@@ -42,33 +63,28 @@ const ovrByPosFactory = (
 	weightsByPos: Record<string, number[]>,
 	intercept: number,
 	scale: (predictedMOV: number) => number,
-	// Positions where fewer players are starters than the ones in weightsByPos, which all count in normal team ovr
-	numStartersByPos: Record<string, number> = {},
+	{
+		numStartersByPos = {},
+		getPositionGroups,
+	}: {
+		// Positions where fewer players are starters than the ones in weightsByPos, which all count in normal team ovr
+		numStartersByPos?: Record<string, number>;
+		// For sports where a player can count at positions other than their natural one
+		getPositionGroups?: GetPositionGroups;
+	} = {},
 ) => {
 	// Starters are only used to split players into starters and bench for roster composition
 	const getNumStarters = (pos: string) =>
 		numStartersByPos[pos] ?? weightsByPos[pos]!.length;
 
-	// Players counted at each position, sorted by value. Outside of baseball, that's just every player at their natural position.
 	const getGroups = <P extends Player>(
 		players: P[],
 		useValue: boolean | undefined,
-	): Map<string, PositionGroupPlayer<P>[]> => {
-		if (__SPORT === "baseball") {
-			return getPositionGroups(players, {
-				getNumStarters,
-				getValue: (p, pos) => getValue(p, pos, useValue),
-			});
-		}
-
-		const playerInfo = players.map((p) => ({
-			p,
-			pos: p.ratings.pos,
-			value: getValue(p, p.ratings.pos, useValue),
-		}));
-		playerInfo.sort((a, b) => b.value - a.value);
-		return Map.groupBy(playerInfo, (info) => info.pos);
-	};
+	) =>
+		(getPositionGroups ?? getNaturalPositionGroups)(players, {
+			getNumStarters,
+			getValue: (p, pos) => getValue(p, pos, useValue),
+		});
 
 	const getWeight = (pos: string, i: number) => {
 		const weights = weightsByPos[pos]!;
@@ -145,7 +161,7 @@ const ovrByPosFactory = (
 
 		return {
 			numStarters: getNumStarters(pos),
-			players: group.map(({ p, value }) => ({ p, value })),
+			players: group,
 		};
 	};
 
@@ -155,8 +171,8 @@ const ovrByPosFactory = (
 		const getWholeRosterTerms = (pos: string, values: number[]) =>
 			getTerms(pos, values, "all", (coefficientsByPos[pos] ??= []));
 
-		if (__SPORT === "baseball") {
-			// A new player can change the starters and the bench at every position, so evaluate the whole roster again
+		if (getPositionGroups) {
+			// A new player can change the groups at every position, so evaluate the whole roster again
 			const evaluate = (roster: Player[]) => {
 				let predictedMOV = intercept;
 				for (const [pos, group] of getGroups(roster, true)) {

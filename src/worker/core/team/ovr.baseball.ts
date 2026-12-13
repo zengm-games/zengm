@@ -1,5 +1,6 @@
 import type { Position } from "../../../common/types.baseball.ts";
 import ovrByPosFactory from "./ovrByPosFactory.ts";
+import { getPositionGroups } from "./positionGroups.baseball.ts";
 
 // See analysis/team-ovr-baseball
 
@@ -32,5 +33,6 @@ const { getDepth, ovr, prepareWholeRoster } = ovrByPosFactory(
 	weights,
 	intercept,
 	scale,
+	{ getPositionGroups },
 );
 export { getDepth, ovr, prepareWholeRoster };

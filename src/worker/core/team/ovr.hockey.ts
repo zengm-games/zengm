@@ -33,6 +33,6 @@ const { getDepth, ovr, prepareWholeRoster } = ovrByPosFactory(
 	weights,
 	intercept,
 	scale,
-	numStarters,
+	{ numStartersByPos: numStarters },
 );
 export { getDepth, ovr, prepareWholeRoster };

@@ -1,5 +1,6 @@
 import type { UpdateEvents } from "../../common/types.ts";
 import { router } from "../router/index.ts";
+import { emitUpdateEvents } from "./updateEventListeners.ts";
 import { viewManager } from "./viewManager.tsx";
 
 /**
@@ -21,6 +22,8 @@ export const realtimeUpdate = async (
 	const { pathname, search } = router.location;
 	const urlTemp = url ?? pathname + search;
 	const refresh = urlTemp === pathname;
+
+	emitUpdateEvents(updateEvents);
 
 	await viewManager.fromRealtimeUpdate({
 		url,

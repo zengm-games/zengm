@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import clsx from "clsx";
 import { Overlay, type OverlayProps, Popover } from "react-bootstrap";
 import type { OverlayInjectedProps } from "react-bootstrap/Overlay";
 
@@ -61,36 +62,77 @@ const getPositioningStrategy = (target: HTMLElement) => {
 	return "absolute";
 };
 
+const PinButton = ({
+	pinned,
+	onClick,
+}: {
+	pinned: boolean;
+	onClick: () => void;
+}) => {
+	const title = pinned ? "Unpin" : "Pin (stay open when clicking elsewhere)";
+	return (
+		<button
+			type="button"
+			className={clsx(
+				"btn btn-link ms-2 p-0 lh-1",
+				!pinned && "text-body-secondary",
+			)}
+			title={title}
+			aria-label={title}
+			aria-pressed={pinned}
+			onClick={onClick}
+		>
+			<span className="glyphicon glyphicon-pushpin" />
+		</button>
+	);
+};
+
 // Open popovers, most recent last. Escape closes only the most recent one, wherever the focus is, like stacked modals.
 const openPopovers: string[] = [];
 
 // Every open popover gets the same escape keyup. Once the most recent one closes, it may leave openPopovers before the others check it, so they also need to know the keyup was already used.
 let usedEscape: Event | undefined;
 
-// A popover that opens when its target is clicked and closes when you click elsewhere or press escape.
+// A popover that opens when its target is clicked and closes when you click elsewhere or press escape. If it's pinnable, it has a button to keep it open when clicking elsewhere, until it's closed some other way.
 //
 // This is like OverlayTrigger with rootClose, except that OverlayTrigger decides what counts as "elsewhere" by the DOM, which doesn't work for nested popovers. A popover (or modal) opened from inside this one is rendered in a portal, so in the DOM it's outside of this popover, and clicking it would close this one. Here, anything inside this popover in the React tree counts as inside, which includes portals, since React events propagate through them.
 export const ClickPopover = ({
 	children,
 	header,
 	maxWidth,
+	onHide,
 	onShow,
+	pinnable,
 	placement = "auto",
 	renderTarget,
+	title,
 }: {
 	children: ReactNode;
+	// A separate header section, like for help text
 	header?: ReactNode;
 	// Overrides the default max width of popovers, like "none" to fit wide content
 	maxWidth?: CSSProperties["maxWidth"];
+	onHide?: () => void;
 	// If this returns a promise (like for loading data), the popover is shown after it resolves, so it's positioned for its real content rather than for a loading placeholder of a different size
 	onShow?: () => void | Promise<void>;
+	pinnable?: boolean;
 	placement?: OverlayProps["placement"];
 	renderTarget: (props: { onClick: () => void }) => ReactNode;
+	// Bold text at the top of the body, next to the pin button if pinnable, so they don't overlap
+	title?: ReactNode;
 }) => {
 	const id = useId();
 	const [show, setShow] = useState(false);
+	const [pinned, setPinned] = useState(false);
 	const [target, setTarget] = useState<HTMLSpanElement | null>(null);
 	const [strategy, setStrategy] = useState<"absolute" | "fixed">("absolute");
+
+	// Unpinned when closed, so it opens like normal next time
+	const hide = () => {
+		setShow(false);
+		setPinned(false);
+		onHide?.();
+	};
 
 	// Ignore clicks while waiting for onShow
 	const opening = useRef(false);
@@ -114,7 +156,7 @@ export const ClickPopover = ({
 				{renderTarget({
 					onClick: async () => {
 						if (show) {
-							setShow(false);
+							hide();
 							return;
 						}
 
@@ -147,10 +189,10 @@ export const ClickPopover = ({
 					if (event.type === "keyup") {
 						if (event !== usedEscape && openPopovers.at(-1) === id) {
 							usedEscape = event;
-							setShow(false);
+							hide();
 						}
-					} else if (event !== insideClick.current) {
-						setShow(false);
+					} else if (!pinned && event !== insideClick.current) {
+						hide();
 					}
 				}}
 			>
@@ -164,7 +206,22 @@ export const ClickPopover = ({
 						}}
 					>
 						{header ? <Popover.Header as="h3">{header}</Popover.Header> : null}
-						<Popover.Body>{children}</Popover.Body>
+						<Popover.Body>
+							{title !== undefined || pinnable ? (
+								<div className="d-flex align-items-start mb-2">
+									<b className="me-auto">{title}</b>
+									{pinnable ? (
+										<PinButton
+											pinned={pinned}
+											onClick={() => {
+												setPinned((pinned) => !pinned);
+											}}
+										/>
+									) : null}
+								</div>
+							) : null}
+							{children}
+						</Popover.Body>
 					</RepositioningPopover>
 				)}
 			</Overlay>

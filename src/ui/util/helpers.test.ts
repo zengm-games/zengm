@@ -29,6 +29,14 @@ describe("roundStat", () => {
 		assert.strictEqual(helpers.roundStat(15.7, "trb", true), "16");
 	});
 
+	test("omit the minus sign from negative numbers that round to 0", () => {
+		assert.strictEqual(helpers.roundStat(-0.03, "trb"), "0.0");
+		assert.strictEqual(helpers.roundStat(-0.3, "trb", true), "0");
+		assert.strictEqual(helpers.roundStat(-0, "trb"), "0.0");
+		assert.strictEqual(helpers.roundStat(-0.3, "trb"), "-0.3");
+		assert.strictEqual(helpers.roundStat(-0.05, "trb"), "-0.1");
+	});
+
 	test("return blank for missing or non-number values", () => {
 		assert.strictEqual(helpers.roundStat(undefined, "trb"), "");
 		assert.strictEqual(helpers.roundStat(null, "trb"), "");

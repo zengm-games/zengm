@@ -5,7 +5,7 @@ export type FormatDecimalOptions = {
 	maximumFractionDigits: number;
 };
 
-// Same output as value.toLocaleString("en-US", { minimumFractionDigits, maximumFractionDigits })
+// Same output as value.toLocaleString("en-US", { minimumFractionDigits, maximumFractionDigits }), except a negative number that rounds to 0 has no minus sign
 export const formatDecimal = (
 	value: number,
 	{ minimumFractionDigits, maximumFractionDigits }: FormatDecimalOptions,
@@ -20,5 +20,12 @@ export const formatDecimal = (
 		formatters.set(key, formatter);
 	}
 
-	return formatter.format(value);
+	const output = formatter.format(value);
+
+	// Like -0.01 formatted as "-0.0". signDisplay: "negative" would do this, but it needs Chrome 106, Firefox 116
+	if (output.startsWith("-") && Number(output) === 0) {
+		return output.slice(1);
+	}
+
+	return output;
 };

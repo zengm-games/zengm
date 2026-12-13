@@ -61,6 +61,11 @@ const sportSpecificCols = bySport<{
 			sortType: "number",
 			title: "RF",
 		},
+		"pos:DH": {
+			desc: "Designated Hitter",
+			sortType: "number",
+			title: "DH",
+		},
 		"rating:hpw": {
 			desc: "Hitting Power",
 			sortSequence: ["desc", "asc"],

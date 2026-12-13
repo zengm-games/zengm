@@ -610,11 +610,13 @@ export const NOT_REAL_POSITIONS_AWARDS = new Set(
 	}),
 );
 
-// Teams are ranked by the parts of their team ovr from each of these, like on the Power Rankings page. In basketball positions don't matter much, so those parts come from individual ratings instead.
-export const TEAM_OVR_RANK_KEYS: string[] =
-	__SPORT === "basketball"
-		? RATINGS
-		: POSITIONS.filter((pos) => !NOT_REAL_POSITIONS.has(pos));
+// Teams are ranked by the parts of their team ovr from each of these, like on the Power Rankings page. In basketball positions don't matter much, so those parts come from individual ratings instead. Otherwise it's the positions with weights in team ovr, which includes DH in baseball even though it's never a player's main position, because DH is filled from the depth chart.
+export const TEAM_OVR_RANK_KEYS: string[] = bySport({
+	baseball: POSITIONS,
+	basketball: RATINGS,
+	football: POSITIONS.filter((pos) => pos !== "KR" && pos !== "PR"),
+	hockey: POSITIONS,
+});
 
 export const COLA_ALPHA = 1000;
 export const COLA_OPT_OUT_PENALTY = 2000;

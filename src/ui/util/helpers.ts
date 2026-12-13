@@ -25,7 +25,11 @@ const plusMinus = (arg: number, d: number): string => {
 		return "";
 	}
 
-	return (arg > 0 ? "+" : "") + arg.toFixed(d);
+	return formatDecimal(arg, {
+		maximumFractionDigits: d,
+		minimumFractionDigits: d,
+		signDisplay: "exceptZero",
+	});
 };
 
 type RoundType =

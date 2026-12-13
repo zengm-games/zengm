@@ -37,6 +37,15 @@ describe("roundStat", () => {
 		assert.strictEqual(helpers.roundStat(-0.05, "trb"), "-0.1");
 	});
 
+	test("format plus/minus stats with a sign, except when they round to 0", () => {
+		assert.strictEqual(helpers.roundStat(0.5, "pm"), "+0.5");
+		assert.strictEqual(helpers.roundStat(-0.5, "pm"), "-0.5");
+		assert.strictEqual(helpers.roundStat(0.03, "pm"), "0.0");
+		assert.strictEqual(helpers.roundStat(-0.03, "pm"), "0.0");
+		assert.strictEqual(helpers.roundStat(0, "pm"), "0.0");
+		assert.strictEqual(helpers.roundStat(1234, "pm", true), "+1,234");
+	});
+
 	test("return blank for missing or non-number values", () => {
 		assert.strictEqual(helpers.roundStat(undefined, "trb"), "");
 		assert.strictEqual(helpers.roundStat(null, "trb"), "");

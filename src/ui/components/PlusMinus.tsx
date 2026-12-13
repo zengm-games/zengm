@@ -1,4 +1,4 @@
-import { formatDecimal } from "../../common/formatDecimal.ts";
+import { helpers } from "../util/helpers.ts";
 
 export const PlusMinus = ({
 	children,
@@ -11,31 +11,17 @@ export const PlusMinus = ({
 		return null;
 	}
 
-	const formattedNumber = formatDecimal(children, {
-		maximumFractionDigits: decimalPlaces,
-		minimumFractionDigits: decimalPlaces,
-	});
+	const formattedNumber = helpers.plusMinus(children, decimalPlaces);
 
-	return (
-		<>
-			{children !== 0 ? (
-				<span
-					className={
-						children < 0
-							? "text-danger"
-							: children > 0
-								? "text-success"
-								: undefined
-					}
-				>
-					{children > 0 ? "+" : null}
-					{formattedNumber}
-				</span>
-			) : (
-				(0).toFixed(decimalPlaces)
-			)}
-		</>
-	);
+	// Color based on the displayed sign, so a number that rounds to 0 is not colored
+	let className;
+	if (formattedNumber.startsWith("+")) {
+		className = "text-success";
+	} else if (formattedNumber.startsWith("-")) {
+		className = "text-danger";
+	}
+
+	return <span className={className}>{formattedNumber}</span>;
 };
 
 export const wrappedPlusMinus = (

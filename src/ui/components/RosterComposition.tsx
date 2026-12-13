@@ -8,8 +8,7 @@ import { getCols } from "../../common/getCols.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import type {
 	RosterComposition as RosterCompositionType,
-	RosterCompositionDepth,
-	RosterCompositionKey,
+	RosterCompositionGroup,
 	RosterCompositionPlayer,
 } from "../../common/types.ts";
 import { gradientStyleFactory } from "../util/gradientStyleFactory.ts";
@@ -39,24 +38,34 @@ export const getRankKeyTitle = (rankKey: string) => {
 	return `${getRosterCompositionLabel(rankKey).long} rankings`;
 };
 
-const getDepthName = (
-	depth: RosterCompositionDepth,
-	info: RosterCompositionKey,
-) => {
-	if (depth === "bench") {
-		return "Bench";
+const getGroupName = (group: RosterCompositionGroup) => {
+	switch (group.type) {
+		case "starters":
+			return group.players.length === 1 ? "Starter" : "Starters";
+		case "line":
+			return `Line ${group.number}`;
+		case "pair":
+			return `Pair ${group.number}`;
+		case "bench":
+			return "Bench";
 	}
+};
 
-	return info.starters.players.length === 1 ? "Starter" : "Starters";
+// Lines and pairs are just numbers, since there are several of them in a row
+const getGroupPrefix = (group: RosterCompositionGroup) => {
+	switch (group.type) {
+		case "starters":
+			return "S";
+		case "bench":
+			return "B";
+		default:
+			return "";
+	}
 };
 
 // Tooltip in RankKeyList, which needs to say which position/rating it is
-const getDepthRankTooltip = (
-	label: string,
-	depth: RosterCompositionDepth,
-	info: RosterCompositionKey,
-) => {
-	return `${label} ${getDepthName(depth, info).toLowerCase()} rank: ${helpers.ordinal(info[depth].rank)}`;
+const getGroupRankTooltip = (label: string, group: RosterCompositionGroup) => {
+	return `${label} ${getGroupName(group).toLowerCase()} rank: ${helpers.ordinal(group.rank)}`;
 };
 
 const strengthStyle = gradientStyleFactory(-1, 0, 0, 1);
@@ -65,20 +74,18 @@ const strengthStyle = gradientStyleFactory(-1, 0, 0, 1);
 const Rank = ({
 	children,
 	className,
-	depth,
-	info,
+	group,
 	title,
 }: {
 	children: ReactNode;
 	className?: string;
-	depth: RosterCompositionDepth;
-	info: RosterCompositionKey;
+	group: RosterCompositionGroup;
 	title?: string;
 }) => {
 	return (
 		<span
 			className={clsx("px-1 rounded", className)}
-			style={strengthStyle(info[depth].strength)}
+			style={strengthStyle(group.strength)}
 			title={title}
 		>
 			{children}
@@ -88,23 +95,20 @@ const Rank = ({
 
 // In RankKeyList, like "S9". Stretched to the width of its column and centered, like a table cell.
 const ShortRank = ({
-	depth,
-	info,
+	group,
 	label,
 }: {
-	depth: RosterCompositionDepth;
-	info: RosterCompositionKey;
+	group: RosterCompositionGroup;
 	label: string;
 }) => {
 	return (
 		<Rank
 			className="text-center"
-			depth={depth}
-			info={info}
-			title={getDepthRankTooltip(label, depth, info)}
+			group={group}
+			title={getGroupRankTooltip(label, group)}
 		>
-			{depth === "starters" ? "S" : "B"}
-			{info[depth].rank}
+			{getGroupPrefix(group)}
+			{group.rank}
 		</Rank>
 	);
 };
@@ -112,19 +116,15 @@ const ShortRank = ({
 // Header in DepthDetails, like "Starters: 9th". The title already says which position/rating it is.
 const DepthHeader = ({
 	className,
-	depth,
-	info,
+	group,
 }: {
 	className?: string;
-	depth: RosterCompositionDepth;
-	info: RosterCompositionKey;
+	group: RosterCompositionGroup;
 }) => {
 	return (
 		<b className={className} style={FULL_WIDTH}>
-			{getDepthName(depth, info)}:{" "}
-			<Rank depth={depth} info={info}>
-				{helpers.ordinal(info[depth].rank)}
-			</Rank>
+			{getGroupName(group)}:{" "}
+			<Rank group={group}>{helpers.ordinal(group.rank)}</Rank>
 		</b>
 	);
 };
@@ -183,9 +183,6 @@ const SHOW_RECOMMENDED_COUNT = bySport({
 // The rows share columns (with subgrid), so the label, ranks, and counts line up like a table
 const LIST_GROUP_STYLE = {
 	display: "grid",
-	gridTemplateColumns: SHOW_RECOMMENDED_COUNT
-		? "auto auto auto auto 1fr"
-		: "auto auto auto 1fr",
 	columnGap: "0.5rem",
 	"--bs-list-group-action-color": "var(--bs-body-color)",
 	"--bs-list-group-bg": "transparent",
@@ -230,10 +227,10 @@ const RecommendedCount = ({ count, pos }: { count: number; pos: string }) => {
 
 // A grid rather than a list, so the ratings and contract columns line up for both the starters and the bench
 const DepthDetails = ({
-	info,
+	groups,
 	rankKey,
 }: {
-	info: RosterCompositionKey;
+	groups: RosterCompositionGroup[];
 	rankKey: string;
 }) => {
 	const label = getRosterCompositionLabel(rankKey).short;
@@ -252,10 +249,12 @@ const DepthDetails = ({
 				columnGap: "1rem",
 			}}
 		>
-			<DepthHeader depth="starters" info={info} />
-			<DepthRows label={label} players={info.starters.players} />
-			<DepthHeader className="mt-2" depth="bench" info={info} />
-			<DepthRows label={label} players={info.bench.players} />
+			{groups.map((group, i) => (
+				<Fragment key={i}>
+					<DepthHeader className={i > 0 ? "mt-2" : undefined} group={group} />
+					<DepthRows label={label} players={group.players} />
+				</Fragment>
+			))}
 		</div>
 	);
 };
@@ -288,6 +287,13 @@ const HelpText = () => {
 				<p>
 					The bench at each position is the top 3 backups (top 5 for RP). The
 					same bench player can count at multiple positions.
+				</p>
+			) : null}
+			{__SPORT === "hockey" ? (
+				<p>
+					For skaters, each line has its own rank. For example, "D 4 7 12 B5"
+					means the top defense pair ranks 4th, the second pair 7th, the third
+					pair 12th, and the extra defensemen 5th.
 				</p>
 			) : null}
 			{SHOW_RECOMMENDED_COUNT ? (
@@ -325,10 +331,30 @@ const RankKeyList = ({
 	onSelect: (rankKey: string) => void;
 	rosterComposition: RosterCompositionType;
 }) => {
+	// Like hockey, where centers have 4 lines and defensemen have 3 pairs
+	const maxNumGroups = Math.max(
+		...TEAM_OVR_RANK_KEYS.map(
+			(rankKey) => rosterComposition.byKey[rankKey]!.length,
+		),
+	);
+
 	return (
-		<div className="list-group text-nowrap" style={LIST_GROUP_STYLE}>
+		<div
+			className="list-group text-nowrap"
+			style={{
+				...LIST_GROUP_STYLE,
+				// Label, ranks, count, and chevron
+				gridTemplateColumns: [
+					"auto",
+					...Array(maxNumGroups).fill("auto"),
+					...(SHOW_RECOMMENDED_COUNT ? ["auto"] : []),
+					"1fr",
+				].join(" "),
+			}}
+		>
 			{TEAM_OVR_RANK_KEYS.map((rankKey) => {
-				const info = rosterComposition.byKey[rankKey]!;
+				const groups = rosterComposition.byKey[rankKey]!;
+				const bench = groups.at(-1)!;
 				const label = getRosterCompositionLabel(rankKey);
 
 				return (
@@ -343,11 +369,20 @@ const RankKeyList = ({
 						}}
 					>
 						<span>{label.short}</span>
-						<ShortRank depth="starters" info={info} label={label.short} />
-						<ShortRank depth="bench" info={info} label={label.short} />
+						{groups.slice(0, -1).map((group, i) => (
+							<ShortRank key={i} group={group} label={label.short} />
+						))}
+						{/* Keeps the bench lined up when some rows have fewer groups */}
+						{Array.from({ length: maxNumGroups - groups.length }, (_, i) => (
+							<span key={`empty-${i}`} />
+						))}
+						<ShortRank group={bench} label={label.short} />
 						{SHOW_RECOMMENDED_COUNT ? (
 							<RecommendedCount
-								count={info.starters.players.length + info.bench.players.length}
+								count={groups.reduce(
+									(count, group) => count + group.players.length,
+									0,
+								)}
 								pos={rankKey}
 							/>
 						) : null}
@@ -382,7 +417,7 @@ export const RosterCompositionBody = ({
 	return (
 		<>
 			<DepthDetails
-				info={rosterComposition.byKey[selectedKey]!}
+				groups={rosterComposition.byKey[selectedKey]!}
 				rankKey={selectedKey}
 			/>
 			<button

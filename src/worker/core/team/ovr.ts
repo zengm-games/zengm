@@ -1,13 +1,11 @@
 import { bySport } from "../../../common/sportFunctions.ts";
 import playThroughInjuriesFactor from "../../../common/playThroughInjuriesFactor.ts";
 import type { PlayerInjury } from "../../../common/types.ts";
+import type { KeyDepth } from "./depthGroups.ts";
 import * as ovrBaseball from "./ovr.baseball.ts";
 import * as ovrBasketball from "./ovr.basketball.ts";
 import * as ovrFootball from "./ovr.football.ts";
 import * as ovrHockey from "./ovr.hockey.ts";
-
-// Which players count: the ones who typically play in a game (starters), the ones behind them (bench), or both
-export type Depth = "starters" | "bench" | "all";
 
 type Player = {
 	injury: PlayerInjury;
@@ -25,8 +23,8 @@ type Options = {
 		numDaysInFuture: number;
 		playThroughInjuries: [number, number];
 	};
-	// Which players count. Defaults to the ones used in normal team ovr: all in basketball, otherwise the starters, plus the backup goalie in hockey since he starts some games. Bench players get decreasing weights.
-	depth?: Depth;
+	// Which players count. Defaults to the ones used in normal team ovr. "all" also counts everyone else, with decreasing weights. Ignored in basketball, where normal team ovr already counts the bench.
+	depth?: "all";
 	onlyPos?: string;
 	playoffs?: boolean;
 	rating?: string;
@@ -86,14 +84,14 @@ export const prepareWholeRoster = bySport({
 
 type DepthPlayer = Player & { ratings: { [key: string]: unknown } };
 
-// Players in the order they count towards the part of team ovr from one of TEAM_OVR_RANK_KEYS (a position, or a rating in basketball), with the value used for each. The first numStarters of them are the starters, and the rest are the bench.
-export const getDepth = <P extends DepthPlayer>(
+// For roster composition, the players who count towards the part of team ovr from each of TEAM_OVR_RANK_KEYS (a position, or a rating in basketball), split into groups
+export const getDepths = <P extends DepthPlayer>(
 	players: P[],
-	key: string,
-): { numStarters: number; players: { p: P; value: number }[] } =>
+	options: { playoffs: boolean },
+): Record<string, KeyDepth<P>> =>
 	bySport({
-		baseball: () => ovrBaseball.getDepth(players, key),
-		basketball: () => ovrBasketball.getDepth(players, key),
-		football: () => ovrFootball.getDepth(players, key),
-		hockey: () => ovrHockey.getDepth(players, key),
+		baseball: () => ovrBaseball.getDepths(players),
+		basketball: () => ovrBasketball.getDepths(players, options),
+		football: () => ovrFootball.getDepths(players),
+		hockey: () => ovrHockey.getDepths(players),
 	})();

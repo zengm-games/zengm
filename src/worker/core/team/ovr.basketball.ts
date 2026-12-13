@@ -1,6 +1,7 @@
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 import { g } from "../../util/index.ts";
-import type { Depth } from "./ovr.ts";
+import { RATINGS } from "../../../common/constants.ts";
+import { getDepthGroups, type KeyDepth } from "./depthGroups.ts";
 
 type Player = {
 	ratings: {
@@ -15,98 +16,109 @@ const getNumPlayersOnCourt = () =>
 		? g.get("numPlayersOnCourt")
 		: defaultGameAttributes.numPlayersOnCourt;
 
-// Players in the order they count towards team ovr, with the value used for each. Only the top players count, and the first numStarters of them are the starters.
-export const getDepth = <P extends Player>(players: P[], rating?: string) => {
+// See analysis/team-ovr-basketball
+const getCoefficients = (playoffs: boolean) => {
+	if (playoffs) {
+		return { a: 0.6388, b: -0.2245, k: 157.43 };
+	}
+	return { a: 0.3334, b: -0.1609, k: 102.98 };
+};
+
+// Players who count towards team ovr, best first. With fewer players on the court, the first coefficients are used for them and the normal bench coefficients for the bench.
+const getCounted = <P extends Player>(players: P[]) => {
 	const numPlayersOnCourt = getNumPlayersOnCourt();
-
-	// With fewer players on the court, the first coefficients are used for them and the normal bench coefficients for the bench
 	const numCounted = Math.min(numPlayersOnCourt, 5) + 5;
-	const numStarters = Math.min(numPlayersOnCourt, numCounted);
-
-	const depth = players
-		.slice()
-		// Sort first, so non-ovr ratings are based on the top ovr players
-		.sort((a, b) => b.ratings.ovr - a.ratings.ovr)
-		.map((p) => {
-			if (rating === undefined) {
-				return { p, value: p.ratings.ovr };
-			}
-
-			const val = p.ratings[rating];
-			if (typeof val === "number") {
-				return { p, value: val };
-			}
-
-			throw new Error(`Rating not found for "${rating}"`);
-		})
-		.slice(0, numCounted);
 
 	return {
 		numPlayersOnCourt,
-		numStarters,
-		players: depth,
+		numStarters: Math.min(numPlayersOnCourt, numCounted),
+		// Sorted by ovr, so non-ovr ratings are based on the top ovr players
+		players: players
+			.slice()
+			.sort((a, b) => b.ratings.ovr - a.ratings.ovr)
+			.slice(0, numCounted),
 	};
 };
 
+// The weight of the player at index i of the counted players. With fewer than 5 players on the court, skip the coefficients of the normal starters who are now bench players.
+const getWeight = (
+	i: number,
+	numPlayersOnCourt: number,
+	{ a, b }: { a: number; b: number },
+) => {
+	const numCourtCoefficients = Math.min(numPlayersOnCourt, 5);
+	const coefficientIndex =
+		i < numCourtCoefficients ? i : i - numCourtCoefficients + 5;
+	return a * Math.exp(b * coefficientIndex);
+};
+
+const getValue = (p: Player, rating: string | undefined) => {
+	if (rating === undefined) {
+		return p.ratings.ovr;
+	}
+
+	const val = p.ratings[rating];
+	if (typeof val === "number") {
+		return val;
+	}
+
+	throw new Error(`Rating not found for "${rating}"`);
+};
+
+// For roster composition, the players who count towards team ovr for each rating, split into starters and bench
+export const getDepths = <P extends Player>(
+	players: P[],
+	{ playoffs }: { playoffs: boolean },
+) => {
+	const counted = getCounted(players);
+	const coefficients = getCoefficients(playoffs);
+	const groups = getDepthGroups(
+		[{ type: "starters", numPlayers: counted.numStarters }],
+		counted.players.length,
+	);
+
+	const depths: Record<string, KeyDepth<P>> = {};
+	for (const rating of RATINGS) {
+		depths[rating] = {
+			groups,
+			players: counted.players.map((p, i) => ({
+				p,
+				value: getValue(p, rating),
+				weight: getWeight(i, counted.numPlayersOnCourt, coefficients),
+			})),
+		};
+	}
+	return depths;
+};
+
+// Unlike other sports, the normal team ovr counts bench players too
 export const ovr = (
 	players: Player[],
 	{
-		depth = "all",
 		playoffs = false,
 		rating,
 	}: {
-		// Unlike other sports, the normal team ovr counts bench players too, so the default is "all"
-		depth?: Depth;
 		playoffs?: boolean;
 		rating?: string;
 	},
 ) => {
-	const {
-		numPlayersOnCourt,
-		numStarters,
-		players: depthPlayers,
-	} = getDepth(players, rating);
+	const counted = getCounted(players);
+	const coefficients = getCoefficients(playoffs);
 
-	// See analysis/team-ovr-basketball
-	let a, b, k;
-	if (playoffs) {
-		a = 0.6388;
-		b = -0.2245;
-		k = 157.43;
-	} else {
-		a = 0.3334;
-		b = -0.1609;
-		k = 102.98;
-	}
-
-	// Coefficient index for each player in depthPlayers. With fewer than 5 players on the court, skip the coefficients of the normal starters who are now bench players.
-	const coefficientIndexes = [];
-	for (let i = 0; i < Math.min(numPlayersOnCourt, 5); i++) {
-		coefficientIndexes.push(i);
-	}
-	for (let i = 5; i < 10; i++) {
-		coefficientIndexes.push(i);
-	}
-
-	let predictedMOV = -k;
-	for (const [i, coefficientIndex] of coefficientIndexes.entries()) {
-		const isStarter = i < numStarters;
-		if (
-			(depth === "starters" && !isStarter) ||
-			(depth === "bench" && isStarter)
-		) {
-			continue;
-		}
+	let predictedMOV = -coefficients.k;
+	for (let i = 0; i < Math.min(counted.numPlayersOnCourt, 5) + 5; i++) {
+		const p = counted.players[i];
 		predictedMOV +=
-			a * Math.exp(b * coefficientIndex) * (depthPlayers[i]?.value ?? 0);
+			getWeight(i, counted.numPlayersOnCourt, coefficients) *
+			(p ? getValue(p, rating) : 0);
 	}
 
-	if (numPlayersOnCourt < 5) {
+	if (counted.numPlayersOnCourt < 5) {
 		// Rough estimates to keep ovr on 0-100 scale
-		predictedMOV += (60 * (5 - numPlayersOnCourt)) / 5;
+		predictedMOV += (60 * (5 - counted.numPlayersOnCourt)) / 5;
 	}
 
-	if (rating !== undefined || depth !== "all") {
+	if (rating !== undefined) {
 		// In this case, we're ultimately using the value to compute a rank or some other relative score, so we don't care about the scale
 		return predictedMOV;
 	}

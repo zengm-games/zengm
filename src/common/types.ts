@@ -2761,19 +2761,20 @@ export type RosterCompositionPlayer = {
 	};
 };
 
-export type RosterCompositionDepth = "starters" | "bench";
+// Starters and bench, or in hockey each line (pair for defensemen) and then the bench
+export type DepthGroupType = "starters" | "line" | "pair" | "bench";
 
-export type RosterCompositionKey = Record<
-	RosterCompositionDepth,
-	{
-		rank: number;
-		// From -1 to 1, for how far that part of team ovr is below or above the league average, scaled so it's comparable across keys and so larger values mean a larger effect on team ovr
-		strength: number;
-		players: RosterCompositionPlayer[];
-	}
->;
+export type RosterCompositionGroup = {
+	type: DepthGroupType;
+	// Counting from 1 within its type, like Line 2
+	number: number;
+	rank: number;
+	// From -1 to 1, for how far that part of team ovr is below or above the league average, scaled so it's comparable across keys and so larger values mean a larger effect on team ovr
+	strength: number;
+	players: RosterCompositionPlayer[];
+};
 
 export type RosterComposition = {
-	// For each of TEAM_OVR_RANK_KEYS, the team's players who count towards that part of team ovr, split into starters and bench, and how the team compares to all teams in each
-	byKey: Record<string, RosterCompositionKey>;
+	// For each of TEAM_OVR_RANK_KEYS, the team's players who count towards that part of team ovr, split into groups ending with the bench, and how the team compares to all teams in each group
+	byKey: Record<string, RosterCompositionGroup[]>;
 };

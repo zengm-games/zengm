@@ -6,24 +6,28 @@ import type { RatingKey } from "../../../common/types.basketball.ts";
 type Player = Parameters<typeof ovr>[0][number];
 type Options = Pick<
 	NonNullable<Parameters<typeof ovr>[1]>,
-	"accountForInjuredPlayers" | "depth" | "playoffs"
+	"accountForInjuredPlayers" | "playoffs"
 >;
 
 // The part of a team's ovr coming from each of TEAM_OVR_RANK_KEYS, in the units of team ovr before scaling (predicted MOV), so they can be compared across keys. Each includes a constant that's the same for every team, so they're only meaningful relative to other teams.
 export const getOvrsByRankKey = (players: Player[], options: Options) => {
 	const ovrs: Record<string, number> = {};
 	for (const key of TEAM_OVR_RANK_KEYS) {
-		if (__SPORT === "basketball") {
-			// Team ovr is a weighted sum of player ovrs, so weighting this rating by its weight in player ovr gives its part of team ovr. Approximate, because player ovr has a non-linear fudge factor.
-			ovrs[key] =
-				OVR_WEIGHTS[key as RatingKey].weight *
-				ovr(players, { ...options, rating: key });
-		} else {
-			ovrs[key] = ovr(players, { ...options, onlyPos: key });
-		}
+		ovrs[key] =
+			getRankKeyWeight(key) *
+			ovr(
+				players,
+				__SPORT === "basketball"
+					? { ...options, rating: key }
+					: { ...options, onlyPos: key },
+			);
 	}
 	return ovrs;
 };
+
+// Converts team ovr computed from one of TEAM_OVR_RANK_KEYS to its part of team ovr. In basketball, team ovr is a weighted sum of player ovrs, so weighting a rating by its weight in player ovr gives its part of team ovr. Approximate, because player ovr has a non-linear fudge factor. Positions are already parts of team ovr.
+export const getRankKeyWeight = (key: string) =>
+	__SPORT === "basketball" ? OVR_WEIGHTS[key as RatingKey].weight : 1;
 
 // Highest value gets rank 1, and tied values share a rank
 export const valuesToRanks = (values: number[]) => {

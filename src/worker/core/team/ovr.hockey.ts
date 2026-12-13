@@ -1,11 +1,16 @@
+import {
+	NUM_LINES,
+	NUM_PLAYERS_PER_LINE,
+} from "../../../common/constants.hockey.ts";
 import type { Position } from "../../../common/types.hockey.ts";
+import type { DepthGroupConfig } from "./depthGroups.ts";
 import ovrByPosFactory from "./ovrByPosFactory.ts";
 
 // See analysis/team-ovr-hockey
 
 const intercept = -9.269895772377641;
 
-// minLength - number of players at this position who typically play in a game, barring injuries. These are the only players used in normal team ovr, and they're the starters except where numStarters says otherwise. Players beyond this count get decreasing weights, see getWeight in ovrByPosFactory.
+// minLength - number of players at this position who typically play in a game, barring injuries. These are the only players used in normal team ovr. Players beyond this count get decreasing weights, see getWeight in ovrByPosFactory.
 const weights: Record<Position, number[]> = {
 	C: [0.01062436, 0.0118963, 0.01141282, 0.00359347],
 	W: [
@@ -24,15 +29,25 @@ const scale = (predictedMOV: number) => {
 	return Math.round(rawOVR);
 };
 
-// The backup goalie counts in normal team ovr because he starts some games, but he's not a starter in roster composition
-const numStarters = {
-	G: 1,
+const repeat = (
+	type: DepthGroupConfig["type"],
+	numGroups: number,
+	numPlayers: number,
+) => Array.from({ length: numGroups }, () => ({ type, numPlayers }));
+
+// Roster composition shows each line and defense pair separately, like how hockey teams are usually described. The backup goalie counts in normal team ovr because he starts some games, but he's on the bench in roster composition.
+// Each forward line is 1 C and 2 W.
+const depthGroupsByPos: Record<Position, DepthGroupConfig[]> = {
+	C: repeat("line", NUM_LINES.F, 1),
+	W: repeat("line", NUM_LINES.F, 2),
+	D: repeat("pair", NUM_LINES.D, NUM_PLAYERS_PER_LINE.D),
+	G: repeat("starters", NUM_LINES.G, NUM_PLAYERS_PER_LINE.G),
 };
 
-const { getDepth, ovr, prepareWholeRoster } = ovrByPosFactory(
+const { getDepths, ovr, prepareWholeRoster } = ovrByPosFactory(
 	weights,
 	intercept,
 	scale,
-	{ numStartersByPos: numStarters },
+	{ depthGroupsByPos },
 );
-export { getDepth, ovr, prepareWholeRoster };
+export { getDepths, ovr, prepareWholeRoster };

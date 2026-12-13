@@ -1,5 +1,10 @@
 import { POSITION_COUNTS } from "../../../common/constants.ts";
-import type { Depth } from "./ovr.ts";
+import {
+	type DepthGroupConfig,
+	getDepthGroups,
+	getNumBeforeBench,
+	type KeyDepth,
+} from "./depthGroups.ts";
 
 type Player = {
 	value: number;
@@ -64,18 +69,23 @@ const ovrByPosFactory = (
 	intercept: number,
 	scale: (predictedMOV: number) => number,
 	{
-		numStartersByPos = {},
+		depthGroupsByPos = {},
 		getPositionGroups,
 	}: {
-		// Positions where fewer players are starters than the ones in weightsByPos, which all count in normal team ovr
-		numStartersByPos?: Record<string, number>;
+		// How roster composition splits players at a position before the bench. Defaults to the players in weightsByPos as starters.
+		depthGroupsByPos?: Record<string, DepthGroupConfig[]>;
 		// For sports where a player can count at positions other than their natural one
 		getPositionGroups?: GetPositionGroups;
 	} = {},
 ) => {
-	// Starters are only used to split players into starters and bench for roster composition
+	const getDepthGroupConfigs = (pos: string) =>
+		depthGroupsByPos[pos] ?? [
+			{ type: "starters", numPlayers: weightsByPos[pos]!.length },
+		];
+
+	// Players before the bench, in roster composition
 	const getNumStarters = (pos: string) =>
-		numStartersByPos[pos] ?? weightsByPos[pos]!.length;
+		getNumBeforeBench(getDepthGroupConfigs(pos));
 
 	const getGroups = <P extends Player>(
 		players: P[],
@@ -107,21 +117,14 @@ const ovrByPosFactory = (
 	const getTerms = (
 		pos: string,
 		values: number[],
-		depth: Depth | undefined,
+		depth: "all" | undefined,
 		coefficients?: number[],
 	) => {
 		const minLength = weightsByPos[pos]!.length;
-		let start = 0;
-		let end = Math.max(values.length, minLength);
-		if (depth === undefined) {
-			end = minLength;
-		} else if (depth === "starters") {
-			end = getNumStarters(pos);
-		} else if (depth === "bench") {
-			start = getNumStarters(pos);
-		}
+		const end =
+			depth === "all" ? Math.max(values.length, minLength) : minLength;
 		const terms = [];
-		for (let i = start; i < end; i++) {
+		for (let i = 0; i < end; i++) {
 			// Prepared batches reuse coefficients, including extrapolated bench
 			// weights. Both evaluators use the same coefficient and padding rules.
 			const weight = coefficients
@@ -138,7 +141,7 @@ const ovrByPosFactory = (
 			depth,
 			onlyPos,
 			useValue,
-		}: { depth?: Depth; onlyPos?: string; useValue?: boolean },
+		}: { depth?: "all"; onlyPos?: string; useValue?: boolean },
 	) => {
 		let predictedMOV = intercept;
 		for (const [pos, group] of getGroups(players, useValue)) {
@@ -155,14 +158,22 @@ const ovrByPosFactory = (
 			: scale(predictedMOV);
 	};
 
-	// Players at a position in the order they count towards ovr, with the value used for each. The first numStarters of them are the starters.
-	const getDepth = <P extends Player>(players: P[], pos: string) => {
-		const group = getGroups(players, false).get(pos) ?? [];
-
-		return {
-			numStarters: getNumStarters(pos),
-			players: group,
-		};
+	// For roster composition, every position's players in the order they count towards ovr, split into groups
+	const getDepths = <P extends Player>(players: P[]) => {
+		const groupsByPos = getGroups(players, false);
+		const depths: Record<string, KeyDepth<P>> = {};
+		for (const pos of Object.keys(weightsByPos)) {
+			const group = groupsByPos.get(pos) ?? [];
+			depths[pos] = {
+				groups: getDepthGroups(getDepthGroupConfigs(pos), group.length),
+				players: group.map(({ p, value }, i) => ({
+					p,
+					value,
+					weight: getWeight(pos, i),
+				})),
+			};
+		}
+		return depths;
 	};
 
 	// Same as ovr with depth "all" and useValue. A preparation belongs to one roster at a point in time. Then you can more efficiently evaluate how adding one player to the team changes ovr, for a set of candidate players (such as draft prospects or free agents). Overall this is just like 2% faster for simming an entire season in FBGM, so not a huge improvement given the complexity, but maybe worth it.
@@ -250,7 +261,7 @@ const ovrByPosFactory = (
 		};
 	};
 
-	return { getDepth, ovr, prepareWholeRoster };
+	return { getDepths, ovr, prepareWholeRoster };
 };
 
 export default ovrByPosFactory;

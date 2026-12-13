@@ -48,6 +48,20 @@ const RepositioningPopover = ({
 	return <Popover {...props} ref={mergedRef} popper={popper} />;
 };
 
+// A popover for a target in a fixed container (like the navbar) needs to be fixed too. Otherwise it scrolls with the page while its target stays put, and only jumps back when Popper handles the scroll event, after the scrolled frame was already drawn. Other targets scroll with the page, so they need the default absolute positioning, for the same reason.
+const getPositioningStrategy = (target: HTMLElement) => {
+	for (
+		let element: HTMLElement | null = target;
+		element;
+		element = element.parentElement
+	) {
+		if (getComputedStyle(element).position === "fixed") {
+			return "fixed";
+		}
+	}
+	return "absolute";
+};
+
 // A popover that opens when its target is clicked and closes when you click elsewhere or press escape.
 //
 // This is like OverlayTrigger with rootClose, except that OverlayTrigger decides what counts as "elsewhere" by the DOM, which doesn't work for nested popovers. A popover (or modal) opened from inside this one is rendered in a portal, so in the DOM it's outside of this popover, and clicking it would close this one. Here, anything inside this popover in the React tree counts as inside, which includes portals, since React events propagate through them.
@@ -71,6 +85,7 @@ export const ClickPopover = ({
 	const id = useId();
 	const [show, setShow] = useState(false);
 	const [target, setTarget] = useState<HTMLSpanElement | null>(null);
+	const [strategy, setStrategy] = useState<"absolute" | "fixed">("absolute");
 
 	// Ignore clicks while waiting for onShow
 	const opening = useRef(false);
@@ -100,6 +115,10 @@ export const ClickPopover = ({
 						} finally {
 							opening.current = false;
 						}
+						// Checked when opening rather than when rendering, since it depends on the DOM
+						if (target) {
+							setStrategy(getPositioningStrategy(target));
+						}
 						setShow(true);
 					},
 				})}
@@ -110,6 +129,7 @@ export const ClickPopover = ({
 				// With auto placement, flip is needed to pick a side. Otherwise, the popover always goes where requested.
 				flip={placement.startsWith("auto")}
 				placement={placement}
+				popperConfig={{ strategy }}
 				rootClose
 				onHide={(event) => {
 					if (event !== insideEvent.current) {

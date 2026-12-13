@@ -1036,7 +1036,10 @@ const processTeamInfos = async ({
 			teamSeasonUniqueKeys.add(uniqueKey);
 		}
 
-		const teamStatsLocal: TeamStatsWithoutKey[] = teamInfo.stats ?? [];
+		// Like teamSeasons above, ignore any stats rows that claim to be from a future season. Otherwise they would sit unused until the league reaches that season, and then there would be two rows for the same season.
+		const teamStatsLocal: TeamStatsWithoutKey[] = (teamInfo.stats ?? []).filter(
+			(ts: TeamStatsWithoutKey) => ts.season <= g.get("season"),
+		);
 
 		for (const ts of teamStatsLocal) {
 			ts.tid = t.tid;

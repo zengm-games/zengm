@@ -70,12 +70,15 @@ const ovrByPosFactory = (
 	scale: (predictedMOV: number) => number,
 	{
 		depthGroupsByPos = {},
-		getPositionGroups,
+		positionGroups,
 	}: {
 		// How roster composition splits players at a position before the bench. Defaults to the players in weightsByPos as starters.
 		depthGroupsByPos?: Record<string, DepthGroupConfig[]>;
-		// For sports where a player can count at positions other than their natural one
-		getPositionGroups?: GetPositionGroups;
+		// For sports where a player can count at positions other than their natural one. counted is for team ovr, where each player should count once. display is for roster composition, which can show a player at several positions.
+		positionGroups?: {
+			counted: GetPositionGroups;
+			display: GetPositionGroups;
+		};
 	} = {},
 ) => {
 	const getDepthGroupConfigs = (pos: string) =>
@@ -90,8 +93,9 @@ const ovrByPosFactory = (
 	const getGroups = <P extends Player>(
 		players: P[],
 		useValue: boolean | undefined,
+		kind: "counted" | "display" = "counted",
 	) =>
-		(getPositionGroups ?? getNaturalPositionGroups)(players, {
+		(positionGroups?.[kind] ?? getNaturalPositionGroups)(players, {
 			getNumStarters,
 			getValue: (p, pos) => getValue(p, pos, useValue),
 		});
@@ -158,9 +162,9 @@ const ovrByPosFactory = (
 			: scale(predictedMOV);
 	};
 
-	// For roster composition, every position's players in the order they count towards ovr, split into groups
+	// For roster composition, every position's players split into groups, starting with the ones that count in normal team ovr
 	const getDepths = <P extends Player>(players: P[]) => {
-		const groupsByPos = getGroups(players, false);
+		const groupsByPos = getGroups(players, false, "display");
 		const depths: Record<string, KeyDepth<P>> = {};
 		for (const pos of Object.keys(weightsByPos)) {
 			const group = groupsByPos.get(pos) ?? [];
@@ -182,7 +186,7 @@ const ovrByPosFactory = (
 		const getWholeRosterTerms = (pos: string, values: number[]) =>
 			getTerms(pos, values, "all", (coefficientsByPos[pos] ??= []));
 
-		if (getPositionGroups) {
+		if (positionGroups) {
 			// A new player can change the groups at every position, so evaluate the whole roster again
 			const evaluate = (roster: Player[]) => {
 				let predictedMOV = intercept;

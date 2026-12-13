@@ -19,7 +19,6 @@ const RepositioningPopover = ({
 	children: ReactNode;
 	id: string;
 	onClickCapture: (event: { nativeEvent: Event }) => void;
-	onKeyUpCapture: (event: { nativeEvent: Event }) => void;
 }) => {
 	const [element, setElement] = useState<HTMLElement | null>(null);
 
@@ -62,6 +61,12 @@ const getPositioningStrategy = (target: HTMLElement) => {
 	return "absolute";
 };
 
+// Open popovers, most recent last. Escape closes only the most recent one, wherever the focus is, like stacked modals.
+const openPopovers: string[] = [];
+
+// Every open popover gets the same escape keyup. Once the most recent one closes, it may leave openPopovers before the others check it, so they also need to know the keyup was already used.
+let usedEscape: Event | undefined;
+
 // A popover that opens when its target is clicked and closes when you click elsewhere or press escape.
 //
 // This is like OverlayTrigger with rootClose, except that OverlayTrigger decides what counts as "elsewhere" by the DOM, which doesn't work for nested popovers. A popover (or modal) opened from inside this one is rendered in a portal, so in the DOM it's outside of this popover, and clicking it would close this one. Here, anything inside this popover in the React tree counts as inside, which includes portals, since React events propagate through them.
@@ -90,11 +95,18 @@ export const ClickPopover = ({
 	// Ignore clicks while waiting for onShow
 	const opening = useRef(false);
 
-	// The most recent native event that passed through this popover in the React tree. Clicks and keyups first go through React's handlers and then reach the document listener that calls onHide, so onHide can check if its event came from inside.
-	const insideEvent = useRef<Event | undefined>(undefined);
-	const recordInsideEvent = (event: { nativeEvent: Event }) => {
-		insideEvent.current = event.nativeEvent;
-	};
+	// The most recent click that passed through this popover in the React tree. Clicks first go through React's handlers and then reach the document listener that calls onHide, so onHide can check if its click came from inside.
+	const insideClick = useRef<Event | undefined>(undefined);
+
+	useEffect(() => {
+		if (!show) {
+			return;
+		}
+		openPopovers.push(id);
+		return () => {
+			openPopovers.splice(openPopovers.indexOf(id), 1);
+		};
+	}, [id, show]);
 
 	return (
 		<>
@@ -132,7 +144,12 @@ export const ClickPopover = ({
 				popperConfig={{ strategy }}
 				rootClose
 				onHide={(event) => {
-					if (event !== insideEvent.current) {
+					if (event.type === "keyup") {
+						if (event !== usedEscape && openPopovers.at(-1) === id) {
+							usedEscape = event;
+							setShow(false);
+						}
+					} else if (event !== insideClick.current) {
 						setShow(false);
 					}
 				}}
@@ -142,8 +159,9 @@ export const ClickPopover = ({
 						{...overlayProps}
 						id={id}
 						style={{ ...overlayProps.style, maxWidth }}
-						onClickCapture={recordInsideEvent}
-						onKeyUpCapture={recordInsideEvent}
+						onClickCapture={(event) => {
+							insideClick.current = event.nativeEvent;
+						}}
 					>
 						{header ? <Popover.Header as="h3">{header}</Popover.Header> : null}
 						<Popover.Body>{children}</Popover.Body>

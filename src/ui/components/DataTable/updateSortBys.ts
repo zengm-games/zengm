@@ -1,9 +1,18 @@
 import type { Col, SortBy } from "./index.tsx";
+import type { SortOrder } from "../../../common/types.ts";
 import { helpers } from "../../util/helpers.ts";
 
 // Sorting can be triggered by a mouse click or a key press
 export type SortEvent = {
 	shiftKey: boolean;
+};
+
+// Order of a column when it's added to the sort, rather than changing the order of a column that's already sorted. undefined if the column can't be sorted.
+export const getFirstSortOrder = (col: Col): SortOrder | undefined => {
+	if (col.sortSequence) {
+		return col.sortSequence[0];
+	}
+	return "asc";
 };
 
 const updateSortBys = ({
@@ -20,7 +29,8 @@ const updateSortBys = ({
 	const col = cols[i]!;
 
 	// Ignore click on unsortable column
-	if (col.sortSequence && col.sortSequence.length === 0) {
+	const firstSortOrder = getFirstSortOrder(col);
+	if (firstSortOrder === undefined) {
 		return prevSortBys;
 	}
 
@@ -57,7 +67,7 @@ const updateSortBys = ({
 
 		// If this column is not in sortBys and shift is pressed, append
 		if (!found) {
-			sortBys.push([i, col.sortSequence ? col.sortSequence[0]! : "asc"]);
+			sortBys.push([i, firstSortOrder]);
 			found = true;
 		}
 	}
@@ -70,7 +80,7 @@ const updateSortBys = ({
 
 	// Otherwise, reset to sorting only by this column, default order
 	if (!found) {
-		sortBys = [[i, col.sortSequence ? col.sortSequence[0]! : "asc"]];
+		sortBys = [[i, firstSortOrder]];
 	}
 
 	return sortBys;

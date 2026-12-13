@@ -8,6 +8,7 @@ import { useBoxScoreSortBys } from "./useBoxScoreSortBys.ts";
 import {
 	getSortableHeaderProps,
 	getSortClassName,
+	SortableHeaderLabel,
 } from "./DataTable/Header.tsx";
 import type { SortEvent } from "./DataTable/updateSortBys.ts";
 import clsx from "clsx";
@@ -78,10 +79,16 @@ export const StatsHeader = ({
 					onClick(event, i);
 				};
 
+				let label: ReactNode = title;
 				let className: string | undefined;
 				let sortableHeaderProps;
 
 				if (sortable) {
+					label = (
+						<SortableHeaderLabel col={col} i={i} sortBys={sortBys}>
+							{title}
+						</SortableHeaderLabel>
+					);
 					className = getSortClassName(sortBys, i);
 					sortableHeaderProps = getSortableHeaderProps(sortBys, i, onSort);
 				}
@@ -94,7 +101,7 @@ export const StatsHeader = ({
 						title={desc}
 						{...sortableHeaderProps}
 					>
-						{title}
+						{label}
 					</th>
 				);
 			})}

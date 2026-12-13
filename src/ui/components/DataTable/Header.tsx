@@ -2,6 +2,7 @@ import clsx from "clsx";
 import {
 	type SyntheticEvent,
 	type MouseEvent,
+	type ReactNode,
 	Fragment,
 	forwardRef,
 	useRef,
@@ -17,7 +18,7 @@ import type {
 } from "./index.tsx";
 import { range } from "../../../common/utils.ts";
 import { Dropdown } from "react-bootstrap";
-import type { SortEvent } from "./updateSortBys.ts";
+import { getFirstSortOrder, type SortEvent } from "./updateSortBys.ts";
 import { onEnterOrSpace } from "../../util/onEnterOrSpace.ts";
 import type { SelectedRows } from "./useBulkSelectRows.ts";
 import { getColAlignClass } from "../../util/getColAlignClass.ts";
@@ -162,19 +163,40 @@ const SuperCols = ({
 	);
 };
 
-export const getSortClassName = (sortBys: SortBy[], i: number) => {
-	let className = "sorting";
+// undefined if the column is not sorted
+const getSortOrder = (sortBys: SortBy[], i: number) => {
+	return sortBys.find((sortBy) => sortBy[0] === i)?.[1];
+};
 
-	for (const sortBy of sortBys) {
-		if (sortBy[0] === i) {
-			className = `sorting_highlight ${
-				sortBy[1] === "asc" ? "sorting_asc" : "sorting_desc"
-			}`;
-			break;
-		}
+export const getSortClassName = (sortBys: SortBy[], i: number) => {
+	const sortOrder = getSortOrder(sortBys, i);
+	if (sortOrder === undefined) {
+		return "sorting";
 	}
 
-	return className;
+	return `sorting_highlight ${sortOrder === "asc" ? "sorting_asc" : "sorting_desc"}`;
+};
+
+// Label of a sortable column header, with an arrow below it (see datatable.scss) for the current sort order, or for an unsorted column the order a click would sort by
+export const SortableHeaderLabel = ({
+	children,
+	col,
+	i,
+	sortBys,
+}: {
+	children: ReactNode;
+	col: Col;
+	i: number;
+	sortBys: SortBy[];
+}) => {
+	return (
+		<span
+			className="sortable-header-label"
+			data-sort-order={getSortOrder(sortBys, i) ?? getFirstSortOrder(col)}
+		>
+			{children}
+		</span>
+	);
 };
 
 // Makes a sortable column header usable from the keyboard, and tells screen readers the current sort
@@ -411,6 +433,7 @@ const Header = ({
 						handleColClick(event, colIndex);
 					};
 
+					let label = titleReact ?? title;
 					let sortClassName;
 					let sortableHeaderProps;
 					if (
@@ -419,6 +442,11 @@ const Header = ({
 					) {
 						sortClassName = undefined;
 					} else {
+						label = (
+							<SortableHeaderLabel col={col} i={colIndex} sortBys={sortBys}>
+								{label}
+							</SortableHeaderLabel>
+						);
 						sortClassName = getSortClassName(sortBys, colIndex);
 						sortableHeaderProps = getSortableHeaderProps(
 							sortBys,
@@ -436,7 +464,7 @@ const Header = ({
 							style={{ minWidth, width }}
 							{...sortableHeaderProps}
 						>
-							{titleReact ?? title}
+							{label}
 						</th>
 					);
 				})}

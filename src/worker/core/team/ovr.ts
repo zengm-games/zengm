@@ -50,13 +50,18 @@ const ovr = (players: Player[], options: Options = {}) => {
 			} else if (gamesRemaining <= currentPlayThroughInjuries) {
 				// Adjust for playing through injury
 				const injuryFactor = playThroughInjuriesFactor(gamesRemaining);
-				const p2 = { ...p };
-				p2.ratings = { ...p2.ratings };
-				p2.ratings.ovr *= injuryFactor;
-				if (p2.ratings.ovrs) {
-					for (const key of Object.keys(p2.ratings.ovrs)) {
-						p2.ratings.ovrs[key]! *= injuryFactor;
-					}
+				// Copy everything that changes, so the caller's player is untouched and can be used again, like for healthy ovr or another day
+				const p2 = {
+					...p,
+					ratings: { ...p.ratings, ovr: p.ratings.ovr * injuryFactor },
+				};
+				if (p.ratings.ovrs) {
+					p2.ratings.ovrs = Object.fromEntries(
+						Object.entries(p.ratings.ovrs).map(([key, ovr]) => [
+							key,
+							ovr * injuryFactor,
+						]),
+					);
 				}
 				players2.push(p2);
 			}

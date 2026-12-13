@@ -225,6 +225,9 @@ const RecommendedCount = ({ count, pos }: { count: number; pos: string }) => {
 	);
 };
 
+// The grids don't wrap, so if they're wider than their container (like a modal on a phone), they scroll rather than overflow. The grid scrolls itself rather than a wrapper, so the list's negative margins still reach the edges of the popover/modal.
+const SCROLL_CLASS_NAME = "overflow-x-auto small-scrollbar";
+
 // A grid rather than a list, so the ratings and contract columns line up for both the starters and the bench
 const DepthDetails = ({
 	groups,
@@ -237,7 +240,7 @@ const DepthDetails = ({
 
 	return (
 		<div
-			className="d-grid"
+			className={`d-grid ${SCROLL_CLASS_NAME}`}
 			style={{
 				// Name, then main position in baseball, rating in basketball, ovr/pot, age, and contract
 				gridTemplateColumns: [
@@ -340,7 +343,7 @@ const RankKeyList = ({
 
 	return (
 		<div
-			className="list-group text-nowrap"
+			className={`list-group text-nowrap ${SCROLL_CLASS_NAME}`}
 			style={{
 				...LIST_GROUP_STYLE,
 				// Label, ranks, count, and chevron

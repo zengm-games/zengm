@@ -1,6 +1,7 @@
 import {
 	type CSSProperties,
 	type ReactNode,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useId,
@@ -10,14 +11,17 @@ import {
 import clsx from "clsx";
 import { Overlay, type OverlayProps, Popover } from "react-bootstrap";
 import type { OverlayInjectedProps } from "react-bootstrap/Overlay";
+import { useDraggable } from "../hooks/useDraggable.ts";
 
 // Popper only repositions on scroll and resize events, so when the content changes size while open (like data loading, or switching to wider content), the popover would stay where it was positioned for the old size, and then jump to the right place when closing. So also reposition whenever the popover changes size.
 const RepositioningPopover = ({
+	elementRef,
 	popper,
 	ref,
 	...props
 }: OverlayInjectedProps & {
 	children: ReactNode;
+	elementRef: RefObject<HTMLElement | null>;
 	id: string;
 	onClickCapture: (event: { nativeEvent: Event }) => void;
 }) => {
@@ -40,9 +44,10 @@ const RepositioningPopover = ({
 	const mergedRef = useCallback(
 		(node: HTMLElement | null) => {
 			setElement(node);
+			elementRef.current = node;
 			ref(node);
 		},
-		[ref],
+		[elementRef, ref],
 	);
 
 	return <Popover {...props} ref={mergedRef} popper={popper} />;
@@ -93,7 +98,7 @@ const openPopovers: string[] = [];
 // Every open popover gets the same escape keyup. Once the most recent one closes, it may leave openPopovers before the others check it, so they also need to know the keyup was already used.
 let usedEscape: Event | undefined;
 
-// A popover that opens when its target is clicked and closes when you click elsewhere or press escape. If it's pinnable, it has a button to keep it open when clicking elsewhere, until it's closed some other way.
+// A popover that opens when its target is clicked and closes when you click elsewhere or press escape. If it's pinnable, it has a button to keep it open when clicking elsewhere, until it's closed some other way. While pinned, it can be dragged around by its title row.
 //
 // This is like OverlayTrigger with rootClose, except that OverlayTrigger decides what counts as "elsewhere" by the DOM, which doesn't work for nested popovers. A popover (or modal) opened from inside this one is rendered in a portal, so in the DOM it's outside of this popover, and clicking it would close this one. Here, anything inside this popover in the React tree counts as inside, which includes portals, since React events propagate through them.
 export const ClickPopover = ({
@@ -127,10 +132,14 @@ export const ClickPopover = ({
 	const [target, setTarget] = useState<HTMLSpanElement | null>(null);
 	const [strategy, setStrategy] = useState<"absolute" | "fixed">("absolute");
 
-	// Unpinned when closed, so it opens like normal next time
+	const popoverRef = useRef<HTMLElement | null>(null);
+	const drag = useDraggable({ elementRef: popoverRef, enabled: pinned });
+
+	// Unpinned and back next to its target when closed, so it opens like normal next time
 	const hide = () => {
 		setShow(false);
 		setPinned(false);
+		drag.reset();
 		onHide?.();
 	};
 
@@ -199,8 +208,35 @@ export const ClickPopover = ({
 				{(overlayProps) => (
 					<RepositioningPopover
 						{...overlayProps}
+						// Once dragged, it's wherever it was dragged rather than next to its target, so the arrow wouldn't point at anything
+						arrowProps={
+							drag.position
+								? {
+										...overlayProps.arrowProps,
+										style: {
+											...overlayProps.arrowProps.style,
+											display: "none",
+										},
+									}
+								: overlayProps.arrowProps
+						}
+						elementRef={popoverRef}
 						id={id}
-						style={{ ...overlayProps.style, maxWidth }}
+						style={{
+							...overlayProps.style,
+							maxWidth,
+							// Overrides the position from Popper, which still updates but is ignored. Each side is set separately like Popper does, rather than with the inset shorthand, because when React removes a shorthand it also clears the longhands Popper set.
+							...(drag.position
+								? {
+										position: "fixed",
+										top: 0,
+										right: "auto",
+										bottom: "auto",
+										left: 0,
+										transform: `translate(${drag.position.x}px, ${drag.position.y}px)`,
+									}
+								: undefined),
+						}}
 						onClickCapture={(event) => {
 							insideClick.current = event.nativeEvent;
 						}}
@@ -208,13 +244,20 @@ export const ClickPopover = ({
 						{header ? <Popover.Header as="h3">{header}</Popover.Header> : null}
 						<Popover.Body>
 							{title !== undefined || pinnable ? (
-								<div className="d-flex align-items-start mb-2">
+								<div
+									className="d-flex align-items-start mb-2"
+									{...drag.handleProps}
+								>
 									<b className="me-auto">{title}</b>
 									{pinnable ? (
 										<PinButton
 											pinned={pinned}
 											onClick={() => {
-												setPinned((pinned) => !pinned);
+												// Unpinning puts it back next to its target
+												if (pinned) {
+													drag.reset();
+												}
+												setPinned(!pinned);
 											}}
 										/>
 									) : null}

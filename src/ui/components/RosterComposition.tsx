@@ -271,8 +271,8 @@ const HelpText = () => {
 	return (
 		<>
 			<p>
-				This shows how the team ranks in the league at each{" "}
-				{__SPORT === "basketball" ? "rating" : "position"}, separately for the
+				This shows your team's leaguewide{" "}
+				{__SPORT === "basketball" ? "rating" : "position"} rankings, for both
 				starters and the bench. For example, if you see:
 			</p>
 			<p>
@@ -280,37 +280,29 @@ const HelpText = () => {
 			</p>
 			<p>
 				That means the team's starting{" "}
-				{__SPORT === "basketball" ? "players rank" : `${example}s rank`} 2nd in
-				the league{__SPORT === "basketball" ? ` at ${example}` : ""}, but the
-				bench ranks 25th. Better backups count more than worse ones, because
-				they're more likely to play when there are injuries.
+				{__SPORT === "basketball" ? "players rank" : `${example} ranks`} 2nd in
+				the league{__SPORT === "basketball" ? ` at three point shooting` : ""}{" "}
+				and the bench ranks 25th.
 			</p>
 			{__SPORT === "baseball" ? (
 				<p>
-					The bench at each position is the top 3 backups there (top 5 for RP),
-					so the same bench player can count at several positions.
+					The bench at each position is the top 3 backups (top 5 for RP). The
+					same bench player can count at multiple positions.
 				</p>
 			) : null}
 			{SHOW_RECOMMENDED_COUNT ? (
 				<p>
-					The team has two {example}s, but it's recommended to have three. If
-					the roster is too unbalanced, the team may not perform very well,
-					particularly when there are injuries.
-				</p>
-			) : null}
-			{__SPORT === "basketball" ? (
-				<p>
-					Only the top 10 players by ovr are counted, since they get most of the
-					playing time.
+					The "2/3" means the team has two {example}s, but it's recommended to
+					have three.
 				</p>
 			) : null}
 			<p>
-				Green means better than an average team and red means worse. Darker
-				colors mean a bigger effect on team ovr, so the{" "}
-				{__SPORT === "basketball" ? "ratings" : "positions"} that matter most
-				stand out more.
+				Green means better than average and red means worse. Some{" "}
+				{__SPORT === "basketball" ? "ratings" : "positions"} are more important
+				than others and that is reflected in how bright the colors are, so you
+				can tell at a glance where your team is strongest and weakest.
 			</p>
-			<p>Click any of them to see the players.</p>
+			<p>Click a row to see the players.</p>
 		</>
 	);
 };

@@ -18,6 +18,7 @@ import { useLocal } from "../../util/local.ts";
 import type { View } from "../../../common/types.ts";
 import { PHASE } from "../../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
+import { wrappedCurrency } from "../../components/wrappedCurrency.ts";
 import type { DataTableRow } from "../../components/DataTable/index.tsx";
 import {
 	DEFAULT_LEVEL,
@@ -707,7 +708,8 @@ const PayrollInfo = ({
 };
 
 const highlightZeroNegative = (amount: number) => {
-	const formattedValue = helpers.formatCurrency(amount, "M");
+	// Same formatting as the amounts above it in the column
+	const formattedValue = wrappedCurrency(amount, "M").value;
 
 	if (amount === 0) {
 		return { classNames: "text-body-secondary", value: formattedValue };
@@ -797,21 +799,10 @@ const TeamFinances = ({
 		for (let j = 0; j < salariesSeasons.length; j++) {
 			const amount = p.amounts[j];
 			if (amount !== undefined) {
-				const formattedAmount = helpers.formatCurrency(amount, "M");
-
-				if (p.released) {
-					data.push({
-						value: <i>{formattedAmount}</i>,
-						sortValue: amount,
-						searchValue: formattedAmount,
-					});
-				} else {
-					data.push({
-						value: formattedAmount,
-						sortValue: amount,
-						searchValue: formattedAmount,
-					});
-				}
+				data.push({
+					...wrappedCurrency(amount, "M"),
+					classNames: p.released ? "fst-italic" : undefined,
+				});
 			} else {
 				data.push(null);
 			}

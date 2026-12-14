@@ -256,10 +256,12 @@ export const useKeyboardShortcuts = <T extends KeyboardShortcutCategories>({
 				return;
 			}
 
-			// Disable if we are typing in a text field or using a select
+			// Disable if we are typing in a text field or using a select. Ctrl and Cmd combinations don't type text, so they still work, like ctrl+k to open the command palette.
 			const element = event.target;
 			if (
 				disableWhileEditing &&
+				!event.ctrlKey &&
+				!event.metaKey &&
 				(element instanceof HTMLInputElement ||
 					element instanceof HTMLSelectElement ||
 					element instanceof HTMLTextAreaElement ||

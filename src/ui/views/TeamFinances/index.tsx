@@ -18,7 +18,10 @@ import { useLocal } from "../../util/local.ts";
 import type { View } from "../../../common/types.ts";
 import { PHASE } from "../../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
-import { wrappedCurrency } from "../../components/wrappedCurrency.ts";
+import {
+	formatCurrencyForColumn,
+	wrappedCurrency,
+} from "../../components/wrappedCurrency.ts";
 import type { DataTableRow } from "../../components/DataTable/index.tsx";
 import {
 	DEFAULT_LEVEL,
@@ -708,8 +711,7 @@ const PayrollInfo = ({
 };
 
 const highlightZeroNegative = (amount: number) => {
-	// Same formatting as the amounts above it in the column
-	const formattedValue = wrappedCurrency(amount, "M").value;
+	const formattedValue = formatCurrencyForColumn(amount, "M");
 
 	if (amount === 0) {
 		return { classNames: "text-body-secondary", value: formattedValue };

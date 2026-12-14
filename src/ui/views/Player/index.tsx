@@ -2,7 +2,6 @@ import { DataTable } from "../../components/DataTable/index.tsx";
 import { dropdownOptions } from "../../hooks/useDropdownOptions.tsx";
 import Injuries from "./Injuries.tsx";
 import useTitleBar from "../../hooks/useTitleBar.tsx";
-import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
 import type { View } from "../../../common/types.ts";
 import {
@@ -20,7 +19,10 @@ import {
 	wrappedMaybeBold,
 } from "./common.tsx";
 import { wrappedTeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
-import { wrappedCurrency } from "../../components/wrappedCurrency.ts";
+import {
+	formatCurrencyForColumn,
+	wrappedCurrency,
+} from "../../components/wrappedCurrency.ts";
 import { groupAwards } from "../../util/groupAwards.ts";
 import { InjuryIcon } from "../../components/InjuryIcon.tsx";
 import { wrappedSkillsBlock } from "../../components/SkillsBlock.tsx";
@@ -272,7 +274,7 @@ const Player2 = ({
 								data: [
 									"Total",
 									null,
-									helpers.formatCurrency(player.salariesTotal, "M"),
+									formatCurrencyForColumn(player.salariesTotal, "M"),
 								],
 							}}
 							name="Player:Salaries"

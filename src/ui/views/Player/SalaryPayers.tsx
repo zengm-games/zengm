@@ -1,7 +1,7 @@
 import { ClickPopover } from "../../components/ClickPopover.tsx";
 import type { PlayerSalaryRow } from "../../../common/types.ts";
 import { TeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
-import { helpers } from "../../util/helpers.ts";
+import { formatCurrencyForColumn } from "../../components/wrappedCurrency.ts";
 
 type Payer = PlayerSalaryRow["payers"][number];
 
@@ -56,7 +56,7 @@ const SalaryPayers = ({
 						<div>
 							<PayerAbbrev payer={payer} season={season} />
 						</div>
-						<div>{helpers.formatCurrency(payer.amount, "M")}</div>
+						<div>{formatCurrencyForColumn(payer.amount, "M")}</div>
 					</li>
 				))}
 			</ul>

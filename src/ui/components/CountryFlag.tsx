@@ -308,7 +308,8 @@ export const CountryFlag = ({
 	style,
 }: {
 	className?: string;
-	country: string;
+	// Optional like in helpers.getCountry, because some imported players have no born.loc
+	country?: string;
 	override?: string;
 	style?: CSSProperties;
 }) => {
@@ -316,8 +317,9 @@ export const CountryFlag = ({
 
 	const country2 = helpers.getCountry(country);
 
-	const actualOverride =
-		override ?? flagOverrides[country] ?? flagOverrides[country2];
+	const countryOverride =
+		country === undefined ? undefined : flagOverrides[country];
+	const actualOverride = override ?? countryOverride ?? flagOverrides[country2];
 
 	if (actualOverride === "none") {
 		// Placeholder with same width
@@ -327,13 +329,14 @@ export const CountryFlag = ({
 			<img
 				src={actualOverride}
 				className={clsx("flag-image", className)}
-				alt={flagOverrides[country] ? country : country2}
+				alt={countryOverride ? country : country2}
 				style={style}
 			/>
 		);
 	}
 
-	const codeFromCountry = getCountryCode(country);
+	const codeFromCountry =
+		country === undefined ? undefined : getCountryCode(country);
 	const code = codeFromCountry ?? getCountryCode(country2);
 	if (code) {
 		return (

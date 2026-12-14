@@ -22,15 +22,18 @@ export const toUI = <Name extends keyof typeof api>(
 const isHostClosedError = (error: unknown) =>
 	error instanceof Error && error.name === "HostClosedError";
 
-// For messages nobody waits for. If the target tab closed, there is nobody left to show the message to, so that's ignored rather than reported as an unhandled rejection. Any other error is still reported.
+// For work nobody waits for that sends messages to one tab, as a .catch handler. If that tab closed, there is nobody left to show anything to, so that's ignored rather than reported as an unhandled rejection. Any other error is still reported.
+export const ignoreHostClosedError = (error: unknown) => {
+	if (!isHostClosedError(error)) {
+		throw error;
+	}
+};
+
+// For messages nobody waits for
 export const toUIWithoutWaiting = <Name extends keyof typeof api>(
 	name: Name,
 	args: Parameters<(typeof api)[Name]>,
 	conditions: Conditions = {},
 ) => {
-	toUI(name, args, conditions).catch((error: unknown) => {
-		if (!isHostClosedError(error)) {
-			throw error;
-		}
-	});
+	toUI(name, args, conditions).catch(ignoreHostClosedError);
 };

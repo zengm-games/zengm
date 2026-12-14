@@ -79,21 +79,23 @@ const validateTeams = async () => {
 		}
 	}
 
+	const validatedTeams = await trade.updatePlayers(teams);
+
 	// This is just for debugging
 	void new ValueChangeCalculator()
 		.evaluate({
-			tid: teams[1].tid,
-			pidsAdd: teams[0].pids,
-			pidsRemove: teams[1].pids,
-			dpidsAdd: teams[0].dpids,
-			dpidsRemove: teams[1].dpids,
+			tid: validatedTeams[1].tid,
+			pidsAdd: validatedTeams[0].pids,
+			pidsRemove: validatedTeams[1].pids,
+			dpidsAdd: validatedTeams[0].dpids,
+			dpidsRemove: validatedTeams[1].dpids,
 			tradingPartnerTid: g.get("userTid"),
 		})
 		.then((dv) => {
 			console.log(dv);
 		});
 
-	return trade.updatePlayers(teams);
+	return validatedTeams;
 };
 
 export const augmentOffers = async (offers: TradeTeams[]) => {

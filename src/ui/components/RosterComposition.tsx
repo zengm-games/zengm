@@ -16,8 +16,12 @@ import { helpers } from "../util/helpers.ts";
 
 // The descs in getCols are title case. Keeps acronyms like "IQ".
 const toSentenceCase = (text: string) => {
-	return text.replaceAll(/(?<=.)\b[A-Z][a-z]+\b/g, (word) =>
+	// Safari 16.4 lookbehind assertion support and then can use the simpler version
+	/*return text.replaceAll(/(?<=.)\b[A-Z][a-z]+\b/g, (word) =>
 		word.toLowerCase(),
+	);*/
+	return text.replaceAll(/\b[A-Z][a-z]+\b/g, (word, offset: number) =>
+		offset === 0 ? word : word.toLowerCase(),
 	);
 };
 

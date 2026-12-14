@@ -55,6 +55,7 @@ import {
 	sim,
 	updatePlayMenu,
 	updateStatus,
+	ignoreHostClosedError,
 	toUI,
 	toUIWithoutWaiting,
 	updatePhase,
@@ -3054,7 +3055,7 @@ const init = async (inputEnv: Env, conditions: Conditions) => {
 		initRan = true;
 		checkNaNs();
 
-		// Account and changes checks can be async
+		// Account and changes checks can be async. If the tab closes before they finish, there's nobody left to show anything to.
 		(async () => {
 			// Account check needs to complete before initAds, though
 			await checkAccount(conditions);
@@ -3062,7 +3063,7 @@ const init = async (inputEnv: Env, conditions: Conditions) => {
 
 			// This might make another HTTP request, and is less urgent than ads
 			await checkChanges(conditions);
-		})();
+		})().catch(ignoreHostClosedError);
 	} else {
 		// No need to run checkAccount and make another HTTP request
 		await toUI("updateLocal", [
@@ -3073,9 +3074,7 @@ const init = async (inputEnv: Env, conditions: Conditions) => {
 			},
 		]);
 
-		(async () => {
-			await toUI("initAds", ["accountChecked"], conditions);
-		})();
+		toUIWithoutWaiting("initAds", ["accountChecked"], conditions);
 	}
 
 	// Send options and current state to all new tabs

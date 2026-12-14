@@ -3889,7 +3889,8 @@ const runBeforeLeague = async (
 	args: RunBeforeArgs,
 	conditions: Conditions,
 ): Promise<RunBeforeResult | undefined> => {
-	if (typeof g.get("lid") === "number" && !local.leagueLoaded) {
+	// No league is fully loaded, like while another tab is switching leagues, creating a league, or deleting the current league. The UI will load the view again when the new league is ready (newLid).
+	if (!local.leagueLoaded) {
 		return;
 	}
 

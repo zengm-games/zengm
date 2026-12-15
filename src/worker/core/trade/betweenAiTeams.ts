@@ -1,12 +1,16 @@
 import { idb } from "../../db/index.ts";
 import { g, local } from "../../util/index.ts";
+import { team } from "../index.ts";
+import { getContractSummaryOrThrow } from "../contract/index.ts";
 import isUntradable from "./isUntradable.ts";
 import makeItWork from "./makeItWork.ts";
 import processTrade from "./processTrade.ts";
 import summary from "./summary.ts";
-import type { TradeTeams } from "../../../common/types.ts";
+import type { Player, TradeTeams } from "../../../common/types.ts";
 import { choice } from "../../../common/random.ts";
 import { ValueChangeCalculator } from "../team/ValueChangeCalculator.ts";
+import type { RosterFitCalculator } from "../team/rosterFit.ts";
+import { ROSTER_FIT_IN_TRADES } from "../../../common/constants.ts";
 
 const getAITids = async () => {
 	const teams = await idb.cache.teams.getAll();
@@ -27,21 +31,21 @@ const getAITids = async () => {
 		.map((t) => t.tid);
 };
 
-const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
-	const aiTids = await getAITids();
+// The assets one team starts an attempt with, before makeItWork fills in the rest
+type TradeStart = {
+	tid: number;
+	otherTid: number;
+	pids: number[];
+	dpids: number[];
+};
 
-	if (aiTids.length === 0) {
-		return false;
-	}
-
+// A random team offers a random player and/or draft pick to another random team
+const getRandomTradeStart = async (
+	aiTids: number[],
+): Promise<TradeStart | undefined> => {
 	const tid = choice(aiTids);
-	const otherTids = aiTids.filter((tid2) => tid !== tid2);
+	const otherTid = choice(aiTids.filter((tid2) => tid !== tid2));
 
-	if (otherTids.length === 0) {
-		return false;
-	}
-
-	const otherTid = choice(otherTids);
 	const players = (
 		await idb.cache.players.indexGetAll("playersByTid", tid)
 	).filter((p) => !isUntradable(p).untradable);
@@ -51,7 +55,7 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 	);
 
 	if (players.length === 0 && draftPicks.length === 0) {
-		return false;
+		return;
 	}
 
 	const r = Math.random();
@@ -62,7 +66,7 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 		// Weight by player value - good player more likely to be in trade
 		const p = choice(players, (p) => p.value);
 		if (!p) {
-			return false;
+			return;
 		}
 		pids.push(p.pid);
 	} else if ((r < 0.85 || players.length === 0) && draftPicks.length > 0) {
@@ -72,11 +76,98 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 		const p = choice(players, (p) => p.value);
 		const dp = choice(draftPicks);
 		if (!p || !dp) {
-			return false;
+			return;
 		}
 		pids.push(p.pid);
 		dpids.push(dp.dpid);
 	}
+
+	return { tid, otherTid, pids, dpids };
+};
+
+// Some attempts start from a player who would help a typical team more than his own, like a good backup QB, and offer him to a team that needs him. Otherwise those players rarely move, because random attempts rarely pick them and a team that needs them. These attempts succeed about twice as often as random ones, so this also increases the number of trades.
+const PROB_SURPLUS_ATTEMPT = 0.5;
+
+// Could take on p's contract without sending any salary back, which the trade would probably need otherwise
+const hasCapRoomFor = async (tid: number, p: Player) => {
+	if (g.get("salaryCapType") === "none") {
+		return true;
+	}
+
+	const payroll = await team.getPayroll(tid);
+	return payroll + getContractSummaryOrThrow(p).amount <= g.get("salaryCap");
+};
+
+// The player is picked from every AI team, weighted towards the biggest differences between how much he would help a typical team and how much he helps his own team. The other team is weighted towards the teams he would help the most.
+const getSurplusTradeStart = async (
+	aiTids: number[],
+	rosterFit: RosterFitCalculator,
+): Promise<TradeStart | undefined> => {
+	const candidates = [];
+	for (const tid of aiTids) {
+		const players = await idb.cache.players.indexGetAll("playersByTid", tid);
+		for (const p of players) {
+			if (isUntradable(p).untradable) {
+				continue;
+			}
+
+			const surplus =
+				(await rosterFit.getTypicalTeamOvrDiff(p)) -
+				(await rosterFit.getTeamOvrDiff(p, tid));
+			if (surplus > 0) {
+				candidates.push({ p, surplus });
+			}
+		}
+	}
+
+	if (candidates.length === 0) {
+		return;
+	}
+
+	const { p } = choice(candidates, ({ surplus }) => surplus ** 2);
+
+	const otherTids = [];
+	const diffs = [];
+	for (const tid of aiTids) {
+		if (tid !== p.tid && (await hasCapRoomFor(tid, p))) {
+			otherTids.push(tid);
+			diffs.push(await rosterFit.getTeamOvrDiff(p, tid));
+		}
+	}
+
+	if (otherTids.length === 0) {
+		return;
+	}
+
+	return {
+		tid: p.tid,
+		otherTid: choice(
+			otherTids,
+			diffs.map((diff) => diff ** 2),
+		),
+		pids: [p.pid],
+		dpids: [],
+	};
+};
+
+const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
+	const aiTids = await getAITids();
+
+	if (aiTids.length < 2) {
+		return false;
+	}
+
+	let start;
+	if (ROSTER_FIT_IN_TRADES && Math.random() < PROB_SURPLUS_ATTEMPT) {
+		start = await getSurplusTradeStart(aiTids, valueChangeCalculator.rosterFit);
+	}
+	start ??= await getRandomTradeStart(aiTids);
+
+	if (!start) {
+		return false;
+	}
+
+	const { tid, otherTid, pids, dpids } = start;
 
 	const teams0: TradeTeams = [
 		{

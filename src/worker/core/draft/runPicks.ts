@@ -1,70 +1,17 @@
-import { DRAFT_BY_TEAM_OVR, PHASE, PLAYER } from "../../../common/constants.ts";
+import {
+	PHASE,
+	PLAYER,
+	ROSTER_FIT_BY_POSITION,
+} from "../../../common/constants.ts";
 import afterPicks from "./afterPicks.ts";
 import { canBeDrafted } from "./canBeDrafted.ts";
 import getOrder from "./getOrder.ts";
 import { selectPlayer } from "./selectPlayer.ts";
 import { idb } from "../../db/index.ts";
 import { g, local, lock } from "../../util/index.ts";
-import type {
-	Conditions,
-	Player,
-	PlayerWithoutKey,
-} from "../../../common/types.ts";
-import { player, team } from "../index.ts";
-import { last } from "../../../common/utils.ts";
+import type { Conditions, Player } from "../../../common/types.ts";
 import { choice } from "../../../common/random.ts";
-import { prepareWholeRoster } from "../team/ovr.ts";
-
-export const getTeamOvrDiffs = (
-	teamPlayers: PlayerWithoutKey[],
-	players: PlayerWithoutKey[],
-) => {
-	if (!DRAFT_BY_TEAM_OVR) {
-		return [];
-	}
-
-	const teamPlayers2 = teamPlayers.map((p) => {
-		const ratings = last(p.ratings);
-		return {
-			injury: p.injury,
-			value: p.value,
-			ratings: {
-				ovr: player.fuzzRating(ratings.ovr, ratings.fuzz),
-				ovrs: player.fuzzOvrs(ratings.ovrs, ratings.fuzz),
-				pos: ratings.pos,
-			},
-		};
-	});
-
-	const prepared = prepareWholeRoster?.(teamPlayers2);
-	const baseline =
-		prepared?.baseline ??
-		team.ovr(teamPlayers2, {
-			depth: "all",
-			useValue: true,
-		});
-
-	return players.map((p) => {
-		const ratings = last(p.ratings);
-		const p2 = {
-			injury: p.injury,
-			value: p.value,
-			ratings: {
-				ovr: player.fuzzRating(ratings.ovr, ratings.fuzz),
-				ovrs: player.fuzzOvrs(ratings.ovrs, ratings.fuzz),
-				pos: ratings.pos,
-			},
-		};
-		const newOvr =
-			prepared?.withPlayer(p2) ??
-			team.ovr([...teamPlayers2, p2], {
-				depth: "all",
-				useValue: true,
-			});
-
-		return newOvr - baseline;
-	});
-};
+import { getTeamOvrDiffs } from "../team/rosterFit.ts";
 
 /**
  * Simulate draft picks until it's the user's turn or the draft is over.
@@ -177,15 +124,13 @@ const runPicks = async (
 					"playersByTid",
 					dp.tid,
 				);
-				const teamOvrDiffs = getTeamOvrDiffs(teamPlayers, playersAll);
-
-				const score = (p: Player, i: number) => {
-					if (DRAFT_BY_TEAM_OVR) {
-						return (teamOvrDiffs[i]! + 0.05 * p.value) ** 40;
-					}
-
-					return p.value ** 69;
-				};
+				let score: (p: Player, i: number) => number;
+				if (ROSTER_FIT_BY_POSITION) {
+					const teamOvrDiffs = getTeamOvrDiffs(teamPlayers, playersAll);
+					score = (p, i) => (teamOvrDiffs[i]! + 0.05 * p.value) ** 40;
+				} else {
+					score = (p) => p.value ** 69;
+				}
 				/*let sum = 0;
 			for (const p of playersAll) {
 				sum += score(p);

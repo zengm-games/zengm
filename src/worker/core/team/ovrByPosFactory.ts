@@ -15,7 +15,10 @@ type Player = {
 	};
 };
 
-type Group = { pos: string; values: number[]; terms: number[] };
+export type PreparedRoster = {
+	// How much ovr with depth "all" and useValue goes up when p joins the roster, after the excluded players leave, like the ones a team gives up in a trade. Excluded players must be on the roster.
+	getDiff: (p: Player, excluded?: Player[]) => number;
+};
 
 export type PositionGroupPlayer<P> = {
 	p: P;
@@ -180,87 +183,76 @@ const ovrByPosFactory = (
 		return depths;
 	};
 
-	// Same as ovr with depth "all" and useValue. A preparation belongs to one roster at a point in time. Then you can more efficiently evaluate how adding one player to the team changes ovr, for a set of candidate players (such as draft prospects or free agents). Overall this is just like 2% faster for simming an entire season in FBGM, so not a huge improvement given the complexity, but maybe worth it.
-	const prepareWholeRoster = (players: Player[]) => {
+	// For quickly evaluating how adding players to a roster changes ovr with depth "all" and useValue, like for comparing draft prospects, free agents, or players in a trade. A preparation belongs to one roster at a point in time.
+	const prepareWholeRoster = (players: Player[]): PreparedRoster => {
 		const coefficientsByPos: Record<string, number[]> = {};
-		const getWholeRosterTerms = (pos: string, values: number[]) =>
-			getTerms(pos, values, "all", (coefficientsByPos[pos] ??= []));
+		const sumWholeRosterTerms = (pos: string, values: number[]) =>
+			addTerms(
+				0,
+				getTerms(pos, values, "all", (coefficientsByPos[pos] ??= [])),
+			);
 
 		if (positionGroups) {
 			// A new player can change the groups at every position, so evaluate the whole roster again
 			const evaluate = (roster: Player[]) => {
 				let predictedMOV = intercept;
 				for (const [pos, group] of getGroups(roster, true)) {
-					const values = group.map((info) => info.value);
-					predictedMOV = addTerms(
-						predictedMOV,
-						getWholeRosterTerms(pos, values),
+					predictedMOV += sumWholeRosterTerms(
+						pos,
+						group.map((info) => info.value),
 					);
 				}
 				return predictedMOV;
 			};
 
+			const baseline = evaluate(players);
+
 			return {
-				baseline: evaluate(players),
-				withPlayer: (p: Player) => evaluate([...players, p]),
+				getDiff: (p, excluded = []) => {
+					if (excluded.length === 0) {
+						return evaluate([...players, p]) - baseline;
+					}
+
+					const roster = players.filter((p2) => !excluded.includes(p2));
+					return evaluate([...roster, p]) - evaluate(roster);
+				},
 			};
 		}
 
-		const groups: Group[] = Array.from(
-			getGroups(players, true),
-			([pos, group]) => {
-				const values = group.map((info) => info.value);
-				return {
-					pos,
-					values,
-					terms: getWholeRosterTerms(pos, values),
-				};
-			},
-		);
-		const groupsByPos = new Map(groups.map((group) => [group.pos, group]));
-		let baseline = intercept;
-		for (const group of groups) {
-			baseline = addTerms(baseline, group.terms);
+		// Every player counts at his own position only, so adding a player only changes the terms at his position
+		const valuesByPos = new Map<string, number[]>();
+		const sumsByPos = new Map<string, number>();
+		for (const [pos, group] of getGroups(players, true)) {
+			const values = group.map((info) => info.value);
+			valuesByPos.set(pos, values);
+			sumsByPos.set(pos, sumWholeRosterTerms(pos, values));
 		}
 
 		return {
-			baseline,
-			withPlayer: (p: Player) => {
-				const group = groupsByPos.get(p.ratings.pos);
-				const values = group?.values.slice() ?? [];
-				let valueIndex = 0;
-				while (valueIndex < values.length && values[valueIndex]! >= p.value) {
-					valueIndex += 1;
-				}
-				values.splice(valueIndex, 0, p.value);
-				const terms = getWholeRosterTerms(p.ratings.pos, values);
+			getDiff: (p, excluded = []) => {
+				const pos = p.ratings.pos;
+				const values = valuesByPos.get(pos)?.slice() ?? [];
 
-				// A new best player can also move their position group earlier in
-				// the sum. Keep every individual addition in the ordinary order.
-				let groupIndex;
-				if (group !== undefined && valueIndex > 0) {
-					groupIndex = groups.indexOf(group);
-				} else {
-					groupIndex = 0;
-					while (
-						groupIndex < groups.length &&
-						groups[groupIndex]!.values[0]! >= p.value
-					) {
-						groupIndex += 1;
+				let sumBefore = sumsByPos.get(pos) ?? 0;
+				const excludedHere = excluded.filter((p2) => p2.ratings.pos === pos);
+				if (excludedHere.length > 0) {
+					for (const p2 of excludedHere) {
+						const index = values.indexOf(p2.value);
+						if (index < 0) {
+							throw new Error("Excluded player is not on the roster");
+						}
+						values.splice(index, 1);
 					}
+					sumBefore = sumWholeRosterTerms(pos, values);
 				}
 
-				let predictedMOV = intercept;
-				for (let i = 0; i <= groups.length; i++) {
-					if (i === groupIndex) {
-						predictedMOV = addTerms(predictedMOV, terms);
-					}
-					const otherGroup = groups[i];
-					if (otherGroup !== undefined && otherGroup !== group) {
-						predictedMOV = addTerms(predictedMOV, otherGroup.terms);
-					}
+				let index = 0;
+				while (index < values.length && values[index]! >= p.value) {
+					index += 1;
 				}
-				return predictedMOV;
+				values.splice(index, 0, p.value);
+
+				return sumWholeRosterTerms(pos, values) - sumBefore;
 			},
 		};
 	};

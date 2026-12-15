@@ -33,8 +33,17 @@ export const DIFFICULTY = {
 	Insane: 1,
 };
 
-export const DRAFT_BY_TEAM_OVR = bySport({
+// Whether AI teams account for how a player fits their roster (his position and the depth there) in the draft and free agency. Not in basketball, where team ovr has no positions.
+export const ROSTER_FIT_BY_POSITION = bySport({
 	baseball: true,
+	basketball: false,
+	football: true,
+	hockey: true,
+});
+
+// Whether AI teams also account for roster fit in trades. Not in baseball, where players can count at several positions, so evaluating a roster means building a whole depth chart, which is too slow for how many times a trade is evaluated.
+export const ROSTER_FIT_IN_TRADES = bySport({
+	baseball: false,
 	basketball: false,
 	football: true,
 	hockey: true,

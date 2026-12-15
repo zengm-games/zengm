@@ -1,7 +1,7 @@
 import { getCurrentContract } from "../../../common/contracts.ts";
 import { contractToSummary } from "../contract/index.ts";
 import { getContractStartSeason } from "../../util/getContractStartSeason.ts";
-import { PHASE } from "../../../common/constants.ts";
+import { PHASE, ROSTER_FIT_IN_TRADES } from "../../../common/constants.ts";
 import { draft, player, team, trade } from "../index.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers, local } from "../../util/index.ts";
@@ -29,6 +29,7 @@ import {
 	type ProjectedTeam,
 } from "./pickProbsCache.ts";
 import type { TeamSeasonRecord } from "./getHypotheticalTeam.ts";
+import { RosterFitCalculator } from "./rosterFit.ts";
 
 type Asset =
 	| {
@@ -236,6 +237,7 @@ const getPlayers = async ({
 	remove,
 	pidsAdd,
 	pidsRemove,
+	rosterFit,
 	tid,
 	tradingPartnerTid,
 }: {
@@ -243,6 +245,7 @@ const getPlayers = async ({
 	remove: Asset[];
 	pidsAdd: number[];
 	pidsRemove: number[];
+	rosterFit: RosterFitCalculator;
 	tid: number;
 	tradingPartnerTid?: number;
 }) => {
@@ -261,13 +264,11 @@ const getPlayers = async ({
 			: 1) * difficultyFudgeFactor;
 
 	// Get players to remove
-	const players = await idb.cache.players.indexGetAll("playersByTid", tid);
+	const playersRemove = (
+		await idb.cache.players.indexGetAll("playersByTid", tid)
+	).filter((p) => pidsRemove.includes(p.pid));
 
-	for (const p of players) {
-		if (!pidsRemove.includes(p.pid)) {
-			continue;
-		}
-
+	for (const p of playersRemove) {
 		const value = zscore(p.value);
 
 		// Only apply fudge factor to positive assets
@@ -292,25 +293,44 @@ const getPlayers = async ({
 	}
 
 	// Get players to add
+	const playersAdd = [];
 	for (const pid of pidsAdd) {
 		const p = await idb.cache.players.get(pid);
 		if (p) {
-			const value = zscore(p.value);
-
-			const contract = getContractForValuation(p);
-			add.push({
-				type: "player",
-				value,
-				contractValue: getContractValue(contract, value),
-				injury: p.injury,
-				age: g.get("season") - p.born.year,
-				justDrafted: helpers.justDrafted(
-					{ draft: p.draft, contract },
-					phase,
-					season,
-				),
-			});
+			playersAdd.push(p);
 		}
+	}
+
+	// A team values the players it receives by how much they would help its roster. But it values the players it gives up (above) at full value, even if it doesn't need them, because that's what another team would pay. Otherwise a team would give away a good backup for little, and the user could take advantage of that.
+	const fits = ROSTER_FIT_IN_TRADES
+		? await rosterFit.getTradeFits(
+				tid,
+				playersAdd,
+				playersRemove.map((p) => p.pid),
+			)
+		: undefined;
+
+	for (const p of playersAdd) {
+		let value = zscore(p.value);
+
+		// Only scale positive assets, like fudgeFactor
+		if (fits && value > 0) {
+			value *= fits.get(p.pid)!;
+		}
+
+		const contract = getContractForValuation(p);
+		add.push({
+			type: "player",
+			value,
+			contractValue: getContractValue(contract, value),
+			injury: p.injury,
+			age: g.get("season") - p.born.year,
+			justDrafted: helpers.justDrafted(
+				{ draft: p.draft, contract },
+				phase,
+				season,
+			),
+		});
 	}
 };
 
@@ -1094,6 +1114,8 @@ type ToUpdate = {
 export class ValueChangeCalculator {
 	private cache: ValueChangeCache | undefined;
 
+	readonly rosterFit = new RosterFitCalculator();
+
 	// Less precise draft pick values, for when speed matters more
 	private quick: boolean;
 
@@ -1195,6 +1217,10 @@ export class ValueChangeCalculator {
 				this.toUpdate.teams = toUpdate.teams;
 			}
 		}
+
+		if (toUpdate.teams) {
+			this.rosterFit.invalidate(toUpdate.teams);
+		}
 	}
 
 	async evaluate({
@@ -1234,6 +1260,7 @@ export class ValueChangeCalculator {
 			remove,
 			pidsAdd,
 			pidsRemove,
+			rosterFit: this.rosterFit,
 			tid,
 			tradingPartnerTid,
 		});

@@ -1,7 +1,7 @@
 import { g } from "../../util/index.ts";
 import type { PlayerWithoutKey } from "../../../common/types.ts";
-import { DRAFT_BY_TEAM_OVR } from "../../../common/constants.ts";
-import { getTeamOvrDiffs } from "../draft/runPicks.ts";
+import { ROSTER_FIT_BY_POSITION } from "../../../common/constants.ts";
+import { getTeamOvrDiffs } from "../team/rosterFit.ts";
 import { last, orderBy } from "../../../common/utils.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { getContractDemand } from "../contract/index.ts";
@@ -31,7 +31,7 @@ const getBest = <T extends PlayerWithoutKey>(
 	const numActiveTeams = g.get("numActiveTeams");
 
 	let playersSorted: T[];
-	if (DRAFT_BY_TEAM_OVR) {
+	if (ROSTER_FIT_BY_POSITION) {
 		// playersAvailable is sorted by value. So if we hit a player at a minimum contract at a position, no player with lower value needs to be considered
 		const seenMinContractAtPos = new Set();
 		const playersAvailableFiltered = playersAvailable.filter((p) => {

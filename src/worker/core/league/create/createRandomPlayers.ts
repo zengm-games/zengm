@@ -156,7 +156,7 @@ export const createRandomPlayers = async ({
 		(activeTids.length / 3) * g.get("maxRosterSize"),
 	); // 150 for basketball
 
-	// Needed for sorting the keptPlayers array and inside getBest (only if DRAFT_BY_TEAM_OVR)
+	// Needed for sorting the keptPlayers array and inside getBest (only if ROSTER_FIT_BY_POSITION)
 	for (const p of keptPlayers) {
 		p.value = player.value(p, {
 			ovrMean: 47,

@@ -27,6 +27,7 @@ import Play, {
 } from "./Play.ts";
 import LngTracker from "./LngTracker.ts";
 import GameSimBase from "../GameSim/GameSimBase.ts";
+import { GarbageTime } from "../GameSim/GarbageTime.ts";
 import { PHASE, STARTING_NUM_TIMEOUTS } from "../../../common/constants.ts";
 import type { TeamNum } from "../../../common/types.ts";
 import {
@@ -43,9 +44,6 @@ const FIELD_GOAL_DISTANCE_YARDS_ADDED_FROM_SCRIMMAGE = 17;
 const ESTIMATED_SECONDS_PER_KNEEL = 42;
 const ESTIMATED_SECONDS_PER_KNEEL_TIMEOUT = 2;
 const YARDS_NEEDED_TO_KNEEL = 3;
-
-// Teams don't bother with timeouts late in a game when the score difference is this big
-const BLOWOUT_POINTS = 24;
 
 // A ball carrier will go down short of the goal line rather than score a TD to keep the ball and kneel out the clock, if the opponent would still be within 2 max scores (8 points each) after the TD. Any bigger lead and the risk of a comeback is negligible, so it's more realistic to just score
 const GO_DOWN_MAX_LEAD_AFTER_TD = 16;
@@ -152,6 +150,14 @@ class GameSim extends GameSimBase {
 
 	numPeriods: number;
 
+	garbageTime: GarbageTime;
+
+	// QB on each team's most recent run, pass or kneel, so a kneel doesn't bring in a new QB
+	lastOffensiveQB: [PlayerGameSim | undefined, PlayerGameSim | undefined] = [
+		undefined,
+		undefined,
+	];
+
 	isClockRunning = false;
 
 	o: TeamNum;
@@ -226,6 +232,14 @@ class GameSim extends GameSimBase {
 		this.playByPlay = new PlayByPlayLogger(doPlayByPlay);
 		this.team = teams; // If a team plays twice in a day, this needs to be a deep copy
 		this.initInjuryRates(this.team, this.baseInjuryRate);
+
+		// sdPerSqrtTime and sdNoTime were measured in simulated games with default settings, and a faster pace means more plays per minute. NFL teams only pull their starters in big blowouts, so with these values backups start mixing in with about a 28 point lead and 10 minutes left or 21 and 5, and starters are all out with about 28 and 6 or 21 and 2.
+		this.garbageTime = new GarbageTime({
+			sdPerSqrtTime: 1.7 * Math.sqrt(g.get("pace")),
+			sdNoTime: 3,
+			zStart: 4.5,
+			zFull: 5.5,
+		});
 
 		this.playersOnField = [{}, {}];
 
@@ -915,7 +929,7 @@ class GameSim extends GameSimBase {
 
 		if (quarter >= this.numPeriods && ptsDown < 0) {
 			// Does it make sense to kneel? Depends on clock time and opponent timeouts, if they'd use them (see the timeout logic in simPlay)
-			const opponentUsesTimeouts = -ptsDown < BLOWOUT_POINTS;
+			const opponentUsesTimeouts = this.garbageTime.level < 1;
 			const numKneels = this.getNumKneelsToRunOutClock({
 				numTimeouts: opponentUsesTimeouts ? this.timeouts[this.d] : 0,
 			});
@@ -1068,9 +1082,23 @@ class GameSim extends GameSimBase {
 		return "run";
 	}
 
+	updateGarbageTime() {
+		const quarter = this.team[0].stat.ptsQtrs.length;
+		const remainingMinutes =
+			Math.max(0, this.numPeriods - quarter) * g.get("quarterLength") +
+			this.clock;
+
+		this.garbageTime.update(
+			this.team[0].stat.pts - this.team[1].stat.pts,
+			remainingMinutes,
+		);
+	}
+
 	simPlay() {
 		// Reset before calling Play, so Play can set to true if necessary for the next play
 		this.playUntimedPossession = false;
+
+		this.updateGarbageTime();
 
 		const playType = this.getPlayType();
 
@@ -1197,8 +1225,8 @@ class GameSim extends GameSimBase {
 
 				const finalPeriod = quarter >= this.numPeriods;
 				if (finalPeriod) {
-					// No point in the 4th quarter of a blowout
-					if (diff < BLOWOUT_POINTS) {
+					// No point in garbage time
+					if (this.garbageTime.level < 1) {
 						if (diff > 0) {
 							// If offense is winning, defense uses timeouts when near the end
 							if (this.clock < 2.5) {
@@ -1371,6 +1399,7 @@ class GameSim extends GameSimBase {
 			| "startersFake"
 			| "run"
 			| "pass"
+			| "kneel"
 			| "extraPoint"
 			| "fieldGoal"
 			| "punt"
@@ -1380,7 +1409,11 @@ class GameSim extends GameSimBase {
 
 		if (playType === "starters" || playType === "startersFake") {
 			formation = formations.normal[0]!;
-		} else if (playType === "run" || playType === "pass") {
+		} else if (
+			playType === "run" ||
+			playType === "pass" ||
+			playType === "kneel"
+		) {
 			formation = choice(formations.normal);
 		} else if (playType === "extraPoint" || playType === "fieldGoal") {
 			formation = choice(formations.fieldGoal);
@@ -1421,22 +1454,46 @@ class GameSim extends GameSimBase {
 							continue;
 						}
 
-						if (
-							Math.random() <
-							FATIGUE_MODIFIER * fatigue(p.energy, p.injured)
-						) {
+						let probPlay = FATIGUE_MODIFIER * fatigue(p.energy, p.injured);
+
+						// These positions already rotate, so backups can gradually take over in garbage time
+						if (p.stat.gs > 0) {
+							probPlay *= 1 - this.garbageTime.level;
+						}
+
+						if (Math.random() < probPlay) {
 							players.push(p);
 							pidsUsed.add(p.id);
 						}
 					}
 				} else {
+					// A kneel keeps the QB from the last play, even if a backup would come in for a normal play in garbage time
+					const lastQB = this.lastOffensiveQB[t];
+					if (
+						playType === "kneel" &&
+						side === "off" &&
+						pos === "QB" &&
+						lastQB &&
+						!lastQB.injured
+					) {
+						players.push(lastQB);
+						pidsUsed.add(lastQB.id);
+					}
+
+					// Starters at other positions, like QB and OL, come out once the game is completely decided. Kickers and punters don't start (gs), so they stay in.
+					const restStarters = this.garbageTime.level === 1;
+
 					for (let depthIndex = 0; depthIndex < depth.length; depthIndex++) {
 						if (players.length >= numPlayers) {
 							break;
 						}
 
 						const p = depth[depthIndex]!;
-						if (!p.injured && !pidsUsed.has(p.id)) {
+						if (
+							!p.injured &&
+							!pidsUsed.has(p.id) &&
+							!(restStarters && p.stat.gs > 0)
+						) {
 							players.push(p);
 							pidsUsed.add(p.id);
 						}
@@ -1470,6 +1527,14 @@ class GameSim extends GameSimBase {
 							}
 						}
 					}
+				}
+
+				if (
+					side === "off" &&
+					pos === "QB" &&
+					(playType === "run" || playType === "pass" || playType === "kneel")
+				) {
+					this.lastOffensiveQB[t] = players[0];
 				}
 
 				for (const p of this.playersOnField[t][pos]) {
@@ -2771,7 +2836,7 @@ class GameSim extends GameSimBase {
 	doKneel() {
 		const o = this.o;
 
-		this.updatePlayersOnField("run");
+		this.updatePlayersOnField("kneel");
 
 		const qb = this.getTopPlayerOnField(o, "QB");
 

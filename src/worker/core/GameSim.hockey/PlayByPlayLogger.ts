@@ -111,6 +111,13 @@ type PlayByPlayEventInput =
 			name: string;
 	  }
 	| {
+			type: "replaceGoalie";
+			clock: number;
+			t: TeamNum;
+			name: string;
+			replacedName: string;
+	  }
+	| {
 			type: "shootoutStart";
 			rounds: number;
 			clock: number;

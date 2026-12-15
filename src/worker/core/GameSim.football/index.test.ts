@@ -211,6 +211,10 @@ describe("kneel to run out the clock", () => {
 		game.clock = seconds / 60;
 		game.timeouts = [3, oppTimeouts];
 		game.currentPlay = new Play(game);
+
+		// Like at the start of simPlay, since whether the opponent uses its timeouts depends on how decided the game is
+		game.updateGarbageTime();
+
 		return game;
 	};
 

@@ -16,15 +16,28 @@ import getCompositeFactor from "./getCompositeFactor.ts";
 import { penalties, penaltyTypes } from "../GameSim.hockey/penalties.ts";
 import PenaltyBox from "./PenaltyBox.ts";
 import GameSimBase from "../GameSim/GameSimBase.ts";
+import { GarbageTime } from "../GameSim/GarbageTime.ts";
 import { maxBy, orderBy, range } from "../../../common/utils.ts";
 import { getStartingAndBackupGoalies } from "./getStartingAndBackupGoalies.ts";
 import type { TeamNum } from "../../../common/types.ts";
 import PlayByPlayLogger from "./PlayByPlayLogger.ts";
 import { choice } from "../../../common/random.ts";
+import getWinner from "../../../common/getWinner.ts";
 
 const teamNums: [TeamNum, TeamNum] = [0, 1];
 
 const GOALS = new Set(["evG", "ppG", "shG"]);
+
+// Stats that are only recorded for players, not teams
+const PLAYER_ONLY_STATS = new Set([
+	"gpSkater",
+	"gpGoalie",
+	"ga",
+	"gW",
+	"gL",
+	"gT",
+	"gOTL",
+]);
 
 const DEFENSIVE_COMPOSITE_WEIGHTS = [
 	["D", 1],
@@ -102,6 +115,20 @@ class GameSim extends GameSimBase {
 
 	pulledGoalie: [boolean, boolean];
 
+	// Goalie who came in after the starter was replaced for having a bad game
+	replacementGoalie: [PlayerGameSim | undefined, PlayerGameSim | undefined] = [
+		undefined,
+		undefined,
+	];
+
+	garbageTime: GarbageTime;
+
+	// For each goal by each team, the goalie of record for both teams, to credit the win and loss
+	goaliesOfRecordAtGoals: [
+		[PlayerGameSim, PlayerGameSim][],
+		[PlayerGameSim, PlayerGameSim][],
+	] = [[], []];
+
 	constructor({
 		gid,
 		day,
@@ -132,6 +159,14 @@ class GameSim extends GameSimBase {
 		this.playByPlay = new PlayByPlayLogger(doPlayByPlay);
 		this.team = teams; // If a team plays twice in a day, this needs to be a deep copy
 		this.initInjuryRates(this.team, this.baseInjuryRate);
+
+		// sdPerSqrtTime was measured in simulated games with default settings, and a faster pace means more possessions per minute. sdNoTime is higher than measured, because one goal can swing the margin late and trailing teams pull their goalie, so a 2 goal lead late in the game is not garbage time. With these values, teams start rolling their lines more evenly with about a 4 goal lead entering the 3rd period or 3 with 5 minutes left, and they roll all 4 lines evenly with about 5 goals entering the 3rd or 4 with 5 minutes left.
+		this.garbageTime = new GarbageTime({
+			sdPerSqrtTime: 0.31 * Math.sqrt(g.get("pace")),
+			sdNoTime: 1,
+			zStart: 2,
+			zFull: 3,
+		});
 
 		this.synergyFactor = 1;
 
@@ -247,6 +282,15 @@ class GameSim extends GameSimBase {
 						backup,
 						...players.filter((p) => p !== starter && p !== backup),
 					];
+
+					// A goalie who came in for a starter having a bad game stays in net, unless he gets injured
+					const replacementGoalie = this.replacementGoalie[t];
+					if (replacementGoalie && !replacementGoalie.injured) {
+						players = [
+							replacementGoalie,
+							...players.filter((p) => p !== replacementGoalie),
+						];
+					}
 				}
 
 				const numInDepthChart = NUM_LINES[pos] * NUM_PLAYERS_PER_LINE[pos];
@@ -439,6 +483,8 @@ class GameSim extends GameSimBase {
 
 		this.doShootout();
 
+		this.recordGoalieDecisions();
+
 		this.playByPlay.logEvent({
 			type: "gameOver",
 			clock: this.clock,
@@ -455,6 +501,38 @@ class GameSim extends GameSimBase {
 			scoringSummary: this.playByPlay.scoringSummary,
 		};
 		return out;
+	}
+
+	// The goalie in net, or the one who was pulled for an extra attacker
+	getGoalieOfRecord(t: TeamNum) {
+		return this.playersOnIce[t].G[0] ?? this.lines[t].G[0]![0]!;
+	}
+
+	// Like in the NHL, the win and loss go to the goalies of record when the winning team scored the goal that put it ahead for good, which is one more than the losing team's final score. After a shootout or a tie, they go to the goalies of record at the end.
+	recordGoalieDecisions() {
+		const winner = getWinner([this.team[0].stat, this.team[1].stat])!;
+		const goalies =
+			winner === -1 || this.shootout
+				? [this.getGoalieOfRecord(0), this.getGoalieOfRecord(1)]
+				: this.goaliesOfRecordAtGoals[winner][
+						this.team[winner === 0 ? 1 : 0].stat.pts
+					]!;
+		const otl = this.overtimes > 0 && g.get("otl", "current");
+
+		for (const t of teamNums) {
+			let decision;
+			if (winner === -1) {
+				decision = "gT";
+			} else if (winner === t) {
+				decision = "gW";
+			} else if (otl) {
+				decision = "gOTL";
+			} else {
+				decision = "gL";
+			}
+
+			this.recordStat(t, goalies[t], decision);
+		}
 	}
 
 	doShootoutShot(t: TeamNum, p: PlayerGameSim, goalie: PlayerGameSim) {
@@ -760,6 +838,8 @@ class GameSim extends GameSimBase {
 		this.minutesSinceLineChange[1].F += dt;
 		this.minutesSinceLineChange[1].D += dt;
 
+		this.updateGarbageTime();
+
 		if (this.clock <= 0) {
 			this.clock = 0;
 			return true;
@@ -992,6 +1072,10 @@ class GameSim extends GameSimBase {
 		if (goalie) {
 			this.recordStat(this.d, goalie, "ga");
 		}
+		this.goaliesOfRecordAtGoals[this.o].push([
+			this.getGoalieOfRecord(0),
+			this.getGoalieOfRecord(1),
+		]);
 
 		const totalG =
 			actualShooter.stat["evG"] +
@@ -1124,6 +1208,63 @@ class GameSim extends GameSimBase {
 		return true;
 	}
 
+	updateGarbageTime() {
+		const period = this.team[0].stat.ptsQtrs.length;
+		const remainingMinutes =
+			Math.max(0, this.numPeriods - period) * g.get("quarterLength") +
+			this.clock;
+
+		this.garbageTime.update(
+			this.team[0].stat.pts - this.team[1].stat.pts,
+			remainingMinutes,
+		);
+	}
+
+	// Late in close games, coaches lean on their top lines
+	isCloseAndLate() {
+		const period = this.team[0].stat.ptsQtrs.length;
+		return (
+			period >= this.numPeriods &&
+			this.clock <= 5 &&
+			Math.abs(this.team[0].stat.pts - this.team[1].stat.pts) <= 1
+		);
+	}
+
+	// Coaches replace a goalie having a bad game, at most once per game
+	checkReplaceGoalie(t: TeamNum) {
+		if (this.allStarGame || this.replacementGoalie[t]) {
+			return;
+		}
+
+		const goalie = this.playersOnIce[t].G[0];
+		if (!goalie) {
+			// Already pulled for an extra attacker
+			return;
+		}
+
+		// Replaced after 4 goals in the 1st period, 5 in the 2nd, or 6 after that, unless the team is still winning
+		const period = this.team[0].stat.ptsQtrs.length;
+		const t2 = t === 0 ? 1 : 0;
+		const maxGoalsAllowed = Math.min(period + 3, 6);
+		if (
+			goalie.stat.ga < maxGoalsAllowed ||
+			this.team[t].stat.pts >= this.team[t2].stat.pts
+		) {
+			return;
+		}
+
+		const replacementGoalie = this.team[t].depth.G.find(
+			(p) => p !== goalie && !p.injured && p.pos === "G",
+		);
+		if (!replacementGoalie) {
+			return;
+		}
+
+		this.replacementGoalie[t] = replacementGoalie;
+		this.setLines();
+		this.updatePlayersOnIce({ type: "replaceGoalie", t, replaced: goalie });
+	}
+
 	checkPullGoalie(t0: TeamNum) {
 		const t1 = t0 === 0 ? 1 : 0;
 
@@ -1241,6 +1382,7 @@ class GameSim extends GameSimBase {
 				return;
 			}
 
+			this.checkReplaceGoalie(this.d);
 			this.checkPullGoalie(this.o);
 			this.checkPullGoalie(this.d);
 
@@ -1362,17 +1504,27 @@ class GameSim extends GameSimBase {
 		this.currentLine[t][pos] += 1;
 
 		if (!this.allStarGame) {
+			// Roll all 4 lines evenly in garbage time, and lean on the top 3 lines late in close games
+			const probSkip3rdLine = 0.1 * (1 - this.garbageTime.level);
+			const probSkip4thLine = this.isCloseAndLate()
+				? 0.9
+				: 0.5 * (1 - this.garbageTime.level);
+
 			// Sometimes skip the 3rd line of forwards
 			if (
 				pos === "F" &&
 				this.currentLine[t][pos] === 2 &&
-				Math.random() < 0.1
+				Math.random() < probSkip3rdLine
 			) {
 				this.currentLine[t][pos] = 0;
 			}
 
 			// Sometimes skip the 4th line of forwards
-			if (pos === "F" && this.currentLine[t][pos] >= 3 && Math.random() < 0.5) {
+			if (
+				pos === "F" &&
+				this.currentLine[t][pos] >= 3 &&
+				Math.random() < probSkip4thLine
+			) {
 				this.currentLine[t][pos] = 0;
 			}
 		}
@@ -1471,6 +1623,11 @@ class GameSim extends GameSimBase {
 			| {
 					type: "pullGoalie" | "noPullGoalie";
 					t: TeamNum;
+			  }
+			| {
+					type: "replaceGoalie";
+					t: TeamNum;
+					replaced: PlayerGameSim;
 			  },
 	) {
 		let substitutions = false;
@@ -1554,6 +1711,23 @@ class GameSim extends GameSimBase {
 				});
 
 				this.pulledGoalie[t] = false;
+				substitutions = true;
+			} else if (options.type === "replaceGoalie") {
+				if (options.t !== t) {
+					continue;
+				}
+
+				const goalie = this.lines[t].G[0]![0]!;
+				this.playersOnIce[t].G = [goalie];
+
+				this.playByPlay.logEvent({
+					type: "replaceGoalie",
+					clock: this.clock,
+					t,
+					name: goalie.name,
+					replacedName: options.replaced.name,
+				});
+
 				substitutions = true;
 			} else {
 				// Line change based on playing time
@@ -1875,8 +2049,7 @@ class GameSim extends GameSimBase {
 
 		// Filter out stats that don't get saved to box score
 		if (s !== "gs" && s !== "gp") {
-			// Filter out stats that are only for player, not team
-			if (s !== "gpSkater" && s !== "gpGoalie" && s !== "ga") {
+			if (!PLAYER_ONLY_STATS.has(s)) {
 				const teamStat = this.team[t].stat;
 				teamStat[s] += amt;
 

@@ -12,6 +12,7 @@ import type {
 	TeamNum,
 } from "../../../common/types.ts";
 import GameSimBase from "../GameSim/GameSimBase.ts";
+import { GarbageTime } from "../GameSim/GarbageTime.ts";
 import { maxBy } from "../../../common/utils.ts";
 import {
 	type BlockType,
@@ -145,6 +146,24 @@ const getSortedIndexes = (ovrs: number[]) => {
 	return indexes;
 };
 
+// In garbage time, starters fully rest. So do the reserves in the rest of a normal rotation, partly, and more for the top reserves, so the end of the bench plays most of the minutes. This is the rest for the top reserve, decreasing linearly to 0 after the last key reserve.
+const KEY_RESERVE_MAX_REST = 0.75;
+
+const getGarbageTimeRest = (
+	isStarter: boolean,
+	reserveIndex: number,
+	numKeyReserves: number,
+) => {
+	if (isStarter) {
+		return 1;
+	}
+
+	return (
+		(KEY_RESERVE_MAX_REST * Math.max(0, numKeyReserves - reserveIndex)) /
+		numKeyReserves
+	);
+};
+
 // Use if denominator of prob might be 0
 const boundProb = (prob: number) => helpers.bound(prob, 0.001, 0.999);
 
@@ -166,6 +185,8 @@ class GameSim extends GameSimBase {
 	foulsLastTwoMinutes: [number, number];
 
 	paceFactor: number;
+
+	garbageTime: GarbageTime;
 
 	synergyFactor: number;
 
@@ -263,6 +284,21 @@ class GameSim extends GameSimBase {
 		this.quarterLength = g.get("quarterLength");
 		this.foulsNeededToFoulOut = g.get("foulsNeededToFoulOut");
 
+		this.paceFactor = g.get("pace") / 100;
+		this.paceFactor +=
+			0.025 * helpers.bound((this.paceFactor - 1) / 0.2, -1, 1);
+
+		// Sanity check for very small values - things behave weirdly below this
+		this.paceFactor = Math.max(this.paceFactor, 0.1);
+
+		// sdPerSqrtTime was measured in simulated games with default settings, and more possessions mean the margin changes more. sdNoTime is a bit higher than measured, so coaches don't empty the bench at the end of games that were competitive until late. With these values, starters begin to rest with about a 20 point lead and 9 minutes left, 15 and 4, or 10 and 30 seconds, and they fully rest with about a 30 point lead and 12 minutes left or 20 and 3. A 10 point lead with 6 minutes left is not garbage time at all.
+		this.garbageTime = new GarbageTime({
+			sdPerSqrtTime: 2.1 * Math.sqrt(this.paceFactor),
+			sdNoTime: 3.5,
+			zStart: 2.75,
+			zFull: 3.75,
+		});
+
 		// Starting lineups, which will be reset by updatePlayersOnCourt. This must be done because of injured players in the top 5.
 		this.numPlayersOnCourt = g.get("numPlayersOnCourt");
 		this.playersOnCourt = [
@@ -279,13 +315,6 @@ class GameSim extends GameSimBase {
 		this.t = this.quarterLength * 60; // Game clock, in seconds
 		this.numPeriods = g.get("numPeriods");
 		this.gender = g.get("gender");
-
-		this.paceFactor = g.get("pace") / 100;
-		this.paceFactor +=
-			0.025 * helpers.bound((this.paceFactor - 1) / 0.2, -1, 1);
-
-		// Sanity check for very small values - things behave weirdly below this
-		this.paceFactor = Math.max(this.paceFactor, 0.1);
 
 		this.foulsThisQuarter = [0, 0];
 		this.foulsLastTwoMinutes = [0, 0];
@@ -728,6 +757,8 @@ class GameSim extends GameSimBase {
 					type: "newPeriod";
 			  },
 	) {
+		this.updateGarbageTime();
+
 		const outcome = this.prevPossessionOutcome;
 		const deadBall =
 			info.type === "newPeriod" ||
@@ -786,6 +817,30 @@ class GameSim extends GameSimBase {
 				injuries,
 			});
 		}
+	}
+
+	updateGarbageTime() {
+		let remainingMinutes;
+		if (this.elamActive) {
+			// There's no clock, so estimate how long it will take the leading team to reach the target score, based on how fast teams have scored so far
+			const ptsToTarget =
+				this.elamTarget -
+				Math.max(this.team[0].stat.pts, this.team[1].stat.pts);
+			const minutesPlayed = this.team[0].stat.min / this.numPlayersOnCourt;
+			const ptsPerTeamPerMinute =
+				(this.team[0].stat.pts + this.team[1].stat.pts) / 2 / minutesPlayed;
+			remainingMinutes = ptsToTarget / ptsPerTeamPerMinute;
+		} else {
+			const quarter = this.team[0].stat.ptsQtrs.length;
+			remainingMinutes =
+				Math.max(0, this.numPeriods - quarter) * this.quarterLength +
+				this.t / 60;
+		}
+
+		this.garbageTime.update(
+			this.team[0].stat.pts - this.team[1].stat.pts,
+			remainingMinutes,
+		);
 	}
 
 	isLateGame() {
@@ -886,31 +941,9 @@ class GameSim extends GameSimBase {
 		shooter?: PlayerGameSim;
 	} = {}) {
 		let substitutions = false;
-		let blowout = false;
 		const lateGame = this.isLateGame();
 
 		const foulsNeededToFoulOut = this.foulsNeededToFoulOut;
-
-		if (this.o !== undefined && this.d !== undefined) {
-			const diff = Math.abs(
-				this.team[this.d].stat.pts - this.team[this.o].stat.pts,
-			);
-			const quarter = this.team[this.o].stat.ptsQtrs.length;
-			if (this.elamActive) {
-				const ptsToTarget =
-					this.elamTarget -
-					Math.max(this.team[this.d].stat.pts, this.team[this.o].stat.pts);
-				blowout = diff >= 20 && ptsToTarget < diff;
-			} else {
-				blowout =
-					quarter === this.numPeriods &&
-					((diff >= 30 && this.t < 12 * 60) ||
-						(diff >= 25 && this.t < 9 * 60) ||
-						(diff >= 20 && this.t < 7 * 60) ||
-						(diff >= 15 && this.t < 3 * 60) ||
-						(diff >= 10 && this.t < 1 * 60));
-			}
-		}
 
 		const foulLimit = this.getFoulTroubleLimit();
 
@@ -921,6 +954,9 @@ class GameSim extends GameSimBase {
 				// Overall values scaled by fatigue, etc. Same order as players, which is faster than a Map keyed by pid.
 				const ovrs: number[] = [];
 				let numEligiblePlayers = 0;
+
+				// Healthy reserves so far, in roster order
+				let reserveIndex = 0;
 
 				for (let i = 0; i < players.length; i++) {
 					const p = players[i]!;
@@ -943,14 +979,20 @@ class GameSim extends GameSimBase {
 							ovr *= p.ptModifier;
 						}
 
-						// Also scale based on margin late in games, so stars play less in blowouts (this doesn't really work that well, but better than nothing)
-						if (blowout) {
-							ovr *= (i + 1) / 10;
-						} else {
-							// If it's not a blowout, worry about foul trouble
-							const foulTroubleFactor = this.getFoulTroubleFactor(p, foulLimit);
-							ovr *= foulTroubleFactor;
+						const isStarter = p.stat.gs > 0;
+						ovr *=
+							1 -
+							this.garbageTime.level *
+								getGarbageTimeRest(
+									isStarter,
+									reserveIndex,
+									this.numPlayersOnCourt - 1,
+								);
+						if (!isStarter) {
+							reserveIndex += 1;
 						}
+
+						ovr *= this.getFoulTroubleFactor(p, foulLimit);
 
 						ovrs.push(ovr);
 						if (ovr > -Infinity) {

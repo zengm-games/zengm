@@ -132,6 +132,12 @@ const getText = (
 				Goalie {event.name} comes back into the game
 			</span>
 		);
+	} else if (event.type === "replaceGoalie") {
+		text = (
+			<span className="text-danger">
+				Goalie change! {event.name} replaces {event.replacedName}
+			</span>
+		);
 	} else if (event.type === "shootoutStart") {
 		text = `The game will now be decided by a shootout with ${event.rounds} rounds!`;
 	} else if (event.type === "shootoutTeam") {

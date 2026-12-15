@@ -25,6 +25,9 @@ const NUM_BATTERS_PER_SIDE = 9;
 
 type Depth = Record<"pitchers" | "batters", PlayerGameSim[]>;
 
+// Closer and setup men, the first relievers in the depth chart
+const NUM_TOP_RELIEVERS = 3;
+
 type PitcherCandidate = {
 	starter: boolean;
 	p: PlayerGameSim;
@@ -297,7 +300,10 @@ class Team<DH extends boolean> {
 		}
 	}
 
-	getBestReliefPitcher(closerSituation: boolean):
+	getBestReliefPitcher(
+		closerSituation: boolean,
+		garbageTimeLevel: number,
+	):
 		| {
 				p: PlayerGameSim;
 				value: number;
@@ -338,6 +344,13 @@ class Team<DH extends boolean> {
 		const choiceWeight = (p: (typeof availablePitchers)[number]) =>
 			0.01 + p.value ** 2;
 
+		// In garbage time, save the top relievers for closer games
+		const relieverChoiceWeight = (p: (typeof availablePitchers)[number]) => {
+			const topReliever =
+				p.index >= CLOSER_INDEX && p.index < CLOSER_INDEX + NUM_TOP_RELIEVERS;
+			return 0.01 + p.value ** 2 * (topReliever ? 1 - garbageTimeLevel : 1);
+		};
+
 		if (this.allStarGame) {
 			return healthyPitchers[0];
 		}
@@ -358,7 +371,7 @@ class Team<DH extends boolean> {
 			healthyPitchers.filter(
 				(p) => !p.starter && (!skipCloser || p !== closer),
 			),
-			choiceWeight,
+			relieverChoiceWeight,
 		);
 
 		if (reliever) {

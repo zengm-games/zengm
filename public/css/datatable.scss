@@ -104,6 +104,25 @@ $sort-arrow-height: 4px;
 	&[data-sort-order="desc"]::after {
 		border-top: $sort-arrow-height solid currentColor;
 	}
+
+	// Green for the column's first sort order (like descending for most stats), red for the reverse
+	&::after {
+		color: var(--bs-success);
+	}
+	&.sort-order-reversed::after {
+		color: var(--bs-danger);
+	}
+
+	// Priority number to the right of the arrow, only when sorting by multiple columns
+	&[data-sort-priority]::before {
+		content: attr(data-sort-priority);
+		position: absolute;
+		left: calc(50% + #{$sort-arrow-half-width} + 1px);
+		bottom: -($sort-arrow-height + 4px);
+		font-size: 0.55rem;
+		font-weight: normal;
+		line-height: 1;
+	}
 }
 
 // On an unsorted column, the arrow shows the order a click would sort by, faded, and only on hover or keyboard focus to reduce clutter

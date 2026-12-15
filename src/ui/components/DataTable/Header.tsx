@@ -177,7 +177,7 @@ export const getSortClassName = (sortBys: SortBy[], i: number) => {
 	return `sorting_highlight ${sortOrder === "asc" ? "sorting_asc" : "sorting_desc"}`;
 };
 
-// Label of a sortable column header, with an arrow below it (see datatable.scss) for the current sort order, or for an unsorted column the order a click would sort by
+// Label of a sortable column header, with an arrow below it (see datatable.scss) for the current sort order, or for an unsorted column the order a click would sort by. The arrow is colored by whether that order is the column's first sort order, and when sorting by multiple columns it's numbered by priority.
 export const SortableHeaderLabel = ({
 	children,
 	col,
@@ -189,10 +189,20 @@ export const SortableHeaderLabel = ({
 	i: number;
 	sortBys: SortBy[];
 }) => {
+	const firstSortOrder = getFirstSortOrder(col);
+	const sortOrder = getSortOrder(sortBys, i) ?? firstSortOrder;
+	const sortIndex = sortBys.findIndex((sortBy) => sortBy[0] === i);
+	const sortPriority =
+		sortBys.length > 1 && sortIndex >= 0 ? sortIndex + 1 : undefined;
+
 	return (
 		<span
-			className="sortable-header-label"
-			data-sort-order={getSortOrder(sortBys, i) ?? getFirstSortOrder(col)}
+			className={clsx(
+				"sortable-header-label",
+				sortOrder !== firstSortOrder && "sort-order-reversed",
+			)}
+			data-sort-order={sortOrder}
+			data-sort-priority={sortPriority}
 		>
 			{children}
 		</span>

@@ -1457,11 +1457,15 @@ class GameSim extends GameSimBase {
 		}
 	}
 
+	// Pick a substitute from the next line, skipping players who are unavailable or in the penalty box
 	getPlayerFromNextLine(
 		t: TeamNum,
 		pos: "F" | "D",
-		playersRemainingOn: PlayerGameSim[],
+		unavailablePlayers: PlayerGameSim[],
 	) {
+		const isAvailable = (p: PlayerGameSim) =>
+			!unavailablePlayers.includes(p) && !this.penaltyBox.has(t, p);
+
 		let nextLine =
 			this.lines[t][pos][(this.currentLine[t][pos] + 1) % NUM_LINES[pos]]!;
 		if (nextLine.length === 0 && this.currentLine[t][pos] !== 0) {
@@ -1469,29 +1473,25 @@ class GameSim extends GameSimBase {
 			nextLine = this.lines[t][pos][0]!;
 		}
 
-		if (nextLine.length === 0) {
-			// This could happen if a player gets a penalty while being on the only healthy line remaining due to many injuries
-			// Never use the goalie as a skater, otherwise there would be no goalie to put back in net after pulling him
-			const goalies = this.lines[t].G.flat();
-			let emergencyPlayers = [];
-			for (const existingLines of [this.lines[t].F, this.lines[t].D]) {
-				for (const existingLine of existingLines) {
-					emergencyPlayers.push(...existingLine);
-				}
-			}
-			emergencyPlayers = emergencyPlayers.filter(
-				(p) => !playersRemainingOn.includes(p),
-			);
-			if (emergencyPlayers.length === 0) {
-				// This could happen if everyone is injured resulting in lines not having players
-				emergencyPlayers = this.team[t].depth[pos].filter(
-					(p) => !playersRemainingOn.includes(p) && !goalies.includes(p),
-				);
-			}
-			return choice(emergencyPlayers);
+		const candidates = nextLine.filter(isAvailable);
+		if (candidates.length > 0) {
+			return choice(candidates);
 		}
 
-		return choice(nextLine);
+		// This could happen if a player gets a penalty while being on the only healthy line remaining due to many injuries, or if everyone on the next line is already on the ice or in the penalty box
+		let emergencyPlayers = [
+			...this.lines[t].F.flat(),
+			...this.lines[t].D.flat(),
+		].filter(isAvailable);
+		if (emergencyPlayers.length === 0) {
+			// This could happen if everyone is injured resulting in lines not having players
+			// Never use the goalie as a skater, otherwise there would be no goalie to put back in net after pulling him
+			const goalies = this.lines[t].G.flat();
+			emergencyPlayers = this.team[t].depth[pos].filter(
+				(p) => isAvailable(p) && !goalies.includes(p),
+			);
+		}
+		return choice(emergencyPlayers);
 	}
 
 	doLineChange(
@@ -1538,7 +1538,11 @@ class GameSim extends GameSimBase {
 		newLine = [...newLine];
 		for (const [i, p] of newLine.entries()) {
 			if (this.penaltyBox.has(t, p) || playersRemainingOn.includes(p)) {
-				newLine[i] = this.getPlayerFromNextLine(t, pos, playersRemainingOn);
+				// Exclude the rest of the new line too, so a substitute isn't used twice
+				newLine[i] = this.getPlayerFromNextLine(t, pos, [
+					...playersRemainingOn,
+					...newLine,
+				]);
 			}
 		}
 

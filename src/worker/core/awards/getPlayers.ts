@@ -68,6 +68,7 @@ const AWARD_STATS_SPECIAL = [
 	"seasonFraction",
 	"teamGp",
 	"winp",
+	"won",
 	"numWon",
 	"numWonConsecutive",
 ];
@@ -366,8 +367,10 @@ export const getPlayers = async (
 			gp: number;
 			seasonFraction: number;
 			winp: number;
+			wonTitle: boolean;
 		}
 	> = {};
+	const numPlayoffRounds = g.get("numGamesPlayoffSeries", season).length;
 	for (const teamSeason of teamSeasons) {
 		const gp = helpers.getTeamSeasonGp(teamSeason);
 		let seasonFraction;
@@ -385,6 +388,7 @@ export const getPlayers = async (
 			gp,
 			seasonFraction,
 			winp: helpers.calcWinp(teamSeason),
+			wonTitle: teamSeason.playoffRoundsWon === numPlayoffRounds,
 		};
 	}
 
@@ -515,6 +519,11 @@ export const getPlayers = async (
 				currentStats.seasonFraction = teamInfo?.seasonFraction ?? 1;
 				currentStats.teamGp = teamInfo?.gp ?? 0;
 				currentStats.winp = teamInfo?.winp ?? 0;
+
+				// Playoff series rows already have won, meaning the team won that series. Everywhere else it means the team in this stats row won the title.
+				if (currentStats.playoffs !== "playoffSeries") {
+					currentStats.won = teamInfos[currentStats.tid]?.wonTitle ? 1 : 0;
+				}
 
 				// Only add numWon/numWonConsecutive if requested
 				if (

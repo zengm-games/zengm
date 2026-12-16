@@ -275,7 +275,7 @@ export const defaultAwards = {
 		hockey: {
 			shortName: "PMVP",
 			name: "Playoff MVP",
-			formula: "pts / 25 + ps - 0.225 * gps",
+			formula: "(pts / 25 + ps - 0.225 * gps) * (1 + 0.25 * won)",
 			showStats: "overall",
 			statRange: "playoffs",
 		},

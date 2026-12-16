@@ -211,7 +211,7 @@ const getInvalidVariablesErrorMessageVariablesPart = (
 			AWARD_STATS_ALL.includes(variable),
 		);
 		if (variablesThatWouldHaveBeenValid.length > 0) {
-			return `. ${variables.length === 1 ? "This variable is" : "These variables are"} available only for regular season, playoffs, or combined stat ranges, not for playoff seasons${variables.length === variablesThatWouldHaveBeenValid.length ? "" : `: ${variablesThatWouldHaveBeenValid.join(", ")}`}.`;
+			return `. ${variables.length === 1 ? "This variable is" : "These variables are"} available only for regular season, playoffs, or combined stat ranges, not for playoff series${variables.length === variablesThatWouldHaveBeenValid.length ? "" : `: ${variablesThatWouldHaveBeenValid.join(", ")}`}.`;
 		}
 	}
 	return "";

@@ -1,4 +1,5 @@
 import type { PrimaryPosition } from "../../../common/types.football.ts";
+import type { DepthGroupConfig } from "./depthGroups.ts";
 import ovrByPosFactory from "./ovrByPosFactory.ts";
 
 // See analysis/team-ovr-football
@@ -26,9 +27,15 @@ const scale = (predictedMOV: number) => {
 	return Math.round(rawOVR);
 };
 
+// Roster composition shows 3 LB starters, like the depth chart's 4-3 base defense, even though team ovr was fit with only 2. The third LB's weight is extrapolated by getWeight like any other bench player.
+const depthGroupsByPos: Partial<Record<PrimaryPosition, DepthGroupConfig[]>> = {
+	LB: [{ type: "starters", numPlayers: 3 }],
+};
+
 const { getDepths, ovr, prepareWholeRoster } = ovrByPosFactory(
 	weights,
 	intercept,
 	scale,
+	{ depthGroupsByPos },
 );
 export { getDepths, ovr, prepareWholeRoster };

@@ -2027,7 +2027,8 @@ class GameSim extends GameSimBase {
 		if (
 			fgaLogType === "fgaLowPost" ||
 			fgaLogType === "fgaMidRange" ||
-			fgaLogType === "fgaAtRim"
+			fgaLogType === "fgaAtRim" ||
+			fgaLogType === "fgaPutBack"
 		) {
 			this.playByPlay.logEvent({
 				...baseLogInformation,

@@ -176057,6 +176057,12 @@
     ],
     "banchpa01": [
       {
+        "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 30,
         "phase": 0,
         "season": 2025,
@@ -176136,6 +176142,12 @@
       }
     ],
     "bealbr01": [
+      {
+        "gamesRemaining": 20,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 100,
         "phase": 0,
@@ -176263,6 +176275,14 @@
         "type": "Injured"
       }
     ],
+    "berinjo01": [
+      {
+        "gamesRemaining": 4,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "beverpa01": [
       {
         "gamesRemaining": 4,
@@ -176297,6 +176317,14 @@
         "type": "Injured"
       }
     ],
+    "biberta01": [
+      {
+        "gamesRemaining": 15,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "bogdabo01": [
       {
         "gamesRemaining": 30,
@@ -176318,6 +176346,14 @@
         "gamesRemaining": 70,
         "phase": 0,
         "season": 2022,
+        "type": "Injured"
+      }
+    ],
+    "boozeca02": [
+      {
+        "gamesRemaining": 6,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -176527,7 +176563,7 @@
     ],
     "butleji01": [
       {
-        "gamesRemaining": 60,
+        "gamesRemaining": 22,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -176693,7 +176729,7 @@
     ],
     "champju01": [
       {
-        "gamesRemaining": 50,
+        "gamesRemaining": 26,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -176941,6 +176977,12 @@
     ],
     "cunnica01": [
       {
+        "gamesRemaining": 6,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 90,
         "phase": 0,
         "season": 2023,
@@ -177087,7 +177129,7 @@
     ],
     "divindo01": [
       {
-        "gamesRemaining": 100,
+        "gamesRemaining": 22,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -177245,6 +177287,14 @@
         "type": "Injured"
       }
     ],
+    "edwaran01": [
+      {
+        "gamesRemaining": 12,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "edwarke01": [
       {
         "gamesRemaining": 120,
@@ -177302,6 +177352,12 @@
       }
     ],
     "essenno01": [
+      {
+        "gamesRemaining": 2,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 90,
         "phase": 0,
@@ -177395,6 +177451,14 @@
         "type": "Injured"
       }
     ],
+    "foxde01": [
+      {
+        "gamesRemaining": 14,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "fryech01": [
       {
         "gamesRemaining": 120,
@@ -177441,7 +177505,7 @@
     ],
     "furphjo01": [
       {
-        "gamesRemaining": 40,
+        "gamesRemaining": 0,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -177623,6 +177687,14 @@
         "type": "Injured"
       }
     ],
+    "greenjo02": [
+      {
+        "gamesRemaining": 3,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "greenla01": [
       {
         "gamesRemaining": 120,
@@ -177690,6 +177762,14 @@
         "gamesRemaining": 120,
         "phase": 0,
         "season": 1987,
+        "type": "Injured"
+      }
+    ],
+    "gueyemo02": [
+      {
+        "gamesRemaining": 14,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -177901,7 +177981,7 @@
     ],
     "holmgch01": [
       {
-        "gamesRemaining": 50,
+        "gamesRemaining": 14,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -177953,7 +178033,7 @@
     ],
     "hukpoar01": [
       {
-        "gamesRemaining": 120,
+        "gamesRemaining": 110,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -178121,6 +178201,12 @@
     ],
     "isaacjo01": [
       {
+        "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 90,
         "phase": 0,
         "season": 2023,
@@ -178160,6 +178246,12 @@
       }
     ],
     "jacksgg01": [
+      {
+        "gamesRemaining": 33,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 50,
         "phase": 0,
@@ -178209,11 +178301,27 @@
         "type": "Injured"
       }
     ],
+    "jacksqu01": [
+      {
+        "gamesRemaining": 32,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "jacksre01": [
       {
         "gamesRemaining": 35,
         "phase": 0,
         "season": 2020,
+        "type": "Injured"
+      }
+    ],
+    "jackstr02": [
+      {
+        "gamesRemaining": 4,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -178250,6 +178358,12 @@
       }
     ],
     "jeromty01": [
+      {
+        "gamesRemaining": 11,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 40,
         "phase": 0,
@@ -178289,6 +178403,12 @@
     ],
     "johnsja05": [
       {
+        "gamesRemaining": 6,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 40,
         "phase": 3,
         "season": 2025,
@@ -178304,6 +178424,14 @@
         "gamesRemaining": 10,
         "phase": 3,
         "season": 2024,
+        "type": "Injured"
+      }
+    ],
+    "johnske04": [
+      {
+        "gamesRemaining": 9,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -178431,6 +178559,14 @@
         "type": "Other Pro League"
       }
     ],
+    "jonessp01": [
+      {
+        "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "joneswa02": [
       {
         "gamesRemaining": 120,
@@ -178529,6 +178665,14 @@
         "type": "Other Pro League"
       }
     ],
+    "knuepko01": [
+      {
+        "gamesRemaining": 10,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "kolokch01": [
       {
         "gamesRemaining": 80,
@@ -178539,7 +178683,7 @@
     ],
     "konanya01": [
       {
-        "gamesRemaining": 40,
+        "gamesRemaining": 0,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -178576,6 +178720,12 @@
       }
     ],
     "krejcvi01": [
+      {
+        "gamesRemaining": 14,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 100,
         "phase": 0,
@@ -178682,6 +178832,12 @@
       }
     ],
     "leonaka01": [
+      {
+        "gamesRemaining": 4,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 30,
         "phase": 0,
@@ -178817,6 +178973,12 @@
     ],
     "lillada01": [
       {
+        "gamesRemaining": 20,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 40,
         "phase": 3,
         "season": 2026,
@@ -178856,6 +179018,12 @@
       }
     ],
     "livelde01": [
+      {
+        "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 90,
         "phase": 0,
@@ -179049,6 +179217,14 @@
         "type": "Military Service"
       }
     ],
+    "mccolcj01": [
+      {
+        "gamesRemaining": 7,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "mccontj01": [
       {
         "gamesRemaining": 60,
@@ -179181,7 +179357,7 @@
     ],
     "millejo02": [
       {
-        "gamesRemaining": 80,
+        "gamesRemaining": 40,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -179241,7 +179417,7 @@
     ],
     "moodymo01": [
       {
-        "gamesRemaining": 50,
+        "gamesRemaining": 12,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -179455,11 +179631,27 @@
         "type": "Injured"
       }
     ],
+    "nelsoiz01": [
+      {
+        "gamesRemaining": 30,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "nesmiaa01": [
       {
         "gamesRemaining": 40,
         "phase": 0,
         "season": 2025,
+        "type": "Injured"
+      }
+    ],
+    "newelas01": [
+      {
+        "gamesRemaining": 45,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -179713,6 +179905,14 @@
         "type": "Injured"
       }
     ],
+    "pendano01": [
+      {
+        "gamesRemaining": 10,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "pendeje02": [
       {
         "gamesRemaining": 120,
@@ -179726,6 +179926,14 @@
         "gamesRemaining": 120,
         "phase": 0,
         "season": 1997,
+        "type": "Injured"
+      }
+    ],
+    "peterda02": [
+      {
+        "gamesRemaining": 5,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -179841,7 +180049,7 @@
     ],
     "porzikr01": [
       {
-        "gamesRemaining": 0,
+        "gamesRemaining": 56,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -179925,6 +180133,12 @@
     ],
     "princta02": [
       {
+        "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 40,
         "phase": 0,
         "season": 2021,
@@ -179941,7 +180155,7 @@
     ],
     "quainja01": [
       {
-        "gamesRemaining": 40,
+        "gamesRemaining": 30,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -180307,7 +180521,7 @@
     ],
     "saundri01": [
       {
-        "gamesRemaining": 80,
+        "gamesRemaining": 25,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -180409,7 +180623,7 @@
     ],
     "sharpsh01": [
       {
-        "gamesRemaining": 70,
+        "gamesRemaining": 35,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -180429,7 +180643,7 @@
     ],
     "sheppbe01": [
       {
-        "gamesRemaining": 40,
+        "gamesRemaining": 30,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -180445,7 +180659,7 @@
     ],
     "simmobe01": [
       {
-        "gamesRemaining": 120,
+        "gamesRemaining": 110,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -180558,6 +180772,12 @@
       }
     ],
     "sorbeth01": [
+      {
+        "gamesRemaining": 22,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 40,
         "phase": 3,
@@ -180795,6 +181015,14 @@
         "type": "Injured"
       }
     ],
+    "tomlina01": [
+      {
+        "gamesRemaining": 12,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "topicni01": [
       {
         "gamesRemaining": 50,
@@ -180839,6 +181067,14 @@
         "type": "Injured"
       }
     ],
+    "traorno01": [
+      {
+        "gamesRemaining": 20,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "trappjo01": [
       {
         "gamesRemaining": 120,
@@ -180853,6 +181089,14 @@
         "phase": 0,
         "season": 1971,
         "type": "Other Pro League"
+      }
+    ],
+    "turnemy01": [
+      {
+        "gamesRemaining": 15,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
       }
     ],
     "valende01": [
@@ -180893,7 +181137,7 @@
     ],
     "veesahe01": [
       {
-        "gamesRemaining": 140,
+        "gamesRemaining": 130,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -180929,6 +181173,14 @@
         "type": "Injured"
       }
     ],
+    "vukcetr01": [
+      {
+        "gamesRemaining": 15,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "wagneda02": [
       {
         "gamesRemaining": 120,
@@ -180939,6 +181191,12 @@
     ],
     "wagnefr01": [
       {
+        "gamesRemaining": 4,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 30,
         "phase": 0,
         "season": 2026,
@@ -180946,6 +181204,12 @@
       }
     ],
     "wagnemo01": [
+      {
+        "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 40,
         "phase": 0,
@@ -180983,7 +181247,7 @@
     ],
     "wallaca01": [
       {
-        "gamesRemaining": 70,
+        "gamesRemaining": 50,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -181063,9 +181327,17 @@
         "type": "Suspended"
       }
     ],
+    "washipj01": [
+      {
+        "gamesRemaining": 4,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "watkija01": [
       {
-        "gamesRemaining": 80,
+        "gamesRemaining": 70,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -181225,7 +181497,7 @@
     ],
     "willija06": [
       {
-        "gamesRemaining": 80,
+        "gamesRemaining": 50,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -181265,7 +181537,7 @@
     ],
     "willima07": [
       {
-        "gamesRemaining": 60,
+        "gamesRemaining": 35,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -181361,6 +181633,14 @@
         "type": "Injured"
       }
     ],
+    "wilsoca01": [
+      {
+        "gamesRemaining": 5,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "windldy01": [
       {
         "gamesRemaining": 30,
@@ -181452,6 +181732,14 @@
         "gamesRemaining": 30,
         "phase": 0,
         "season": 2023,
+        "type": "Injured"
+      }
+    ],
+    "yangha01": [
+      {
+        "gamesRemaining": 2,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],

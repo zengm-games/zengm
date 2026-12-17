@@ -1,9 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Nav } from "react-bootstrap";
+import { PHASE } from "../../../common/constants.ts";
 import type {
 	RosterComposition as RosterCompositionType,
 	UpdateEvent,
 } from "../../../common/types.ts";
+import { useLocal } from "../../util/local.ts";
+import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
 import { subscribeToUpdateEvents } from "../../util/updateEventListeners.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import {
@@ -23,12 +26,42 @@ const RELOAD_EVENTS = new Set<UpdateEvent>([
 	"team",
 ]);
 
+const DISCOVERED_KEY = "rosterCompositionDiscovered";
+
+// Until the button has been clicked once, there's a dot on it so people notice it. Only from the draft through free agency, because that's when people make a lot of roster decisions, and so new users don't see it immediately.
+const useDiscoveryDot = () => {
+	const { phase } = useLocal(["phase"]);
+	const [discovered, setDiscovered] = useState(
+		() => safeLocalStorage.getItem(DISCOVERED_KEY) !== null,
+	);
+
+	const markDiscovered = () => {
+		if (!discovered) {
+			safeLocalStorage.setItem(DISCOVERED_KEY, "1");
+			setDiscovered(true);
+		}
+	};
+
+	return { showDot: !discovered && phase >= PHASE.DRAFT, markDiscovered };
+};
+
+const NewFeatureDot = () => {
+	return (
+		<span
+			className="position-absolute top-0 start-100 translate-middle bg-danger rounded-circle"
+			style={{ width: 8, height: 8 }}
+			aria-hidden="true"
+		/>
+	);
+};
+
 // The user's roster composition, available from anywhere. Only loaded while open, since it's expensive to compute. It can stay open while playing, especially when pinned, so it's reloaded after updates then.
 export const NavBarRosterComposition = () => {
 	const [rosterComposition, setRosterComposition] = useState<
 		RosterCompositionType | undefined
 	>();
 	const [open, setOpen] = useState(false);
+	const { showDot, markDiscovered } = useDiscoveryDot();
 
 	// Position (or rating in basketball) whose details are shown instead of the list
 	const [selectedKey, setSelectedKey] = useState<string | undefined>();
@@ -50,6 +83,7 @@ export const NavBarRosterComposition = () => {
 
 	// Called before opening, so it opens with the data already loaded
 	const onOpen = async () => {
+		markDiscovered();
 		await loadData();
 		setSelectedKey(undefined);
 		setOpen(true);
@@ -109,7 +143,10 @@ export const NavBarRosterComposition = () => {
 							aria-label="Roster composition"
 							onClick={onClick}
 						>
-							<span className="glyphicon glyphicon-th-list" />
+							<span className="position-relative d-inline-block">
+								<span className="glyphicon glyphicon-th-list" />
+								{showDot ? <NewFeatureDot /> : null}
+							</span>
 						</button>
 					)}
 					toggle={onOpen}

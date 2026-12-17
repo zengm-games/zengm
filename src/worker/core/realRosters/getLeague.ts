@@ -16,7 +16,7 @@ import {
 	PLAYER,
 	REAL_PLAYERS_INFO,
 } from "../../../common/constants.ts";
-import { player, team } from "../index.ts";
+import { player } from "../index.ts";
 import { legendsInfo } from "./getLeagueInfo.ts";
 import getDraftProspects from "./getDraftProspects.ts";
 import formatPlayerFactory, { getDraftTid } from "./formatPlayerFactory.ts";
@@ -24,6 +24,7 @@ import nerfDraftProspect from "./nerfDraftProspect.ts";
 import getOnlyRatings, { type OnlyRatings } from "./getOnlyRatings.ts";
 import oldAbbrevTo2020BBGMAbbrev from "./oldAbbrevTo2020BBGMAbbrev.ts";
 import addRelatives from "./addRelatives.ts";
+import { addEmptyTeamSeasons, addTeamSeasons } from "./addTeamSeasons.ts";
 import addRetiredJerseyNumbers from "./addRetiredJerseyNumbers.ts";
 import genPlayoffSeries from "./genPlayoffSeries.ts";
 import getGameAttributes from "./getGameAttributes.ts";
@@ -482,6 +483,9 @@ const getLeague = async (options: GetLeagueOptions) => {
 			playoffSeriesRange = [options.season, options.season];
 		}
 
+		const basketballStats =
+			options.realStats !== "none" ? await loadStatsBasketball() : undefined;
+
 		if (playoffSeriesRange) {
 			playoffSeries = [];
 			for (
@@ -512,99 +516,20 @@ const getLeague = async (options: GetLeagueOptions) => {
 				);
 				playoffSeries.push(seasonPlayoffSeries);
 
-				// Find who actually won title
-				let champTid: number | undefined;
-				if (completeBracket) {
-					const { home, away } = seasonPlayoffSeries.series.at(-1)![0]!;
-					if (away) {
-						champTid = (home.won > away.won ? home : away).tid;
-					}
-				}
-
-				for (const t of initialTeamsSeason) {
-					const t2 = initialTeams.find((t2) => t2.tid === t.tid);
-					if (!t2) {
-						throw new Error("t2 not found");
-					}
-					const teamSeasonData =
-						basketball.teamSeasons[season]![oldAbbrevTo2020BBGMAbbrev(t.srID)];
-					if (!teamSeasonData) {
-						// Must be an expansion team
-						continue;
-					}
-
-					const teamSeason = team.genSeasonRow(
-						t,
-						undefined,
-						season,
-						defaultGameAttributes.defaultStadiumCapacity,
-					);
-					const keys = [
-						"won",
-						"lost",
-						"wonHome",
-						"lostHome",
-						"wonAway",
-						"lostAway",
-						"wonDiv",
-						"lostDiv",
-						"wonConf",
-						"lostConf",
-					] as const;
-					for (const key of keys) {
-						teamSeason[key] = teamSeasonData[key];
-					}
-					teamSeason.gpHome = teamSeason.wonHome + teamSeason.lostHome;
-
-					if (
-						teamSeason.season < options.season ||
-						(teamSeason.season === options.season &&
-							options.phase >= PHASE.PLAYOFFS)
-					) {
-						teamSeason.avgAge = teamSeasonData.avgAge;
-					}
-
-					teamSeason.srID = t.srID;
-
-					for (const [i, round] of seasonPlayoffSeries.series.entries()) {
-						for (const matchup of round) {
-							if (matchup.away?.tid === t.tid || matchup.home.tid === t.tid) {
-								if (i === 0) {
-									teamSeason.clinchedPlayoffs = "x";
-								}
-								teamSeason.playoffRoundsWon = i;
-							}
-						}
-					}
-
-					if (champTid !== undefined && teamSeason.tid === champTid) {
-						teamSeason.playoffRoundsWon += 1;
-					}
-
-					if (!t2.seasons) {
-						t2.seasons = [];
-					}
-					t2.seasons.push(teamSeason);
-				}
+				addTeamSeasons({
+					basketball,
+					basketballStats,
+					initialTeams,
+					initialTeamsSeason,
+					playoffSeries: seasonPlayoffSeries,
+					playoffsComplete: completeBracket,
+					season,
+				});
 			}
 
 			// Add dummy entry for current season, otherwise league.create gets confused by all the other entries and thinks the last one should be moved to the current season
 			if (options.phase === PHASE.PRESEASON) {
-				const activeTeams = initialTeams.filter((t) => !t.disabled);
-
-				for (const t of activeTeams) {
-					const teamSeason = team.genSeasonRow(
-						t,
-						undefined,
-						options.season,
-						defaultGameAttributes.defaultStadiumCapacity,
-					);
-
-					if (!t.seasons) {
-						t.seasons = [];
-					}
-					t.seasons.push(teamSeason);
-				}
+				addEmptyTeamSeasons(initialTeams, options.season);
 			}
 		}
 
@@ -938,7 +863,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 				allRetiredJerseyNumbers: basketball.retiredJerseyNumbers,
 			});
 
-			if (options.realStats !== "none") {
+			if (basketballStats) {
 				let seasonLeadersSeasons;
 
 				if (options.realStats === "lastSeason") {
@@ -961,7 +886,6 @@ const getLeague = async (options: GetLeagueOptions) => {
 					);
 				}
 
-				const basketballStats = await loadStatsBasketball();
 				seasonLeaders = [];
 				for (const season of seasonLeadersSeasons) {
 					if (basketballStats.seasonLeaders[season]) {

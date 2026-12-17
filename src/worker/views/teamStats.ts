@@ -201,7 +201,8 @@ export const averageTeamStats = (
 		}
 	}
 
-	const row: Record<string, number | number[]> = {};
+	// undefined is for stats that were not tracked in a historical season
+	const row: Record<string, number | number[] | undefined> = {};
 
 	let foundSomething = false;
 
@@ -215,10 +216,16 @@ export const averageTeamStats = (
 			teams.length > 0 && Array.isArray((teams[0]!.stats as any)[stat]);
 
 		let sum = byPos ? ([] as number[]) : 0;
+		let numTeamsWithStat = 0;
 		for (const t of teams) {
 			if (tid !== undefined && t.tid !== tid) {
 				continue;
 			}
+
+			if (stat !== "avgAge" && (t.stats as any)[stat] === undefined) {
+				continue;
+			}
+			numTeamsWithStat += 1;
 
 			if (stat === "avgAge") {
 				// @ts-expect-error
@@ -242,11 +249,13 @@ export const averageTeamStats = (
 			foundSomething = true;
 		}
 
-		if (tid === undefined && teams.length !== 0) {
+		if (teams.length > 0 && numTeamsWithStat === 0) {
+			row[stat] = undefined;
+		} else if (tid === undefined && teams.length !== 0) {
 			if (byPos) {
-				row[stat] = (sum as number[]).map((value) => value / teams.length);
+				row[stat] = (sum as number[]).map((value) => value / numTeamsWithStat);
 			} else {
-				row[stat] = (sum as number) / teams.length;
+				row[stat] = (sum as number) / numTeamsWithStat;
 			}
 		} else {
 			row[stat] = sum;

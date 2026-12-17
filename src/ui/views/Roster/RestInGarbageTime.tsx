@@ -50,7 +50,7 @@ export const RestInGarbageTime = ({
 			</div>
 			<HelpPopover className="ms-1" title="Garbage time">
 				<p>
-					When enabled and the score is very lopsited late in a game,{" "}
+					When enabled and the score is very lopsided late in a game,{" "}
 					{description}.
 				</p>
 			</HelpPopover>

@@ -5,8 +5,62 @@ import type {
 	TeamStats,
 } from "../../../common/types.ts";
 
+// Some stats were not tracked in historical seasons, so they are missing from the stats row. In that case, anything that depends on them should be undefined too, rather than 0 or NaN.
+
+const ratioOrUndefined = (
+	numerator: number | undefined,
+	denominator: number | undefined,
+) => {
+	if (numerator === undefined || denominator === undefined) {
+		return undefined;
+	}
+
+	return helpers.ratio(numerator, denominator);
+};
+
+// Before 3 pointers existed, every field goal was a 2 pointer
+const twoPointers = (fg: number | undefined, tp: number | undefined) => {
+	if (fg === undefined) {
+		return undefined;
+	}
+
+	return fg - (tp ?? 0);
+};
+
+// Before orb and drb were tracked separately, trb is in the stats row
+const totalRebounds = (
+	orb: number | undefined,
+	drb: number | undefined,
+	trb: number | undefined,
+) => {
+	if (orb === undefined || drb === undefined) {
+		return trb;
+	}
+
+	return orb + drb;
+};
+
+const POSS_STATS = [
+	"fg",
+	"fga",
+	"fta",
+	"orb",
+	"drb",
+	"tov",
+	"oppFg",
+	"oppFga",
+	"oppFta",
+	"oppOrb",
+	"oppDrb",
+	"oppTov",
+] as const;
+
 // Possessions estimate, from https://www.basketball-reference.com/about/glossary.html#poss
-const poss = (ts: TeamStats) => {
+const poss = (ts: TeamStats): number | undefined => {
+	if (POSS_STATS.some((stat) => ts[stat] === undefined)) {
+		return undefined;
+	}
+
 	return (
 		0.5 *
 		(ts.fga +
@@ -61,12 +115,15 @@ const processStats = (
 				row[stat] = helpers.percentage(ts.oppFgMidRange, ts.oppFgaMidRange);
 				scale = false;
 			} else if (stat === "2pp") {
-				row[stat] = helpers.percentage(ts.fg - ts.tp, ts.fga - ts.tpa);
+				row[stat] = helpers.percentage(
+					twoPointers(ts.fg, ts.tp),
+					twoPointers(ts.fga, ts.tpa),
+				);
 				scale = false;
 			} else if (stat === "opp2pp") {
 				row[stat] = helpers.percentage(
-					ts.oppFg - ts.oppTp,
-					ts.oppFga - ts.oppTpa,
+					twoPointers(ts.oppFg, ts.oppTp),
+					twoPointers(ts.oppFga, ts.oppTpa),
 				);
 				scale = false;
 			} else if (stat === "tpp") {
@@ -115,20 +172,21 @@ const processStats = (
 				}
 				scale = false;
 			} else if (stat === "ortg") {
-				const possessions = poss(ts);
-				row[stat] = helpers.percentage(ts.pts, possessions);
+				row[stat] = helpers.percentage(ts.pts, poss(ts));
 				scale = false;
 			} else if (stat === "drtg") {
-				const possessions = poss(ts);
-				row[stat] = helpers.percentage(ts.oppPts, possessions);
+				row[stat] = helpers.percentage(ts.oppPts, poss(ts));
 				scale = false;
 			} else if (stat === "nrtg") {
-				const possessions = poss(ts);
-				row[stat] = helpers.percentage(ts.pts - ts.oppPts, possessions);
+				row[stat] = helpers.percentage(ts.pts - ts.oppPts, poss(ts));
 				scale = false;
 			} else if (stat === "pace") {
-				if (ts.min > 0) {
-					row.pace = (helpers.effectiveGameLength() * poss(ts)) / (ts.min / 5);
+				const possessions = poss(ts);
+				if (possessions === undefined || ts.min === undefined) {
+					row.pace = undefined;
+				} else if (ts.min > 0) {
+					row.pace =
+						(helpers.effectiveGameLength() * possessions) / (ts.min / 5);
 				} else {
 					row.pace = 0;
 				}
@@ -137,16 +195,16 @@ const processStats = (
 				row.poss = poss(ts);
 				scale = false;
 			} else if (stat === "tpar") {
-				row[stat] = helpers.ratio(ts.tpa, ts.fga);
+				row[stat] = ratioOrUndefined(ts.tpa, ts.fga);
 				scale = false;
 			} else if (stat === "ftr") {
-				row[stat] = helpers.ratio(ts.fta, ts.fga);
+				row[stat] = ratioOrUndefined(ts.fta, ts.fga);
 				scale = false;
 			} else if (stat === "tsp") {
 				row[stat] = helpers.percentage(ts.pts, 2 * (ts.fga + 0.44 * ts.fta));
 				scale = false;
 			} else if (stat === "efg") {
-				row[stat] = helpers.percentage(ts.fg + 0.5 * ts.tp, ts.fga);
+				row[stat] = helpers.percentage(ts.fg + 0.5 * (ts.tp ?? 0), ts.fga);
 				scale = false;
 			} else if (stat === "tovp") {
 				row[stat] = helpers.percentage(ts.tov, ts.fga + 0.44 * ts.fta + ts.tov);
@@ -155,10 +213,13 @@ const processStats = (
 				row[stat] = helpers.percentage(ts.orb, ts.orb + ts.oppDrb);
 				scale = false;
 			} else if (stat === "ftpFga") {
-				row[stat] = helpers.ratio(ts.ft, ts.fga);
+				row[stat] = ratioOrUndefined(ts.ft, ts.fga);
 				scale = false;
 			} else if (stat === "oppEfg") {
-				row[stat] = helpers.percentage(ts.oppFg + 0.5 * ts.oppTp, ts.oppFga);
+				row[stat] = helpers.percentage(
+					ts.oppFg + 0.5 * (ts.oppTp ?? 0),
+					ts.oppFga,
+				);
 				scale = false;
 			} else if (stat === "oppTovp") {
 				row[stat] = helpers.percentage(
@@ -170,7 +231,7 @@ const processStats = (
 				row[stat] = helpers.percentage(ts.drb, ts.drb + ts.oppOrb);
 				scale = false;
 			} else if (stat === "oppFtpFga") {
-				row[stat] = helpers.ratio(ts.oppFt, ts.oppFga);
+				row[stat] = ratioOrUndefined(ts.oppFt, ts.oppFga);
 				scale = false;
 			} else if (
 				stat === "season" ||
@@ -187,17 +248,17 @@ const processStats = (
 				row[stat] = ts[stat];
 				scale = false;
 			} else if (stat === "trb") {
-				row.trb = ts.drb + ts.orb;
+				row.trb = totalRebounds(ts.orb, ts.drb, ts.trb);
 			} else if (stat === "oppTrb") {
-				row.oppTrb = ts.oppDrb + ts.oppOrb;
+				row.oppTrb = totalRebounds(ts.oppOrb, ts.oppDrb, ts.oppTrb);
 			} else if (stat === "2p") {
-				row[stat] = ts.fg - ts.tp;
+				row[stat] = twoPointers(ts.fg, ts.tp);
 			} else if (stat === "opp2p") {
-				row[stat] = ts.oppFg - ts.oppTp;
+				row[stat] = twoPointers(ts.oppFg, ts.oppTp);
 			} else if (stat === "2pa") {
-				row[stat] = ts.fga - ts.tpa;
+				row[stat] = twoPointers(ts.fga, ts.tpa);
 			} else if (stat === "opp2pa") {
-				row[stat] = ts.oppFga - ts.oppTpa;
+				row[stat] = twoPointers(ts.oppFga, ts.oppTpa);
 			} else {
 				row[stat] = ts[stat];
 			}
@@ -205,7 +266,7 @@ const processStats = (
 			if (scale) {
 				// Either the raw stat from database, or something added up above (trb, 2p, 2pa)
 				const val = row[stat] ?? ts[stat];
-				if (statType === "totals") {
+				if (statType === "totals" || val === undefined) {
 					row[stat] = val;
 				} else if (ts.gp > 0) {
 					row[stat] = val / ts.gp;

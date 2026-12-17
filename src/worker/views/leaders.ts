@@ -480,12 +480,12 @@ export class GamesPlayedCache {
 			const teams = await team.getFormattedAll({
 				attrs: ["tid"],
 				stats: ["gp"], // Use this only for playoffs, since seasonAttrs.gp does not increment for playoffs
-				seasonAttrs: ["gp"], // Use seasonAttrs.gp rather than stats.gp for real player historical data which has no team stats
+				seasonAttrs: ["gp"], // Use seasonAttrs.gp rather than stats.gp because real players leagues created before 2026-12 have no historical team stats
 				season,
 				playoffs,
 				regularSeason: !playoffs,
 
-				// This is needed if teamStats row is deleted but teamSeason is still there, such as historical real players seasons
+				// This is needed if teamStats row is missing but teamSeason is still there, such as historical seasons in older real players leagues
 				showNoStats: true,
 			});
 

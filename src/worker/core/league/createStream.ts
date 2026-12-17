@@ -1053,7 +1053,11 @@ const processTeamInfos = async ({
 					delete ts.ba;
 				}
 
-				if (typeof ts.oppBlk !== "number" || Number.isNaN(ts.oppBlk)) {
+				// If oppStl is missing too, then this is a historical season when neither was tracked
+				if (
+					ts.oppStl !== undefined &&
+					(typeof ts.oppBlk !== "number" || Number.isNaN(ts.oppBlk))
+				) {
 					ts.oppBlk = 0;
 				}
 			}

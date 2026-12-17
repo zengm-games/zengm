@@ -1,4 +1,20 @@
 import type { SeasonLeaders } from "../../../common/types.ts";
+import type teamStats from "../team/stats.basketball.ts";
+
+// Stats that were not tracked in a season are missing. Before 1974, trb was tracked but not orb and drb
+type BasketballTeamStats = {
+	gp: number;
+	min?: number;
+	pts: number;
+	oppPts: number;
+	trb?: number;
+	oppTrb?: number;
+} & Partial<
+	Record<
+		Exclude<(typeof teamStats.raw)[number], "gp" | "min" | "pts" | "oppPts">,
+		number
+	>
+>;
 
 export type BasketballStats = {
 	seasonLeaders: Record<number, Omit<SeasonLeaders, "season" | "ratingsFuzz">>;
@@ -57,6 +73,19 @@ export type BasketballStats = {
 			pm100?: number;
 			onOff100?: number;
 		}[]
+	>;
+
+	// By season, then abbrev
+	teamStats: Record<
+		number,
+		Record<
+			string,
+			| {
+					regularSeason?: BasketballTeamStats;
+					playoffs?: BasketballTeamStats;
+			  }
+			| undefined
+		>
 	>;
 };
 

@@ -228,11 +228,15 @@ const GraphCreation = <Team extends ViewProps["teamsX"][number]>({
 			continue;
 		}
 
-		data.push({
-			x: getStatFromTeam(t, stat[0], statType[0]),
-			y: getStatFromTeam(t2, stat[1], statType[1]),
-			row: t,
-		});
+		const x = getStatFromTeam(t, stat[0], statType[0]);
+		const y = getStatFromTeam(t2, stat[1], statType[1]);
+
+		// Skip missing values, like stats from before they were tracked
+		if (x === undefined || y === undefined) {
+			continue;
+		}
+
+		data.push({ x, y, row: t });
 	}
 
 	if (data.length === 0) {

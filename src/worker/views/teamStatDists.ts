@@ -213,10 +213,16 @@ export default defineView({
 			const statsAll = teams.reduce((memo: StatsAll, t) => {
 				for (const cat of ["seasonAttrs", "stats"] as const) {
 					for (const stat of helpers.keys(t[cat])) {
+						const value = (t[cat] as any)[stat];
+						if (value === undefined) {
+							// Not tracked in this historical season
+							continue;
+						}
+
 						if (memo[stat]) {
-							memo[stat].push((t[cat] as any)[stat]);
+							memo[stat].push(value);
 						} else {
-							memo[stat] = [(t[cat] as any)[stat]];
+							memo[stat] = [value];
 						}
 					}
 				}

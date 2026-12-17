@@ -4,6 +4,7 @@ import type {
 	ScheduledEventWithoutKey,
 	Team,
 	TeamSeasonWithoutKey,
+	TeamStatsWithoutKey,
 } from "../../../common/types.ts";
 import { PHASE } from "../../../common/constants.ts";
 import { ALWAYS_WRAP } from "../league/loadGameAttributes.ts";
@@ -165,6 +166,7 @@ const processTeams = (
 				disabled?: boolean;
 				firstSeasonAfterExpansion?: number;
 				seasons?: TeamSeasonWithoutKey[];
+				stats?: TeamStatsWithoutKey[];
 				retiredJerseyNumbers?: Team["retiredJerseyNumbers"];
 		  }[]
 		| undefined;

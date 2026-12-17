@@ -1,12 +1,9 @@
 import { WEBSITE_ROOT } from "../../../common/constants.ts";
 import type { Conditions } from "../../../common/types.ts";
-import { g, helpers, logEvent } from "../../util/index.ts";
+import { helpers, logEvent } from "../../util/index.ts";
 import { getRealSchedule } from "./getRealSchedule.football.ts";
+import { getSpecialGames } from "./getSpecialGames.ts";
 import newScheduleGood from "./newScheduleGood.ts";
-import {
-	ALL_STAR_GAME_TIDS,
-	TRADE_DEADLINE_TIDS,
-} from "../../../common/specialGames.ts";
 
 type ScheduleTeam = {
 	seasonAttrs: {
@@ -18,18 +15,9 @@ type ScheduleTeam = {
 
 // Adds the trade deadline and All-Star Game to the regular season matchups, in place
 const addSpecialGames = (tids: [number, number][]) => {
-	// Add trade deadline
-	const tradeDeadline = g.get("tradeDeadline");
-	if (tradeDeadline < 1) {
-		const ind = Math.round(tradeDeadline * tids.length);
-		tids.splice(ind, 0, [...TRADE_DEADLINE_TIDS]);
-	}
-
-	// Add an All-Star Game
-	const allStarGame = g.get("allStarGame");
-	if (allStarGame !== null && allStarGame >= 0) {
-		const ind = Math.round(allStarGame * tids.length);
-		tids.splice(ind, 0, [...ALL_STAR_GAME_TIDS]);
+	for (const specialGame of getSpecialGames()) {
+		const ind = Math.round(specialGame.fraction * tids.length);
+		tids.splice(ind, 0, [...specialGame.tids]);
 	}
 };
 

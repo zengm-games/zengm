@@ -215,28 +215,62 @@ const legends = [
 ];
 type LegendKey = (typeof legends)[number]["key"];
 
-const phases = [
-	{
-		key: PHASE.PRESEASON,
-		value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.PRESEASON]),
-	},
-	{
-		key: PHASE.PLAYOFFS,
-		value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.PLAYOFFS]),
-	},
-	{
-		key: PHASE.DRAFT_LOTTERY,
-		value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.DRAFT_LOTTERY]),
-	},
-	{
-		key: PHASE.DRAFT,
-		value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.DRAFT]),
-	},
-	{
-		key: PHASE.AFTER_DRAFT,
-		value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.AFTER_DRAFT]),
-	},
-];
+// Like "Dec 17, 2026" from "2026-12-17"
+const formatDate = (date: string) => {
+	const [year, month, day] = date.split("-").map((x) => Number.parseInt(x));
+	return new Date(year!, month! - 1, day).toLocaleDateString(undefined, {
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+	});
+};
+
+const getPhases = (
+	season: number,
+	phase: Phase,
+	inProgressSeason: LeagueInfo["inProgressSeason"],
+) => {
+	const phases: { key: Phase; value: string }[] = [
+		{
+			key: PHASE.PRESEASON,
+			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.PRESEASON]),
+		},
+		{
+			key: PHASE.PLAYOFFS,
+			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.PLAYOFFS]),
+		},
+		{
+			key: PHASE.DRAFT_LOTTERY,
+			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.DRAFT_LOTTERY]),
+		},
+		{
+			key: PHASE.DRAFT,
+			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.DRAFT]),
+		},
+		{
+			key: PHASE.AFTER_DRAFT,
+			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.AFTER_DRAFT]),
+		},
+	];
+
+	// Only possible for the season currently being played, but also show it when it's selected, otherwise the select would show some other phase
+	const regularSeasonText = helpers.upperCaseFirstLetter(
+		PHASE_TEXT[PHASE.REGULAR_SEASON],
+	);
+	if (inProgressSeason?.season === season) {
+		phases.splice(1, 0, {
+			key: PHASE.REGULAR_SEASON,
+			value: `${regularSeasonText} (${formatDate(inProgressSeason.date)})`,
+		});
+	} else if (phase === PHASE.REGULAR_SEASON) {
+		phases.splice(1, 0, {
+			key: PHASE.REGULAR_SEASON,
+			value: regularSeasonText,
+		});
+	}
+
+	return phases;
+};
 
 type State = {
 	creating: boolean;
@@ -267,6 +301,7 @@ type State = {
 	divs: NonEmptyArray<Div>;
 	tid: number;
 	pendingInitialLeagueInfo: boolean;
+	inProgressSeason: LeagueInfo["inProgressSeason"];
 	allKeys: string[];
 	keptKeys: string[];
 	settings: NewLeagueSettings;
@@ -357,6 +392,7 @@ type Action =
 	| {
 			type: "newLeagueInfo";
 			allKeys: string[];
+			inProgressSeason: LeagueInfo["inProgressSeason"];
 			teams: NewLeagueTeam[];
 			gameAttributes: Record<string, unknown>;
 			defaultSettings: State["settings"];
@@ -723,6 +759,7 @@ const reducer = (state: State, action: Action): State => {
 				teams: action.teams,
 				tid,
 				pendingInitialLeagueInfo: false,
+				inProgressSeason: action.inProgressSeason,
 				settings: newSettings,
 				rebuildAbbrevPending: undefined,
 			};
@@ -841,6 +878,7 @@ const NewLeague = (props: View<"newLeague">) => {
 				divs: DEFAULT_DIVS,
 				tid: getNewTid(prevTeamRegionName, teams),
 				pendingInitialLeagueInfo: true,
+				inProgressSeason: undefined,
 				allKeys,
 				keptKeys,
 				settings,
@@ -1088,6 +1126,7 @@ const NewLeague = (props: View<"newLeague">) => {
 			dispatch({
 				type: "newLeagueInfo",
 				allKeys: leagueInfo.stores,
+				inProgressSeason: leagueInfo.inProgressSeason,
 				teams: applyRealTeamInfos(
 					newTeams,
 					props.realTeamInfo,
@@ -1291,7 +1330,17 @@ const NewLeague = (props: View<"newLeague">) => {
 		invalidSeasonPhaseMessage =
 			"Starting after the playoffs is not yet supported for seasons where league mergers occurred.";
 	}
-	if (
+	if (state.phase === PHASE.REGULAR_SEASON) {
+		if (
+			!state.pendingInitialLeagueInfo &&
+			state.inProgressSeason?.season !== state.season
+		) {
+			invalidSeasonPhaseMessage =
+				state.inProgressSeason === undefined
+					? "No regular season in progress."
+					: `Starting in the regular season is only possible for ${state.inProgressSeason.season}.`;
+		}
+	} else if (
 		REAL_PLAYERS_INFO &&
 		state.season === REAL_PLAYERS_INFO.MAX_SEASON &&
 		state.phase > REAL_PLAYERS_INFO.MAX_PHASE
@@ -1443,7 +1492,11 @@ const NewLeague = (props: View<"newLeague">) => {
 												`${REAL_PLAYERS_INFO!.MAX_SEASON}`,
 											]}
 											value2={state.phase}
-											values2={phases}
+											values2={getPhases(
+												state.season,
+												state.phase,
+												state.inProgressSeason,
+											)}
 											onNewValue2={(phase) => {
 												dispatch({
 													type: "setPhase",

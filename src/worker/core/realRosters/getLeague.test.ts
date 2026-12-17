@@ -82,6 +82,7 @@ describe("starting during the regular season", () => {
 
 		basketball.inProgressSeason = {
 			season,
+			date: "2026-12-17",
 			teamSeasons: { BOS: bos, LAL: lal },
 			schedule: [
 				{ day: 5, homeAbbrev: "BOS", awayAbbrev: "LAL" },
@@ -112,7 +113,7 @@ describe("starting during the regular season", () => {
 			for (const key of helpers.keys(bos)) {
 				assert.deepStrictEqual<unknown>(teamSeason[key], bos[key], key);
 			}
-			assert.strictEqual(teamSeason.gpHome, 1);
+			assert.strictEqual(teamSeason.gpHome, 0);
 			assert.strictEqual(teamSeason.playoffRoundsWon, -1);
 			assert.strictEqual(teamSeason.clinchedPlayoffs, undefined);
 			assert.strictEqual(
@@ -145,6 +146,118 @@ describe("starting during the regular season", () => {
 			]);
 		});
 	}
+
+	describe("player stats", () => {
+		const getStats = async (
+			overrides: Partial<Pick<GetLeagueOptionsReal, "phase" | "realStats">>,
+		) => {
+			const league = await getLeague({
+				...options,
+				...overrides,
+				includePlayers: true,
+			});
+			const p = league.players?.find((p) => p.srID === slug);
+			if (!p) {
+				throw new Error("Player not found");
+			}
+			return p.stats ?? [];
+		};
+		const getSeasons = async (overrides: Parameters<typeof getStats>[0]) =>
+			(await getStats(overrides)).map((row) => [row.season, row.playoffs]);
+
+		// Any active player who played last season
+		let slug: string;
+		let realStats: BasketballStats["stats"][string];
+		beforeAll(() => {
+			const entry = Object.entries(basketballStats.stats).find(
+				([slug, rows]) =>
+					rows.some((row) => row.season === season - 1) &&
+					basketball.ratings.some(
+						(row) => row.slug === slug && row.season === season,
+					),
+			)!;
+			slug = entry[0];
+			realStats = entry[1];
+
+			const common = {
+				abbrev: "BOS",
+				jerseyNumber: "1",
+				gp: 3,
+				min: 90,
+				pm100: 10,
+			};
+			basketballStats.stats[slug] = [
+				{ ...common, season: season - 2 },
+				{ ...common, season: season - 1 },
+				{ ...common, season: season - 1, playoffs: true },
+				{ ...common, season },
+			];
+		});
+		afterAll(() => {
+			basketballStats.stats[slug] = realStats;
+		});
+
+		test("last season includes the in-progress season too", async () => {
+			assert.deepStrictEqual(await getSeasons({}), [
+				[season - 1, false],
+				[season - 1, true],
+				[season, false],
+			]);
+		});
+
+		test("all seasons", async () => {
+			assert.deepStrictEqual(await getSeasons({ realStats: "allActive" }), [
+				[season - 2, false],
+				[season - 1, false],
+				[season - 1, true],
+				[season, false],
+			]);
+		});
+
+		test("plus/minus total", async () => {
+			const realTeamStats = basketballStats.teamStats[season]!.BOS;
+
+			// 100 possessions per 48 minutes. Last season uses the real team stats.
+			basketballStats.teamStats[season]!.BOS = {
+				regularSeason: {
+					gp: 1,
+					min: 240,
+					pts: 110,
+					oppPts: 100,
+					fg: 40,
+					fga: 100,
+					fta: 0,
+					orb: 0,
+					drb: 60,
+					tov: 0,
+					oppFg: 40,
+					oppFga: 100,
+					oppFta: 0,
+					oppOrb: 0,
+					oppDrb: 60,
+					oppTov: 0,
+				},
+			};
+			try {
+				const stats = await getStats({});
+				for (const row of stats) {
+					assert.isAbove(row.pm!, 0, `${row.season} ${row.playoffs}`);
+				}
+
+				// 90 minutes at +10 per 100 possessions, with 100 possessions per 48 minutes
+				assert.strictEqual(stats.at(-1)!.pm, 19);
+			} finally {
+				basketballStats.teamStats[season]!.BOS = realTeamStats;
+			}
+		});
+
+		test("preseason does not include the in-progress season", async () => {
+			assert.deepStrictEqual(await getSeasons({ phase: PHASE.PRESEASON }), [
+				[season - 1, false],
+				[season - 1, true],
+			]);
+		});
+	});
 
 	test("preseason does not include anything from the in-progress season", async () => {
 		const league = await getLeague({

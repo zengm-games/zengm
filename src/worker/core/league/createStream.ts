@@ -1840,6 +1840,13 @@ const afterDBStream = async ({
 		await setRepeatSeason(repeatSeason);
 	}
 
+	if (
+		getLeagueOptions?.type === "real" &&
+		g.get("phase") === PHASE.REGULAR_SEASON
+	) {
+		await season.initInProgressSeason();
+	}
+
 	const skipNewPhase = fromFile.gameAttributes?.phase !== undefined;
 	const realPlayers = !!getLeagueOptions;
 

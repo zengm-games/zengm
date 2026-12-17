@@ -89,7 +89,10 @@ export const addTeamSeasons = ({
 		for (const key of RECORD_KEYS) {
 			teamSeason[key] = teamSeasonData[key];
 		}
-		teamSeason.gpHome = teamSeason.wonHome + teamSeason.lostHome;
+		if (playoffSeries) {
+			// While the season is in progress, leave this at 0 because it's only used for average attendance, and attendance of the games already played is not known
+			teamSeason.gpHome = teamSeason.wonHome + teamSeason.lostHome;
+		}
 		if (teamSeasonData.avgAge !== undefined) {
 			teamSeason.avgAge = teamSeasonData.avgAge;
 		}

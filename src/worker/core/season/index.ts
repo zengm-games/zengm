@@ -11,6 +11,7 @@ import { getPlayoffsByConf } from "./getPlayoffsByConf.ts";
 import getSchedule from "./getSchedule.ts";
 import getSeasonLeaders from "./getSeasonLeaders.ts";
 import hasTies from "./hasTies.ts";
+import { initInProgressSeason } from "./initInProgressSeason.ts";
 import newSchedule from "./newSchedule.ts";
 import newSchedulePlayoffsDay from "./newSchedulePlayoffsDay.ts";
 import setSchedule from "./setSchedule.ts";
@@ -31,6 +32,7 @@ export default {
 	getSchedule,
 	getSeasonLeaders,
 	hasTies,
+	initInProgressSeason,
 	newSchedule,
 	newSchedulePlayoffsDay,
 	setSchedule,

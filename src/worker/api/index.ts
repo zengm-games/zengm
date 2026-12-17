@@ -776,6 +776,10 @@ const createLeague = async (
 					keys.add("playoffSeries");
 				}
 
+				if (getLeagueOptions.phase === PHASE.REGULAR_SEASON) {
+					keys.add("schedule");
+				}
+
 				if (getLeagueOptions.phase >= PHASE.PLAYOFFS) {
 					keys.add("awards");
 					keys.add("draftLotteryResults");

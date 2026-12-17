@@ -10,6 +10,7 @@ import type {
 	FlatContractInfo,
 	PlayerInjury,
 } from "../../../common/types.ts";
+import { estimatePlusMinus } from "./estimatePlusMinus.ts";
 import { getTeamsRow } from "./getTeamsRow.ts";
 import getOnlyRatings, { type OnlyRatings } from "./getOnlyRatings.ts";
 import type { Basketball, Ratings } from "./loadData.basketball.ts";
@@ -331,6 +332,7 @@ const formatPlayerFactory = async (
 			tid: number;
 			minAvailable: number;
 			ewa?: number;
+			pm?: number;
 			td?: number;
 			qd?: number;
 			fxf?: number;
@@ -343,15 +345,23 @@ const formatPlayerFactory = async (
 				let statsTemp: BasketballStats["stats"][string] | undefined;
 
 				const statsSeason =
-					options.phase > PHASE.REGULAR_SEASON
+					options.phase >= PHASE.REGULAR_SEASON
 						? options.season
 						: options.season - 1;
+
+				// While the season is in progress, also include the last complete season
+				const lastSeasonStart =
+					options.phase === PHASE.REGULAR_SEASON
+						? statsSeason - 1
+						: statsSeason;
 				const includePlayoffs = options.phase !== PHASE.PLAYOFFS;
 
 				if (options.realStats === "lastSeason") {
 					statsTemp = statsRows.filter(
 						(row) =>
-							row.season === statsSeason && (includePlayoffs || !row.playoffs),
+							row.season >= lastSeasonStart &&
+							row.season <= statsSeason &&
+							(includePlayoffs || !row.playoffs),
 					);
 				} else if (
 					options.realStats === "allActiveHOF" ||
@@ -381,6 +391,16 @@ const formatPlayerFactory = async (
 							tid,
 							minAvailable: (row.gp ?? 0) * MINUTES_PER_GAME,
 						};
+
+						const pm = estimatePlusMinus(
+							row,
+							basketballStats.teamStats[row.season]?.[row.abbrev]?.[
+								row.playoffs ? "playoffs" : "regularSeason"
+							],
+						);
+						if (pm !== undefined) {
+							newRow.pm = pm;
+						}
 
 						// EWA is not in raw data, so we need to compute it when possible
 						if (newRow.per !== undefined && newRow.min !== undefined) {

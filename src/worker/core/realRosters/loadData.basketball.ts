@@ -148,6 +148,9 @@ export type Basketball = {
 	inProgressSeason?: {
 		season: number;
 
+		// First day with games left to play, like "2026-12-17". A league started now starts before the games on this date.
+		date: string;
+
 		// Records so far
 		teamSeasons: Record<string, BasketballTeamSeason>;
 

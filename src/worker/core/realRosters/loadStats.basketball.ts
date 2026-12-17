@@ -2,7 +2,7 @@ import type { SeasonLeaders } from "../../../common/types.ts";
 import type teamStats from "../team/stats.basketball.ts";
 
 // Stats that were not tracked in a season are missing. Before 1974, trb was tracked but not orb and drb
-type BasketballTeamStats = {
+export type BasketballTeamStats = {
 	gp: number;
 	min?: number;
 	pts: number;

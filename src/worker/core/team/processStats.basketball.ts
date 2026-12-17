@@ -1,4 +1,5 @@
 import { helpers } from "../../util/index.ts";
+import { possessions } from "../../../common/possessions.basketball.ts";
 import type {
 	TeamStatAttr,
 	TeamStatType,
@@ -38,42 +39,6 @@ const totalRebounds = (
 	}
 
 	return orb + drb;
-};
-
-const POSS_STATS = [
-	"fg",
-	"fga",
-	"fta",
-	"orb",
-	"drb",
-	"tov",
-	"oppFg",
-	"oppFga",
-	"oppFta",
-	"oppOrb",
-	"oppDrb",
-	"oppTov",
-] as const;
-
-// Possessions estimate, from https://www.basketball-reference.com/about/glossary.html#poss
-const poss = (ts: TeamStats): number | undefined => {
-	if (POSS_STATS.some((stat) => ts[stat] === undefined)) {
-		return undefined;
-	}
-
-	return (
-		0.5 *
-		(ts.fga +
-			0.4 * ts.fta -
-			1.07 * helpers.ratio(ts.orb, ts.orb + ts.oppDrb) * (ts.fga - ts.fg) +
-			ts.tov +
-			(ts.oppFga +
-				0.4 * ts.oppFta -
-				1.07 *
-					helpers.ratio(ts.oppOrb, ts.oppOrb + ts.drb) *
-					(ts.oppFga - ts.oppFg) +
-				ts.oppTov))
-	);
 };
 
 const processStats = (
@@ -172,27 +137,27 @@ const processStats = (
 				}
 				scale = false;
 			} else if (stat === "ortg") {
-				row[stat] = helpers.percentage(ts.pts, poss(ts));
+				row[stat] = helpers.percentage(ts.pts, possessions(ts));
 				scale = false;
 			} else if (stat === "drtg") {
-				row[stat] = helpers.percentage(ts.oppPts, poss(ts));
+				row[stat] = helpers.percentage(ts.oppPts, possessions(ts));
 				scale = false;
 			} else if (stat === "nrtg") {
-				row[stat] = helpers.percentage(ts.pts - ts.oppPts, poss(ts));
+				row[stat] = helpers.percentage(ts.pts - ts.oppPts, possessions(ts));
 				scale = false;
 			} else if (stat === "pace") {
-				const possessions = poss(ts);
-				if (possessions === undefined || ts.min === undefined) {
+				const numPossessions = possessions(ts);
+				if (numPossessions === undefined || ts.min === undefined) {
 					row.pace = undefined;
 				} else if (ts.min > 0) {
 					row.pace =
-						(helpers.effectiveGameLength() * possessions) / (ts.min / 5);
+						(helpers.effectiveGameLength() * numPossessions) / (ts.min / 5);
 				} else {
 					row.pace = 0;
 				}
 				scale = false;
 			} else if (stat === "poss") {
-				row.poss = poss(ts);
+				row.poss = possessions(ts);
 				scale = false;
 			} else if (stat === "tpar") {
 				row[stat] = ratioOrUndefined(ts.tpa, ts.fga);

@@ -170879,6 +170879,7 @@
     }
   ],
   "inProgressSeason": {
+    "date": "2026-12-17",
     "schedule": [
       {
         "awayAbbrev": "ATL",
@@ -791464,7 +791465,7 @@
       },
       {
         "amounts": [
-          2450000
+          2449421
         ],
         "exp": 2027,
         "start": 2027
@@ -916998,6 +916999,7 @@
       },
       {
         "abbrev": "PHI",
+        "jerseyNumber": "99",
         "season": 2027
       }
     ],

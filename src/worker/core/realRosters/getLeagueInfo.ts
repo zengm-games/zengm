@@ -80,12 +80,21 @@ const getLeagueInfo = async (options: GetLeagueOptions) => {
 			stores.push("draftPicks");
 		}
 
+		// The season currently being played is the only one that can start in the regular season
+		const inProgressSeason = basketball.inProgressSeason
+			? {
+					season: basketball.inProgressSeason.season,
+					date: basketball.inProgressSeason.date,
+				}
+			: undefined;
+
 		const gameAttributes = getGameAttributes(initialGameAttributes, options);
 		const teams = initialTeams.filter((t) => !t.disabled);
 
 		if (options.includeSeasonInfo) {
 			return {
 				gameAttributes,
+				inProgressSeason,
 				startingSeason: options.season,
 				stores,
 				teams: await addSeasonInfoToTeams(
@@ -99,6 +108,7 @@ const getLeagueInfo = async (options: GetLeagueOptions) => {
 
 		return {
 			gameAttributes,
+			inProgressSeason,
 			startingSeason: options.season,
 			stores,
 			teams,

@@ -155,13 +155,6 @@ const newPhaseRegularSeason = async (
 
 	await deleteOldBoxScores();
 
-	// Without this, then there is a race condition creating it on demand in addGame, and some of the first day's games are lost
-	await idb.cache.headToHeads.put({
-		season: g.get("season"),
-		regularSeason: {},
-		playoffs: {},
-	});
-
 	if (!local.autoPlayUntil) {
 		if (g.get("season") > g.get("startingSeason") && Math.random() < 0.1) {
 			// Not awaited, because nothing depends on it, and if the tab closed before responding, the error would abort this phase change after its work is done but before finalize sets the phase

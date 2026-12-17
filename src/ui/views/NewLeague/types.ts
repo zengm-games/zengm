@@ -36,4 +36,10 @@ export type LeagueInfo = {
 		divs: Div[];
 	};
 	teams: NewLeagueTeamWithoutRank[];
+
+	// Only for real players leagues, while a real regular season is in progress
+	inProgressSeason?: {
+		season: number;
+		date: string;
+	};
 };

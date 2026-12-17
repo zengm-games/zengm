@@ -10,6 +10,7 @@ import type {
 	FlatContractInfo,
 	PlayerInjury,
 } from "../../../common/types.ts";
+import { getTeamsRow } from "./getTeamsRow.ts";
 import getOnlyRatings, { type OnlyRatings } from "./getOnlyRatings.ts";
 import type { Basketball, Ratings } from "./loadData.basketball.ts";
 import nerfDraftProspect from "./nerfDraftProspect.ts";
@@ -150,22 +151,11 @@ const formatPlayerFactory = async (
 			tid = PLAYER.FREE_AGENT;
 			let statsRow;
 			if (teamsRows) {
-				if (options.type === "real" && options.phase >= PHASE.PLAYOFFS) {
-					// Search backwards - last team a player was on that season
-					for (let i = teamsRows.length - 1; i >= 0; i--) {
-						const row = teamsRows[i]!;
-						if (
-							row.season === ratings.season &&
-							(row.phase === undefined || options.phase >= row.phase)
-						) {
-							statsRow = row;
-							break;
-						}
-					}
-				} else {
-					// Search forwards - first team a player was on that season
-					statsRow = teamsRows.find((row) => row.season === ratings.season);
-				}
+				statsRow =
+					options.type === "real"
+						? getTeamsRow(teamsRows, ratings.season, options.phase)
+						: // First team a player was on that season
+							teamsRows.find((row) => row.season === ratings.season);
 			}
 			const abbrev = statsRow ? statsRow.abbrev : ratings.abbrev_if_new_row;
 

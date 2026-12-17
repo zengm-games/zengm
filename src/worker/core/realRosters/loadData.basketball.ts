@@ -63,10 +63,16 @@ export type Basketball = {
 		string,
 		{
 			season: number;
-			abbrev: string | (typeof PLAYER)["RETIRED"]; // RETIRED is for players who retired/died while active
+
+			// FREE_AGENT is for players who were on a team earlier in the season but then were released. RETIRED is for players who retired/died while active.
+			abbrev:
+				| string
+				| (typeof PLAYER)["FREE_AGENT"]
+				| (typeof PLAYER)["RETIRED"];
+
 			jerseyNumber?: string;
 
-			// Currently, phase is only set for players in the alexnoob rosters who move between phases in the same year. So currently I have those for PRESEASON and DRAFT_LOTTERY, meaning it can't identify players who joined a team during the season but before the playoffs. Well, handles the 2021 Horford trade at least.
+			// When the player joined this team. Currently, phase is only set for players in the alexnoob rosters who move between phases in the same year. undefined means he was on the team in the preseason, or (in older seasons) that we don't know when he joined. For past seasons there is nothing between PRESEASON and DRAFT_LOTTERY, meaning it can't identify players who joined a team during the season but before the playoffs. Use getTeamsRow to handle this.
 			phase?: number;
 		}[]
 	>;

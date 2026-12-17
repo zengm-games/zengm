@@ -33022,6 +33022,18 @@
       "pos": "PG",
       "weight": 190
     },
+    "aidoojo01": {
+      "bornYear": 2002,
+      "college": "Arkansas",
+      "country": "North Carolina, USA",
+      "draftPick": 0,
+      "draftRound": 0,
+      "draftYear": 2025,
+      "height": 83,
+      "name": "Jonas Aidoo",
+      "pos": "C",
+      "weight": 240
+    },
     "aingeda01": {
       "bornYear": 1959,
       "college": "BYU",
@@ -34787,6 +34799,18 @@
       "pos": "SF",
       "weight": 205
     },
+    "austiza01": {
+      "bornYear": 2001,
+      "college": "Pitt",
+      "country": "North Carolina, USA",
+      "draftPick": 0,
+      "draftRound": 0,
+      "draftYear": 2025,
+      "height": 77,
+      "name": "Zack Austin",
+      "pos": "SG",
+      "weight": 216
+    },
     "avdijde01": {
       "bornYear": 2001,
       "college": "",
@@ -35607,7 +35631,7 @@
       "draftYear": 2022,
       "height": 81,
       "name": "Dominick Barlow",
-      "pos": "F",
+      "pos": "FC",
       "weight": 224
     },
     "barnedi01": {
@@ -41547,7 +41571,7 @@
       "draftYear": 2013,
       "height": 77,
       "name": "Kentavious Caldwell-Pope",
-      "pos": "SG",
+      "pos": "GF",
       "weight": 204
     },
     "calhobi01": {
@@ -42427,6 +42451,18 @@
       "pos": "G",
       "weight": 215
     },
+    "castrra01": {
+      "bornYear": 2003,
+      "college": "George Washington",
+      "country": "New Jersey, USA",
+      "draftPick": 0,
+      "draftRound": 0,
+      "draftYear": 2026,
+      "height": 83,
+      "name": "Rafael Castro",
+      "pos": "C",
+      "weight": 224
+    },
     "catchha01": {
       "bornYear": 1951,
       "college": "Hardin-Simmons University",
@@ -43229,7 +43265,7 @@
       "draftRound": 0,
       "draftYear": 2025,
       "height": 83,
-      "name": "Moussa Cisse",
+      "name": "Moussa Cissé",
       "pos": "C",
       "weight": 220
     },
@@ -45740,7 +45776,7 @@
       "draftYear": 2022,
       "height": 79,
       "name": "Dyson Daniels",
-      "pos": "G",
+      "pos": "GF",
       "weight": 199
     },
     "danieer01": {
@@ -47273,7 +47309,7 @@
       "draftYear": 2026,
       "height": 81,
       "name": "Malik Dia",
-      "pos": "F",
+      "pos": "PF",
       "weight": 262
     },
     "diawamo01": {
@@ -49064,18 +49100,6 @@
       "name": "P.J. Haggerty",
       "pos": "SG",
       "weight": 195
-    },
-    "dp_2026_rafael_castro": {
-      "bornYear": 2003,
-      "college": "George Washington",
-      "country": "New Jersey, USA",
-      "draftPick": 0,
-      "draftRound": 0,
-      "draftYear": 2026,
-      "height": 82,
-      "name": "Rafael Castro",
-      "pos": "C",
-      "weight": 224
     },
     "dp_2026_silas_demary_jr": {
       "bornYear": 2005,
@@ -51576,7 +51600,7 @@
       "draftYear": 2016,
       "height": 75,
       "name": "Kris Dunn",
-      "pos": "PG",
+      "pos": "G",
       "weight": 205
     },
     "dunnpa01": {
@@ -63431,7 +63455,7 @@
       "draftYear": 2024,
       "height": 83,
       "name": "Oso Ighodaro",
-      "pos": "PF",
+      "pos": "FC",
       "weight": 235
     },
     "iguodan01": {
@@ -64840,7 +64864,7 @@
       "draftYear": 2019,
       "height": 77,
       "name": "Ty Jerome",
-      "pos": "SG",
+      "pos": "G",
       "weight": 195
     },
     "jerregr01": {
@@ -65563,7 +65587,7 @@
       "draftYear": 2019,
       "height": 78,
       "name": "Keldon Johnson",
-      "pos": "SF",
+      "pos": "F",
       "weight": 220
     },
     "johnske07": {
@@ -65705,7 +65729,7 @@
       "draftYear": 2026,
       "height": 81,
       "name": "Morez Johnson Jr.",
-      "pos": "PF",
+      "pos": "FC",
       "weight": 250
     },
     "johnsna01": {
@@ -67175,7 +67199,7 @@
       "draftYear": 2025,
       "height": 79,
       "name": "Arthur Kaluma",
-      "pos": "F",
+      "pos": "PF",
       "weight": 225
     },
     "kamagis01": {
@@ -73178,7 +73202,7 @@
       "draftYear": 2019,
       "height": 77,
       "name": "Caleb Martin",
-      "pos": "SF",
+      "pos": "GF",
       "weight": 205
     },
     "martico01": {
@@ -73396,7 +73420,7 @@
       "draftYear": 2026,
       "height": 79,
       "name": "Nick Martinelli",
-      "pos": "F",
+      "pos": "SF",
       "weight": 220
     },
     "martiph01": {
@@ -78966,7 +78990,7 @@
       "draftYear": 2025,
       "height": 84,
       "name": "Grant Nelson",
-      "pos": "PF",
+      "pos": "F",
       "weight": 215
     },
     "nelsoiz01": {
@@ -79388,7 +79412,7 @@
       "draftYear": 2026,
       "height": 79,
       "name": "Tyler Nickel",
-      "pos": "F",
+      "pos": "SF",
       "weight": 220
     },
     "nicksca01": {
@@ -83055,7 +83079,7 @@
       "draftYear": 2026,
       "height": 77,
       "name": "Jaron Pierre Jr.",
-      "pos": "G",
+      "pos": "SG",
       "weight": 210
     },
     "pietkst01": {
@@ -83753,7 +83777,7 @@
       "draftYear": 2024,
       "height": 84,
       "name": "Quinten Post",
-      "pos": "PF",
+      "pos": "FC",
       "weight": 238
     },
     "potapvi01": {
@@ -85355,7 +85379,7 @@
       "draftYear": 2025,
       "height": 81,
       "name": "Julian Reese",
-      "pos": "PF",
+      "pos": "FC",
       "weight": 230
     },
     "reevean01": {
@@ -87708,7 +87732,7 @@
       "draftYear": 2023,
       "height": 79,
       "name": "Rayan Rupert",
-      "pos": "SG",
+      "pos": "GF",
       "weight": 205
     },
     "ruscost01": {
@@ -88728,7 +88752,7 @@
       "draftYear": 2024,
       "height": 78,
       "name": "Baylor Scheierman",
-      "pos": "SG",
+      "pos": "GF",
       "weight": 205
     },
     "schelda01": {
@@ -92265,7 +92289,7 @@
       "draftYear": 2024,
       "height": 75,
       "name": "Cam Spencer",
-      "pos": "SG",
+      "pos": "G",
       "weight": 205
     },
     "spencel01": {
@@ -96364,7 +96388,7 @@
       "draftYear": 2024,
       "height": 78,
       "name": "Jaylon Tyson",
-      "pos": "SG",
+      "pos": "GF",
       "weight": 215
     },
     "ubileed01": {
@@ -96441,6 +96465,18 @@
       "name": "Roko Ukić",
       "pos": "PG",
       "weight": 183
+    },
+    "ukomajo01": {
+      "bornYear": 2001,
+      "college": "Eastern Kentucky University",
+      "country": "Michigan, USA",
+      "draftPick": 0,
+      "draftRound": 0,
+      "draftYear": 2024,
+      "height": 79,
+      "name": "John Ukomadu",
+      "pos": "SF",
+      "weight": 195
     },
     "ulisty01": {
       "bornYear": 1996,
@@ -101820,7 +101856,7 @@
       "draftYear": 2025,
       "height": 83,
       "name": "Danny Wolf",
-      "pos": "PF",
+      "pos": "GF",
       "weight": 250
     },
     "wolfjo01": {
@@ -165942,6 +165978,26 @@
       {
         "abbrev": "BKN",
         "originalAbbrev": "NYC",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 1,
+        "season": 2027
+      },
+      {
+        "abbrev": "NOL",
+        "originalAbbrev": "NYC",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 1,
         "season": 2027
       },
@@ -166086,6 +166142,26 @@
       {
         "abbrev": "BKN",
         "originalAbbrev": "LAL",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 2,
+        "season": 2027
+      },
+      {
+        "abbrev": "NOL",
+        "originalAbbrev": "LAL",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 2,
         "season": 2027
       },
@@ -166380,6 +166456,26 @@
       {
         "abbrev": "BKN",
         "originalAbbrev": "BKN",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 2,
+        "season": 2028
+      },
+      {
+        "abbrev": "NOL",
+        "originalAbbrev": "BKN",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 2,
         "season": 2028
       },
@@ -166536,6 +166632,26 @@
       {
         "abbrev": "OKC",
         "originalAbbrev": "UTA",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 2,
+        "season": 2028
+      },
+      {
+        "abbrev": "SAC",
+        "originalAbbrev": "UTA",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 2,
         "season": 2028
       },
@@ -167178,6 +167294,26 @@
       {
         "abbrev": "OKC",
         "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 2,
+        "season": 2030
+      },
+      {
+        "abbrev": "SAC",
+        "originalAbbrev": "MIN",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 2,
         "season": 2030
       },
@@ -167286,6 +167422,26 @@
       {
         "abbrev": "DEN",
         "originalAbbrev": "CLE",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 1,
+        "season": 2031
+      },
+      {
+        "abbrev": "LAC",
+        "originalAbbrev": "CLE",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 1,
         "season": 2031
       },
@@ -167934,6 +168090,26 @@
       {
         "abbrev": "DEN",
         "originalAbbrev": "SAC",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 2,
+        "season": 2032
+      },
+      {
+        "abbrev": "LAC",
+        "originalAbbrev": "SAC",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 2,
         "season": 2032
       },
@@ -168246,6 +168422,26 @@
       {
         "abbrev": "NOL",
         "originalAbbrev": "NOL",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 2,
+        "season": 2033
+      },
+      {
+        "abbrev": "PHO",
+        "originalAbbrev": "NOL",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 2,
         "season": 2033
       },
@@ -176331,6 +176527,12 @@
     ],
     "butleji01": [
       {
+        "gamesRemaining": 60,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 80,
         "phase": 0,
         "season": 2027,
@@ -176487,6 +176689,14 @@
         "phase": 0,
         "season": 1968,
         "type": "Military Service"
+      }
+    ],
+    "champju01": [
+      {
+        "gamesRemaining": 50,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
       }
     ],
     "chandwi01": [
@@ -176878,6 +177088,12 @@
     "divindo01": [
       {
         "gamesRemaining": 100,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
+        "gamesRemaining": 100,
         "phase": 0,
         "season": 2027,
         "type": "Injured"
@@ -177224,6 +177440,12 @@
       }
     ],
     "furphjo01": [
+      {
+        "gamesRemaining": 40,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 40,
         "phase": 0,
@@ -177679,6 +177901,12 @@
     ],
     "holmgch01": [
       {
+        "gamesRemaining": 50,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 40,
         "phase": 0,
         "season": 2025,
@@ -177724,6 +177952,12 @@
       }
     ],
     "hukpoar01": [
+      {
+        "gamesRemaining": 120,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 150,
         "phase": 0,
@@ -177810,6 +178044,12 @@
       }
     ],
     "ingrabr01": [
+      {
+        "gamesRemaining": 0,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 50,
         "phase": 0,
@@ -178298,6 +178538,12 @@
       }
     ],
     "konanya01": [
+      {
+        "gamesRemaining": 40,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 40,
         "phase": 0,
@@ -178933,6 +179179,14 @@
         "type": "Other Pro League"
       }
     ],
+    "millejo02": [
+      {
+        "gamesRemaining": 80,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "mingya01": [
       {
         "gamesRemaining": 120,
@@ -178986,6 +179240,12 @@
       }
     ],
     "moodymo01": [
+      {
+        "gamesRemaining": 50,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 80,
         "phase": 0,
@@ -179417,6 +179677,12 @@
     ],
     "owehot01": [
       {
+        "gamesRemaining": 0,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 150,
         "phase": 0,
         "season": 2027,
@@ -179575,6 +179841,12 @@
     ],
     "porzikr01": [
       {
+        "gamesRemaining": 0,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 150,
         "phase": 0,
         "season": 2027,
@@ -179664,6 +179936,14 @@
         "gamesRemaining": 40,
         "phase": 3,
         "season": 2025,
+        "type": "Injured"
+      }
+    ],
+    "quainja01": [
+      {
+        "gamesRemaining": 40,
+        "phase": 1,
+        "season": 2027,
         "type": "Injured"
       }
     ],
@@ -179918,6 +180198,12 @@
     "roziete01": [
       {
         "gamesRemaining": 8,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
+        "gamesRemaining": 8,
         "phase": 0,
         "season": 2027,
         "type": "Injured"
@@ -180022,6 +180308,12 @@
     "saundri01": [
       {
         "gamesRemaining": 80,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
+        "gamesRemaining": 80,
         "phase": 0,
         "season": 2027,
         "type": "Injured"
@@ -180117,6 +180409,12 @@
     ],
     "sharpsh01": [
       {
+        "gamesRemaining": 70,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
+      {
         "gamesRemaining": 150,
         "phase": 0,
         "season": 2027,
@@ -180129,6 +180427,14 @@
         "type": "Injured"
       }
     ],
+    "sheppbe01": [
+      {
+        "gamesRemaining": 40,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "shumajo01": [
       {
         "gamesRemaining": 120,
@@ -180138,6 +180444,12 @@
       }
     ],
     "simmobe01": [
+      {
+        "gamesRemaining": 120,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 40,
         "phase": 3,
@@ -180579,6 +180891,14 @@
         "type": "Injured"
       }
     ],
+    "veesahe01": [
+      {
+        "gamesRemaining": 140,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "vildolu01": [
       {
         "gamesRemaining": 40,
@@ -180661,6 +180981,14 @@
         "type": "Injured"
       }
     ],
+    "wallaca01": [
+      {
+        "gamesRemaining": 70,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "walljo01": [
       {
         "gamesRemaining": 100,
@@ -180733,6 +181061,14 @@
         "phase": 0,
         "season": 1989,
         "type": "Suspended"
+      }
+    ],
+    "watkija01": [
+      {
+        "gamesRemaining": 80,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
       }
     ],
     "webstma01": [
@@ -180887,6 +181223,14 @@
         "type": "Injured"
       }
     ],
+    "willija06": [
+      {
+        "gamesRemaining": 80,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "willijo02": [
       {
         "gamesRemaining": 120,
@@ -180920,6 +181264,12 @@
       }
     ],
     "willima07": [
+      {
+        "gamesRemaining": 60,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      },
       {
         "gamesRemaining": 50,
         "phase": 0,
@@ -199797,6 +200147,26 @@
       "tp": 45
     },
     {
+      "diq": 45,
+      "dnk": 56,
+      "drb": 31,
+      "endu": 40,
+      "fg": 38,
+      "ft": 38,
+      "fuzz": 0,
+      "hgt": 67,
+      "ins": 40,
+      "jmp": 47,
+      "oiq": 45,
+      "pss": 35,
+      "reb": 66,
+      "season": 2027,
+      "slug": "aidoojo01",
+      "spd": 37,
+      "stre": 51,
+      "tp": 10
+    },
+    {
       "diq": 51,
       "dnk": 39,
       "drb": 61,
@@ -200352,24 +200722,24 @@
       "tp": 22
     },
     {
-      "diq": 41,
-      "dnk": 23,
-      "drb": 34,
-      "endu": 19,
-      "fg": 42,
-      "ft": 47,
+      "diq": 45,
+      "dnk": 27,
+      "drb": 38,
+      "endu": 23,
+      "fg": 46,
+      "ft": 51,
       "fuzz": 0,
       "hgt": 40,
-      "ins": 38,
-      "jmp": 47,
-      "oiq": 36,
-      "pss": 33,
-      "reb": 42,
+      "ins": 42,
+      "jmp": 51,
+      "oiq": 40,
+      "pss": 37,
+      "reb": 46,
       "season": 2027,
       "slug": "akinsja01",
-      "spd": 54,
-      "stre": 38,
-      "tp": 37
+      "spd": 58,
+      "stre": 42,
+      "tp": 41
     },
     {
       "diq": 41,
@@ -201781,24 +202151,24 @@
       "tp": 50
     },
     {
-      "diq": 37,
-      "dnk": 43,
-      "drb": 43,
-      "endu": 34,
-      "fg": 46,
-      "ft": 60,
+      "diq": 33,
+      "dnk": 39,
+      "drb": 39,
+      "endu": 30,
+      "fg": 42,
+      "ft": 56,
       "fuzz": 0,
       "hgt": 41,
-      "ins": 32,
-      "jmp": 48,
-      "oiq": 46,
-      "pss": 41,
-      "reb": 48,
+      "ins": 28,
+      "jmp": 44,
+      "oiq": 42,
+      "pss": 37,
+      "reb": 44,
       "season": 2027,
       "slug": "alexatr01",
-      "spd": 55,
-      "stre": 34,
-      "tp": 50
+      "spd": 51,
+      "stre": 30,
+      "tp": 46
     },
     {
       "diq": 47,
@@ -215657,6 +216027,26 @@
       "tp": 42
     },
     {
+      "diq": 43,
+      "dnk": 56,
+      "drb": 35,
+      "endu": 31,
+      "fg": 48,
+      "ft": 46,
+      "fuzz": 0,
+      "hgt": 45,
+      "ins": 35,
+      "jmp": 62,
+      "oiq": 43,
+      "pss": 34,
+      "reb": 50,
+      "season": 2027,
+      "slug": "austiza01",
+      "spd": 49,
+      "stre": 40,
+      "tp": 47
+    },
+    {
       "diq": 28,
       "dnk": 56,
       "drb": 48,
@@ -227196,24 +227586,24 @@
       "tp": 43
     },
     {
-      "diq": 38,
-      "dnk": 54,
-      "drb": 41,
-      "endu": 36,
-      "fg": 51,
-      "ft": 81,
+      "diq": 34,
+      "dnk": 50,
+      "drb": 37,
+      "endu": 32,
+      "fg": 47,
+      "ft": 77,
       "fuzz": 0,
       "hgt": 50,
-      "ins": 38,
-      "jmp": 29,
-      "oiq": 43,
-      "pss": 32,
-      "reb": 39,
+      "ins": 34,
+      "jmp": 25,
+      "oiq": 39,
+      "pss": 28,
+      "reb": 35,
       "season": 2027,
       "slug": "batesta01",
-      "spd": 53,
-      "stre": 31,
-      "tp": 53
+      "spd": 49,
+      "stre": 27,
+      "tp": 49
     },
     {
       "diq": 50,
@@ -228517,26 +228907,6 @@
       "spd": 32,
       "stre": 46,
       "tp": 58
-    },
-    {
-      "diq": 52,
-      "dnk": 0,
-      "drb": 32,
-      "endu": 18,
-      "fg": 27,
-      "ft": 52,
-      "fuzz": 0,
-      "hgt": 55,
-      "ins": 34,
-      "jmp": 45,
-      "oiq": 58,
-      "pss": 34,
-      "reb": 42,
-      "season": 2027,
-      "slug": "batumni01",
-      "spd": 28,
-      "stre": 42,
-      "tp": 54
     },
     {
       "diq": 50,
@@ -231641,24 +232011,24 @@
       "tp": 33
     },
     {
-      "diq": 48,
-      "dnk": 52,
-      "drb": 47,
-      "endu": 33,
-      "fg": 47,
-      "ft": 52,
+      "diq": 44,
+      "dnk": 48,
+      "drb": 43,
+      "endu": 29,
+      "fg": 43,
+      "ft": 48,
       "fuzz": 0,
       "hgt": 34,
-      "ins": 38,
-      "jmp": 42,
-      "oiq": 47,
-      "pss": 51,
-      "reb": 38,
+      "ins": 34,
+      "jmp": 38,
+      "oiq": 43,
+      "pss": 47,
+      "reb": 34,
       "season": 2027,
       "slug": "beekmre01",
-      "spd": 65,
-      "stre": 24,
-      "tp": 37
+      "spd": 61,
+      "stre": 20,
+      "tp": 33
     },
     {
       "diq": 49,
@@ -238606,24 +238976,24 @@
       "tp": 53
     },
     {
-      "diq": 29,
-      "dnk": 42,
-      "drb": 33,
-      "endu": 15,
-      "fg": 39,
-      "ft": 44,
+      "diq": 33,
+      "dnk": 46,
+      "drb": 37,
+      "endu": 19,
+      "fg": 43,
+      "ft": 48,
       "fuzz": 0,
       "hgt": 72,
-      "ins": 41,
-      "jmp": 35,
-      "oiq": 34,
-      "pss": 37,
-      "reb": 53,
+      "ins": 45,
+      "jmp": 39,
+      "oiq": 38,
+      "pss": 41,
+      "reb": 57,
       "season": 2027,
       "slug": "bittlna01",
-      "spd": 28,
-      "stre": 34,
-      "tp": 35
+      "spd": 32,
+      "stre": 38,
+      "tp": 39
     },
     {
       "diq": 35,
@@ -239442,24 +239812,24 @@
       "tp": 33
     },
     {
-      "diq": 40,
-      "dnk": 29,
-      "drb": 32,
-      "endu": 29,
-      "fg": 34,
-      "ft": 37,
+      "diq": 44,
+      "dnk": 33,
+      "drb": 36,
+      "endu": 33,
+      "fg": 38,
+      "ft": 41,
       "fuzz": 0,
       "hgt": 56,
-      "ins": 34,
-      "jmp": 43,
-      "oiq": 35,
-      "pss": 28,
-      "reb": 52,
+      "ins": 38,
+      "jmp": 47,
+      "oiq": 39,
+      "pss": 32,
+      "reb": 56,
       "season": 2027,
       "slug": "blackle01",
-      "spd": 50,
-      "stre": 47,
-      "tp": 29
+      "spd": 54,
+      "stre": 51,
+      "tp": 33
     },
     {
       "diq": 39,
@@ -250878,23 +251248,23 @@
       "tp": 0
     },
     {
-      "diq": 40,
-      "dnk": 62,
-      "drb": 28,
-      "endu": 43,
-      "fg": 39,
-      "ft": 34,
+      "diq": 36,
+      "dnk": 58,
+      "drb": 24,
+      "endu": 39,
+      "fg": 35,
+      "ft": 30,
       "fuzz": 0,
       "hgt": 64,
-      "ins": 38,
-      "jmp": 55,
-      "oiq": 51,
-      "pss": 33,
-      "reb": 70,
+      "ins": 34,
+      "jmp": 51,
+      "oiq": 47,
+      "pss": 29,
+      "reb": 66,
       "season": 2027,
       "slug": "bradlto01",
-      "spd": 42,
-      "stre": 58,
+      "spd": 38,
+      "stre": 54,
       "tp": 0
     },
     {
@@ -265505,24 +265875,24 @@
       "tp": 45
     },
     {
-      "diq": 28,
-      "dnk": 30,
-      "drb": 43,
-      "endu": 25,
-      "fg": 64,
-      "ft": 57,
+      "diq": 32,
+      "dnk": 34,
+      "drb": 47,
+      "endu": 29,
+      "fg": 68,
+      "ft": 61,
       "fuzz": 0,
       "hgt": 44,
-      "ins": 36,
-      "jmp": 58,
-      "oiq": 38,
-      "pss": 40,
-      "reb": 43,
+      "ins": 40,
+      "jmp": 62,
+      "oiq": 42,
+      "pss": 44,
+      "reb": 47,
       "season": 2027,
       "slug": "bufkiko01",
-      "spd": 55,
-      "stre": 30,
-      "tp": 45
+      "spd": 59,
+      "stre": 34,
+      "tp": 49
     },
     {
       "diq": 36,
@@ -279989,6 +280359,26 @@
       "tp": 35
     },
     {
+      "diq": 37,
+      "dnk": 68,
+      "drb": 33,
+      "endu": 18,
+      "fg": 41,
+      "ft": 30,
+      "fuzz": 0,
+      "hgt": 64,
+      "ins": 45,
+      "jmp": 48,
+      "oiq": 34,
+      "pss": 34,
+      "reb": 65,
+      "season": 2027,
+      "slug": "castrra01",
+      "spd": 44,
+      "stre": 45,
+      "tp": 0
+    },
+    {
       "diq": 45,
       "dnk": 48,
       "drb": 27,
@@ -286384,24 +286774,24 @@
       "tp": 48
     },
     {
-      "diq": 30,
-      "dnk": 50,
-      "drb": 41,
-      "endu": 30,
-      "fg": 61,
-      "ft": 53,
+      "diq": 34,
+      "dnk": 54,
+      "drb": 45,
+      "endu": 34,
+      "fg": 65,
+      "ft": 57,
       "fuzz": 0,
       "hgt": 44,
-      "ins": 28,
-      "jmp": 52,
-      "oiq": 36,
-      "pss": 35,
-      "reb": 51,
+      "ins": 32,
+      "jmp": 56,
+      "oiq": 40,
+      "pss": 39,
+      "reb": 55,
       "season": 2027,
       "slug": "chrisca02",
-      "spd": 55,
-      "stre": 30,
-      "tp": 44
+      "spd": 59,
+      "stre": 34,
+      "tp": 48
     },
     {
       "diq": 39,
@@ -288930,24 +289320,24 @@
       "tp": 55
     },
     {
-      "diq": 30,
-      "dnk": 53,
-      "drb": 47,
-      "endu": 18,
-      "fg": 35,
-      "ft": 65,
+      "diq": 34,
+      "dnk": 57,
+      "drb": 51,
+      "endu": 22,
+      "fg": 39,
+      "ft": 69,
       "fuzz": 0,
       "hgt": 33,
-      "ins": 29,
-      "jmp": 66,
-      "oiq": 47,
-      "pss": 45,
-      "reb": 48,
+      "ins": 33,
+      "jmp": 70,
+      "oiq": 51,
+      "pss": 49,
+      "reb": 52,
       "season": 2027,
       "slug": "claytwa01",
-      "spd": 54,
-      "stre": 23,
-      "tp": 51
+      "spd": 58,
+      "stre": 27,
+      "tp": 55
     },
     {
       "diq": 41,
@@ -295099,24 +295489,24 @@
       "tp": 53
     },
     {
-      "diq": 41,
-      "dnk": 31,
-      "drb": 37,
-      "endu": 28,
-      "fg": 58,
-      "ft": 46,
+      "diq": 37,
+      "dnk": 27,
+      "drb": 33,
+      "endu": 24,
+      "fg": 54,
+      "ft": 42,
       "fuzz": 0,
       "hgt": 40,
-      "ins": 42,
-      "jmp": 51,
-      "oiq": 64,
-      "pss": 41,
-      "reb": 69,
+      "ins": 38,
+      "jmp": 47,
+      "oiq": 60,
+      "pss": 37,
+      "reb": 65,
       "season": 2027,
       "slug": "connapa01",
-      "spd": 45,
-      "stre": 25,
-      "tp": 53
+      "spd": 41,
+      "stre": 21,
+      "tp": 49
     },
     {
       "diq": 58,
@@ -313325,24 +313715,24 @@
       "tp": 37
     },
     {
-      "diq": 36,
-      "dnk": 49,
-      "drb": 47,
-      "endu": 32,
-      "fg": 43,
-      "ft": 43,
+      "diq": 32,
+      "dnk": 45,
+      "drb": 43,
+      "endu": 28,
+      "fg": 39,
+      "ft": 39,
       "fuzz": 0,
       "hgt": 38,
-      "ins": 25,
-      "jmp": 70,
-      "oiq": 47,
-      "pss": 46,
-      "reb": 53,
+      "ins": 21,
+      "jmp": 66,
+      "oiq": 43,
+      "pss": 42,
+      "reb": 49,
       "season": 2027,
       "slug": "davisjd01",
-      "spd": 62,
-      "stre": 35,
-      "tp": 37
+      "spd": 58,
+      "stre": 31,
+      "tp": 33
     },
     {
       "diq": 39,
@@ -323556,24 +323946,24 @@
       "tp": 17
     },
     {
-      "diq": 32,
-      "dnk": 61,
-      "drb": 15,
-      "endu": 25,
-      "fg": 26,
-      "ft": 22,
+      "diq": 36,
+      "dnk": 65,
+      "drb": 19,
+      "endu": 29,
+      "fg": 30,
+      "ft": 26,
       "fuzz": 0,
       "hgt": 63,
-      "ins": 51,
-      "jmp": 43,
-      "oiq": 26,
-      "pss": 27,
-      "reb": 63,
+      "ins": 55,
+      "jmp": 47,
+      "oiq": 30,
+      "pss": 31,
+      "reb": 67,
       "season": 2027,
       "slug": "diopkh01",
-      "spd": 41,
-      "stre": 59,
-      "tp": 17
+      "spd": 45,
+      "stre": 63,
+      "tp": 21
     },
     {
       "diq": 60,
@@ -329761,26 +330151,6 @@
       "spd": 61,
       "stre": 38,
       "tp": 43
-    },
-    {
-      "diq": 37,
-      "dnk": 68,
-      "drb": 33,
-      "endu": 18,
-      "fg": 41,
-      "ft": 30,
-      "fuzz": 0,
-      "hgt": 64,
-      "ins": 45,
-      "jmp": 48,
-      "oiq": 34,
-      "pss": 34,
-      "reb": 65,
-      "season": 2027,
-      "slug": "dp_2026_rafael_castro",
-      "spd": 44,
-      "stre": 45,
-      "tp": 0
     },
     {
       "diq": 31,
@@ -348464,24 +348834,24 @@
       "tp": 46
     },
     {
-      "diq": 38,
-      "dnk": 53,
-      "drb": 38,
-      "endu": 39,
-      "fg": 41,
-      "ft": 13,
+      "diq": 34,
+      "dnk": 49,
+      "drb": 34,
+      "endu": 35,
+      "fg": 37,
+      "ft": 9,
       "fuzz": 0,
       "hgt": 52,
-      "ins": 43,
-      "jmp": 47,
-      "oiq": 44,
-      "pss": 35,
-      "reb": 63,
+      "ins": 39,
+      "jmp": 43,
+      "oiq": 40,
+      "pss": 31,
+      "reb": 59,
       "season": 2027,
       "slug": "enarutr01",
-      "spd": 46,
-      "stre": 44,
-      "tp": 46
+      "spd": 42,
+      "stre": 40,
+      "tp": 42
     },
     {
       "diq": 53,
@@ -364915,24 +365285,24 @@
       "tp": 28
     },
     {
-      "diq": 39,
-      "dnk": 55,
-      "drb": 32,
-      "endu": 40,
-      "fg": 39,
-      "ft": 40,
+      "diq": 35,
+      "dnk": 51,
+      "drb": 28,
+      "endu": 36,
+      "fg": 35,
+      "ft": 36,
       "fuzz": 0,
       "hgt": 59,
-      "ins": 52,
-      "jmp": 54,
-      "oiq": 45,
-      "pss": 33,
-      "reb": 67,
+      "ins": 48,
+      "jmp": 50,
+      "oiq": 41,
+      "pss": 29,
+      "reb": 63,
       "season": 2027,
       "slug": "freemen01",
-      "spd": 41,
-      "stre": 50,
-      "tp": 28
+      "spd": 37,
+      "stre": 46,
+      "tp": 24
     },
     {
       "diq": 48,
@@ -375976,24 +376346,24 @@
       "tp": 38
     },
     {
-      "diq": 42,
-      "dnk": 62,
-      "drb": 55,
-      "endu": 36,
-      "fg": 39,
-      "ft": 53,
+      "diq": 38,
+      "dnk": 58,
+      "drb": 51,
+      "endu": 32,
+      "fg": 35,
+      "ft": 49,
       "fuzz": 0,
       "hgt": 37,
-      "ins": 36,
-      "jmp": 41,
-      "oiq": 38,
-      "pss": 53,
-      "reb": 48,
+      "ins": 32,
+      "jmp": 37,
+      "oiq": 34,
+      "pss": 49,
+      "reb": 44,
       "season": 2027,
       "slug": "gilbeke01",
-      "spd": 57,
-      "stre": 40,
-      "tp": 38
+      "spd": 53,
+      "stre": 36,
+      "tp": 34
     },
     {
       "diq": 41,
@@ -434470,24 +434840,24 @@
       "tp": 49
     },
     {
-      "diq": 30,
-      "dnk": 39,
-      "drb": 39,
-      "endu": 13,
-      "fg": 46,
-      "ft": 56,
+      "diq": 34,
+      "dnk": 43,
+      "drb": 43,
+      "endu": 17,
+      "fg": 50,
+      "ft": 60,
       "fuzz": 0,
       "hgt": 65,
-      "ins": 38,
-      "jmp": 35,
-      "oiq": 42,
-      "pss": 38,
-      "reb": 54,
+      "ins": 42,
+      "jmp": 39,
+      "oiq": 46,
+      "pss": 42,
+      "reb": 58,
       "season": 2027,
       "slug": "ikegr01",
-      "spd": 35,
-      "stre": 49,
-      "tp": 27
+      "spd": 39,
+      "stre": 53,
+      "tp": 31
     },
     {
       "abbrev_if_new_row": "CLE",
@@ -436544,24 +436914,24 @@
       "tp": 35
     },
     {
-      "diq": 31,
-      "dnk": 46,
-      "drb": 40,
-      "endu": 18,
-      "fg": 44,
-      "ft": 55,
+      "diq": 27,
+      "dnk": 42,
+      "drb": 36,
+      "endu": 14,
+      "fg": 40,
+      "ft": 51,
       "fuzz": 0,
       "hgt": 46,
-      "ins": 39,
-      "jmp": 43,
-      "oiq": 35,
-      "pss": 41,
-      "reb": 49,
+      "ins": 35,
+      "jmp": 39,
+      "oiq": 31,
+      "pss": 37,
+      "reb": 45,
       "season": 2027,
       "slug": "ishchvs01",
-      "spd": 45,
-      "stre": 30,
-      "tp": 43
+      "spd": 41,
+      "stre": 26,
+      "tp": 39
     },
     {
       "diq": 64,
@@ -440699,24 +441069,24 @@
       "tp": 54
     },
     {
-      "diq": 37,
-      "dnk": 56,
-      "drb": 46,
-      "endu": 28,
-      "fg": 58,
-      "ft": 54,
+      "diq": 41,
+      "dnk": 60,
+      "drb": 50,
+      "endu": 32,
+      "fg": 62,
+      "ft": 58,
       "fuzz": 0,
       "hgt": 41,
-      "ins": 29,
-      "jmp": 55,
-      "oiq": 56,
-      "pss": 41,
-      "reb": 42,
+      "ins": 33,
+      "jmp": 59,
+      "oiq": 60,
+      "pss": 45,
+      "reb": 46,
       "season": 2027,
       "slug": "jacksqu01",
-      "spd": 47,
-      "stre": 23,
-      "tp": 50
+      "spd": 51,
+      "stre": 27,
+      "tp": 54
     },
     {
       "diq": 42,
@@ -445752,24 +446122,24 @@
       "tp": 2
     },
     {
-      "diq": 40,
-      "dnk": 55,
-      "drb": 25,
-      "endu": 35,
-      "fg": 21,
-      "ft": 32,
+      "diq": 36,
+      "dnk": 51,
+      "drb": 21,
+      "endu": 31,
+      "fg": 17,
+      "ft": 28,
       "fuzz": 0,
       "hgt": 64,
-      "ins": 45,
-      "jmp": 48,
-      "oiq": 49,
-      "pss": 33,
-      "reb": 70,
+      "ins": 41,
+      "jmp": 44,
+      "oiq": 45,
+      "pss": 29,
+      "reb": 66,
       "season": 2027,
       "slug": "jemistr01",
-      "spd": 41,
-      "stre": 69,
-      "tp": 2
+      "spd": 37,
+      "stre": 65,
+      "tp": 0
     },
     {
       "diq": 42,
@@ -461394,24 +461764,24 @@
       "tp": 29
     },
     {
-      "diq": 37,
-      "dnk": 46,
-      "drb": 35,
-      "endu": 25,
-      "fg": 52,
-      "ft": 56,
+      "diq": 33,
+      "dnk": 42,
+      "drb": 31,
+      "endu": 21,
+      "fg": 48,
+      "ft": 52,
       "fuzz": 0,
       "hgt": 49,
-      "ins": 33,
-      "jmp": 55,
-      "oiq": 37,
-      "pss": 31,
-      "reb": 51,
+      "ins": 29,
+      "jmp": 51,
+      "oiq": 33,
+      "pss": 27,
+      "reb": 47,
       "season": 2027,
       "slug": "jonesla03",
-      "spd": 46,
-      "stre": 37,
-      "tp": 47
+      "spd": 42,
+      "stre": 33,
+      "tp": 43
     },
     {
       "diq": 47,
@@ -467416,24 +467786,24 @@
       "tp": 20
     },
     {
-      "diq": 29,
-      "dnk": 47,
-      "drb": 27,
-      "endu": 39,
-      "fg": 55,
-      "ft": 32,
+      "diq": 25,
+      "dnk": 43,
+      "drb": 23,
+      "endu": 35,
+      "fg": 51,
+      "ft": 28,
       "fuzz": 0,
       "hgt": 54,
-      "ins": 41,
-      "jmp": 38,
-      "oiq": 47,
-      "pss": 42,
-      "reb": 64,
+      "ins": 37,
+      "jmp": 34,
+      "oiq": 43,
+      "pss": 38,
+      "reb": 60,
       "season": 2027,
       "slug": "kaufmtr01",
-      "spd": 41,
-      "stre": 48,
-      "tp": 17
+      "spd": 37,
+      "stre": 44,
+      "tp": 13
     },
     {
       "diq": 45,
@@ -467534,24 +467904,24 @@
       "tp": 55
     },
     {
-      "diq": 32,
-      "dnk": 50,
-      "drb": 46,
-      "endu": 16,
-      "fg": 44,
-      "ft": 54,
+      "diq": 28,
+      "dnk": 46,
+      "drb": 42,
+      "endu": 12,
+      "fg": 40,
+      "ft": 50,
       "fuzz": 0,
       "hgt": 42,
-      "ins": 32,
-      "jmp": 41,
-      "oiq": 32,
-      "pss": 46,
-      "reb": 44,
+      "ins": 28,
+      "jmp": 37,
+      "oiq": 28,
+      "pss": 42,
+      "reb": 40,
       "season": 2027,
       "slug": "kayilja01",
-      "spd": 52,
-      "stre": 30,
-      "tp": 44
+      "spd": 48,
+      "stre": 26,
+      "tp": 40
     },
     {
       "diq": 44,
@@ -475966,24 +476336,24 @@
       "tp": 69
     },
     {
-      "diq": 31,
-      "dnk": 20,
-      "drb": 33,
-      "endu": 30,
-      "fg": 80,
-      "ft": 40,
+      "diq": 35,
+      "dnk": 24,
+      "drb": 37,
+      "endu": 34,
+      "fg": 84,
+      "ft": 44,
       "fuzz": 0,
       "hgt": 46,
-      "ins": 39,
-      "jmp": 46,
-      "oiq": 56,
-      "pss": 29,
-      "reb": 48,
+      "ins": 43,
+      "jmp": 50,
+      "oiq": 60,
+      "pss": 33,
+      "reb": 52,
       "season": 2027,
       "slug": "knechda01",
-      "spd": 40,
-      "stre": 27,
-      "tp": 65
+      "spd": 44,
+      "stre": 31,
+      "tp": 69
     },
     {
       "diq": 66,
@@ -491859,24 +492229,24 @@
       "tp": 44
     },
     {
-      "diq": 36,
-      "dnk": 41,
-      "drb": 30,
-      "endu": 27,
-      "fg": 37,
-      "ft": 48,
+      "diq": 40,
+      "dnk": 45,
+      "drb": 34,
+      "endu": 31,
+      "fg": 41,
+      "ft": 52,
       "fuzz": 0,
       "hgt": 56,
-      "ins": 42,
-      "jmp": 37,
-      "oiq": 43,
-      "pss": 37,
-      "reb": 55,
+      "ins": 46,
+      "jmp": 41,
+      "oiq": 47,
+      "pss": 41,
+      "reb": 59,
       "season": 2027,
       "slug": "leonsma01",
-      "spd": 35,
-      "stre": 47,
-      "tp": 40
+      "spd": 39,
+      "stre": 51,
+      "tp": 44
     },
     {
       "diq": 40,
@@ -493802,24 +494172,24 @@
       "tp": 57
     },
     {
-      "diq": 31,
-      "dnk": 13,
-      "drb": 29,
-      "endu": 18,
-      "fg": 42,
-      "ft": 58,
+      "diq": 27,
+      "dnk": 9,
+      "drb": 25,
+      "endu": 14,
+      "fg": 38,
+      "ft": 54,
       "fuzz": 0,
       "hgt": 51,
-      "ins": 24,
-      "jmp": 41,
-      "oiq": 36,
-      "pss": 38,
-      "reb": 47,
+      "ins": 20,
+      "jmp": 37,
+      "oiq": 32,
+      "pss": 34,
+      "reb": 43,
       "season": 2027,
       "slug": "lewisma06",
-      "spd": 40,
-      "stre": 23,
-      "tp": 48
+      "spd": 36,
+      "stre": 19,
+      "tp": 44
     },
     {
       "diq": 39,
@@ -504046,24 +504416,24 @@
       "tp": 53
     },
     {
-      "diq": 31,
-      "dnk": 48,
-      "drb": 29,
-      "endu": 35,
-      "fg": 47,
-      "ft": 38,
+      "diq": 35,
+      "dnk": 52,
+      "drb": 33,
+      "endu": 39,
+      "fg": 51,
+      "ft": 42,
       "fuzz": 0,
       "hgt": 60,
-      "ins": 31,
-      "jmp": 29,
-      "oiq": 50,
-      "pss": 38,
-      "reb": 65,
+      "ins": 35,
+      "jmp": 33,
+      "oiq": 54,
+      "pss": 42,
+      "reb": 69,
       "season": 2027,
       "slug": "lylestr01",
-      "spd": 44,
-      "stre": 41,
-      "tp": 53
+      "spd": 48,
+      "stre": 45,
+      "tp": 57
     },
     {
       "diq": 61,
@@ -542168,24 +542538,24 @@
       "tp": 55
     },
     {
-      "diq": 38,
-      "dnk": 38,
-      "drb": 29,
-      "endu": 43,
-      "fg": 69,
-      "ft": 58,
+      "diq": 34,
+      "dnk": 34,
+      "drb": 25,
+      "endu": 39,
+      "fg": 65,
+      "ft": 54,
       "fuzz": 0,
       "hgt": 52,
-      "ins": 38,
-      "jmp": 39,
-      "oiq": 48,
-      "pss": 45,
-      "reb": 50,
+      "ins": 34,
+      "jmp": 35,
+      "oiq": 44,
+      "pss": 41,
+      "reb": 46,
       "season": 2027,
       "slug": "minixri01",
-      "spd": 40,
-      "stre": 35,
-      "tp": 55
+      "spd": 36,
+      "stre": 31,
+      "tp": 51
     },
     {
       "diq": 54,
@@ -563453,23 +563823,23 @@
       "tp": 0
     },
     {
-      "diq": 26,
-      "dnk": 62,
-      "drb": 26,
-      "endu": 12,
-      "fg": 35,
-      "ft": 9,
+      "diq": 22,
+      "dnk": 58,
+      "drb": 22,
+      "endu": 8,
+      "fg": 31,
+      "ft": 5,
       "fuzz": 0,
       "hgt": 76,
-      "ins": 31,
-      "jmp": 37,
-      "oiq": 31,
-      "pss": 25,
-      "reb": 63,
+      "ins": 27,
+      "jmp": 33,
+      "oiq": 27,
+      "pss": 21,
+      "reb": 59,
       "season": 2027,
       "slug": "ngoyna01",
-      "spd": 34,
-      "stre": 61,
+      "spd": 30,
+      "stre": 57,
       "tp": 0
     },
     {
@@ -571601,24 +571971,24 @@
       "tp": 37
     },
     {
-      "diq": 31,
-      "dnk": 48,
-      "drb": 41,
-      "endu": 25,
-      "fg": 51,
-      "ft": 54,
+      "diq": 27,
+      "dnk": 44,
+      "drb": 37,
+      "endu": 21,
+      "fg": 47,
+      "ft": 50,
       "fuzz": 0,
       "hgt": 48,
-      "ins": 36,
-      "jmp": 40,
-      "oiq": 33,
-      "pss": 41,
-      "reb": 47,
+      "ins": 32,
+      "jmp": 36,
+      "oiq": 29,
+      "pss": 37,
+      "reb": 43,
       "season": 2027,
       "slug": "okereak01",
-      "spd": 45,
-      "stre": 42,
-      "tp": 48
+      "spd": 41,
+      "stre": 38,
+      "tp": 44
     },
     {
       "diq": 42,
@@ -575095,24 +575465,24 @@
       "tp": 36
     },
     {
-      "diq": 34,
-      "dnk": 52,
-      "drb": 31,
-      "endu": 27,
-      "fg": 41,
-      "ft": 38,
+      "diq": 38,
+      "dnk": 56,
+      "drb": 35,
+      "endu": 31,
+      "fg": 45,
+      "ft": 42,
       "fuzz": 0,
       "hgt": 48,
-      "ins": 52,
-      "jmp": 47,
-      "oiq": 39,
-      "pss": 35,
-      "reb": 69,
+      "ins": 56,
+      "jmp": 51,
+      "oiq": 43,
+      "pss": 39,
+      "reb": 73,
       "season": 2027,
       "slug": "omierno01",
-      "spd": 44,
-      "stre": 52,
-      "tp": 32
+      "spd": 48,
+      "stre": 56,
+      "tp": 36
     },
     {
       "diq": 36,
@@ -578530,24 +578900,24 @@
       "tp": 54
     },
     {
-      "diq": 35,
-      "dnk": 57,
-      "drb": 43,
-      "endu": 31,
-      "fg": 44,
-      "ft": 52,
+      "diq": 31,
+      "dnk": 53,
+      "drb": 39,
+      "endu": 27,
+      "fg": 40,
+      "ft": 48,
       "fuzz": 0,
       "hgt": 42,
-      "ins": 35,
-      "jmp": 50,
-      "oiq": 44,
-      "pss": 38,
-      "reb": 50,
+      "ins": 31,
+      "jmp": 46,
+      "oiq": 40,
+      "pss": 34,
+      "reb": 46,
       "season": 2027,
       "slug": "owehot01",
-      "spd": 58,
-      "stre": 42,
-      "tp": 45
+      "spd": 54,
+      "stre": 38,
+      "tp": 41
     },
     {
       "diq": 40,
@@ -586969,24 +587339,24 @@
       "tp": 64
     },
     {
-      "diq": 35,
-      "dnk": 21,
-      "drb": 43,
-      "endu": 32,
-      "fg": 56,
-      "ft": 58,
+      "diq": 39,
+      "dnk": 25,
+      "drb": 47,
+      "endu": 36,
+      "fg": 60,
+      "ft": 62,
       "fuzz": 0,
       "hgt": 25,
-      "ins": 28,
-      "jmp": 42,
-      "oiq": 47,
-      "pss": 48,
-      "reb": 46,
+      "ins": 32,
+      "jmp": 46,
+      "oiq": 51,
+      "pss": 52,
+      "reb": 50,
       "season": 2027,
       "slug": "pedulse01",
-      "spd": 47,
-      "stre": 39,
-      "tp": 60
+      "spd": 51,
+      "stre": 43,
+      "tp": 64
     },
     {
       "diq": 44,
@@ -590046,24 +590416,24 @@
       "tp": 49
     },
     {
-      "diq": 35,
-      "dnk": 39,
-      "drb": 32,
-      "endu": 29,
-      "fg": 38,
-      "ft": 46,
+      "diq": 39,
+      "dnk": 43,
+      "drb": 36,
+      "endu": 33,
+      "fg": 42,
+      "ft": 50,
       "fuzz": 0,
       "hgt": 56,
-      "ins": 32,
-      "jmp": 28,
-      "oiq": 48,
-      "pss": 31,
-      "reb": 48,
+      "ins": 36,
+      "jmp": 32,
+      "oiq": 52,
+      "pss": 35,
+      "reb": 52,
       "season": 2027,
       "slug": "peterdr01",
-      "spd": 43,
-      "stre": 27,
-      "tp": 49
+      "spd": 47,
+      "stre": 31,
+      "tp": 53
     },
     {
       "diq": 46,
@@ -598062,24 +598432,24 @@
       "tp": 41
     },
     {
-      "diq": 41,
-      "dnk": 69,
-      "drb": 44,
-      "endu": 29,
-      "fg": 81,
-      "ft": 52,
+      "diq": 45,
+      "dnk": 73,
+      "drb": 48,
+      "endu": 33,
+      "fg": 85,
+      "ft": 56,
       "fuzz": 0,
       "hgt": 44,
-      "ins": 59,
-      "jmp": 52,
-      "oiq": 57,
-      "pss": 49,
-      "reb": 63,
+      "ins": 63,
+      "jmp": 56,
+      "oiq": 61,
+      "pss": 53,
+      "reb": 67,
       "season": 2027,
       "slug": "porteke02",
-      "spd": 67,
-      "stre": 23,
-      "tp": 37
+      "spd": 71,
+      "stre": 27,
+      "tp": 41
     },
     {
       "abbrev_if_new_row": "DEN",
@@ -651897,24 +652267,24 @@
       "tp": 42
     },
     {
-      "diq": 49,
-      "dnk": 55,
-      "drb": 50,
-      "endu": 43,
-      "fg": 56,
-      "ft": 59,
+      "diq": 45,
+      "dnk": 51,
+      "drb": 46,
+      "endu": 39,
+      "fg": 52,
+      "ft": 55,
       "fuzz": 0,
       "hgt": 29,
-      "ins": 28,
-      "jmp": 50,
-      "oiq": 46,
-      "pss": 51,
-      "reb": 56,
+      "ins": 24,
+      "jmp": 46,
+      "oiq": 42,
+      "pss": 47,
+      "reb": 52,
       "season": 2027,
       "slug": "simpskj01",
-      "spd": 53,
-      "stre": 28,
-      "tp": 42
+      "spd": 49,
+      "stre": 24,
+      "tp": 38
     },
     {
       "diq": 48,
@@ -659785,24 +660155,24 @@
       "tp": 53
     },
     {
-      "diq": 34,
-      "dnk": 13,
-      "drb": 36,
-      "endu": 36,
-      "fg": 50,
-      "ft": 47,
+      "diq": 38,
+      "dnk": 17,
+      "drb": 40,
+      "endu": 40,
+      "fg": 54,
+      "ft": 51,
       "fuzz": 0,
       "hgt": 37,
-      "ins": 22,
-      "jmp": 31,
-      "oiq": 51,
-      "pss": 46,
-      "reb": 51,
+      "ins": 26,
+      "jmp": 35,
+      "oiq": 55,
+      "pss": 50,
+      "reb": 55,
       "season": 2027,
       "slug": "smithma02",
-      "spd": 54,
-      "stre": 36,
-      "tp": 49
+      "spd": 58,
+      "stre": 40,
+      "tp": 53
     },
     {
       "diq": 40,
@@ -681178,24 +681548,24 @@
       "tp": 44
     },
     {
-      "diq": 28,
-      "dnk": 88,
-      "drb": 58,
-      "endu": 63,
-      "fg": 82,
-      "ft": 62,
+      "diq": 32,
+      "dnk": 92,
+      "drb": 62,
+      "endu": 67,
+      "fg": 86,
+      "ft": 66,
       "fuzz": 0,
       "hgt": 41,
-      "ins": 58,
-      "jmp": 50,
-      "oiq": 62,
-      "pss": 40,
-      "reb": 43,
+      "ins": 62,
+      "jmp": 54,
+      "oiq": 66,
+      "pss": 44,
+      "reb": 47,
       "season": 2027,
       "slug": "thomaca02",
-      "spd": 64,
-      "stre": 29,
-      "tp": 44
+      "spd": 68,
+      "stre": 33,
+      "tp": 48
     },
     {
       "diq": 41,
@@ -697688,6 +698058,26 @@
       "tp": 47
     },
     {
+      "diq": 43,
+      "dnk": 53,
+      "drb": 39,
+      "endu": 36,
+      "fg": 41,
+      "ft": 48,
+      "fuzz": 0,
+      "hgt": 51,
+      "ins": 40,
+      "jmp": 56,
+      "oiq": 39,
+      "pss": 35,
+      "reb": 53,
+      "season": 2027,
+      "slug": "ukomajo01",
+      "spd": 55,
+      "stre": 36,
+      "tp": 38
+    },
+    {
       "diq": 42,
       "dnk": 39,
       "drb": 68,
@@ -703159,24 +703549,24 @@
       "tp": 63
     },
     {
-      "diq": 38,
-      "dnk": 4,
-      "drb": 41,
-      "endu": 49,
-      "fg": 62,
-      "ft": 54,
+      "diq": 42,
+      "dnk": 8,
+      "drb": 45,
+      "endu": 53,
+      "fg": 66,
+      "ft": 58,
       "fuzz": 0,
       "hgt": 33,
-      "ins": 23,
-      "jmp": 38,
-      "oiq": 52,
-      "pss": 38,
-      "reb": 32,
+      "ins": 27,
+      "jmp": 42,
+      "oiq": 56,
+      "pss": 42,
+      "reb": 36,
       "season": 2027,
       "slug": "vincega01",
-      "spd": 53,
-      "stre": 41,
-      "tp": 59
+      "spd": 57,
+      "stre": 45,
+      "tp": 63
     },
     {
       "diq": 53,
@@ -715576,24 +715966,24 @@
       "tp": 36
     },
     {
-      "diq": 41,
-      "dnk": 51,
-      "drb": 35,
-      "endu": 27,
-      "fg": 42,
-      "ft": 44,
+      "diq": 45,
+      "dnk": 55,
+      "drb": 39,
+      "endu": 31,
+      "fg": 46,
+      "ft": 48,
       "fuzz": 0,
       "hgt": 47,
-      "ins": 34,
-      "jmp": 60,
-      "oiq": 42,
-      "pss": 35,
-      "reb": 51,
+      "ins": 38,
+      "jmp": 64,
+      "oiq": 46,
+      "pss": 39,
+      "reb": 55,
       "season": 2027,
       "slug": "watkija01",
-      "spd": 47,
-      "stre": 27,
-      "tp": 32
+      "spd": 51,
+      "stre": 31,
+      "tp": 36
     },
     {
       "diq": 45,
@@ -755489,14 +755879,14 @@
       },
       {
         "amounts": [
-          163356
+          100000
         ],
         "exp": 2020,
         "start": 2020
       },
       {
         "amounts": [
-          100000
+          163356
         ],
         "exp": 2020,
         "start": 2020
@@ -755836,6 +756226,15 @@
         "start": 2009
       }
     ],
+    "aidoojo01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
+      }
+    ],
     "aingeda01": [
       {
         "amounts": [
@@ -755912,6 +756311,15 @@
         ],
         "exp": 2019,
         "start": 2019
+      }
+    ],
+    "akinsja01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "akognjo01": [
@@ -757037,17 +757445,17 @@
       },
       {
         "amounts": [
-          901397,
-          1219590
+          400000
         ],
-        "exp": 2008,
+        "exp": 2007,
         "start": 2007
       },
       {
         "amounts": [
-          400000
+          901397,
+          1219590
         ],
-        "exp": 2007,
+        "exp": 2008,
         "start": 2007
       }
     ],
@@ -757632,6 +758040,13 @@
         ],
         "exp": 2020,
         "start": 2020
+      },
+      {
+        "amounts": [
+          900000
+        ],
+        "exp": 2021,
+        "start": 2021
       }
     ],
     "antetth01": [
@@ -758507,14 +758922,14 @@
       },
       {
         "amounts": [
-          1306455
+          760000
         ],
         "exp": 2010,
         "start": 2010
       },
       {
         "amounts": [
-          760000
+          1306455
         ],
         "exp": 2010,
         "start": 2010
@@ -758696,6 +759111,15 @@
         ],
         "exp": 2002,
         "start": 2000
+      }
+    ],
+    "austiza01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "avdijde01": [
@@ -760470,17 +760894,17 @@
       },
       {
         "amounts": [
-          2600000,
-          2600000
+          74742
         ],
-        "exp": 2024,
+        "exp": 2023,
         "start": 2023
       },
       {
         "amounts": [
-          74742
+          2600000,
+          2600000
         ],
-        "exp": 2023,
+        "exp": 2024,
         "start": 2023
       },
       {
@@ -762440,6 +762864,15 @@
         "start": 2024
       }
     ],
+    "bittlna01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
+      }
+    ],
     "biyombi01": [
       {
         "amounts": [
@@ -762611,6 +763044,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "blackro01": [
@@ -764339,14 +764779,14 @@
       },
       {
         "amounts": [
-          4767000
+          2000000
         ],
         "exp": 2020,
         "start": 2020
       },
       {
         "amounts": [
-          2000000
+          4767000
         ],
         "exp": 2020,
         "start": 2020
@@ -764518,7 +764958,7 @@
       },
       {
         "amounts": [
-          1400000
+          2449421
         ],
         "exp": 2027,
         "start": 2027
@@ -765534,11 +765974,9 @@
       },
       {
         "amounts": [
-          2200000,
-          2200000,
-          2200000
+          2150917
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -766146,11 +766584,9 @@
     "brownma05": [
       {
         "amounts": [
-          1850000,
-          1850000,
-          1850000
+          700000
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -767042,6 +767478,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "buforro01": [
@@ -768496,14 +768939,14 @@
       },
       {
         "amounts": [
-          997547
+          200000
         ],
         "exp": 2018,
         "start": 2018
       },
       {
         "amounts": [
-          200000
+          997547
         ],
         "exp": 2018,
         "start": 2018
@@ -769652,6 +770095,15 @@
         "start": 2025
       }
     ],
+    "castrra01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
+      }
+    ],
     "catchha01": [
       {
         "amounts": [
@@ -770606,6 +771058,13 @@
         ],
         "exp": 2026,
         "start": 2025
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "chrisdi01": [
@@ -771149,11 +771608,9 @@
       {
         "amounts": [
           3991320,
-          4190520,
-          4390320,
-          6752312
+          4190520
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2026
       }
     ],
@@ -771455,14 +771912,14 @@
       },
       {
         "amounts": [
-          1070000
+          1050000
         ],
         "exp": 2004,
         "start": 2004
       },
       {
         "amounts": [
-          1050000
+          1070000
         ],
         "exp": 2004,
         "start": 2004
@@ -772293,14 +772750,14 @@
       },
       {
         "amounts": [
-          100000
+          25000
         ],
         "exp": 2018,
         "start": 2018
       },
       {
         "amounts": [
-          25000
+          100000
         ],
         "exp": 2018,
         "start": 2018
@@ -772814,18 +773271,18 @@
     "covinro01": [
       {
         "amounts": [
+          150000
+        ],
+        "exp": 2015,
+        "start": 2015
+      },
+      {
+        "amounts": [
           1000000,
           1000000,
           1015696
         ],
         "exp": 2017,
-        "start": 2015
-      },
-      {
-        "amounts": [
-          150000
-        ],
-        "exp": 2015,
         "start": 2015
       },
       {
@@ -773325,7 +773782,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -775507,17 +775964,17 @@
       },
       {
         "amounts": [
-          500000,
-          575000
+          386125
         ],
-        "exp": 1999,
+        "exp": 1998,
         "start": 1998
       },
       {
         "amounts": [
-          386125
+          500000,
+          575000
         ],
-        "exp": 1998,
+        "exp": 1999,
         "start": 1998
       },
       {
@@ -775885,7 +776342,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -777293,15 +777750,6 @@
         ],
         "exp": 2025,
         "start": 2025
-      }
-    ],
-    "dp_2026_rafael_castro": [
-      {
-        "amounts": [
-          700000
-        ],
-        "exp": 2027,
-        "start": 2027
       }
     ],
     "dragigo01": [
@@ -779223,18 +779671,18 @@
       },
       {
         "amounts": [
-          1063384
-        ],
-        "exp": 2015,
-        "start": 2015
-      },
-      {
-        "amounts": [
           923780,
           923670,
           923670
         ],
         "exp": 2017,
+        "start": 2015
+      },
+      {
+        "amounts": [
+          1063384
+        ],
+        "exp": 2015,
         "start": 2015
       },
       {
@@ -780463,7 +780911,7 @@
       },
       {
         "amounts": [
-          1400000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -784485,11 +784933,9 @@
     "gilleja02": [
       {
         "amounts": [
-          1950000,
-          1950000,
-          1950000
+          700000
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -786845,14 +787291,14 @@
       },
       {
         "amounts": [
-          315000
+          130000
         ],
         "exp": 1992,
         "start": 1992
       },
       {
         "amounts": [
-          130000
+          315000
         ],
         "exp": 1992,
         "start": 1992
@@ -788978,6 +789424,16 @@
         "start": 2027
       }
     ],
+    "harrija01": [
+      {
+        "amounts": [
+          900000,
+          900000
+        ],
+        "exp": 2022,
+        "start": 2021
+      }
+    ],
     "harrijo01": [
       {
         "amounts": [
@@ -789171,14 +789627,14 @@
       },
       {
         "amounts": [
-          1311265
+          50000
         ],
         "exp": 2019,
         "start": 2019
       },
       {
         "amounts": [
-          50000
+          1311265
         ],
         "exp": 2019,
         "start": 2019
@@ -791062,17 +791518,17 @@
       },
       {
         "amounts": [
-          4000000,
-          4000000
+          1275491
         ],
-        "exp": 2023,
+        "exp": 2022,
         "start": 2022
       },
       {
         "amounts": [
-          1275491
+          4000000,
+          4000000
         ],
-        "exp": 2022,
+        "exp": 2023,
         "start": 2022
       }
     ],
@@ -793585,21 +794041,21 @@
       {
         "amounts": [
           1157153,
-          1955377
+          1955377,
+          2296271,
+          2486995
         ],
-        "exp": 2026,
+        "exp": 2028,
         "start": 2025
       },
       {
         "amounts": [
-          9667000,
-          9667000,
-          9667000,
-          9667000,
-          9667000
+          8950617,
+          9666667,
+          10382716
         ],
         "exp": 2031,
-        "start": 2027
+        "start": 2029
       }
     ],
     "iguodan01": [
@@ -793663,6 +794119,15 @@
         ],
         "exp": 2023,
         "start": 2023
+      }
+    ],
+    "ikegr01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "ilgauzy01": [
@@ -793936,7 +794401,7 @@
       },
       {
         "amounts": [
-          1400000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -794249,14 +794714,14 @@
       },
       {
         "amounts": [
-          1551659
+          500000
         ],
         "exp": 2017,
         "start": 2017
       },
       {
         "amounts": [
-          500000
+          1551659
         ],
         "exp": 2017,
         "start": 2017
@@ -794865,6 +795330,14 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          2700000,
+          2700000
+        ],
+        "exp": 2028,
+        "start": 2027
       }
     ],
     "jacksra02": [
@@ -794943,14 +795416,14 @@
       },
       {
         "amounts": [
-          2087519
+          1946229
         ],
         "exp": 2025,
         "start": 2025
       },
       {
         "amounts": [
-          1946229
+          2087519
         ],
         "exp": 2025,
         "start": 2025
@@ -796701,7 +797174,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -796889,14 +797362,14 @@
       },
       {
         "amounts": [
-          326700
+          300000
         ],
         "exp": 1998,
         "start": 1998
       },
       {
         "amounts": [
-          300000
+          326700
         ],
         "exp": 1998,
         "start": 1998
@@ -800803,10 +801276,9 @@
         "amounts": [
           3819120,
           4010160,
-          4201080,
-          6452860
+          4201080
         ],
-        "exp": 2028,
+        "exp": 2027,
         "start": 2025
       }
     ],
@@ -803147,6 +803619,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "lesji01": [
@@ -803625,6 +804104,13 @@
       },
       {
         "amounts": [
+          26773
+        ],
+        "exp": 2018,
+        "start": 2018
+      },
+      {
+        "amounts": [
           757427
         ],
         "exp": 2018,
@@ -803633,13 +804119,6 @@
       {
         "amounts": [
           754378
-        ],
-        "exp": 2018,
-        "start": 2018
-      },
-      {
-        "amounts": [
-          26773
         ],
         "exp": 2018,
         "start": 2018
@@ -804630,6 +805109,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          125581
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "lowryky01": [
@@ -805180,14 +805666,14 @@
       },
       {
         "amounts": [
-          2029463
+          1000000
         ],
         "exp": 2019,
         "start": 2019
       },
       {
         "amounts": [
-          1000000
+          2029463
         ],
         "exp": 2019,
         "start": 2019
@@ -805780,14 +806266,14 @@
       },
       {
         "amounts": [
-          468750
+          300000
         ],
         "exp": 1995,
         "start": 1995
       },
       {
         "amounts": [
-          300000
+          468750
         ],
         "exp": 1995,
         "start": 1995
@@ -808356,7 +808842,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -808418,20 +808904,20 @@
       {
         "amounts": [
           23017242,
-          24393104
+          24393104,
+          26200001,
+          28006898,
+          29813790
         ],
-        "exp": 2026,
+        "exp": 2029,
         "start": 2025
       },
       {
         "amounts": [
-          40000000,
-          40000000,
-          40000000,
           40000000
         ],
         "exp": 2030,
-        "start": 2027
+        "start": 2030
       }
     ],
     "mcdankj01": [
@@ -812115,7 +812601,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -813868,9 +814354,10 @@
       },
       {
         "amounts": [
-          2537526
+          2650000,
+          2650000
         ],
-        "exp": 2027,
+        "exp": 2028,
         "start": 2027
       }
     ],
@@ -814042,14 +814529,14 @@
       },
       {
         "amounts": [
-          543471
+          437318
         ],
         "exp": 2017,
         "start": 2017
       },
       {
         "amounts": [
-          437318
+          543471
         ],
         "exp": 2017,
         "start": 2017
@@ -814151,7 +814638,7 @@
       },
       {
         "amounts": [
-          1200000
+          1300000
         ],
         "exp": 2027,
         "start": 2027
@@ -814160,11 +814647,9 @@
     "nelsoiz01": [
       {
         "amounts": [
-          1500000,
-          1500000,
-          1500000
+          700000
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -814748,11 +815233,9 @@
     "nickety01": [
       {
         "amounts": [
-          1700000,
-          1700000,
-          1700000
+          700000
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -815365,6 +815848,13 @@
         ],
         "exp": 2019,
         "start": 2019
+      },
+      {
+        "amounts": [
+          900000
+        ],
+        "exp": 2021,
+        "start": 2021
       }
     ],
     "nunnke01": [
@@ -815624,14 +816114,14 @@
       },
       {
         "amounts": [
-          2100000
+          1800000
         ],
         "exp": 2010,
         "start": 2010
       },
       {
         "amounts": [
-          1800000
+          2100000
         ],
         "exp": 2010,
         "start": 2010
@@ -816117,11 +816607,9 @@
     "okparfe01": [
       {
         "amounts": [
-          1750000,
-          1750000,
-          1750000
+          700000
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -816530,6 +817018,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "omorueu01": [
@@ -817150,17 +817645,17 @@
       },
       {
         "amounts": [
-          492000,
-          548500
+          100000
         ],
-        "exp": 2001,
+        "exp": 2000,
         "start": 2000
       },
       {
         "amounts": [
-          100000
+          492000,
+          548500
         ],
-        "exp": 2000,
+        "exp": 2001,
         "start": 2000
       },
       {
@@ -817471,14 +817966,14 @@
       },
       {
         "amounts": [
-          932015
+          563302
         ],
         "exp": 2007,
         "start": 2007
       },
       {
         "amounts": [
-          563302
+          932015
         ],
         "exp": 2007,
         "start": 2007
@@ -818087,19 +818582,19 @@
       },
       {
         "amounts": [
-          2331593,
-          3077704
-        ],
-        "exp": 2021,
-        "start": 2020
-      },
-      {
-        "amounts": [
           737067,
           737067,
           737066
         ],
         "exp": 2022,
+        "start": 2020
+      },
+      {
+        "amounts": [
+          2331593,
+          3077704
+        ],
+        "exp": 2021,
         "start": 2020
       }
     ],
@@ -818265,14 +818760,14 @@
       },
       {
         "amounts": [
-          1500000
+          1250000
         ],
         "exp": 2010,
         "start": 2010
       },
       {
         "amounts": [
-          1250000
+          1500000
         ],
         "exp": 2010,
         "start": 2010
@@ -818693,13 +819188,17 @@
     "peavymi01": [
       {
         "amounts": [
-          1272870,
-          2150917,
-          2525901,
-          2735698
+          1272870
         ],
-        "exp": 2029,
+        "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          2150917
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "pecheol01": [
@@ -818720,6 +819219,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "peelean01": [
@@ -819307,6 +819813,20 @@
         ],
         "exp": 2025,
         "start": 2025
+      },
+      {
+        "amounts": [
+          1750018
+        ],
+        "exp": 2027,
+        "start": 2027
+      },
+      {
+        "amounts": [
+          2756912
+        ],
+        "exp": 2028,
+        "start": 2028
       }
     ],
     "peterji01": [
@@ -819513,7 +820033,7 @@
       },
       {
         "amounts": [
-          2537526
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -820077,6 +820597,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          646088
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "plumlma02": [
@@ -820562,11 +821089,31 @@
       },
       {
         "amounts": [
-          5134000,
+          5134000
+        ],
+        "exp": 2026,
+        "start": 2026
+      },
+      {
+        "amounts": [
           5390700
         ],
         "exp": 2027,
-        "start": 2026
+        "start": 2027
+      },
+      {
+        "amounts": [
+          2431769
+        ],
+        "exp": 2027,
+        "start": 2027
+      },
+      {
+        "amounts": [
+          3450720
+        ],
+        "exp": 2028,
+        "start": 2028
       }
     ],
     "portemi01": [
@@ -820974,6 +821521,13 @@
         ],
         "exp": 2026,
         "start": 2024
+      },
+      {
+        "amounts": [
+          1000000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "powele01": [
@@ -821703,7 +822257,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -822109,14 +822663,14 @@
       },
       {
         "amounts": [
-          400000
+          180000
         ],
         "exp": 1994,
         "start": 1994
       },
       {
         "amounts": [
-          180000
+          400000
         ],
         "exp": 1994,
         "start": 1994
@@ -822546,7 +823100,7 @@
       },
       {
         "amounts": [
-          1400000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -825294,14 +825848,14 @@
       },
       {
         "amounts": [
-          3300000
+          3000000
         ],
         "exp": 2018,
         "start": 2018
       },
       {
         "amounts": [
-          3000000
+          3300000
         ],
         "exp": 2018,
         "start": 2018
@@ -826177,7 +826731,7 @@
       },
       {
         "amounts": [
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -826402,14 +826956,14 @@
       },
       {
         "amounts": [
-          2000000
+          1000000
         ],
         "exp": 2015,
         "start": 2015
       },
       {
         "amounts": [
-          1000000
+          2000000
         ],
         "exp": 2015,
         "start": 2015
@@ -826743,14 +827297,14 @@
       },
       {
         "amounts": [
-          1100000
+          910000
         ],
         "exp": 1993,
         "start": 1993
       },
       {
         "amounts": [
-          910000
+          1100000
         ],
         "exp": 1993,
         "start": 1993
@@ -826992,11 +827546,9 @@
     "saundri01": [
       {
         "amounts": [
-          2450000,
-          2450000,
-          2450000
+          700000
         ],
-        "exp": 2029,
+        "exp": 2027,
         "start": 2027
       }
     ],
@@ -827706,6 +828258,13 @@
         ],
         "exp": 2022,
         "start": 2022
+      },
+      {
+        "amounts": [
+          500000
+        ],
+        "exp": 2023,
+        "start": 2023
       }
     ],
     "scurrca01": [
@@ -830359,6 +830918,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "smithmi01": [
@@ -830398,17 +830964,17 @@
       },
       {
         "amounts": [
-          2000000,
-          2200000
+          1660000
         ],
-        "exp": 2001,
+        "exp": 2000,
         "start": 2000
       },
       {
         "amounts": [
-          1660000
+          2000000,
+          2200000
         ],
-        "exp": 2000,
+        "exp": 2001,
         "start": 2000
       },
       {
@@ -831767,14 +832333,14 @@
       },
       {
         "amounts": [
-          2019706
+          400000
         ],
         "exp": 2024,
         "start": 2024
       },
       {
         "amounts": [
-          400000
+          2019706
         ],
         "exp": 2024,
         "start": 2024
@@ -832737,17 +833303,17 @@
       },
       {
         "amounts": [
-          498500,
-          565850
+          498500
         ],
-        "exp": 2002,
+        "exp": 2001,
         "start": 2001
       },
       {
         "amounts": [
-          498500
+          498500,
+          565850
         ],
-        "exp": 2001,
+        "exp": 2002,
         "start": 2001
       },
       {
@@ -833985,6 +834551,20 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          2175301
+        ],
+        "exp": 2027,
+        "start": 2027
+      },
+      {
+        "amounts": [
+          3219451
+        ],
+        "exp": 2028,
+        "start": 2028
       }
     ],
     "thomach01": [
@@ -835291,7 +835871,7 @@
       },
       {
         "amounts": [
-          1400000
+          700000
         ],
         "exp": 2027,
         "start": 2027
@@ -835512,14 +836092,14 @@
       },
       {
         "amounts": [
-          3290000
+          2000000
         ],
         "exp": 2018,
         "start": 2018
       },
       {
         "amounts": [
-          2000000
+          3290000
         ],
         "exp": 2018,
         "start": 2018
@@ -835656,10 +836236,9 @@
         "amounts": [
           4935960,
           5182920,
-          5429760,
-          7482210
+          5429760
         ],
-        "exp": 2028,
+        "exp": 2027,
         "start": 2025
       }
     ],
@@ -836089,7 +836668,7 @@
       },
       {
         "amounts": [
-          2537526
+          2450000
         ],
         "exp": 2027,
         "start": 2027
@@ -836614,14 +837193,14 @@
       },
       {
         "amounts": [
-          884293
+          100000
         ],
         "exp": 2014,
         "start": 2014
       },
       {
         "amounts": [
-          100000
+          884293
         ],
         "exp": 2014,
         "start": 2014
@@ -836826,6 +837405,15 @@
         ],
         "exp": 2010,
         "start": 2010
+      }
+    ],
+    "ukomajo01": [
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "ulisty01": [
@@ -837687,6 +838275,13 @@
         ],
         "exp": 2026,
         "start": 2024
+      },
+      {
+        "amounts": [
+          1970799
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "vinceja01": [
@@ -838313,14 +838908,14 @@
       },
       {
         "amounts": [
-          474851
+          125000
         ],
         "exp": 2023,
         "start": 2023
       },
       {
         "amounts": [
-          125000
+          474851
         ],
         "exp": 2023,
         "start": 2023
@@ -839637,6 +840232,13 @@
         ],
         "exp": 2026,
         "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "watsoan02": [
@@ -840119,14 +840721,14 @@
       },
       {
         "amounts": [
-          1600000
+          600000
         ],
         "exp": 2013,
         "start": 2013
       },
       {
         "amounts": [
-          600000
+          1600000
         ],
         "exp": 2013,
         "start": 2013
@@ -840523,14 +841125,14 @@
       },
       {
         "amounts": [
-          3303771
+          2327525
         ],
         "exp": 2025,
         "start": 2025
       },
       {
         "amounts": [
-          2327525
+          3303771
         ],
         "exp": 2025,
         "start": 2025
@@ -840810,14 +841412,14 @@
     "wheatde01": [
       {
         "amounts": [
-          242000
+          20000
         ],
         "exp": 1998,
         "start": 1998
       },
       {
         "amounts": [
-          20000
+          242000
         ],
         "exp": 1998,
         "start": 1998
@@ -845550,7 +846152,7 @@
       {
         "amounts": [
           600000,
-          600000
+          700000
         ],
         "exp": 2027,
         "start": 2026
@@ -875213,6 +875815,14 @@
         "season": 2012
       }
     ],
+    "aidoojo01": [
+      {
+        "abbrev": "UTA",
+        "jerseyNumber": "25",
+        "phase": 1,
+        "season": 2027
+      }
+    ],
     "aingeda01": [
       {
         "abbrev": "BOS",
@@ -875351,6 +875961,14 @@
         "season": 1968
       }
     ],
+    "akinsja01": [
+      {
+        "abbrev": "NYC",
+        "jerseyNumber": "14",
+        "phase": 1,
+        "season": 2027
+      }
+    ],
     "akognjo01": [
       {
         "abbrev": "DAL",
@@ -875444,7 +876062,7 @@
       },
       {
         "abbrev": "DAL",
-        "jerseyNumber": "7",
+        "jerseyNumber": "34",
         "season": 2027
       }
     ],
@@ -875754,6 +876372,11 @@
       {
         "abbrev": "UTA",
         "jerseyNumber": "23",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -876235,6 +876858,11 @@
         "abbrev": "MEM",
         "jerseyNumber": "0",
         "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
       }
     ],
     "allento01": [
@@ -876512,7 +877140,7 @@
     "amentna01": [
       {
         "abbrev": "MIL",
-        "jerseyNumber": "26",
+        "jerseyNumber": "15",
         "season": 2027
       }
     ],
@@ -877249,7 +877877,7 @@
       },
       {
         "abbrev": "TOR",
-        "jerseyNumber": "12",
+        "jerseyNumber": "13",
         "season": 2027
       }
     ],
@@ -877750,7 +878378,7 @@
       },
       {
         "abbrev": "MIA",
-        "jerseyNumber": "34",
+        "jerseyNumber": "7",
         "season": 2027
       }
     ],
@@ -877768,6 +878396,11 @@
       {
         "abbrev": "LAL",
         "jerseyNumber": "37",
+        "season": 2021
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
         "season": 2021
       }
     ],
@@ -879597,6 +880230,14 @@
         "season": 1984
       }
     ],
+    "austiza01": [
+      {
+        "abbrev": "CLE",
+        "jerseyNumber": "55",
+        "phase": 1,
+        "season": 2027
+      }
+    ],
     "avdijde01": [
       {
         "abbrev": "WAS",
@@ -879855,7 +880496,7 @@
       },
       {
         "abbrev": "WAS",
-        "jerseyNumber": "5",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -880164,7 +880805,7 @@
       },
       {
         "abbrev": "DEN",
-        "jerseyNumber": "35",
+        "jerseyNumber": "3",
         "season": 2027
       }
     ],
@@ -880765,7 +881406,7 @@
       },
       {
         "abbrev": "UTA",
-        "jerseyNumber": "11",
+        "jerseyNumber": "44",
         "season": 2027
       }
     ],
@@ -882759,6 +883400,11 @@
         "abbrev": "UTA",
         "jerseyNumber": "0",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "batises01": [
@@ -883968,6 +884614,12 @@
       },
       {
         "abbrev": "WAS",
+        "jerseyNumber": "26",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -885894,6 +886546,14 @@
         "season": 2025
       }
     ],
+    "bittlna01": [
+      {
+        "abbrev": "TOR",
+        "jerseyNumber": "12",
+        "phase": 1,
+        "season": 2027
+      }
+    ],
     "biyombi01": [
       {
         "abbrev": "CHA",
@@ -886125,6 +886785,12 @@
         "abbrev": "WAS",
         "jerseyNumber": "14",
         "season": 2026
+      },
+      {
+        "abbrev": "SAC",
+        "jerseyNumber": "19",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "blackna01": [
@@ -887116,7 +887782,7 @@
       },
       {
         "abbrev": "HOU",
-        "jerseyNumber": "7",
+        "jerseyNumber": "31",
         "season": 2027
       }
     ],
@@ -887769,7 +888435,7 @@
       },
       {
         "abbrev": "PHO",
-        "jerseyNumber": "1",
+        "jerseyNumber": "15",
         "season": 2027
       }
     ],
@@ -889353,6 +890019,11 @@
         "abbrev": "UTA",
         "jerseyNumber": "13",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "bradtma01": [
@@ -890636,7 +891307,7 @@
       },
       {
         "abbrev": "PHO",
-        "jerseyNumber": "0",
+        "jerseyNumber": "22",
         "season": 2027
       }
     ],
@@ -891029,6 +891700,11 @@
         "season": 2023
       },
       {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2023
+      },
+      {
         "abbrev": "HOU",
         "jerseyNumber": "9",
         "season": 2024
@@ -891076,6 +891752,7 @@
       {
         "abbrev": "NOL",
         "jerseyNumber": "0",
+        "phase": 4,
         "season": 2025
       }
     ],
@@ -891225,7 +891902,13 @@
       },
       {
         "abbrev": "LAC",
-        "jerseyNumber": "22",
+        "jerseyNumber": "12",
+        "season": 2027
+      },
+      {
+        "abbrev": "MIN",
+        "jerseyNumber": "12",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -893416,6 +894099,12 @@
         "abbrev": "ATL",
         "jerseyNumber": "4",
         "season": 2025
+      },
+      {
+        "abbrev": "UTA",
+        "jerseyNumber": "0",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "buforro01": [
@@ -895247,7 +895936,7 @@
       },
       {
         "abbrev": "PHI",
-        "jerseyNumber": "3",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -895791,6 +896480,11 @@
         "abbrev": "ORL",
         "jerseyNumber": "30",
         "season": 2022
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2022
       }
     ],
     "cannola01": [
@@ -896033,7 +896727,7 @@
       },
       {
         "abbrev": "POR",
-        "jerseyNumber": "15",
+        "jerseyNumber": "10",
         "season": 2027
       }
     ],
@@ -896777,7 +897471,7 @@
       },
       {
         "abbrev": "BOS",
-        "jerseyNumber": "22",
+        "jerseyNumber": "99",
         "season": 2027
       }
     ],
@@ -897528,6 +898222,19 @@
       {
         "abbrev": "SA",
         "jerseyNumber": "5",
+        "season": 2027
+      }
+    ],
+    "castrra01": [
+      {
+        "abbrev": "MIL",
+        "jerseyNumber": "40",
+        "season": 2027
+      },
+      {
+        "abbrev": "ATL",
+        "jerseyNumber": "40",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -899257,6 +899964,12 @@
         "abbrev": "LAC",
         "jerseyNumber": "12",
         "season": 2026
+      },
+      {
+        "abbrev": "LAC",
+        "jerseyNumber": "24",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "chrisdi01": [
@@ -899438,7 +900151,7 @@
       },
       {
         "abbrev": "DAL",
-        "jerseyNumber": "00",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -899746,7 +900459,7 @@
       },
       {
         "abbrev": "MIN",
-        "jerseyNumber": "22",
+        "jerseyNumber": "7",
         "season": 2027
       }
     ],
@@ -899934,7 +900647,7 @@
       },
       {
         "abbrev": "CHI",
-        "jerseyNumber": "33",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -899985,6 +900698,12 @@
         "abbrev": "MEM",
         "jerseyNumber": "4",
         "season": 2026
+      },
+      {
+        "abbrev": "DAL",
+        "jerseyNumber": "1",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "cleamji01": [
@@ -900160,7 +900879,13 @@
       },
       {
         "abbrev": "SAC",
-        "jerseyNumber": "5",
+        "jerseyNumber": "10",
+        "season": 2027
+      },
+      {
+        "abbrev": "OKC",
+        "jerseyNumber": "18",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -901335,6 +902060,11 @@
         "abbrev": "POR",
         "jerseyNumber": "50",
         "season": 2023
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2023
       }
     ],
     "combsle01": [
@@ -901493,7 +902223,7 @@
       },
       {
         "abbrev": "BOS",
-        "jerseyNumber": "10",
+        "jerseyNumber": "45",
         "season": 2027
       }
     ],
@@ -901651,6 +902381,11 @@
         "abbrev": "CHA",
         "jerseyNumber": "21",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "connele01": [
@@ -901757,7 +902492,7 @@
     "conwery01": [
       {
         "abbrev": "MIA",
-        "jerseyNumber": "7",
+        "jerseyNumber": "4",
         "season": 2027
       }
     ],
@@ -902117,6 +902852,12 @@
       {
         "abbrev": "MEM",
         "jerseyNumber": "20",
+        "season": 2027
+      },
+      {
+        "abbrev": "LAL",
+        "jerseyNumber": "20",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -905998,7 +906739,7 @@
       },
       {
         "abbrev": "WAS",
-        "jerseyNumber": "3",
+        "jerseyNumber": "23",
         "season": 2027
       }
     ],
@@ -906675,6 +907416,11 @@
       {
         "abbrev": "ORL",
         "jerseyNumber": "4",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -908148,8 +908894,18 @@
         "season": 2021
       },
       {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2021
+      },
+      {
         "abbrev": "SAC",
         "jerseyNumber": "8",
+        "season": 2023
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
         "season": 2023
       }
     ],
@@ -908430,7 +909186,7 @@
       },
       {
         "abbrev": "ATL",
-        "jerseyNumber": "00",
+        "jerseyNumber": "10",
         "season": 2027
       }
     ],
@@ -908674,7 +909430,7 @@
     "diallal01": [
       {
         "abbrev": "DEN",
-        "jerseyNumber": "22",
+        "jerseyNumber": "11",
         "season": 2027
       }
     ],
@@ -908735,6 +909491,7 @@
     "diama01": [
       {
         "abbrev": "NOL",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -909016,7 +909773,7 @@
       },
       {
         "abbrev": "LAC",
-        "jerseyNumber": "1",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -909517,6 +910274,14 @@
         "abbrev": "CHA",
         "jerseyNumber": "2",
         "season": 2013
+      }
+    ],
+    "diopkh01": [
+      {
+        "abbrev": "CLE",
+        "jerseyNumber": "18",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "dischte01": [
@@ -910204,7 +910969,7 @@
       },
       {
         "abbrev": "ATL",
-        "jerseyNumber": "5",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -910670,6 +911435,7 @@
       {
         "abbrev": "WAS",
         "jerseyNumber": "1",
+        "phase": 4,
         "season": 2021
       }
     ],
@@ -910735,13 +911501,6 @@
         "abbrev": -3,
         "phase": 4,
         "season": 2025
-      }
-    ],
-    "dp_2026_rafael_castro": [
-      {
-        "abbrev": "MIL",
-        "jerseyNumber": "40",
-        "season": 2027
       }
     ],
     "dragigo01": [
@@ -911288,7 +912047,7 @@
       },
       {
         "abbrev": "NYC",
-        "jerseyNumber": "5",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -912176,6 +912935,11 @@
         "season": 2022
       },
       {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2022
+      },
+      {
         "abbrev": "UTA",
         "jerseyNumber": "11",
         "season": 2023
@@ -912198,6 +912962,12 @@
       {
         "abbrev": "LAC",
         "jerseyNumber": "8",
+        "season": 2027
+      },
+      {
+        "abbrev": "DEN",
+        "jerseyNumber": "8",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -914189,7 +914959,7 @@
       },
       {
         "abbrev": "BKN",
-        "jerseyNumber": "14",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -914762,6 +915532,11 @@
         "abbrev": "CLE",
         "jerseyNumber": "21",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "endrene01": [
@@ -915257,7 +916032,7 @@
       },
       {
         "abbrev": "CHI",
-        "jerseyNumber": "24",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -915292,6 +916067,11 @@
       {
         "abbrev": "POR",
         "jerseyNumber": "24",
+        "season": 2022
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
         "season": 2022
       },
       {
@@ -917066,7 +917846,7 @@
       },
       {
         "abbrev": "UTA",
-        "jerseyNumber": "22",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -917293,7 +918073,7 @@
       },
       {
         "abbrev": "ATL",
-        "jerseyNumber": "2",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -919371,6 +920151,11 @@
         "abbrev": "MIN",
         "jerseyNumber": "25",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "freemga01": [
@@ -921180,6 +921965,11 @@
         "abbrev": "GS",
         "jerseyNumber": "12",
         "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
       }
     ],
     "garviji01": [
@@ -922025,7 +922815,7 @@
       },
       {
         "abbrev": "BOS",
-        "jerseyNumber": "8",
+        "jerseyNumber": "13",
         "season": 2027
       }
     ],
@@ -922491,6 +923281,11 @@
       {
         "abbrev": "ATL",
         "jerseyNumber": "51",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -924083,6 +924878,12 @@
         "abbrev": "DEN",
         "jerseyNumber": "32",
         "season": 2027
+      },
+      {
+        "abbrev": "LAC",
+        "jerseyNumber": "32",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "gordobe01": [
@@ -925181,7 +925982,7 @@
       },
       {
         "abbrev": "MEM",
-        "jerseyNumber": "9",
+        "jerseyNumber": "3",
         "season": 2027
       }
     ],
@@ -926130,6 +926931,12 @@
         "abbrev": "PHO",
         "jerseyNumber": "4",
         "season": 2027
+      },
+      {
+        "abbrev": "NOL",
+        "jerseyNumber": "4",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "greenje01": [
@@ -926372,7 +927179,7 @@
       },
       {
         "abbrev": "UTA",
-        "jerseyNumber": "10",
+        "jerseyNumber": "5",
         "season": 2027
       }
     ],
@@ -927602,6 +928409,11 @@
         "season": 2024
       },
       {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
+      },
+      {
         "abbrev": "CHI",
         "jerseyNumber": "16",
         "season": 2026
@@ -927946,6 +928758,12 @@
       {
         "abbrev": "LAC",
         "jerseyNumber": "28",
+        "season": 2027
+      },
+      {
+        "abbrev": "DEN",
+        "jerseyNumber": "28",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -928381,6 +929199,7 @@
       },
       {
         "abbrev": "IND",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -928891,6 +929710,11 @@
       {
         "abbrev": "DET",
         "jerseyNumber": "14",
+        "season": 2023
+      },
+      {
+        "abbrev": -1,
+        "phase": 6,
         "season": 2023
       }
     ],
@@ -929668,7 +930492,7 @@
       },
       {
         "abbrev": "LAL",
-        "jerseyNumber": "8",
+        "jerseyNumber": "7",
         "season": 2027
       }
     ],
@@ -929702,7 +930526,7 @@
       },
       {
         "abbrev": "DET",
-        "jerseyNumber": "16",
+        "jerseyNumber": "94",
         "season": 2027
       }
     ],
@@ -930024,7 +930848,7 @@
       },
       {
         "abbrev": "BOS",
-        "jerseyNumber": "13",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -930621,6 +931445,11 @@
         "abbrev": "TOR",
         "jerseyNumber": "2",
         "season": 2021
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2021
       }
     ],
     "harrijo01": [
@@ -931073,7 +931902,7 @@
       },
       {
         "abbrev": "SA",
-        "jerseyNumber": "12",
+        "jerseyNumber": "23",
         "season": 2027
       }
     ],
@@ -932055,7 +932884,7 @@
       },
       {
         "abbrev": "CHI",
-        "jerseyNumber": "24",
+        "jerseyNumber": "15",
         "season": 2027
       }
     ],
@@ -933814,7 +934643,7 @@
       },
       {
         "abbrev": "MIL",
-        "jerseyNumber": "14",
+        "jerseyNumber": "11",
         "season": 2027
       }
     ],
@@ -933988,6 +934817,7 @@
       },
       {
         "abbrev": "CLE",
+        "jerseyNumber": "33",
         "season": 2027
       }
     ],
@@ -934194,7 +935024,7 @@
       },
       {
         "abbrev": "CHI",
-        "jerseyNumber": "8",
+        "jerseyNumber": "7",
         "season": 2027
       }
     ],
@@ -935287,6 +936117,11 @@
       {
         "abbrev": "OKC",
         "jerseyNumber": "14",
+        "season": 2022
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
         "season": 2022
       }
     ],
@@ -937278,7 +938113,7 @@
       },
       {
         "abbrev": "DAL",
-        "jerseyNumber": "13",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -939053,6 +939888,14 @@
         "season": 2023
       }
     ],
+    "ikegr01": [
+      {
+        "abbrev": "GS",
+        "jerseyNumber": "45",
+        "phase": 1,
+        "season": 2027
+      }
+    ],
     "ilgauzy01": [
       {
         "abbrev": "CLE",
@@ -939427,7 +940270,7 @@
       },
       {
         "abbrev": "LAC",
-        "jerseyNumber": "3",
+        "jerseyNumber": "7",
         "season": 2027
       }
     ],
@@ -939444,7 +940287,7 @@
       },
       {
         "abbrev": "UTA",
-        "jerseyNumber": "55",
+        "jerseyNumber": "00",
         "season": 2027
       }
     ],
@@ -939550,6 +940393,7 @@
       },
       {
         "abbrev": "DAL",
+        "jerseyNumber": "11",
         "season": 2027
       }
     ],
@@ -939609,6 +940453,11 @@
       {
         "abbrev": "DAL",
         "jerseyNumber": "23",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -940791,6 +941640,12 @@
         "abbrev": "IND",
         "jerseyNumber": "29",
         "season": 2026
+      },
+      {
+        "abbrev": "IND",
+        "jerseyNumber": "29",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "jacksra01": [
@@ -941740,7 +942595,7 @@
       },
       {
         "abbrev": "MIL",
-        "jerseyNumber": "11",
+        "jerseyNumber": "24",
         "season": 2027
       }
     ],
@@ -942227,6 +943082,11 @@
         "abbrev": "TOR",
         "jerseyNumber": "50",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "jenkich01": [
@@ -942583,7 +943443,7 @@
       },
       {
         "abbrev": "DET",
-        "jerseyNumber": "11",
+        "jerseyNumber": "17",
         "season": 2027
       }
     ],
@@ -942600,7 +943460,7 @@
       },
       {
         "abbrev": "NOL",
-        "jerseyNumber": "8",
+        "jerseyNumber": "14",
         "season": 2027
       }
     ],
@@ -944357,7 +945217,7 @@
       },
       {
         "abbrev": "SA",
-        "jerseyNumber": "0",
+        "jerseyNumber": "3",
         "season": 2027
       }
     ],
@@ -945991,6 +946851,12 @@
         "abbrev": "LAC",
         "jerseyNumber": "5",
         "season": 2027
+      },
+      {
+        "abbrev": "DEN",
+        "jerseyNumber": "5",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "jonesdi01": [
@@ -946645,6 +947511,11 @@
       {
         "abbrev": "GS",
         "jerseyNumber": "25",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -947343,12 +948214,12 @@
       },
       {
         "abbrev": "NOL",
-        "jerseyNumber": "9",
+        "jerseyNumber": "6",
         "season": 2026
       },
       {
         "abbrev": "NOL",
-        "jerseyNumber": "9",
+        "jerseyNumber": "6",
         "season": 2027
       }
     ],
@@ -947894,6 +948765,11 @@
         "abbrev": "OKC",
         "jerseyNumber": "18",
         "season": 2022
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2022
       }
     ],
     "kalkbry01": [
@@ -948283,6 +949159,11 @@
         "abbrev": "MIN",
         "jerseyNumber": "14",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "kaunsa01": [
@@ -948315,6 +949196,11 @@
       {
         "abbrev": "NYC",
         "jerseyNumber": "7",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -948780,7 +949666,7 @@
       },
       {
         "abbrev": "PHO",
-        "jerseyNumber": "10",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -949223,7 +950109,7 @@
       },
       {
         "abbrev": "LAL",
-        "jerseyNumber": "24",
+        "jerseyNumber": "14",
         "season": 2027
       }
     ],
@@ -950590,6 +951476,12 @@
         "abbrev": "LAL",
         "jerseyNumber": "4",
         "season": 2026
+      },
+      {
+        "abbrev": "NYC",
+        "jerseyNumber": "1",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "knighbi01": [
@@ -952158,7 +953050,7 @@
       },
       {
         "abbrev": "MIN",
-        "jerseyNumber": "0",
+        "jerseyNumber": "24",
         "season": 2027
       }
     ],
@@ -953430,7 +954322,7 @@
       },
       {
         "abbrev": "DET",
-        "jerseyNumber": "20",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -953887,7 +954779,7 @@
     "lawalto01": [
       {
         "abbrev": "DAL",
-        "jerseyNumber": "1",
+        "jerseyNumber": "33",
         "season": 2027
       }
     ],
@@ -954908,7 +955800,7 @@
     "lendeya01": [
       {
         "abbrev": "GS",
-        "jerseyNumber": "23",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -955100,6 +955992,12 @@
         "abbrev": "GS",
         "jerseyNumber": "33",
         "season": 2026
+      },
+      {
+        "abbrev": "GS",
+        "jerseyNumber": "33",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "lesji01": [
@@ -955312,7 +956210,7 @@
       },
       {
         "abbrev": "MIL",
-        "jerseyNumber": "8",
+        "jerseyNumber": "12",
         "season": 2027
       }
     ],
@@ -955565,6 +956463,11 @@
       {
         "abbrev": "MIL",
         "jerseyNumber": "19",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -955941,6 +956844,7 @@
       },
       {
         "abbrev": "POR",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -957446,7 +958350,7 @@
       },
       {
         "abbrev": "PHI",
-        "jerseyNumber": "2",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -958301,6 +959205,12 @@
         "abbrev": "SAC",
         "jerseyNumber": "41",
         "season": 2025
+      },
+      {
+        "abbrev": "MIN",
+        "jerseyNumber": "41",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "lynchge01": [
@@ -960043,6 +960953,12 @@
         "abbrev": "BKN",
         "jerseyNumber": "14",
         "season": 2027
+      },
+      {
+        "abbrev": "NOL",
+        "jerseyNumber": "14",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "manntr01": [
@@ -960073,7 +960989,7 @@
       },
       {
         "abbrev": "WAS",
-        "jerseyNumber": "23",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -960870,7 +961786,7 @@
       },
       {
         "abbrev": "DAL",
-        "jerseyNumber": "13",
+        "jerseyNumber": "3",
         "season": 2027
       }
     ],
@@ -961509,7 +962425,7 @@
     "martini01": [
       {
         "abbrev": "LAC",
-        "jerseyNumber": "2",
+        "jerseyNumber": "12",
         "season": 2027
       }
     ],
@@ -962068,7 +962984,7 @@
       },
       {
         "abbrev": "NOL",
-        "jerseyNumber": "9",
+        "jerseyNumber": "24",
         "season": 2027
       }
     ],
@@ -962799,6 +963715,11 @@
       {
         "abbrev": "POR",
         "jerseyNumber": "8",
+        "season": 2023
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
         "season": 2023
       },
       {
@@ -963953,6 +964874,12 @@
         "abbrev": "NYC",
         "jerseyNumber": "9",
         "season": 2027
+      },
+      {
+        "abbrev": "TOR",
+        "jerseyNumber": "9",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "mcdancl01": [
@@ -964223,6 +965150,11 @@
         "abbrev": "SAC",
         "jerseyNumber": "7",
         "season": 2026
+      },
+      {
+        "abbrev": -3,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "mcderse01": [
@@ -966636,6 +967568,11 @@
         "abbrev": "DAL",
         "jerseyNumber": "44",
         "season": 2021
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2021
       }
     ],
     "melofa01": [
@@ -967281,7 +968218,7 @@
       },
       {
         "abbrev": "WAS",
-        "jerseyNumber": "20",
+        "jerseyNumber": "22",
         "season": 2027
       }
     ],
@@ -968811,6 +969748,11 @@
         "season": 2023
       },
       {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2023
+      },
+      {
         "abbrev": "POR",
         "jerseyNumber": "24",
         "season": 2024
@@ -968899,6 +969841,11 @@
       {
         "abbrev": "CLE",
         "jerseyNumber": "12",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -969126,7 +970073,7 @@
       },
       {
         "abbrev": "MIA",
-        "jerseyNumber": "45",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -969594,7 +970541,7 @@
       },
       {
         "abbrev": "SAC",
-        "jerseyNumber": "2",
+        "jerseyNumber": "22",
         "season": 2027
       }
     ],
@@ -970700,6 +971647,11 @@
         "abbrev": "POR",
         "jerseyNumber": "76",
         "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
       }
     ],
     "mooretr01": [
@@ -970807,7 +971759,7 @@
       },
       {
         "abbrev": "POR",
-        "jerseyNumber": "12",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -972414,6 +973366,12 @@
         "abbrev": "NOL",
         "jerseyNumber": "25",
         "season": 2027
+      },
+      {
+        "abbrev": "BKN",
+        "jerseyNumber": "7",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "murraco01": [
@@ -972424,7 +973382,7 @@
       },
       {
         "abbrev": "TOR",
-        "jerseyNumber": "12",
+        "jerseyNumber": "30",
         "season": 2027
       }
     ],
@@ -972477,6 +973435,12 @@
       {
         "abbrev": "NOL",
         "jerseyNumber": "5",
+        "season": 2027
+      },
+      {
+        "abbrev": "PHO",
+        "jerseyNumber": "4",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -972609,7 +973573,7 @@
       },
       {
         "abbrev": "MEM",
-        "jerseyNumber": "24",
+        "jerseyNumber": "17",
         "season": 2027
       }
     ],
@@ -975033,6 +975997,11 @@
         "abbrev": "LAC",
         "jerseyNumber": "7",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "niangge01": [
@@ -975089,6 +976058,7 @@
       },
       {
         "abbrev": "GS",
+        "jerseyNumber": "32",
         "season": 2027
       }
     ],
@@ -975218,7 +976188,7 @@
     "nickety01": [
       {
         "abbrev": "NYC",
-        "jerseyNumber": "5",
+        "jerseyNumber": "55",
         "season": 2027
       }
     ],
@@ -975447,6 +976417,12 @@
       {
         "abbrev": "DEN",
         "jerseyNumber": "22",
+        "season": 2027
+      },
+      {
+        "abbrev": "LAC",
+        "jerseyNumber": "22",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -976165,6 +977141,11 @@
         "abbrev": "DET",
         "jerseyNumber": "20",
         "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
       }
     ],
     "nowelme01": [
@@ -976337,6 +977318,11 @@
       {
         "abbrev": "NOL",
         "jerseyNumber": "21",
+        "season": 2021
+      },
+      {
+        "abbrev": -1,
+        "phase": 6,
         "season": 2021
       },
       {
@@ -977201,6 +978187,11 @@
         "abbrev": "LAL",
         "jerseyNumber": "31",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "okoboel01": [
@@ -977258,7 +978249,7 @@
       },
       {
         "abbrev": "UTA",
-        "jerseyNumber": "20",
+        "jerseyNumber": "21",
         "season": 2027
       }
     ],
@@ -978108,6 +979099,12 @@
         "abbrev": "LAC",
         "jerseyNumber": "55",
         "season": 2026
+      },
+      {
+        "abbrev": "CLE",
+        "jerseyNumber": "77",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "omorueu01": [
@@ -978874,7 +979871,7 @@
       },
       {
         "abbrev": "IND",
-        "jerseyNumber": "9",
+        "jerseyNumber": "10",
         "season": 2027
       }
     ],
@@ -979115,6 +980112,11 @@
       {
         "abbrev": "OKC",
         "jerseyNumber": "13",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -981414,7 +982416,7 @@
       },
       {
         "abbrev": "GS",
-        "jerseyNumber": "8",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -981459,7 +982461,13 @@
       },
       {
         "abbrev": "MEM",
-        "jerseyNumber": "14",
+        "jerseyNumber": "16",
+        "season": 2027
+      },
+      {
+        "abbrev": "OKC",
+        "jerseyNumber": "16",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -981492,6 +982500,12 @@
         "abbrev": "LAC",
         "jerseyNumber": "00",
         "season": 2026
+      },
+      {
+        "abbrev": "SAC",
+        "jerseyNumber": "00",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "peelean01": [
@@ -982137,6 +983151,11 @@
         "abbrev": "POR",
         "jerseyNumber": "18",
         "season": 2022
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2022
       }
     ],
     "perryti01": [
@@ -982371,6 +983390,12 @@
         "abbrev": "BOS",
         "jerseyNumber": "13",
         "season": 2025
+      },
+      {
+        "abbrev": "CHI",
+        "jerseyNumber": "13",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "petered01": [
@@ -983051,7 +984076,7 @@
       },
       {
         "abbrev": "LAC",
-        "jerseyNumber": "24",
+        "jerseyNumber": "21",
         "season": 2027
       }
     ],
@@ -984295,6 +985320,12 @@
         "abbrev": "NOL",
         "jerseyNumber": "3",
         "season": 2027
+      },
+      {
+        "abbrev": "BKN",
+        "jerseyNumber": "12",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "popeda01": [
@@ -984604,6 +985635,12 @@
         "abbrev": "MIL",
         "jerseyNumber": "7",
         "season": 2026
+      },
+      {
+        "abbrev": "ORL",
+        "jerseyNumber": "7",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "portemi01": [
@@ -984645,6 +985682,12 @@
       {
         "abbrev": "BKN",
         "jerseyNumber": "17",
+        "season": 2027
+      },
+      {
+        "abbrev": "NOL",
+        "jerseyNumber": "5",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -984866,7 +985909,7 @@
       },
       {
         "abbrev": "MIA",
-        "jerseyNumber": "9",
+        "jerseyNumber": "95",
         "season": 2027
       }
     ],
@@ -985058,7 +986101,7 @@
       },
       {
         "abbrev": "MEM",
-        "jerseyNumber": "21",
+        "jerseyNumber": "41",
         "season": 2027
       }
     ],
@@ -985152,7 +986195,7 @@
       },
       {
         "abbrev": "POR",
-        "jerseyNumber": "11",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -988276,7 +989319,7 @@
       },
       {
         "abbrev": "NOL",
-        "jerseyNumber": "15",
+        "jerseyNumber": "13",
         "season": 2027
       }
     ],
@@ -988576,7 +989619,7 @@
       },
       {
         "abbrev": "CHA",
-        "jerseyNumber": "11",
+        "jerseyNumber": "0",
         "season": 2027
       }
     ],
@@ -988825,6 +989868,11 @@
         "abbrev": "HOU",
         "jerseyNumber": "42",
         "phase": 4,
+        "season": 2021
+      },
+      {
+        "abbrev": -1,
+        "phase": 6,
         "season": 2021
       }
     ],
@@ -989341,7 +990389,7 @@
       },
       {
         "abbrev": "MIA",
-        "jerseyNumber": "13",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -991488,7 +992536,7 @@
       },
       {
         "abbrev": "BOS",
-        "jerseyNumber": "23",
+        "jerseyNumber": "4",
         "season": 2027
       }
     ],
@@ -993850,7 +994898,7 @@
       },
       {
         "abbrev": "PHI",
-        "jerseyNumber": "32",
+        "jerseyNumber": "12",
         "season": 2027
       }
     ],
@@ -995349,7 +996397,7 @@
       },
       {
         "abbrev": "DAL",
-        "jerseyNumber": "25",
+        "jerseyNumber": "8",
         "season": 2027
       }
     ],
@@ -996381,7 +997429,7 @@
       },
       {
         "abbrev": "CHA",
-        "jerseyNumber": "8",
+        "jerseyNumber": "17",
         "season": 2027
       }
     ],
@@ -996948,6 +997996,11 @@
         "abbrev": "ORL",
         "jerseyNumber": "0",
         "season": 2023
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2023
       }
     ],
     "scurrca01": [
@@ -997341,7 +998394,7 @@
     "selleja01": [
       {
         "abbrev": "CHI",
-        "jerseyNumber": "2",
+        "jerseyNumber": "22",
         "season": 2027
       }
     ],
@@ -997759,7 +998812,7 @@
       },
       {
         "abbrev": "LAL",
-        "jerseyNumber": "2",
+        "jerseyNumber": "10",
         "season": 2027
       }
     ],
@@ -998022,7 +999075,7 @@
       },
       {
         "abbrev": "MIN",
-        "jerseyNumber": "1",
+        "jerseyNumber": "4",
         "season": 2027
       }
     ],
@@ -998358,7 +999411,7 @@
       },
       {
         "abbrev": "TOR",
-        "jerseyNumber": "23",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -999316,6 +1000369,11 @@
       {
         "abbrev": "LAC",
         "season": 2027
+      },
+      {
+        "abbrev": "SAC",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "simmobo01": [
@@ -999601,7 +1000659,7 @@
       },
       {
         "abbrev": "PHI",
-        "jerseyNumber": "22",
+        "jerseyNumber": "5",
         "season": 2027
       }
     ],
@@ -999687,6 +1000745,11 @@
         "abbrev": "DEN",
         "jerseyNumber": "25",
         "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
+        "season": 2027
       }
     ],
     "simpsra01": [
@@ -999728,8 +1000791,18 @@
         "season": 2022
       },
       {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2022
+      },
+      {
         "abbrev": "MEM",
         "jerseyNumber": "2",
+        "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
         "season": 2024
       },
       {
@@ -1001940,6 +1003013,12 @@
         "abbrev": "BKN",
         "jerseyNumber": "18",
         "season": 2026
+      },
+      {
+        "abbrev": "TOR",
+        "jerseyNumber": "18",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "smithmi01": [
@@ -1005398,7 +1006477,7 @@
       },
       {
         "abbrev": "DEN",
-        "jerseyNumber": "3",
+        "jerseyNumber": "1",
         "season": 2027
       }
     ],
@@ -1005743,7 +1006822,7 @@
       },
       {
         "abbrev": "LAC",
-        "jerseyNumber": "2",
+        "jerseyNumber": "31",
         "season": 2027
       }
     ],
@@ -1007861,6 +1008940,12 @@
         "abbrev": "BKN",
         "jerseyNumber": "24",
         "season": 2025
+      },
+      {
+        "abbrev": "UTA",
+        "jerseyNumber": "24",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "thomach01": [
@@ -1008984,7 +1010069,7 @@
       },
       {
         "abbrev": "MIA",
-        "jerseyNumber": "31",
+        "jerseyNumber": "11",
         "season": 2027
       }
     ],
@@ -1009366,7 +1010451,7 @@
     "thornbr01": [
       {
         "abbrev": "HOU",
-        "jerseyNumber": "3",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -1009898,7 +1010983,7 @@
       },
       {
         "abbrev": "PHO",
-        "jerseyNumber": "17",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -1010414,7 +1011499,7 @@
       },
       {
         "abbrev": "POR",
-        "jerseyNumber": "8",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -1010836,7 +1011921,7 @@
       },
       {
         "abbrev": "BKN",
-        "jerseyNumber": "88",
+        "jerseyNumber": "10",
         "season": 2027
       }
     ],
@@ -1011301,7 +1012386,7 @@
       },
       {
         "abbrev": "HOU",
-        "jerseyNumber": "34",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -1012325,7 +1013410,7 @@
     "udehjer01": [
       {
         "abbrev": "CLE",
-        "jerseyNumber": "39",
+        "jerseyNumber": "88",
         "season": 2027
       }
     ],
@@ -1012500,6 +1013585,14 @@
         "abbrev": "MIL",
         "jerseyNumber": "20",
         "season": 2010
+      }
+    ],
+    "ukomajo01": [
+      {
+        "abbrev": "WAS",
+        "jerseyNumber": "14",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "ulisty01": [
@@ -1013493,6 +1014586,7 @@
       },
       {
         "abbrev": "HOU",
+        "jerseyNumber": "5",
         "season": 2027
       }
     ],
@@ -1014102,6 +1015196,12 @@
         "abbrev": "ATL",
         "jerseyNumber": "4",
         "season": 2026
+      },
+      {
+        "abbrev": "SAC",
+        "jerseyNumber": "10",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "vinceja01": [
@@ -1014527,7 +1015627,7 @@
       },
       {
         "abbrev": "ORL",
-        "jerseyNumber": "4",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -1014648,7 +1015748,7 @@
       },
       {
         "abbrev": "PHI",
-        "jerseyNumber": "32",
+        "jerseyNumber": "45",
         "season": 2027
       }
     ],
@@ -1014918,7 +1016018,7 @@
       },
       {
         "abbrev": "BKN",
-        "jerseyNumber": "21",
+        "jerseyNumber": "13",
         "season": 2027
       }
     ],
@@ -1016667,7 +1017767,7 @@
       },
       {
         "abbrev": "MIL",
-        "jerseyNumber": "7",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -1017329,6 +1018429,11 @@
         "abbrev": "MEM",
         "jerseyNumber": "18",
         "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
       }
     ],
     "waterli01": [
@@ -1017404,7 +1018509,7 @@
       },
       {
         "abbrev": "NOL",
-        "jerseyNumber": "12",
+        "jerseyNumber": "9",
         "season": 2027
       }
     ],
@@ -1017425,6 +1018530,12 @@
         "abbrev": "WAS",
         "jerseyNumber": "5",
         "season": 2026
+      },
+      {
+        "abbrev": "WAS",
+        "jerseyNumber": "5",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "watsoan02": [
@@ -1019872,6 +1020983,11 @@
         "abbrev": "MEM",
         "jerseyNumber": "14",
         "season": 2024
+      },
+      {
+        "abbrev": -1,
+        "phase": 4,
+        "season": 2024
       }
     ],
     "whiteje01": [
@@ -1020219,7 +1021335,7 @@
       },
       {
         "abbrev": "DEN",
-        "jerseyNumber": "1",
+        "jerseyNumber": "00",
         "season": 2027
       }
     ],
@@ -1020421,7 +1021537,7 @@
       },
       {
         "abbrev": "ATL",
-        "jerseyNumber": "21",
+        "jerseyNumber": "2",
         "season": 2027
       }
     ],
@@ -1021587,7 +1022703,7 @@
       },
       {
         "abbrev": "GS",
-        "jerseyNumber": "10",
+        "jerseyNumber": "12",
         "season": 2027
       }
     ],
@@ -1021818,7 +1022934,13 @@
       },
       {
         "abbrev": "UTA",
-        "jerseyNumber": "5",
+        "jerseyNumber": "9",
+        "season": 2027
+      },
+      {
+        "abbrev": "MIN",
+        "jerseyNumber": "9",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -1024518,7 +1025640,7 @@
       },
       {
         "abbrev": "LAL",
-        "jerseyNumber": "1",
+        "jerseyNumber": "11",
         "season": 2027
       }
     ],
@@ -1025211,7 +1026333,7 @@
       },
       {
         "abbrev": "NYC",
-        "jerseyNumber": "11",
+        "jerseyNumber": "35",
         "season": 2027
       }
     ],

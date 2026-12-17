@@ -23,6 +23,26 @@ export type Ratings = {
 	retiredUntil?: number;
 };
 
+export type BasketballTeamSeason = {
+	won: number;
+	lost: number;
+	wonHome: number;
+	lostHome: number;
+	wonAway: number;
+	lostAway: number;
+	wonDiv: number;
+	lostDiv: number;
+	wonConf: number;
+	lostConf: number;
+
+	// Only for completed seasons
+	avgAge?: number;
+
+	// Only for the in-progress season
+	lastTen?: (0 | 1)[];
+	streak?: number;
+};
+
 export type Basketball = {
 	awards: Record<
 		string,
@@ -116,26 +136,22 @@ export type Basketball = {
 		}[]
 	>;
 	freeAgents: any[];
-	teamSeasons: Record<
-		number,
-		Record<
-			string,
-			{
-				abbrev: string;
-				won: number;
-				lost: number;
-				wonHome: number;
-				lostHome: number;
-				wonAway: number;
-				lostAway: number;
-				wonDiv: number;
-				lostDiv: number;
-				wonConf: number;
-				lostConf: number;
-				avgAge: number;
-			}
-		>
-	>;
+	teamSeasons: Record<number, Record<string, BasketballTeamSeason>>;
+
+	// Only defined while a real regular season is being played. That season is not in teamSeasons until the regular season is over.
+	inProgressSeason?: {
+		season: number;
+
+		// Records so far
+		teamSeasons: Record<string, BasketballTeamSeason>;
+
+		// Games that have not been played yet
+		schedule: {
+			day: number;
+			homeAbbrev: string;
+			awayAbbrev: string;
+		}[];
+	};
 	playoffSeries: Record<
 		number,
 		{

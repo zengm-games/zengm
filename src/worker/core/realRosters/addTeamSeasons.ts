@@ -2,7 +2,7 @@ import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts"
 import { team } from "../index.ts";
 import type formatScheduledEvents from "./formatScheduledEvents.ts";
 import type genPlayoffSeries from "./genPlayoffSeries.ts";
-import type { Basketball } from "./loadData.basketball.ts";
+import type { BasketballTeamSeason } from "./loadData.basketball.ts";
 import type { BasketballStats } from "./loadStats.basketball.ts";
 import oldAbbrevTo2020BBGMAbbrev from "./oldAbbrevTo2020BBGMAbbrev.ts";
 
@@ -41,16 +41,14 @@ const RECORD_KEYS = [
 
 // Add the real results of a season to teams: a teamSeason row with the record, and teamStats rows
 export const addTeamSeasons = ({
-	basketball,
 	basketballStats,
 	initialTeams,
 	initialTeamsSeason,
 	playoffSeries,
 	playoffsComplete,
 	season,
+	teamSeasons,
 }: {
-	basketball: Basketball;
-
 	// undefined if this league has no real stats
 	basketballStats: BasketballStats | undefined;
 
@@ -60,14 +58,19 @@ export const addTeamSeasons = ({
 	// Teams as they were in this season, like with their old name
 	initialTeamsSeason: InitialTeams;
 
-	playoffSeries: ReturnType<typeof genPlayoffSeries>;
+	// undefined if the regular season is still in progress
+	playoffSeries: ReturnType<typeof genPlayoffSeries> | undefined;
 
-	// false if the playoffs are just starting, so nobody should know the results yet
+	// false if the playoffs are just starting or have not started, so nobody should know the results yet
 	playoffsComplete: boolean;
 
 	season: number;
+
+	// Keys are abbrevs
+	teamSeasons: Record<string, BasketballTeamSeason>;
 }) => {
-	const champTid = playoffsComplete ? getChampTid(playoffSeries) : undefined;
+	const champTid =
+		playoffSeries && playoffsComplete ? getChampTid(playoffSeries) : undefined;
 
 	for (const t of initialTeamsSeason) {
 		const t2 = initialTeams.find((t2) => t2.tid === t.tid);
@@ -76,7 +79,7 @@ export const addTeamSeasons = ({
 		}
 
 		const abbrev = oldAbbrevTo2020BBGMAbbrev(t.srID);
-		const teamSeasonData = basketball.teamSeasons[season]![abbrev];
+		const teamSeasonData = teamSeasons[abbrev];
 		if (!teamSeasonData) {
 			// Must be an expansion team
 			continue;
@@ -87,16 +90,26 @@ export const addTeamSeasons = ({
 			teamSeason[key] = teamSeasonData[key];
 		}
 		teamSeason.gpHome = teamSeason.wonHome + teamSeason.lostHome;
-		teamSeason.avgAge = teamSeasonData.avgAge;
+		if (teamSeasonData.avgAge !== undefined) {
+			teamSeason.avgAge = teamSeasonData.avgAge;
+		}
+		if (teamSeasonData.lastTen) {
+			teamSeason.lastTen = [...teamSeasonData.lastTen];
+		}
+		if (teamSeasonData.streak !== undefined) {
+			teamSeason.streak = teamSeasonData.streak;
+		}
 		teamSeason.srID = t.srID;
 
-		for (const [i, round] of playoffSeries.series.entries()) {
-			for (const matchup of round) {
-				if (matchup.away?.tid === t.tid || matchup.home.tid === t.tid) {
-					if (i === 0) {
-						teamSeason.clinchedPlayoffs = "x";
+		if (playoffSeries) {
+			for (const [i, round] of playoffSeries.series.entries()) {
+				for (const matchup of round) {
+					if (matchup.away?.tid === t.tid || matchup.home.tid === t.tid) {
+						if (i === 0) {
+							teamSeason.clinchedPlayoffs = "x";
+						}
+						teamSeason.playoffRoundsWon = i;
 					}
-					teamSeason.playoffRoundsWon = i;
 				}
 			}
 		}

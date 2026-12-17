@@ -170682,6 +170682,4938 @@
       "weight": 252
     }
   ],
+  "inProgressSeason": {
+    "schedule": [
+      {
+        "awayAbbrev": "ATL",
+        "day": 55,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 55,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 55,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 56,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 56,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 56,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 56,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 56,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 56,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 56,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 56,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 56,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 56,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 56,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 56,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 57,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 57,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 57,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 57,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 58,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 58,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 58,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 58,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 58,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 58,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 58,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 58,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 58,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 58,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 59,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 59,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 59,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 59,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 59,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 59,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 59,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 59,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 59,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 59,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 60,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 60,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 60,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 61,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 61,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 61,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 61,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 61,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 61,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 61,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 61,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 61,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 61,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 61,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 61,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 61,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 61,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 61,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 62,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 62,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 62,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 62,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 62,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 63,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 63,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 63,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 63,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 63,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 63,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 63,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 63,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 64,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 64,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 64,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 64,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 64,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 64,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 64,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 64,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 64,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 64,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 64,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 64,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 65,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 65,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 65,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 65,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 66,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 66,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 66,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 66,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 66,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 66,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 66,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 66,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 66,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 67,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 67,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 67,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 67,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 67,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 67,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 68,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 68,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 68,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 68,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 68,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 68,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 68,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 68,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 68,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 69,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 69,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 69,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 69,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 69,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 69,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 70,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 70,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 70,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 70,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 70,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 70,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 70,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 70,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 70,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 70,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 71,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 71,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 71,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 71,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 71,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 71,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 71,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 71,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 72,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 72,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 72,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 72,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 72,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 72,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 73,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 73,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 73,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 73,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 73,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 73,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 73,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 73,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 73,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 74,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 74,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 74,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 74,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 74,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 75,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 75,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 75,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 75,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 75,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 75,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 75,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 75,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 75,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 75,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 75,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 75,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 76,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 76,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 76,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 76,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 76,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 76,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 76,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 76,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 77,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 77,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 77,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 77,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 77,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 77,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 78,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 78,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 78,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 78,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 78,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 78,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 78,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 78,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 79,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 79,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 79,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 79,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 79,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 79,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 80,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 80,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 80,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 80,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 80,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 80,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 80,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 80,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 81,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 81,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 81,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 81,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 81,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 81,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 81,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 82,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 82,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 82,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 82,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 82,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 82,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 82,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 82,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 82,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 83,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 83,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 83,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 83,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 83,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 83,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 83,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 83,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 84,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 84,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 84,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 84,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 84,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 84,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 85,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 85,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 85,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 85,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 85,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 85,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 85,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 85,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 86,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 86,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 86,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 86,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 86,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 86,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 86,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 87,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 87,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 87,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 87,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 87,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 87,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 87,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 88,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 88,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 88,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 88,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 88,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 88,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 88,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 88,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 88,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 88,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 89,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 89,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 89,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 89,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 90,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 90,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 90,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 90,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 90,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 90,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 90,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 90,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 90,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 90,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 90,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 91,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 91,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 91,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 91,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 91,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 91,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 92,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 92,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 92,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 92,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 92,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 92,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 92,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 93,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 93,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 93,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 93,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 93,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 93,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 93,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 93,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 94,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 94,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 94,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 94,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 94,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 94,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 94,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 95,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 95,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 95,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 95,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 95,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 95,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 95,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 95,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 95,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 96,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 96,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 96,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 96,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 96,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 96,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 96,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 96,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 97,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 97,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 97,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 97,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 97,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 97,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 98,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 98,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 98,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 98,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 98,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 98,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 98,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 98,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 99,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 99,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 99,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 99,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 99,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 99,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 99,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 99,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 100,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 100,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 100,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 100,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 100,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 100,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 100,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 101,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 101,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 101,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 101,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 101,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 101,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 101,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 101,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 102,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 102,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 102,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 102,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 102,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 102,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 103,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 103,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 103,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 103,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 103,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 103,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 103,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 103,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 103,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 103,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 104,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 104,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 104,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 104,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 104,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 104,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 105,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 105,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 105,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 105,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 105,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 105,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 105,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 105,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 105,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 106,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 106,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 106,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 106,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 106,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 106,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 106,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 106,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 107,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 107,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 107,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 107,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 107,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 107,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 107,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 108,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 108,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 108,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 108,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 108,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 108,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 108,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 108,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 108,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 108,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 109,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 109,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 109,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 109,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 109,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 109,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 109,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 110,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 110,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 110,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 110,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 110,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 110,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 110,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 111,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 111,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 111,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 111,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 111,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 111,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 111,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 111,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 112,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 112,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 112,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 112,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 112,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 112,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 112,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 113,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 113,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 113,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 113,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 113,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 113,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 113,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 114,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 114,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 114,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 114,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 114,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 114,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 114,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 114,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 115,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 115,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 115,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 115,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 115,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 116,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 116,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 116,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 116,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 116,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 116,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 116,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 116,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 116,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 116,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 116,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 116,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 116,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 117,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 117,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 117,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 117,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 118,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 118,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 118,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 118,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 118,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 118,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 118,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 118,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 118,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 118,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 119,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 119,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 119,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 119,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 119,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 119,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 119,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 120,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 120,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 120,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 120,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 120,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 120,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 121,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 121,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 121,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 121,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 121,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 121,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 121,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 121,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 121,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 122,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 122,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 122,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 122,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 122,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 122,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 123,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 123,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 123,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 123,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 123,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 123,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 123,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 123,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 123,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 124,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 124,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 124,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 124,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 124,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 124,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 124,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 125,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 125,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 125,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 125,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 125,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 125,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 125,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 125,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 126,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 126,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 126,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 126,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 126,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 126,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 127,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 127,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 127,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 127,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 127,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 127,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 127,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 128,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 128,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 128,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 128,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 128,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 128,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 129,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 129,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 129,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 129,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 129,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 129,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 129,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 129,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 130,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 130,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 130,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 130,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 130,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 130,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 130,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 131,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 131,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 131,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 131,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 131,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 131,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 131,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 131,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 132,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 132,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 132,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 132,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 132,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 132,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 132,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 132,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 132,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 133,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 133,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 133,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 133,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 133,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 133,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 134,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 134,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 134,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 134,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 134,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 134,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 134,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 134,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 135,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 135,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 135,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 135,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 135,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 135,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 135,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 136,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 136,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 136,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 136,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 136,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 137,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 137,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 137,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 137,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 137,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 137,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 137,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 137,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 137,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 137,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 138,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 138,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 138,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 138,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 138,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 138,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 138,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 138,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 139,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 139,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 139,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 139,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 139,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 139,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 139,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 139,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 139,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 140,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 140,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 140,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 140,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 140,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 140,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 141,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 141,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 141,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 141,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 141,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 141,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 141,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 142,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 142,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 142,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 142,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 142,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 142,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 142,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 143,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 143,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 143,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 143,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 143,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 143,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 143,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 143,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 144,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 144,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 144,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 144,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 144,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 144,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 145,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 145,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 145,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 145,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 145,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 145,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 145,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 145,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 145,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 145,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 145,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 146,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 146,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 146,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 146,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 146,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 146,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 146,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 147,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 147,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 147,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 147,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 147,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 147,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 148,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 148,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 148,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 148,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 148,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 148,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 148,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 149,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 149,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 149,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 149,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 149,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 149,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 149,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 149,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 149,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 150,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 150,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 150,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 150,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 150,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 150,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 150,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 150,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 151,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 151,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 151,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 151,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 151,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 151,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 152,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 152,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 152,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 152,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 152,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 152,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 152,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 152,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 152,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 152,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 153,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 153,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 153,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "LAL",
+        "day": 153,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 154,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 154,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 154,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 154,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 154,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 154,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 154,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 154,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 154,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 154,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 154,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 154,
+        "homeAbbrev": "WAS"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 155,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 155,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 156,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 156,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 156,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 156,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 156,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 156,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "SA",
+        "day": 156,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 156,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 156,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 156,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 156,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 156,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 156,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 157,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 157,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "MIA",
+        "day": 157,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 158,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 158,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 158,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 158,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 158,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 158,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 158,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 158,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 158,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 158,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 158,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 159,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 159,
+        "homeAbbrev": "DET"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 159,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 159,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 159,
+        "homeAbbrev": "MEM"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 159,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 159,
+        "homeAbbrev": "POR"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 159,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 159,
+        "homeAbbrev": "TOR"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 160,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "PHI",
+        "day": 160,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "NYC",
+        "day": 160,
+        "homeAbbrev": "MIL"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 160,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "NOL",
+        "day": 160,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "BOS",
+        "day": 161,
+        "homeAbbrev": "ATL"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 161,
+        "homeAbbrev": "CHI"
+      },
+      {
+        "awayAbbrev": "BKN",
+        "day": 161,
+        "homeAbbrev": "CHA"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 161,
+        "homeAbbrev": "HOU"
+      },
+      {
+        "awayAbbrev": "CLE",
+        "day": 161,
+        "homeAbbrev": "IND"
+      },
+      {
+        "awayAbbrev": "MIN",
+        "day": 161,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "WAS",
+        "day": 161,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 161,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "GS",
+        "day": 161,
+        "homeAbbrev": "OKC"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 161,
+        "homeAbbrev": "ORL"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 161,
+        "homeAbbrev": "PHO"
+      },
+      {
+        "awayAbbrev": "DAL",
+        "day": 161,
+        "homeAbbrev": "SAC"
+      },
+      {
+        "awayAbbrev": "DEN",
+        "day": 161,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "LAC",
+        "day": 161,
+        "homeAbbrev": "UTA"
+      },
+      {
+        "awayAbbrev": "MIL",
+        "day": 162,
+        "homeAbbrev": "BOS"
+      },
+      {
+        "awayAbbrev": "TOR",
+        "day": 162,
+        "homeAbbrev": "BKN"
+      },
+      {
+        "awayAbbrev": "ATL",
+        "day": 162,
+        "homeAbbrev": "CLE"
+      },
+      {
+        "awayAbbrev": "MEM",
+        "day": 162,
+        "homeAbbrev": "DAL"
+      },
+      {
+        "awayAbbrev": "OKC",
+        "day": 162,
+        "homeAbbrev": "DEN"
+      },
+      {
+        "awayAbbrev": "UTA",
+        "day": 162,
+        "homeAbbrev": "GS"
+      },
+      {
+        "awayAbbrev": "SAC",
+        "day": 162,
+        "homeAbbrev": "LAC"
+      },
+      {
+        "awayAbbrev": "PHO",
+        "day": 162,
+        "homeAbbrev": "LAL"
+      },
+      {
+        "awayAbbrev": "ORL",
+        "day": 162,
+        "homeAbbrev": "MIA"
+      },
+      {
+        "awayAbbrev": "HOU",
+        "day": 162,
+        "homeAbbrev": "MIN"
+      },
+      {
+        "awayAbbrev": "CHI",
+        "day": 162,
+        "homeAbbrev": "NOL"
+      },
+      {
+        "awayAbbrev": "IND",
+        "day": 162,
+        "homeAbbrev": "NYC"
+      },
+      {
+        "awayAbbrev": "CHA",
+        "day": 162,
+        "homeAbbrev": "PHI"
+      },
+      {
+        "awayAbbrev": "POR",
+        "day": 162,
+        "homeAbbrev": "SA"
+      },
+      {
+        "awayAbbrev": "DET",
+        "day": 162,
+        "homeAbbrev": "WAS"
+      }
+    ],
+    "season": 2027,
+    "teamSeasons": {
+      "ATL": {
+        "lastTen": [
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lost": 10,
+        "lostAway": 5,
+        "lostConf": 5,
+        "lostDiv": 2,
+        "lostHome": 5,
+        "streak": -1,
+        "won": 15,
+        "wonAway": 9,
+        "wonConf": 13,
+        "wonDiv": 5,
+        "wonHome": 6
+      },
+      "BKN": {
+        "lastTen": [
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        "lost": 17,
+        "lostAway": 8,
+        "lostConf": 12,
+        "lostDiv": 5,
+        "lostHome": 9,
+        "streak": -1,
+        "won": 9,
+        "wonAway": 7,
+        "wonConf": 6,
+        "wonDiv": 0,
+        "wonHome": 2
+      },
+      "BOS": {
+        "lastTen": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1
+        ],
+        "lost": 8,
+        "lostAway": 6,
+        "lostConf": 3,
+        "lostDiv": 0,
+        "lostHome": 2,
+        "streak": 7,
+        "won": 19,
+        "wonAway": 10,
+        "wonConf": 17,
+        "wonDiv": 5,
+        "wonHome": 9
+      },
+      "CHA": {
+        "lastTen": [
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "lost": 17,
+        "lostAway": 9,
+        "lostConf": 13,
+        "lostDiv": 3,
+        "lostHome": 8,
+        "streak": 3,
+        "won": 8,
+        "wonAway": 2,
+        "wonConf": 7,
+        "wonDiv": 4,
+        "wonHome": 6
+      },
+      "CHI": {
+        "lastTen": [
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lost": 15,
+        "lostAway": 6,
+        "lostConf": 13,
+        "lostDiv": 2,
+        "lostHome": 9,
+        "streak": 1,
+        "won": 11,
+        "wonAway": 5,
+        "wonConf": 8,
+        "wonDiv": 3,
+        "wonHome": 6
+      },
+      "CLE": {
+        "lastTen": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lost": 16,
+        "lostAway": 8,
+        "lostConf": 11,
+        "lostDiv": 2,
+        "lostHome": 8,
+        "streak": 1,
+        "won": 11,
+        "wonAway": 4,
+        "wonConf": 9,
+        "wonDiv": 4,
+        "wonHome": 7
+      },
+      "DAL": {
+        "lastTen": [
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lost": 10,
+        "lostAway": 5,
+        "lostConf": 6,
+        "lostDiv": 4,
+        "lostHome": 5,
+        "streak": 3,
+        "won": 15,
+        "wonAway": 6,
+        "wonConf": 9,
+        "wonDiv": 1,
+        "wonHome": 9
+      },
+      "DEN": {
+        "lastTen": [
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "lost": 10,
+        "lostAway": 6,
+        "lostConf": 7,
+        "lostDiv": 2,
+        "lostHome": 4,
+        "streak": 2,
+        "won": 14,
+        "wonAway": 9,
+        "wonConf": 10,
+        "wonDiv": 3,
+        "wonHome": 5
+      },
+      "DET": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1
+        ],
+        "lost": 11,
+        "lostAway": 4,
+        "lostConf": 9,
+        "lostDiv": 1,
+        "lostHome": 7,
+        "streak": -3,
+        "won": 15,
+        "wonAway": 9,
+        "wonConf": 11,
+        "wonDiv": 1,
+        "wonHome": 6
+      },
+      "GS": {
+        "lastTen": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "lost": 12,
+        "lostAway": 10,
+        "lostConf": 11,
+        "lostDiv": 2,
+        "lostHome": 2,
+        "streak": -2,
+        "won": 14,
+        "wonAway": 4,
+        "wonConf": 10,
+        "wonDiv": 5,
+        "wonHome": 10
+      },
+      "HOU": {
+        "lastTen": [
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lost": 7,
+        "lostAway": 5,
+        "lostConf": 4,
+        "lostDiv": 1,
+        "lostHome": 2,
+        "streak": 1,
+        "won": 20,
+        "wonAway": 6,
+        "wonConf": 11,
+        "wonDiv": 2,
+        "wonHome": 14
+      },
+      "IND": {
+        "lastTen": [
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        "lost": 15,
+        "lostAway": 8,
+        "lostConf": 11,
+        "lostDiv": 3,
+        "lostHome": 7,
+        "streak": 2,
+        "won": 11,
+        "wonAway": 5,
+        "wonConf": 7,
+        "wonDiv": 2,
+        "wonHome": 6
+      },
+      "LAC": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lost": 20,
+        "lostAway": 13,
+        "lostConf": 17,
+        "lostDiv": 5,
+        "lostHome": 7,
+        "streak": -5,
+        "won": 5,
+        "wonAway": 1,
+        "wonConf": 4,
+        "wonDiv": 2,
+        "wonHome": 4
+      },
+      "LAL": {
+        "lastTen": [
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "lost": 6,
+        "lostAway": 3,
+        "lostConf": 6,
+        "lostDiv": 1,
+        "lostHome": 3,
+        "streak": 2,
+        "won": 20,
+        "wonAway": 11,
+        "wonConf": 14,
+        "wonDiv": 6,
+        "wonHome": 9
+      },
+      "MEM": {
+        "lastTen": [
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "lost": 9,
+        "lostAway": 3,
+        "lostConf": 6,
+        "lostDiv": 2,
+        "lostHome": 6,
+        "streak": 3,
+        "won": 19,
+        "wonAway": 11,
+        "wonConf": 12,
+        "wonDiv": 1,
+        "wonHome": 8
+      },
+      "MIA": {
+        "lastTen": [
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "lost": 9,
+        "lostAway": 6,
+        "lostConf": 4,
+        "lostDiv": 1,
+        "lostHome": 3,
+        "streak": -1,
+        "won": 17,
+        "wonAway": 7,
+        "wonConf": 12,
+        "wonDiv": 3,
+        "wonHome": 10
+      },
+      "MIL": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "lost": 23,
+        "lostAway": 13,
+        "lostConf": 15,
+        "lostDiv": 3,
+        "lostHome": 10,
+        "streak": -5,
+        "won": 5,
+        "wonAway": 1,
+        "wonConf": 3,
+        "wonDiv": 1,
+        "wonHome": 4
+      },
+      "MIN": {
+        "lastTen": [
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "lost": 8,
+        "lostAway": 3,
+        "lostConf": 5,
+        "lostDiv": 0,
+        "lostHome": 5,
+        "streak": -1,
+        "won": 20,
+        "wonAway": 10,
+        "wonConf": 15,
+        "wonDiv": 6,
+        "wonHome": 10
+      },
+      "NOL": {
+        "lastTen": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "lost": 20,
+        "lostAway": 9,
+        "lostConf": 15,
+        "lostDiv": 2,
+        "lostHome": 11,
+        "streak": -2,
+        "won": 8,
+        "wonAway": 4,
+        "wonConf": 7,
+        "wonDiv": 1,
+        "wonHome": 4
+      },
+      "NYC": {
+        "lastTen": [
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "lost": 12,
+        "lostAway": 6,
+        "lostConf": 12,
+        "lostDiv": 3,
+        "lostHome": 6,
+        "streak": 2,
+        "won": 15,
+        "wonAway": 8,
+        "wonConf": 11,
+        "wonDiv": 3,
+        "wonHome": 7
+      },
+      "OKC": {
+        "lastTen": [
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lost": 12,
+        "lostAway": 8,
+        "lostConf": 7,
+        "lostDiv": 3,
+        "lostHome": 4,
+        "streak": 3,
+        "won": 14,
+        "wonAway": 6,
+        "wonConf": 9,
+        "wonDiv": 1,
+        "wonHome": 8
+      },
+      "ORL": {
+        "lastTen": [
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "lost": 12,
+        "lostAway": 4,
+        "lostConf": 9,
+        "lostDiv": 3,
+        "lostHome": 8,
+        "streak": -1,
+        "won": 13,
+        "wonAway": 11,
+        "wonConf": 10,
+        "wonDiv": 1,
+        "wonHome": 2
+      },
+      "PHI": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "lost": 9,
+        "lostAway": 4,
+        "lostConf": 7,
+        "lostDiv": 1,
+        "lostHome": 5,
+        "streak": -4,
+        "won": 18,
+        "wonAway": 8,
+        "wonConf": 16,
+        "wonDiv": 4,
+        "wonHome": 10
+      },
+      "PHO": {
+        "lastTen": [
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lost": 14,
+        "lostAway": 6,
+        "lostConf": 14,
+        "lostDiv": 3,
+        "lostHome": 8,
+        "streak": 2,
+        "won": 12,
+        "wonAway": 5,
+        "wonConf": 8,
+        "wonDiv": 4,
+        "wonHome": 7
+      },
+      "POR": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lost": 11,
+        "lostAway": 5,
+        "lostConf": 9,
+        "lostDiv": 4,
+        "lostHome": 6,
+        "streak": -4,
+        "won": 15,
+        "wonAway": 8,
+        "wonConf": 13,
+        "wonDiv": 5,
+        "wonHome": 7
+      },
+      "SA": {
+        "lastTen": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "lost": 5,
+        "lostAway": 2,
+        "lostConf": 3,
+        "lostDiv": 1,
+        "lostHome": 3,
+        "streak": 6,
+        "won": 23,
+        "wonAway": 12,
+        "wonConf": 18,
+        "wonDiv": 5,
+        "wonHome": 11
+      },
+      "SAC": {
+        "lastTen": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "lost": 22,
+        "lostAway": 9,
+        "lostConf": 20,
+        "lostDiv": 6,
+        "lostHome": 13,
+        "streak": -2,
+        "won": 3,
+        "wonAway": 1,
+        "wonConf": 2,
+        "wonDiv": 0,
+        "wonHome": 2
+      },
+      "TOR": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0
+        ],
+        "lost": 16,
+        "lostAway": 8,
+        "lostConf": 8,
+        "lostDiv": 4,
+        "lostHome": 8,
+        "streak": -3,
+        "won": 10,
+        "wonAway": 5,
+        "wonConf": 8,
+        "wonDiv": 1,
+        "wonHome": 5
+      },
+      "UTA": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0
+        ],
+        "lost": 21,
+        "lostAway": 9,
+        "lostConf": 18,
+        "lostDiv": 6,
+        "lostHome": 12,
+        "streak": -3,
+        "won": 7,
+        "wonAway": 4,
+        "wonConf": 6,
+        "wonDiv": 0,
+        "wonHome": 3
+      },
+      "WAS": {
+        "lastTen": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "lost": 18,
+        "lostAway": 10,
+        "lostConf": 15,
+        "lostDiv": 7,
+        "lostHome": 8,
+        "streak": -3,
+        "won": 9,
+        "wonAway": 5,
+        "wonConf": 9,
+        "wonDiv": 3,
+        "wonHome": 4
+      }
+    }
+  },
   "injuries": {
     "adamsdo01": [
       {

@@ -18,6 +18,7 @@ import {
 } from "../../../common/constants.ts";
 import { player } from "../index.ts";
 import { legendsInfo } from "./getLeagueInfo.ts";
+import { formatSchedule } from "./formatSchedule.ts";
 import getDraftProspects from "./getDraftProspects.ts";
 import formatPlayerFactory, { getDraftTid } from "./formatPlayerFactory.ts";
 import nerfDraftProspect from "./nerfDraftProspect.ts";
@@ -517,13 +518,13 @@ const getLeague = async (options: GetLeagueOptions) => {
 				playoffSeries.push(seasonPlayoffSeries);
 
 				addTeamSeasons({
-					basketball,
 					basketballStats,
 					initialTeams,
 					initialTeamsSeason,
 					playoffSeries: seasonPlayoffSeries,
 					playoffsComplete: completeBracket,
 					season,
+					teamSeasons: basketball.teamSeasons[season]!,
 				});
 			}
 
@@ -531,6 +532,27 @@ const getLeague = async (options: GetLeagueOptions) => {
 			if (options.phase === PHASE.PRESEASON) {
 				addEmptyTeamSeasons(initialTeams, options.season);
 			}
+		}
+
+		let schedule;
+		if (options.phase === PHASE.REGULAR_SEASON) {
+			const { inProgressSeason } = basketball;
+			if (inProgressSeason?.season !== options.season) {
+				throw new Error(
+					"Starting in the regular season is only possible for the season currently being played",
+				);
+			}
+
+			addTeamSeasons({
+				basketballStats,
+				initialTeams,
+				initialTeamsSeason: initialTeams.filter((t) => !t.disabled),
+				playoffSeries: undefined,
+				playoffsComplete: false,
+				season: options.season,
+				teamSeasons: inProgressSeason.teamSeasons,
+			});
+			schedule = formatSchedule(inProgressSeason.schedule, initialTeams);
 		}
 
 		// If starting in a playoff where there is a play-in tournament, add the play-in tournament before
@@ -911,6 +933,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 			draftPicks,
 			draftLotteryResults,
 			playoffSeries,
+			schedule,
 			awards,
 			seasonLeaders,
 		};

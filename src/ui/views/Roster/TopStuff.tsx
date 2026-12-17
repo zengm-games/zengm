@@ -5,6 +5,7 @@ import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import InstructionsAndSortButtons from "./InstructionsAndSortButtons.tsx";
 import PlayThroughInjurySliders from "./PlayThroughInjuriesSliders.tsx";
+import { RestInGarbageTime } from "./RestInGarbageTime.tsx";
 import { type LocalStateUI, type View } from "../../../common/types.ts";
 import Note from "../Player/Note.tsx";
 import { PlusMinus } from "../../components/PlusMinus.tsx";
@@ -329,6 +330,9 @@ const TopStuff = ({
 							{showTradingBlock ? (
 								<div>
 									<PlayThroughInjurySliders key={tid} t={t} />
+									<div className="mt-3">
+										<RestInGarbageTime t={t} />
+									</div>
 								</div>
 							) : null}
 						</>

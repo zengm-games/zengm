@@ -4366,6 +4366,23 @@ const updateKeepRosterSorted = async ({
 	await toUI("realtimeUpdate", [["team"]]);
 };
 
+const updateRestInGarbageTime = async ({
+	tid,
+	restInGarbageTime,
+}: {
+	tid: number;
+	restInGarbageTime: boolean;
+}) => {
+	const t = await idb.cache.teams.get(tid);
+	if (!t) {
+		throw new Error("Invalid tid");
+	}
+
+	t.restInGarbageTime = restInGarbageTime;
+	await idb.cache.teams.put(t);
+	await toUI("realtimeUpdate", [["team"]]);
+};
+
 const updateKeyboardShortcuts = async (
 	keyboardShortcuts: NonNullable<KeyboardShortcutsLocal>,
 ) => {
@@ -5788,6 +5805,7 @@ const api = {
 		updatePlayersWatch,
 		updatePlayingTime,
 		updatePlayoffTeams,
+		updateRestInGarbageTime,
 		updateTeamInfo,
 		updateTrade,
 		upgrade65,

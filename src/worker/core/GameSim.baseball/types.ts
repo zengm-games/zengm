@@ -29,6 +29,7 @@ export type PlayerGameSim = {
 
 export type TeamGameSim = {
 	id: number;
+	restInGarbageTime: boolean;
 	cid: number;
 	stat: any;
 	player: PlayerGameSim[];

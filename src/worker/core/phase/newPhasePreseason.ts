@@ -332,6 +332,7 @@ const newPhasePreseason = async (
 			t.autoTicketPrice = true;
 			t.keepRosterSorted = true;
 			t.playThroughInjuries = DEFAULT_PLAY_THROUGH_INJURIES;
+			t.restInGarbageTime = true;
 		}
 
 		// Persist all active teams, including user teams, for the t.pop and t.stadiumCapacity changes in the loop above

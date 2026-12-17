@@ -98,6 +98,18 @@ export const getActualPlayThroughInjuries = (
 	return DEFAULT_PLAY_THROUGH_INJURIES;
 };
 
+// Only user-controlled teams can turn this off
+const getActualRestInGarbageTime = (t: {
+	tid: number;
+	restInGarbageTime?: boolean;
+}) => {
+	if (g.get("spectator") || !g.get("userTids").includes(t.tid)) {
+		return true;
+	}
+
+	return t.restInGarbageTime !== false;
+};
+
 const SEASON_STATS_KEYS = bySport({
 	baseball: [
 		"pa",
@@ -137,6 +149,7 @@ export const processTeam = async (
 	teamInput: {
 		tid: number;
 		playThroughInjuries: [number, number];
+		restInGarbageTime?: boolean;
 		depth?: unknown;
 	},
 	teamSeason: {
@@ -221,6 +234,7 @@ export const processTeam = async (
 
 	const t: any = {
 		id: teamInput.tid,
+		restInGarbageTime: getActualRestInGarbageTime(teamInput),
 		pace: 0,
 		won: teamSeason.won,
 		lost: teamSeason.lost,

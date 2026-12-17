@@ -146,12 +146,15 @@ class GameSim extends GameSimBase {
 		this.numInnings = g.get("numPeriods");
 
 		// sdPerSqrtTime was measured in simulated games with default settings, with time in innings. sdNoTime is higher than measured, so a lead of a few runs late in the game is not garbage time. With these values, teams start saving their top relievers for closer games (save situations still go to the closer) with a 6 run lead entering the 7th inning, 5 entering the 8th, or 4 entering the 9th, and stop using them with a 9 run lead entering the 7th, 7 entering the 8th, or 6 entering the 9th.
-		this.garbageTime = new GarbageTime({
-			sdPerSqrtTime: 1.33,
-			sdNoTime: 1,
-			zStart: 2.25,
-			zFull: 3.25,
-		});
+		this.garbageTime = new GarbageTime(
+			{
+				sdPerSqrtTime: 1.33,
+				sdNoTime: 1,
+				zStart: 2.25,
+				zFull: 3.25,
+			},
+			teams,
+		);
 
 		this.ghostRunnerInning = playoffs
 			? g.get("ghostRunnerPlayoffs", "current")
@@ -2387,7 +2390,7 @@ class GameSim extends GameSimBase {
 		const pitchers = teamNums.map((t) => {
 			const candidate = this.team[t].getBestReliefPitcher(
 				false,
-				this.garbageTime.level,
+				this.garbageTime.getRestLevel(t),
 			);
 			if (candidate) {
 				return candidate.p;
@@ -2566,6 +2569,7 @@ class GameSim extends GameSimBase {
 		const saveSituation = this.isSaveSituation(this.d);
 
 		const t = this.team[this.d];
+		const garbageTimeLevel = this.garbageTime.getRestLevel(this.d);
 
 		// Try to put in the closer if this is a save situation, or a tie game in the 9th+ inning, or we are winning in extra innings
 		const closerSituation =
@@ -2574,10 +2578,7 @@ class GameSim extends GameSimBase {
 					this.team[this.o].t.stat.pts === this.team[this.d].t.stat.pts)) ||
 			(this.inning > this.numInnings &&
 				getWinner([this.team[0].t.stat, this.team[1].t.stat]) !== this.d);
-		const candidate = t.getBestReliefPitcher(
-			closerSituation,
-			this.garbageTime.level,
-		);
+		const candidate = t.getBestReliefPitcher(closerSituation, garbageTimeLevel);
 		if (!candidate) {
 			return;
 		}
@@ -2612,7 +2613,7 @@ class GameSim extends GameSimBase {
 
 			// Late in games, relievers usually pitch one inning each, but in garbage time a reliever can keep going to save the rest of the bullpen
 			if (!starterIsIn && this.inning > 6) {
-				const garbageTimeFactor = 1 - this.garbageTime.level;
+				const garbageTimeFactor = 1 - garbageTimeLevel;
 				probSwitch += 0.3 * garbageTimeFactor;
 
 				if (this.inning > 7) {
@@ -2711,7 +2712,7 @@ class GameSim extends GameSimBase {
 				if (playerInGame.pos === "P") {
 					replacementPlayer = this.team[t].getBestReliefPitcher(
 						false,
-						this.garbageTime.level,
+						this.garbageTime.getRestLevel(t),
 					)?.p;
 				} else {
 					replacementPlayer = this.team[t].getInjuryReplacement(

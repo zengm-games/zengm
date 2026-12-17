@@ -1,3 +1,4 @@
+import type { TeamNum } from "../../../common/types.ts";
 import { helpers } from "../../util/index.ts";
 
 export type GarbageTimeParams = {
@@ -16,7 +17,7 @@ export type GarbageTimeParams = {
 const Z_HYSTERESIS = 0.5;
 
 /**
- * Tracks how decided a game is, so teams can rest their starters in blowouts. level is 0 in a competitive game and 1 when the game is out of reach, and each sport decides what to do with it.
+ * Tracks how decided a game is, so teams can rest their starters in blowouts. level is 0 in a competitive game and 1 when the game is out of reach, and each sport decides what to do with it. Use getRestLevel rather than level for decisions about which players to use, because teams can choose not to rest players.
  *
  * The same lead means more with less time remaining, so the lead is compared to how much the margin typically changes over the remaining time.
  */
@@ -25,11 +26,26 @@ export class GarbageTime {
 
 	private params: GarbageTimeParams;
 
+	// Whether each team rests players in garbage time
+	private restInGarbageTime: [boolean, boolean];
+
 	// z-score of the lead, including the effect of Z_HYSTERESIS
 	private z = 0;
 
-	constructor(params: GarbageTimeParams) {
+	constructor(
+		params: GarbageTimeParams,
+		teams: [{ restInGarbageTime: boolean }, { restInGarbageTime: boolean }],
+	) {
 		this.params = params;
+		this.restInGarbageTime = [
+			teams[0].restInGarbageTime,
+			teams[1].restInGarbageTime,
+		];
+	}
+
+	// Same as level, except always 0 for a team that doesn't rest players in garbage time
+	getRestLevel(t: TeamNum) {
+		return this.restInGarbageTime[t] ? this.level : 0;
 	}
 
 	update(margin: number, remainingTime: number) {

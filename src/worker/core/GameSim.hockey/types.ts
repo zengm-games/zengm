@@ -41,6 +41,7 @@ export type PlayersOnIce = Record<Position, PlayerGameSim[]>;
 
 export type TeamGameSim = {
 	id: number;
+	restInGarbageTime: boolean;
 	pace: number; // mean number of possessions the team likes to have in a game
 	stat: any;
 	player: PlayerGameSim[];

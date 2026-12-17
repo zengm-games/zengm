@@ -99,6 +99,7 @@ type PlayerGameSim = {
 };
 type TeamGameSim = {
 	id: number;
+	restInGarbageTime: boolean;
 	pace: number; // mean number of possessions the team likes to have in a game
 	stat: any;
 	compositeRating: any;
@@ -291,13 +292,16 @@ class GameSim extends GameSimBase {
 		// Sanity check for very small values - things behave weirdly below this
 		this.paceFactor = Math.max(this.paceFactor, 0.1);
 
-		// sdPerSqrtTime was measured in simulated games with default settings, and more possessions mean the margin changes more. sdNoTime is a bit higher than measured, so coaches don't empty the bench at the end of games that were competitive until late. With these values, starters begin to rest with about a 20 point lead and 9 minutes left, 15 and 4, or 10 and 30 seconds, and they fully rest with about a 30 point lead and 12 minutes left or 20 and 3. A 10 point lead with 6 minutes left is not garbage time at all.
-		this.garbageTime = new GarbageTime({
-			sdPerSqrtTime: 2.1 * Math.sqrt(this.paceFactor),
-			sdNoTime: 3.5,
-			zStart: 2.75,
-			zFull: 3.75,
-		});
+		// sdPerSqrtTime was measured in simulated games with default settings, and more possessions mean the margin changes more. sdNoTime is higher than measured, so coaches don't empty the bench at the end of games that were competitive until late. With these values, starters begin to rest with about a 24 point lead and 9 minutes left, 19 and 4, or 15 and 30 seconds, and they fully rest with about a 35 point lead and 12 minutes left or 24 and 3.
+		this.garbageTime = new GarbageTime(
+			{
+				sdPerSqrtTime: 2.1 * Math.sqrt(this.paceFactor),
+				sdNoTime: 4.5,
+				zStart: 3.15,
+				zFull: 4.1,
+			},
+			teams,
+		);
 
 		// Starting lineups, which will be reset by updatePlayersOnCourt. This must be done because of injured players in the top 5.
 		this.numPlayersOnCourt = g.get("numPlayersOnCourt");
@@ -982,7 +986,7 @@ class GameSim extends GameSimBase {
 						const isStarter = p.stat.gs > 0;
 						ovr *=
 							1 -
-							this.garbageTime.level *
+							this.garbageTime.getRestLevel(t) *
 								getGarbageTimeRest(
 									isStarter,
 									reserveIndex,

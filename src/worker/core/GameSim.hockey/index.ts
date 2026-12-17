@@ -161,12 +161,15 @@ class GameSim extends GameSimBase {
 		this.initInjuryRates(this.team, this.baseInjuryRate);
 
 		// sdPerSqrtTime was measured in simulated games with default settings, and a faster pace means more possessions per minute. sdNoTime is higher than measured, because one goal can swing the margin late and trailing teams pull their goalie, so a 2 goal lead late in the game is not garbage time. With these values, teams start rolling their lines more evenly with about a 4 goal lead entering the 3rd period or 3 with 5 minutes left, and they roll all 4 lines evenly with about 5 goals entering the 3rd or 4 with 5 minutes left.
-		this.garbageTime = new GarbageTime({
-			sdPerSqrtTime: 0.31 * Math.sqrt(g.get("pace")),
-			sdNoTime: 1,
-			zStart: 2,
-			zFull: 3,
-		});
+		this.garbageTime = new GarbageTime(
+			{
+				sdPerSqrtTime: 0.31 * Math.sqrt(g.get("pace")),
+				sdNoTime: 1,
+				zStart: 2,
+				zFull: 3,
+			},
+			teams,
+		);
 
 		this.synergyFactor = 1;
 
@@ -1505,10 +1508,11 @@ class GameSim extends GameSimBase {
 
 		if (!this.allStarGame) {
 			// Roll all 4 lines evenly in garbage time, and lean on the top 3 lines late in close games
-			const probSkip3rdLine = 0.1 * (1 - this.garbageTime.level);
+			const restLevel = this.garbageTime.getRestLevel(t);
+			const probSkip3rdLine = 0.1 * (1 - restLevel);
 			const probSkip4thLine = this.isCloseAndLate()
 				? 0.9
-				: 0.5 * (1 - this.garbageTime.level);
+				: 0.5 * (1 - restLevel);
 
 			// Sometimes skip the 3rd line of forwards
 			if (

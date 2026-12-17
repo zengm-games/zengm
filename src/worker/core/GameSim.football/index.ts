@@ -234,12 +234,15 @@ class GameSim extends GameSimBase {
 		this.initInjuryRates(this.team, this.baseInjuryRate);
 
 		// sdPerSqrtTime and sdNoTime were measured in simulated games with default settings, and a faster pace means more plays per minute. NFL teams only pull their starters in big blowouts, so with these values backups start mixing in with about a 28 point lead and 10 minutes left or 21 and 5, and starters are all out with about 28 and 6 or 21 and 2.
-		this.garbageTime = new GarbageTime({
-			sdPerSqrtTime: 1.7 * Math.sqrt(g.get("pace")),
-			sdNoTime: 3,
-			zStart: 4.5,
-			zFull: 5.5,
-		});
+		this.garbageTime = new GarbageTime(
+			{
+				sdPerSqrtTime: 1.7 * Math.sqrt(g.get("pace")),
+				sdNoTime: 3,
+				zStart: 4.5,
+				zFull: 5.5,
+			},
+			teams,
+		);
 
 		this.playersOnField = [{}, {}];
 
@@ -1458,7 +1461,7 @@ class GameSim extends GameSimBase {
 
 						// These positions already rotate, so backups can gradually take over in garbage time
 						if (p.stat.gs > 0) {
-							probPlay *= 1 - this.garbageTime.level;
+							probPlay *= 1 - this.garbageTime.getRestLevel(t);
 						}
 
 						if (Math.random() < probPlay) {
@@ -1481,7 +1484,7 @@ class GameSim extends GameSimBase {
 					}
 
 					// Starters at other positions, like QB and OL, come out once the game is completely decided. Kickers and punters don't start (gs), so they stay in.
-					const restStarters = this.garbageTime.level === 1;
+					const restStarters = this.garbageTime.getRestLevel(t) === 1;
 
 					for (let depthIndex = 0; depthIndex < depth.length; depthIndex++) {
 						if (players.length >= numPlayers) {

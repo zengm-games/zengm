@@ -2242,6 +2242,9 @@ export type Team = {
 	// Optional because no upgrade
 	autoTicketPrice?: boolean;
 
+	// Optional because no upgrade, undefined is the same as true
+	restInGarbageTime?: boolean;
+
 	// Optional because no upgrade. Otherwise, would make this empty array by default
 	retiredJerseyNumbers?: {
 		number: string;

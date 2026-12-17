@@ -202,6 +202,11 @@ const ROW_STYLE = {
 	display: "grid",
 	gridColumn: "1 / -1",
 	gridTemplateColumns: "subgrid",
+
+	// Chrome 117 and Safari 16 subgrid support and then can remove these. Browsers without it ignore gridTemplateColumns above and use these equal width columns instead, which still line up between rows. No effect in browsers with subgrid.
+	gridAutoFlow: "column",
+	gridAutoColumns: "1fr",
+	columnGap: "inherit",
 };
 
 // In the last column, which takes up any extra width

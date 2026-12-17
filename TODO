@@ -2058,8 +2058,6 @@ from survey
 - people really like looking back at history
 - people really want better playing time control
 - team comparison should be better
-- better international name options
-- player mood revamp (bigger contract, ring-chasing, etc)
 
 fuzz/scouting revamp
 - prospects and young players only
@@ -2095,7 +2093,6 @@ FBGM
   - i can't reproduce this
 - 0 game injury persists after game https://discord.com/channels/@me/769709600353681429/779898060947587114
 - multiple QBs problem
-  - switch from top value to top change in team rating, for both draft and FA
   - https://github.com/nicidob/fbgm/blob/master/how_to_select.ipynb
     - https://discord.com/channels/290013534023057409/290015468939640832/805212769841446932
     - https://discord.com/channels/290013534023057409/290015468939640832/805215950516256779

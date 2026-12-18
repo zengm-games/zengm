@@ -121,7 +121,7 @@
 		"rollup-plugin-visualizer": "7.3.0",
 		"sass-embedded": "1.78.0",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
-		"typescript-7": "npm:typescript@7.0.2",
+		"typescript-7": "npm:typescript@7.1.2",
 		"vitest": "5.1.2",
 		"workbox-build": "7.4.1"
 	},

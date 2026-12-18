@@ -195,21 +195,6 @@ if (!Array.prototype.toSorted) {
 }
 
 // Chrome 153, Firefox 148, Safari ?
-type IterValue<T> =
-	T extends Iterable<infer U> ? U : T extends Iterator<infer U> ? U : never;
-type ZipValues<T extends readonly unknown[]> = {
-	[K in keyof T]: IterValue<T[K]>;
-};
-declare global {
-	interface IteratorConstructor {
-		zip<const T extends readonly Iterable<unknown>[]>(
-			iterables: T,
-			options?: {
-				mode: "shortest" | "strict";
-			},
-		): IterableIterator<ZipValues<T>>;
-	}
-}
 if (
 	typeof Iterator === "undefined" ||
 	Iterator === undefined ||
@@ -218,8 +203,15 @@ if (
 	(globalThis as any).Iterator = {};
 }
 if (!Iterator.zip) {
-	Iterator.zip = (iterables, options) => {
+	// Only supports arrays of iterables, and not mode "longest"
+	const zip = (
+		iterables: readonly Iterable<unknown>[],
+		options?: { mode?: "shortest" | "strict" | "longest" },
+	) => {
 		const mode = options?.mode ?? "shortest";
+		if (mode === "longest") {
+			throw new Error('Iterator.zip polyfill does not support mode "longest"');
+		}
 		const iters = iterables.map((iterable) => iterable[Symbol.iterator]());
 
 		if (iters.length === 0) {
@@ -307,6 +299,7 @@ if (!Iterator.zip) {
 			},
 		} as any;
 	};
+	Iterator.zip = zip as typeof Iterator.zip;
 }
 
 // Chrome 110, Safari 16
@@ -339,11 +332,6 @@ if (!Promise.withResolvers) {
 }
 
 // Chrome 147, Firefox 137, Safari 26.2
-declare global {
-	interface Math {
-		sumPrecise(items: Iterable<number>): number;
-	}
-}
 if (!Math.sumPrecise) {
 	// Not actually precise, just a basic sum
 	Math.sumPrecise = (items) => {

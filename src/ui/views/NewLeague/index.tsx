@@ -70,6 +70,7 @@ import { realtimeUpdate } from "../../util/realtimeUpdate.ts";
 import { applyRealTeamInfo } from "../../../common/applyRealTeamInfo.ts";
 import { gameAttributesArrayToObject } from "../../../common/gameAttributesArrayToObject.ts";
 import { unwrapGameAttribute } from "../../../common/unwrapGameAttribute.ts";
+import { getRealPlayersPhase } from "../../../common/getRealPlayersPhase.ts";
 
 type Screen = "default" | "teams" | "settings";
 
@@ -225,47 +226,31 @@ const formatDate = (date: string) => {
 	});
 };
 
+const getPhaseText = (phase: Phase) =>
+	helpers.upperCaseFirstLetter(PHASE_TEXT[phase]);
+
 const getPhases = (
 	season: number,
 	phase: Phase,
 	inProgressSeason: LeagueInfo["inProgressSeason"],
 ) => {
 	const phases: { key: Phase; value: string }[] = [
-		{
-			key: PHASE.PRESEASON,
-			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.PRESEASON]),
-		},
-		{
-			key: PHASE.PLAYOFFS,
-			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.PLAYOFFS]),
-		},
-		{
-			key: PHASE.DRAFT_LOTTERY,
-			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.DRAFT_LOTTERY]),
-		},
-		{
-			key: PHASE.DRAFT,
-			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.DRAFT]),
-		},
-		{
-			key: PHASE.AFTER_DRAFT,
-			value: helpers.upperCaseFirstLetter(PHASE_TEXT[PHASE.AFTER_DRAFT]),
-		},
-	];
+		PHASE.PRESEASON,
+		PHASE.PLAYOFFS,
+		PHASE.DRAFT_LOTTERY,
+		PHASE.DRAFT,
+		PHASE.AFTER_DRAFT,
+	].map((key) => ({ key, value: getPhaseText(key) }));
 
-	// Only possible for the season currently being played, but also show it when it's selected, otherwise the select would show some other phase
-	const regularSeasonText = helpers.upperCaseFirstLetter(
-		PHASE_TEXT[PHASE.REGULAR_SEASON],
-	);
-	if (inProgressSeason?.season === season) {
+	// Only possible for the season currently being played. It can also be selected before the initial league info is loaded, when it's not known yet if it's possible, and then it needs to be shown, otherwise the select would show some other phase.
+	const canStartInRegularSeason = inProgressSeason?.season === season;
+	if (canStartInRegularSeason || phase === PHASE.REGULAR_SEASON) {
+		const text = getPhaseText(PHASE.REGULAR_SEASON);
 		phases.splice(1, 0, {
 			key: PHASE.REGULAR_SEASON,
-			value: `${regularSeasonText} (${formatDate(inProgressSeason.date)})`,
-		});
-	} else if (phase === PHASE.REGULAR_SEASON) {
-		phases.splice(1, 0, {
-			key: PHASE.REGULAR_SEASON,
-			value: regularSeasonText,
+			value: canStartInRegularSeason
+				? `Today (${formatDate(inProgressSeason.date)})`
+				: text,
 		});
 	}
 
@@ -392,6 +377,7 @@ type Action =
 	| {
 			type: "newLeagueInfo";
 			allKeys: string[];
+			phase: Phase | undefined;
 			inProgressSeason: LeagueInfo["inProgressSeason"];
 			teams: NewLeagueTeam[];
 			gameAttributes: Record<string, unknown>;
@@ -596,6 +582,15 @@ const reducer = (state: State, action: Action): State => {
 			return {
 				...state,
 				season: action.season,
+
+				// Before the initial league info is loaded, it's not known which phases are possible. Then the phase is fixed in newLeagueInfo.
+				phase: state.pendingInitialLeagueInfo
+					? state.phase
+					: getRealPlayersPhase({
+							inProgressSeason: state.inProgressSeason?.season,
+							phase: state.phase,
+							season: action.season,
+						}),
 			};
 
 		case "setTeams": {
@@ -760,6 +755,7 @@ const reducer = (state: State, action: Action): State => {
 				tid,
 				pendingInitialLeagueInfo: false,
 				inProgressSeason: action.inProgressSeason,
+				phase: action.phase ?? state.phase,
 				settings: newSettings,
 				rebuildAbbrevPending: undefined,
 			};
@@ -843,7 +839,11 @@ const NewLeague = (props: View<"newLeague">) => {
 					safeLocalStorage.getItem("prevPhase") ?? "",
 				) as any;
 				if (Number.isNaN(phase)) {
-					phase = PHASE.PRESEASON;
+					// Start today, for new users, while the real regular season is in progress
+					phase =
+						REAL_PLAYERS_INFO?.MAX_PHASE === PHASE.REGULAR_SEASON
+							? PHASE.REGULAR_SEASON
+							: PHASE.PRESEASON;
 				}
 			}
 
@@ -1126,6 +1126,7 @@ const NewLeague = (props: View<"newLeague">) => {
 			dispatch({
 				type: "newLeagueInfo",
 				allKeys: leagueInfo.stores,
+				phase: leagueInfo.phase,
 				inProgressSeason: leagueInfo.inProgressSeason,
 				teams: applyRealTeamInfos(
 					newTeams,
@@ -1330,17 +1331,7 @@ const NewLeague = (props: View<"newLeague">) => {
 		invalidSeasonPhaseMessage =
 			"Starting after the playoffs is not yet supported for seasons where league mergers occurred.";
 	}
-	if (state.phase === PHASE.REGULAR_SEASON) {
-		if (
-			!state.pendingInitialLeagueInfo &&
-			state.inProgressSeason?.season !== state.season
-		) {
-			invalidSeasonPhaseMessage =
-				state.inProgressSeason === undefined
-					? "No regular season in progress."
-					: `Starting in the regular season is only possible for ${state.inProgressSeason.season}.`;
-		}
-	} else if (
+	if (
 		REAL_PLAYERS_INFO &&
 		state.season === REAL_PLAYERS_INFO.MAX_SEASON &&
 		state.phase > REAL_PLAYERS_INFO.MAX_PHASE

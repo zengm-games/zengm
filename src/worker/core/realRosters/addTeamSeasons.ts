@@ -69,6 +69,7 @@ export const addTeamSeasons = ({
 	// Keys are abbrevs
 	teamSeasons: Record<string, BasketballTeamSeason>;
 }) => {
+	const regularSeasonComplete = playoffSeries !== undefined;
 	const champTid =
 		playoffSeries && playoffsComplete ? getChampTid(playoffSeries) : undefined;
 
@@ -89,7 +90,7 @@ export const addTeamSeasons = ({
 		for (const key of RECORD_KEYS) {
 			teamSeason[key] = teamSeasonData[key];
 		}
-		if (playoffSeries) {
+		if (regularSeasonComplete) {
 			// While the season is in progress, leave this at 0 because it's only used for average attendance, and attendance of the games already played is not known
 			teamSeason.gpHome = teamSeason.wonHome + teamSeason.lostHome;
 		}
@@ -127,21 +128,11 @@ export const addTeamSeasons = ({
 		const teamStats = basketballStats?.teamStats[season]?.[abbrev];
 		if (teamStats) {
 			t2.stats ??= [];
-			if (teamStats.regularSeason) {
-				t2.stats.push({
-					...teamStats.regularSeason,
-					tid: t.tid,
-					season,
-					playoffs: false,
-				});
-			}
-			if (teamStats.playoffs && playoffsComplete) {
-				t2.stats.push({
-					...teamStats.playoffs,
-					tid: t.tid,
-					season,
-					playoffs: true,
-				});
+			for (const playoffs of playoffsComplete ? [false, true] : [false]) {
+				const row = teamStats[playoffs ? "playoffs" : "regularSeason"];
+				if (row) {
+					t2.stats.push({ ...row, tid: t.tid, season, playoffs });
+				}
 			}
 		}
 	}

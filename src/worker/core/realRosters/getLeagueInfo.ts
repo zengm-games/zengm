@@ -1,3 +1,4 @@
+import { getRealPlayersPhase } from "../../../common/getRealPlayersPhase.ts";
 import loadDataBasketball from "./loadData.basketball.ts";
 import formatScheduledEvents from "./formatScheduledEvents.ts";
 import { REAL_PLAYERS_INFO } from "../../../common/constants.ts";
@@ -57,12 +58,28 @@ const getLeagueInfo = async (options: GetLeagueOptions) => {
 	];
 
 	if (options.type === "real") {
+		// The season currently being played is the only one that can start in the regular season
+		const inProgressSeason = basketball.inProgressSeason
+			? {
+					season: basketball.inProgressSeason.season,
+					date: basketball.inProgressSeason.date,
+				}
+			: undefined;
+
+		// Returned so the UI can show the phase that was actually used
+		const phase = getRealPlayersPhase({
+			inProgressSeason: inProgressSeason?.season,
+			phase: options.phase,
+			season: options.season,
+		});
+		const realOptions = { ...options, phase };
+
 		const { initialGameAttributes, initialTeams } = formatScheduledEvents(
 			scheduledEventsAll,
 			{
 				keepAllTeams: options.realStats === "all",
 				season: options.season,
-				phase: options.phase,
+				phase,
 			},
 		);
 
@@ -80,28 +97,24 @@ const getLeagueInfo = async (options: GetLeagueOptions) => {
 			stores.push("draftPicks");
 		}
 
-		// The season currently being played is the only one that can start in the regular season
-		const inProgressSeason = basketball.inProgressSeason
-			? {
-					season: basketball.inProgressSeason.season,
-					date: basketball.inProgressSeason.date,
-				}
-			: undefined;
-
-		const gameAttributes = getGameAttributes(initialGameAttributes, options);
+		const gameAttributes = getGameAttributes(
+			initialGameAttributes,
+			realOptions,
+		);
 		const teams = initialTeams.filter((t) => !t.disabled);
 
 		if (options.includeSeasonInfo) {
 			return {
 				gameAttributes,
 				inProgressSeason,
+				phase,
 				startingSeason: options.season,
 				stores,
 				teams: await addSeasonInfoToTeams(
 					teams,
 					basketball,
 					gameAttributes,
-					options,
+					realOptions,
 				),
 			};
 		}
@@ -109,6 +122,7 @@ const getLeagueInfo = async (options: GetLeagueOptions) => {
 		return {
 			gameAttributes,
 			inProgressSeason,
+			phase,
 			startingSeason: options.season,
 			stores,
 			teams,

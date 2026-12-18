@@ -1,4 +1,4 @@
-import type { Conf, Div, Player } from "../../../common/types.ts";
+import type { Conf, Div, Phase, Player } from "../../../common/types.ts";
 import type { ExhibitionTeam } from "../Exhibition/index.tsx";
 
 // Keep in sync with BASIC_TEAM_KEYS
@@ -36,6 +36,9 @@ export type LeagueInfo = {
 		divs: Div[];
 	};
 	teams: NewLeagueTeamWithoutRank[];
+
+	// Only for real players leagues. The phase can be different than the one requested, if that one is not possible.
+	phase?: Phase;
 
 	// Only for real players leagues, while a real regular season is in progress
 	inProgressSeason?: {

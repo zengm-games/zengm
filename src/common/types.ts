@@ -1988,6 +1988,14 @@ export type Local = {
 		}[];
 		eliteBallKnowerMode: boolean;
 		lockTopPlayers: boolean;
+		source:
+			| {
+					type: "real";
+			  }
+			| {
+					type: "league";
+					lid: number;
+			  };
 		lifelinesUsed: {
 			newTeam: boolean;
 			newSeason: boolean;
@@ -2007,7 +2015,7 @@ export type Local = {
 						otl: number;
 						roundsWonText?: string;
 					};
-					srID: string;
+					srID?: string;
 			  } & Pick<
 					Team,
 					"abbrev" | "imgURL" | "imgURLSmall" | "name" | "region" | "tid"

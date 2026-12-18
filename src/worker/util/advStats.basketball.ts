@@ -115,6 +115,7 @@ const calculatePER = (
 	const aPER: number[] = [];
 	const mins: number[] = [];
 	league.aPER = 0;
+	let totalMin = 0;
 
 	const factor =
 		2 / 3 - (0.5 * (league.ast / league.fg)) / (2 * (league.fg / league.ft));
@@ -156,10 +157,12 @@ const calculatePER = (
 
 		aPER[i] = paceAdj[t.tid]! * uPER;
 		league.aPER += aPER[i] * p.stats.min;
+		totalMin += p.stats.min;
 		mins[i] = p.stats.min; // Save for EWA calculation
 	}
 
-	league.aPER /= league.gp * 5 * helpers.effectiveGameLength();
+	// Normalize by the minutes of the players included here, not by total league minutes from team stats, because players only count their stats row for their current team. Those can cover far fewer minutes than the team stats, like after shuffling rosters in a league with real stats for the current season, where everyone starts a new stats row.
+	league.aPER = totalMin > 0 ? league.aPER / totalMin : 0;
 	const PER = aPER.map((num) => num * (15 / league.aPER));
 
 	// Estimated Wins Added http://insider.espn.go.com/nba/hollinger/statistics

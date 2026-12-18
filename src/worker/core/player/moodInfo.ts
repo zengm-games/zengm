@@ -100,10 +100,8 @@ const moodInfo = async (
 
 	let contractAmount = overrides.contractAmount ?? contract.amount;
 
-	// Up to 50% penalty for bad mood, except if this is a rookie contract
-	const autoRookieContract =
-		components.rookieContract > 0 && g.get("draftPickAutoContract");
-	if (!autoRookieContract && contractAmount > g.get("minContract")) {
+	// Up to 50% penalty for bad mood, except if this is a rookie contract, which AI teams sign at his contract demand, so the user should too
+	if (!contract.rookie && contractAmount > g.get("minContract")) {
 		contractAmount *= helpers.bound(1 + (0.5 * -sumComponents) / 10, 1, 1.5);
 	}
 

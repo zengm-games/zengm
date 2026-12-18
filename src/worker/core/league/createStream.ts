@@ -1563,19 +1563,9 @@ const afterDBStream = async ({
 		for (const p of extraFromStream.activePlayers) {
 			p.transactions = [];
 
+			// Stats stay with the team the player was on, like after a trade. A row for the new team is added after the first game for it.
 			if (p.tid > PLAYER.FREE_AGENT) {
 				p.tid = playerTids.pop()!;
-
-				const lastStats = p.stats?.at(-1);
-				if (lastStats) {
-					lastStats.tid = p.tid;
-
-					if (p.statsTids) {
-						p.statsTids.push(p.tid);
-					} else {
-						p.statsTids = [p.tid];
-					}
-				}
 			}
 		}
 	}

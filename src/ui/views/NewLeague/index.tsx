@@ -242,15 +242,14 @@ const getPhases = (
 		PHASE.AFTER_DRAFT,
 	].map((key) => ({ key, value: getPhaseText(key) }));
 
-	// Only possible for the season currently being played. It can also be selected before the initial league info is loaded, when it's not known yet if it's possible, and then it needs to be shown, otherwise the select would show some other phase.
+	// Only possible for the season currently being played. It can also be selected before the initial league info is loaded, when it's not known yet if it's possible or what the date is, and then it needs to be shown, otherwise the select would show some other phase.
 	const canStartInRegularSeason = inProgressSeason?.season === season;
 	if (canStartInRegularSeason || phase === PHASE.REGULAR_SEASON) {
-		const text = getPhaseText(PHASE.REGULAR_SEASON);
 		phases.splice(1, 0, {
 			key: PHASE.REGULAR_SEASON,
 			value: canStartInRegularSeason
 				? `Today (${formatDate(inProgressSeason.date)})`
-				: text,
+				: "Today",
 		});
 	}
 

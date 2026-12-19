@@ -81,23 +81,26 @@ const TeamLogo = ({
 		timeouts?: number;
 	};
 }) => {
-	return t.imgURL !== undefined && t.imgURL !== "" ? (
+	// Always render the outer div, so the score stays centered when only one team has a logo
+	return (
 		<div className="w-100 d-none d-lg-flex justify-content-center">
-			<div>
-				<TeamNameLink
-					season={season}
-					t={t}
-					className="d-flex align-items-center justify-content-center"
-					style={{ height: 100, width: 120 }}
-				>
-					<img className="mw-100 mh-100" src={t.imgURL} alt="" />
-				</TeamNameLink>
-				<div className="mt-1 mb-3 fw-bold text-center">
-					{helpers.formatRecord(t)}
+			{t.imgURL !== undefined && t.imgURL !== "" ? (
+				<div>
+					<TeamNameLink
+						season={season}
+						t={t}
+						className="d-flex align-items-center justify-content-center"
+						style={{ height: 100, width: 120 }}
+					>
+						<img className="mw-100 mh-100" src={t.imgURL} alt="" />
+					</TeamNameLink>
+					<div className="mt-1 mb-3 fw-bold text-center">
+						{helpers.formatRecord(t)}
+					</div>
 				</div>
-			</div>
+			) : null}
 		</div>
-	) : null;
+	);
 };
 
 // Historical games will have boxScore.won.name and boxScore.lost.name so use that for ordering (winner first), but live games won't, so for them show the away team first. This is hacky, because the existence of this property is just a historical coincidence, and maybe it'll change in the future.

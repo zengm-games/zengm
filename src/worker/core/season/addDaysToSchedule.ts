@@ -11,12 +11,13 @@ const addDaysToSchedule = (
 		awayTid: number;
 	}[],
 	existingGames?: Game[],
+	firstDay = 1,
 ): ScheduleGameWithoutKey[] => {
 	const dayTids = new Set<number>();
 	let prevDayAllStarGame = false;
 	let prevDayTradeDeadline = false;
 
-	let day = 1;
+	let day = firstDay;
 
 	// If there are other games in already played this season, start after that day
 	if (existingGames) {

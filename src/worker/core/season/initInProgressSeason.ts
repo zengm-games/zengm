@@ -3,7 +3,9 @@ import { isTradeDeadline } from "../../../common/specialGames.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers } from "../../util/index.ts";
 import { league } from "../index.ts";
-import { addSpecialGamesToRemainingSchedule } from "./addSpecialGamesToRemainingSchedule.ts";
+import addDaysToSchedule from "./addDaysToSchedule.ts";
+import { addSpecialGames } from "./newSchedule.ts";
+import { packSchedule } from "./packSchedule.ts";
 
 /**
  * For a new league that starts with some of the regular season already played. The database already has the records, stats, and remaining games. This handles the other things that normally happen when the regular season starts or when games are played.
@@ -30,13 +32,15 @@ export const initInProgressSeason = async () => {
 		await idb.cache.teamSeasons.put(teamSeason);
 	}
 
-	const schedule = addSpecialGamesToRemainingSchedule(
-		(await idb.cache.schedule.getAll()).map(({ homeTid, awayTid, day }) => ({
-			homeTid,
-			awayTid,
-			day,
-		})),
-		numGamesPlayed,
+	const realSchedule = await idb.cache.schedule.getAll();
+	const tids = packSchedule(
+		realSchedule.map(({ homeTid, awayTid }) => [homeTid, awayTid]),
+	);
+	addSpecialGames(tids, numGamesPlayed);
+	const schedule = addDaysToSchedule(
+		tids.map(([homeTid, awayTid]) => ({ homeTid, awayTid })),
+		undefined,
+		realSchedule[0]?.day,
 	);
 	await idb.cache.schedule.clear();
 	await idb.cache.schedule.addAll(schedule);

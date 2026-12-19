@@ -13,11 +13,18 @@ type ScheduleTeam = {
 	tid: number;
 };
 
-// Adds the trade deadline and All-Star Game to the regular season matchups, in place
-const addSpecialGames = (tids: [number, number][]) => {
+// Adds the trade deadline and All-Star Game to the regular season matchups, in place. If some games were already played, then tids is just the remaining games, and special games that would have happened already are left out.
+export const addSpecialGames = (
+	tids: [number, number][],
+	numGamesPlayed = 0,
+) => {
 	for (const specialGame of getSpecialGames()) {
-		const ind = Math.round(specialGame.fraction * tids.length);
-		tids.splice(ind, 0, [...specialGame.tids]);
+		const ind =
+			Math.round(specialGame.fraction * (numGamesPlayed + tids.length)) -
+			numGamesPlayed;
+		if (ind >= 0) {
+			tids.splice(ind, 0, [...specialGame.tids]);
+		}
 	}
 };
 

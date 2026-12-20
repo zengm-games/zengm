@@ -149699,8 +149699,28 @@
         "season": 2022
       },
       {
+        "abbrev": "NOL",
+        "originalAbbrev": "LAL",
+        "range": [
+          null,
+          [
+            2021,
+            5
+          ]
+        ],
+        "round": 1,
+        "season": 2022
+      },
+      {
         "abbrev": "MEM",
         "originalAbbrev": "LAL",
+        "range": [
+          [
+            2021,
+            6
+          ],
+          null
+        ],
         "round": 1,
         "season": 2022
       },
@@ -150281,8 +150301,28 @@
         "season": 2023
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "OKC",
+        "range": [
+          null,
+          [
+            2021,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2023
+      },
+      {
         "abbrev": "BOS",
         "originalAbbrev": "OKC",
+        "range": [
+          [
+            2021,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2023
       },
@@ -150887,8 +150927,28 @@
         "season": 2025
       },
       {
+        "abbrev": "BOS",
+        "originalAbbrev": "BOS",
+        "range": [
+          null,
+          [
+            2021,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2025
+      },
+      {
         "abbrev": "OKC",
         "originalAbbrev": "BOS",
+        "range": [
+          [
+            2021,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2025
       },
@@ -152357,8 +152417,28 @@
         "season": 2023
       },
       {
+        "abbrev": "CHI",
+        "originalAbbrev": "POR",
+        "range": [
+          null,
+          [
+            2022,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2023
+      },
+      {
         "abbrev": "POR",
         "originalAbbrev": "POR",
+        "range": [
+          [
+            2022,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2023
       },
@@ -153029,8 +153109,28 @@
         "season": 2025
       },
       {
-        "abbrev": "DET",
+        "abbrev": "POR",
         "originalAbbrev": "MIL",
+        "range": [
+          null,
+          [
+            2022,
+            5
+          ]
+        ],
+        "round": 1,
+        "season": 2025
+      },
+      {
+        "abbrev": "NYC",
+        "originalAbbrev": "MIL",
+        "range": [
+          [
+            2022,
+            6
+          ],
+          null
+        ],
         "round": 1,
         "season": 2025
       },
@@ -153161,8 +153261,28 @@
         "season": 2025
       },
       {
+        "abbrev": "POR",
+        "originalAbbrev": "DET",
+        "range": [
+          null,
+          [
+            2022,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2025
+      },
+      {
         "abbrev": "DET",
         "originalAbbrev": "DET",
+        "range": [
+          [
+            2022,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2025
       },
@@ -153617,8 +153737,28 @@
         "season": 2026
       },
       {
+        "abbrev": "POR",
+        "originalAbbrev": "POR",
+        "range": [
+          null,
+          [
+            2022,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2026
+      },
+      {
         "abbrev": "DET",
         "originalAbbrev": "POR",
+        "range": [
+          [
+            2022,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2026
       },
@@ -154986,8 +155126,28 @@
         "season": 2024
       },
       {
+        "abbrev": "MEM",
+        "originalAbbrev": "GS",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2024
+      },
+      {
         "abbrev": "BOS",
         "originalAbbrev": "GS",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2024
       },
@@ -155004,8 +155164,28 @@
         "season": 2024
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "LAC",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2024
+      },
+      {
         "abbrev": "IND",
         "originalAbbrev": "LAC",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2024
       },
@@ -155214,8 +155394,28 @@
         "season": 2024
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2024
+      },
+      {
         "abbrev": "DEN",
         "originalAbbrev": "MIN",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2024
       },
@@ -155250,8 +155450,28 @@
         "season": 2024
       },
       {
+        "abbrev": "PHO",
+        "originalAbbrev": "PHO",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2024
+      },
+      {
         "abbrev": "WAS",
         "originalAbbrev": "PHO",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2024
       },
@@ -155388,7 +155608,7 @@
         "season": 2025
       },
       {
-        "abbrev": "POR",
+        "abbrev": "NYC",
         "originalAbbrev": "MIL",
         "round": 1,
         "season": 2025
@@ -155520,8 +155740,28 @@
         "season": 2025
       },
       {
-        "abbrev": "POR",
+        "abbrev": "DET",
         "originalAbbrev": "DET",
+        "range": [
+          null,
+          [
+            2023,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2025
+      },
+      {
+        "abbrev": "BOS",
+        "originalAbbrev": "DET",
+        "range": [
+          [
+            2023,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2025
       },
@@ -155610,8 +155850,28 @@
         "season": 2025
       },
       {
+        "abbrev": "PHO",
+        "originalAbbrev": "PHO",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2025
+      },
+      {
         "abbrev": "WAS",
         "originalAbbrev": "PHO",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2025
       },
@@ -155970,14 +156230,54 @@
         "season": 2026
       },
       {
-        "abbrev": "WAS",
+        "abbrev": "PHO",
         "originalAbbrev": "PHO",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
         "round": 2,
         "season": 2026
       },
       {
-        "abbrev": "POR",
+        "abbrev": "WAS",
+        "originalAbbrev": "PHO",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
+        "round": 2,
+        "season": 2026
+      },
+      {
+        "abbrev": "DET",
         "originalAbbrev": "POR",
+        "range": [
+          null,
+          [
+            2023,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2026
+      },
+      {
+        "abbrev": "BOS",
+        "originalAbbrev": "POR",
+        "range": [
+          [
+            2023,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2026
       },
@@ -156330,8 +156630,28 @@
         "season": 2027
       },
       {
+        "abbrev": "PHO",
+        "originalAbbrev": "PHO",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2027
+      },
+      {
         "abbrev": "WAS",
         "originalAbbrev": "PHO",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2027
       },
@@ -156690,8 +157010,28 @@
         "season": 2028
       },
       {
+        "abbrev": "PHO",
+        "originalAbbrev": "PHO",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2028
+      },
+      {
         "abbrev": "WAS",
         "originalAbbrev": "PHO",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2028
       },
@@ -156774,8 +157114,28 @@
         "season": 2029
       },
       {
+        "abbrev": "DEN",
+        "originalAbbrev": "DEN",
+        "range": [
+          null,
+          [
+            2023,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2029
+      },
+      {
         "abbrev": "OKC",
         "originalAbbrev": "DEN",
+        "range": [
+          [
+            2023,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2029
       },
@@ -157651,8 +158011,28 @@
         "season": 2025
       },
       {
+        "abbrev": "NYC",
+        "originalAbbrev": "MIL",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2025
+      },
+      {
         "abbrev": "BKN",
         "originalAbbrev": "MIL",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2025
       },
@@ -157669,8 +158049,28 @@
         "season": 2025
       },
       {
+        "abbrev": "NYC",
+        "originalAbbrev": "NYC",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2025
+      },
+      {
         "abbrev": "BKN",
         "originalAbbrev": "NYC",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2025
       },
@@ -157819,8 +158219,28 @@
         "season": 2025
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "MEM",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2025
+      },
+      {
         "abbrev": "NYC",
         "originalAbbrev": "MEM",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2025
       },
@@ -157897,8 +158317,28 @@
         "season": 2025
       },
       {
+        "abbrev": "DAL",
+        "originalAbbrev": "TOR",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2025
+      },
+      {
         "abbrev": "DET",
         "originalAbbrev": "TOR",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2025
       },
@@ -157927,8 +158367,28 @@
         "season": 2026
       },
       {
+        "abbrev": "HOU",
+        "originalAbbrev": "BKN",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2026
+      },
+      {
         "abbrev": "BKN",
         "originalAbbrev": "BKN",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2026
       },
@@ -158107,8 +158567,28 @@
         "season": 2026
       },
       {
+        "abbrev": "BKN",
+        "originalAbbrev": "BKN",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2026
+      },
+      {
         "abbrev": "NYC",
         "originalAbbrev": "BKN",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2026
       },
@@ -158137,8 +158617,28 @@
         "season": 2026
       },
       {
+        "abbrev": "DEN",
+        "originalAbbrev": "DEN",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2026
+      },
+      {
         "abbrev": "PHO",
         "originalAbbrev": "DEN",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2026
       },
@@ -158149,8 +158649,28 @@
         "season": 2026
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "GS",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2026
+      },
+      {
         "abbrev": "NYC",
         "originalAbbrev": "GS",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2026
       },
@@ -158389,8 +158909,28 @@
         "season": 2027
       },
       {
+        "abbrev": "NYC",
+        "originalAbbrev": "NYC",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2027
+      },
+      {
         "abbrev": "BKN",
         "originalAbbrev": "NYC",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2027
       },
@@ -158413,8 +158953,28 @@
         "season": 2027
       },
       {
+        "abbrev": "BKN",
+        "originalAbbrev": "PHO",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2027
+      },
+      {
         "abbrev": "HOU",
         "originalAbbrev": "PHO",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2027
       },
@@ -158515,14 +159075,54 @@
         "season": 2027
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "HOU",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2027
+      },
+      {
         "abbrev": "NYC",
         "originalAbbrev": "HOU",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
+        "round": 2,
+        "season": 2027
+      },
+      {
+        "abbrev": "OKC",
+        "originalAbbrev": "IND",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
         "round": 2,
         "season": 2027
       },
       {
         "abbrev": "NYC",
         "originalAbbrev": "IND",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2027
       },
@@ -158557,8 +159157,28 @@
         "season": 2027
       },
       {
+        "abbrev": "OKC",
+        "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2024,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2027
+      },
+      {
         "abbrev": "NYC",
         "originalAbbrev": "MIN",
+        "range": [
+          [
+            2024,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2027
       },
@@ -159091,8 +159711,28 @@
         "season": 2029
       },
       {
+        "abbrev": "POR",
+        "originalAbbrev": "MIL",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2029
+      },
+      {
         "abbrev": "WAS",
         "originalAbbrev": "MIL",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2029
       },
@@ -159109,8 +159749,28 @@
         "season": 2029
       },
       {
+        "abbrev": "NYC",
+        "originalAbbrev": "NYC",
+        "range": [
+          null,
+          [
+            2024,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2029
+      },
+      {
         "abbrev": "BKN",
         "originalAbbrev": "NYC",
+        "range": [
+          [
+            2024,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2029
       },
@@ -160722,8 +161382,28 @@
         "season": 2026
       },
       {
+        "abbrev": "NOL",
+        "originalAbbrev": "IND",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2026
+      },
+      {
         "abbrev": "IND",
         "originalAbbrev": "IND",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2026
       },
@@ -160782,8 +161462,28 @@
         "season": 2026
       },
       {
+        "abbrev": "ORL",
+        "originalAbbrev": "ORL",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2026
+      },
+      {
         "abbrev": "MEM",
         "originalAbbrev": "ORL",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2026
       },
@@ -161172,8 +161872,28 @@
         "season": 2027
       },
       {
+        "abbrev": "SAC",
+        "originalAbbrev": "SA",
+        "range": [
+          null,
+          [
+            2025,
+            5
+          ]
+        ],
+        "round": 1,
+        "season": 2027
+      },
+      {
         "abbrev": "OKC",
         "originalAbbrev": "SA",
+        "range": [
+          [
+            2025,
+            6
+          ],
+          null
+        ],
         "round": 1,
         "season": 2027
       },
@@ -161502,8 +162222,28 @@
         "season": 2028
       },
       {
+        "abbrev": "ORL",
+        "originalAbbrev": "ORL",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2028
+      },
+      {
         "abbrev": "MEM",
         "originalAbbrev": "ORL",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2028
       },
@@ -162222,8 +162962,28 @@
         "season": 2030
       },
       {
+        "abbrev": "ORL",
+        "originalAbbrev": "ORL",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2030
+      },
+      {
         "abbrev": "MEM",
         "originalAbbrev": "ORL",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2030
       },
@@ -162282,8 +163042,28 @@
         "season": 2030
       },
       {
+        "abbrev": "HOU",
+        "originalAbbrev": "BOS",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2030
+      },
+      {
         "abbrev": "PHO",
         "originalAbbrev": "BOS",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2030
       },
@@ -162390,8 +163170,28 @@
         "season": 2030
       },
       {
+        "abbrev": "POR",
+        "originalAbbrev": "NYC",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2030
+      },
+      {
         "abbrev": "BOS",
         "originalAbbrev": "NYC",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2030
       },
@@ -162426,8 +163226,28 @@
         "season": 2030
       },
       {
+        "abbrev": "IND",
+        "originalAbbrev": "SAC",
+        "range": [
+          null,
+          [
+            2025,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2030
+      },
+      {
         "abbrev": "SA",
         "originalAbbrev": "SAC",
+        "range": [
+          [
+            2025,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2030
       },
@@ -162666,8 +163486,28 @@
         "season": 2031
       },
       {
+        "abbrev": "ATL",
+        "originalAbbrev": "CLE",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2031
+      },
+      {
         "abbrev": "BOS",
         "originalAbbrev": "CLE",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2031
       },
@@ -162780,8 +163620,28 @@
         "season": 2031
       },
       {
+        "abbrev": "POR",
+        "originalAbbrev": "POR",
+        "range": [
+          null,
+          [
+            2025,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2031
+      },
+      {
         "abbrev": "BOS",
         "originalAbbrev": "POR",
+        "range": [
+          [
+            2025,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2031
       },
@@ -163982,8 +164842,28 @@
         "season": 2028
       },
       {
+        "abbrev": "SA",
+        "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2026,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2028
+      },
+      {
         "abbrev": "DEN",
         "originalAbbrev": "MIN",
+        "range": [
+          [
+            2026,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2028
       },
@@ -164344,6 +165224,26 @@
       {
         "abbrev": "MIN",
         "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2026,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2029
+      },
+      {
+        "abbrev": "CHA",
+        "originalAbbrev": "MIN",
+        "range": [
+          [
+            2026,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2029
       },
@@ -164402,7 +165302,7 @@
         "season": 2029
       },
       {
-        "abbrev": "CHA",
+        "abbrev": "TOR",
         "originalAbbrev": "TOR",
         "round": 2,
         "season": 2029
@@ -164600,8 +165500,28 @@
         "season": 2030
       },
       {
+        "abbrev": "ATL",
+        "originalAbbrev": "ATL",
+        "range": [
+          null,
+          [
+            2026,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2030
+      },
+      {
         "abbrev": "OKC",
         "originalAbbrev": "ATL",
+        "range": [
+          [
+            2026,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2030
       },
@@ -164870,8 +165790,28 @@
         "season": 2031
       },
       {
+        "abbrev": "MIA",
+        "originalAbbrev": "MIA",
+        "range": [
+          null,
+          [
+            2026,
+            3
+          ]
+        ],
+        "round": 1,
+        "season": 2031
+      },
+      {
         "abbrev": "MIL",
         "originalAbbrev": "MIA",
+        "range": [
+          [
+            2026,
+            4
+          ],
+          null
+        ],
         "round": 1,
         "season": 2031
       },
@@ -165110,8 +166050,28 @@
         "season": 2031
       },
       {
+        "abbrev": "SA",
+        "originalAbbrev": "SAC",
+        "range": [
+          null,
+          [
+            2026,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2031
+      },
+      {
         "abbrev": "DEN",
         "originalAbbrev": "SAC",
+        "range": [
+          [
+            2026,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2031
       },
@@ -165320,8 +166280,28 @@
         "season": 2032
       },
       {
+        "abbrev": "ATL",
+        "originalAbbrev": "ATL",
+        "range": [
+          null,
+          [
+            2026,
+            3
+          ]
+        ],
+        "round": 2,
+        "season": 2032
+      },
+      {
         "abbrev": "OKC",
         "originalAbbrev": "ATL",
+        "range": [
+          [
+            2026,
+            4
+          ],
+          null
+        ],
         "round": 2,
         "season": 2032
       },
@@ -165422,8 +166402,28 @@
         "season": 2032
       },
       {
+        "abbrev": "MIN",
+        "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2026,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2032
+      },
+      {
         "abbrev": "CHA",
         "originalAbbrev": "MIN",
+        "range": [
+          [
+            2026,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2032
       },
@@ -165602,8 +166602,28 @@
         "season": 2033
       },
       {
+        "abbrev": "MIN",
+        "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2026,
+            5
+          ]
+        ],
+        "round": 1,
+        "season": 2033
+      },
+      {
         "abbrev": "CHA",
         "originalAbbrev": "MIN",
+        "range": [
+          [
+            2026,
+            6
+          ],
+          null
+        ],
         "round": 1,
         "season": 2033
       },
@@ -165782,8 +166802,28 @@
         "season": 2033
       },
       {
+        "abbrev": "MIN",
+        "originalAbbrev": "MIN",
+        "range": [
+          null,
+          [
+            2026,
+            5
+          ]
+        ],
+        "round": 2,
+        "season": 2033
+      },
+      {
         "abbrev": "CHA",
         "originalAbbrev": "MIN",
+        "range": [
+          [
+            2026,
+            6
+          ],
+          null
+        ],
         "round": 2,
         "season": 2033
       },
@@ -166998,7 +168038,7 @@
         "season": 2029
       },
       {
-        "abbrev": "CHA",
+        "abbrev": "TOR",
         "originalAbbrev": "TOR",
         "round": 2,
         "season": 2029
@@ -167502,6 +168542,13 @@
       {
         "abbrev": "MIL",
         "originalAbbrev": "MIL",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
         "round": 1,
         "season": 2031
       },
@@ -167856,6 +168903,13 @@
       {
         "abbrev": "MIL",
         "originalAbbrev": "MIL",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
         "round": 1,
         "season": 2032
       },
@@ -836787,12 +837841,9 @@
       },
       {
         "amounts": [
-          15200000,
-          16400000,
-          16400000,
-          16000000
+          15200000
         ],
-        "exp": 2030,
+        "exp": 2027,
         "start": 2027
       }
     ],

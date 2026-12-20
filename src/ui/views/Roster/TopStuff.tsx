@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useState, type CSSProperties } from "react";
 import { ClickPopover } from "../../components/ClickPopover.tsx";
 import { RecordAndPlayoffs } from "../../components/RecordAndPlayoffs.tsx";
@@ -8,6 +9,7 @@ import PlayThroughInjurySliders from "./PlayThroughInjuriesSliders.tsx";
 import { RestInGarbageTime } from "./RestInGarbageTime.tsx";
 import { type LocalStateUI, type View } from "../../../common/types.ts";
 import Note from "../Player/Note.tsx";
+import { InlineRosterComposition } from "../../components/InlineRosterComposition.tsx";
 import { PlusMinus } from "../../components/PlusMinus.tsx";
 import { useLocal } from "../../util/local.ts";
 import { getTeamMov } from "../../components/MovOrDiff.tsx";
@@ -131,6 +133,7 @@ const TopStuff = ({
 	minPayrollAmount,
 	openRosterSpots,
 	payroll,
+	players,
 	playoffsByConf,
 	profit,
 	season,
@@ -145,6 +148,7 @@ const TopStuff = ({
 	| "luxuryTaxAmount"
 	| "minPayrollAmount"
 	| "payroll"
+	| "players"
 	| "playoffsByConf"
 	| "season"
 	| "showTradeFor"
@@ -308,13 +312,21 @@ const TopStuff = ({
 					</div>
 				</div>
 				<div
-					className="d-flex flex-wrap"
+					className={clsx(
+						"d-flex",
+						// For other teams, the God Mode button goes below the roster composition
+						tid === userTid ? "flex-wrap" : "flex-column align-items-start",
+					)}
 					style={{
 						gap: "1rem 3rem",
 					}}
 				>
 					{isCurrentSeason ? (
 						<>
+							<InlineRosterComposition
+								players={players}
+								userTeam={tid === userTid}
+							/>
 							{godMode && tid !== userTid ? (
 								<div>
 									<button

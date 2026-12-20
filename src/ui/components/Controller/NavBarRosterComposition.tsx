@@ -6,6 +6,7 @@ import type {
 	UpdateEvent,
 } from "../../../common/types.ts";
 import { useLocal } from "../../util/local.ts";
+import { subscribeToToggleRosterCompositionMenu } from "../../util/rosterCompositionMenu.ts";
 import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
 import { subscribeToUpdateEvents } from "../../util/updateEventListeners.ts";
 import { toWorker } from "../../util/toWorker.ts";
@@ -52,6 +53,36 @@ const NewFeatureDot = () => {
 			style={{ width: 8, height: 8 }}
 			aria-hidden="true"
 		/>
+	);
+};
+
+const ToggleButton = ({
+	onClick,
+	showDot,
+}: {
+	onClick?: () => void;
+	showDot: boolean;
+}) => {
+	// Buttons elsewhere in the UI do the same thing as clicking this one
+	const onToggle = useEffectEvent(() => {
+		onClick?.();
+	});
+
+	useEffect(() => subscribeToToggleRosterCompositionMenu(onToggle), []);
+
+	return (
+		<button
+			type="button"
+			className="nav-link px-2"
+			title="Roster composition"
+			aria-label="Roster composition"
+			onClick={onClick}
+		>
+			<span className="position-relative d-inline-block">
+				<span className="glyphicon glyphicon-th-list" />
+				{showDot ? <NewFeatureDot /> : null}
+			</span>
+		</button>
 	);
 };
 
@@ -136,18 +167,7 @@ export const NavBarRosterComposition = () => {
 					popoverMaxWidth="none"
 					popoverTitle={title}
 					renderTarget={({ onClick }) => (
-						<button
-							type="button"
-							className="nav-link px-2"
-							title="Roster composition"
-							aria-label="Roster composition"
-							onClick={onClick}
-						>
-							<span className="position-relative d-inline-block">
-								<span className="glyphicon glyphicon-th-list" />
-								{showDot ? <NewFeatureDot /> : null}
-							</span>
-						</button>
+						<ToggleButton onClick={onClick} showDot={showDot} />
 					)}
 					toggle={onOpen}
 				/>

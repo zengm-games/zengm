@@ -386,6 +386,7 @@ const Roster = ({
 				luxuryTaxAmount={luxuryTaxAmount}
 				minPayrollAmount={minPayrollAmount}
 				openRosterSpots={maxRosterSize - players.length}
+				players={players}
 				playoffsByConf={playoffsByConf}
 				season={season}
 				payroll={payroll}

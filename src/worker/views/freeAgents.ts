@@ -346,6 +346,13 @@ export default defineView({
 			// Default sort, used for the compare players link
 			players = orderBy(players, (p) => p.contract.amount, "desc");
 
+			const userPlayers = await player.formatAll(playersByType.user, {
+				attrs: [],
+				ratings: ["pos"],
+				stats: [],
+				season: g.get("season"),
+			});
+
 			return {
 				capSpace,
 				challengeNoFreeAgents: g.get("challengeNoFreeAgents"),
@@ -356,6 +363,7 @@ export default defineView({
 				season,
 				stats: FREE_AGENT_STATS,
 				type,
+				userPlayers,
 			};
 		}
 	},

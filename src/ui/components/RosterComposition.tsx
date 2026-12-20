@@ -3,7 +3,8 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { ContractAmount } from "./contract.tsx";
 import { HelpPopover } from "./HelpPopover.tsx";
 import { PlayerNameLabels } from "./PlayerNameLabels.tsx";
-import { POSITION_COUNTS, TEAM_OVR_RANK_KEYS } from "../../common/constants.ts";
+import { RecommendedCount } from "./RecommendedCount.tsx";
+import { TEAM_OVR_RANK_KEYS } from "../../common/constants.ts";
 import { getCols } from "../../common/getCols.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import type {
@@ -217,21 +218,6 @@ const CHEVRON_STYLE = {
 // Spans all columns of the grid in DepthDetails
 const FULL_WIDTH = {
 	gridColumn: "1 / -1",
-};
-
-const RecommendedCount = ({ count, pos }: { count: number; pos: string }) => {
-	const target = Math.floor(POSITION_COUNTS[pos]!);
-
-	return (
-		<span
-			className={
-				count === 0 || count / target < 2 / 3 ? "text-danger" : undefined
-			}
-			title="Number of players, compared to the recommended number"
-		>
-			{count}/{target}
-		</span>
-	);
 };
 
 // The grids don't wrap, so if they're wider than their container (like a modal on a phone), they scroll rather than overflow. The grid scrolls itself rather than a wrapper, so the list's negative margins still reach the edges of the popover/modal.

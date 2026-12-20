@@ -11,6 +11,7 @@ import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../components/wrappedCurrency.ts";
 import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { NegotiateButtons } from "../components/NegotiateButtons.tsx";
+import { InlineRosterComposition } from "../components/InlineRosterComposition.tsx";
 import { RosterSalarySummary } from "../components/RosterSalarySummary.tsx";
 import {
 	NegotiationModal,
@@ -42,6 +43,7 @@ const NegotiationList = ({
 	players,
 	stats,
 	sumContracts,
+	userPlayers,
 }: View<"negotiationList">) => {
 	const { challengeNoRatings, minContract, salaryCapType, spectator, season } =
 		useLocal([
@@ -245,72 +247,75 @@ const NegotiationList = ({
 				</a>
 			</p>
 
-			<div>
-				{salaryCapType === "soft" ? (
-					<p>
-						You are allowed to go over the salary cap to re-sign your players
-						before they become free agents. If you do not re-sign them before
-						free agency begins, they will be free to sign with any team, and you
-						won't be able to go over the salary cap to sign them.
-					</p>
-				) : null}
-
-				<RosterSalarySummary
-					capSpace={capSpace}
-					numRosterSpots={numRosterSpots}
-					payroll={payroll}
-				/>
-
-				<p>
-					Your unsigned players are asking for a total of{" "}
-					<b>{helpers.formatCurrency(sumContracts, "M")}</b>.
-					{hasRookies ? (
-						<>
-							{" "}
-							Rookies you just drafted are{" "}
-							<span className="text-info">highlighted in blue</span>.
-						</>
+			<div className="d-flex gap-5">
+				<div>
+					{salaryCapType === "soft" ? (
+						<p>
+							You are allowed to go over the salary cap to re-sign your players
+							before they become free agents. If you do not re-sign them before
+							free agency begins, they will be free to sign with any team, and
+							you won't be able to go over the salary cap to sign them.
+						</p>
 					) : null}
-				</p>
 
-				{players.length > 0 ? (
-					<div className="d-flex gap-2 mb-3">
-						<button
-							className="btn btn-secondary"
-							disabled={signablePlayers.length === 0 || overCapAll}
-							onClick={async () => {
-								await signAll(
-									signablePlayers,
-									`${rookiesNeedSigning ? "Signed" : "Re-signed"} ${signablePlayers.length} ${helpers.plural(
-										"player",
-										signablePlayers.length,
-									)}`,
-								);
-							}}
-						>
-							{rookiesNeedSigning ? "Sign all" : "Re-sign all"}
-						</button>
-						{rookiesNeedSigning ? (
+					<RosterSalarySummary
+						capSpace={capSpace}
+						numRosterSpots={numRosterSpots}
+						payroll={payroll}
+					/>
+
+					<p>
+						Your unsigned players are asking for a total of{" "}
+						<b>{helpers.formatCurrency(sumContracts, "M")}</b>.
+						{hasRookies ? (
+							<>
+								{" "}
+								Rookies you just drafted are{" "}
+								<span className="text-info">highlighted in blue</span>.
+							</>
+						) : null}
+					</p>
+
+					{players.length > 0 ? (
+						<div className="d-flex gap-2 mb-3">
 							<button
 								className="btn btn-secondary"
-								disabled={signableRookies.length === 0 || overCapRookies}
+								disabled={signablePlayers.length === 0 || overCapAll}
 								onClick={async () => {
 									await signAll(
-										signableRookies,
-										`Signed ${signableRookies.length} ${helpers.plural(
-											"rookie",
-											signableRookies.length,
+										signablePlayers,
+										`${rookiesNeedSigning ? "Signed" : "Re-signed"} ${signablePlayers.length} ${helpers.plural(
+											"player",
+											signablePlayers.length,
 										)}`,
 									);
 								}}
 							>
-								Sign all rookies
+								{rookiesNeedSigning ? "Sign all" : "Re-sign all"}
 							</button>
-						) : null}
-					</div>
-				) : null}
+							{rookiesNeedSigning ? (
+								<button
+									className="btn btn-secondary"
+									disabled={signableRookies.length === 0 || overCapRookies}
+									onClick={async () => {
+										await signAll(
+											signableRookies,
+											`Signed ${signableRookies.length} ${helpers.plural(
+												"rookie",
+												signableRookies.length,
+											)}`,
+										);
+									}}
+								>
+									Sign all rookies
+								</button>
+							) : null}
+						</div>
+					) : null}
 
-				{overCapText ? <p className="text-danger">{overCapText}</p> : null}
+					{overCapText ? <p className="text-danger">{overCapText}</p> : null}
+				</div>
+				<InlineRosterComposition players={userPlayers} userTeam />
 			</div>
 
 			<DataTable

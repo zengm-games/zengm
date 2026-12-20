@@ -79,7 +79,12 @@ const getPermissionState = async () => {
 	}
 };
 
-export const requestPersistentStorage = async () => {
+// Always tries to enable persistent storage if that's possible without prompting the user. If that doesn't work, `notify` controls whether to bother the user about it.
+export const requestPersistentStorage = async ({
+	notify,
+}: {
+	notify: boolean;
+}) => {
 	if (!navigator.storage?.persist || !navigator.storage.persisted) {
 		return;
 	}
@@ -94,6 +99,10 @@ export const requestPersistentStorage = async () => {
 	const canRequestSilently =
 		permissionState === "granted" || permissionState === "unsupported";
 	if (canRequestSilently && (await navigator.storage.persist())) {
+		return;
+	}
+
+	if (!notify) {
 		return;
 	}
 

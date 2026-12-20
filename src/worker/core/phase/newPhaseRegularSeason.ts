@@ -155,11 +155,20 @@ const newPhaseRegularSeason = async (
 
 	await deleteOldBoxScores();
 
+	const notifyPersistentStorage =
+		!local.autoPlayUntil &&
+		g.get("season") > g.get("startingSeason") &&
+		Math.random() < 0.1;
+
+	// Not awaited, because nothing depends on it, and if the tab closed before responding, the error would abort this phase change after its work is done but before finalize sets the phase
+	toUIWithoutWaiting(
+		"requestPersistentStorage",
+		[{ notify: notifyPersistentStorage }],
+		conditions,
+	);
+
 	if (!local.autoPlayUntil) {
-		if (g.get("season") > g.get("startingSeason") && Math.random() < 0.1) {
-			// Not awaited, because nothing depends on it, and if the tab closed before responding, the error would abort this phase change after its work is done but before finalize sets the phase
-			toUIWithoutWaiting("requestPersistentStorage", [], conditions);
-		} else {
+		if (!notifyPersistentStorage) {
 			const naggedMailingList =
 				(await getMetaAttribute("naggedMailingList")) ?? 0;
 			if (

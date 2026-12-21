@@ -5,9 +5,7 @@ import type { Player } from "../../../common/types.ts";
 // Computes moodInfo for both userTid and current team
 const moodInfos = async (
 	p: Player,
-	overrides: {
-		contractAmount?: number;
-	} = {},
+	overrides: Parameters<typeof moodInfo>[2] = {},
 ) => {
 	const userTid = g.get("userTid");
 

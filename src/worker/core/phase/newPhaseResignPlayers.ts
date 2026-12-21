@@ -245,7 +245,7 @@ const newPhaseResignPlayers = async (
 
 			if (reSignPlayer) {
 				const mood = await player.moodInfo(p, p.tid, {
-					contractAmount: contractDemand.amount,
+					contract: contractDemand,
 				});
 
 				// Player must be willing to sign (includes draft picks and first year after expansion, from moodInfo)

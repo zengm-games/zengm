@@ -1,5 +1,5 @@
 import { PHASE, PLAYER } from "../../common/constants.ts";
-import type { Phase, Player } from "../../common/types.ts";
+import type { FlatContractInfo, Phase, Player } from "../../common/types.ts";
 import { defineView } from "../util/defineView.ts";
 import { groupByUnique, orderBy } from "../../common/utils.ts";
 import { player, team } from "../core/index.ts";
@@ -48,7 +48,7 @@ const processInputs = (params: RouteParams<"freeAgents">) => {
 export const addMood = async <T extends { pid: number }>(
 	players: T[],
 	playersRaw: Player[],
-	getContractAmount?: (p: T) => number,
+	getContract?: (p: T) => FlatContractInfo,
 ) => {
 	const playersRawByPid = groupByUnique(playersRaw, "pid");
 
@@ -64,7 +64,7 @@ export const addMood = async <T extends { pid: number }>(
 		output.push({
 			...p,
 			mood: await player.moodInfos(pRaw, {
-				contractAmount: getContractAmount?.(p),
+				contract: getContract?.(p),
 			}),
 		});
 	}

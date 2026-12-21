@@ -80,7 +80,7 @@ export default defineView({
 			await addMood(
 				playersWithContractDesired,
 				playersRaw,
-				(p) => p.contractDesired.amount,
+				(p) => p.contractDesired,
 			),
 		);
 

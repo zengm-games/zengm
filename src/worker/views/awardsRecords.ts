@@ -224,6 +224,7 @@ export default defineView({
 				],
 				ratings: ["pos", "season"],
 				stats: ["abbrev", "season"],
+				careerStats: false,
 			} as const;
 			const abbrevs = await player.loadAbbrevs(formatOptions);
 			const formatPlayer = player.createFormatter(formatOptions, abbrevs);

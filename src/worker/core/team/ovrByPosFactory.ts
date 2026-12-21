@@ -37,6 +37,20 @@ export type GetPositionGroups = <P extends Player>(
 	},
 ) => Map<string, PositionGroupPlayer<P>[]>;
 
+export type PreparedPositionGroups<P> = {
+	groups: Map<string, PositionGroupPlayer<P>[]>;
+
+	// The groups after p joins the roster. Groups that didn't change are the same arrays as in groups.
+	getGroupsWithPlayer: (p: P) => Map<string, PositionGroupPlayer<P>[]>;
+};
+
+export type PreparePositionGroups = <P extends Player>(
+	players: P[],
+	options: {
+		getValue: (p: P, pos: string) => number;
+	},
+) => PreparedPositionGroups<P>;
+
 // Every player at their natural position
 const getNaturalPositionGroups: GetPositionGroups = (players, { getValue }) => {
 	const playerInfo = players.map((p) => ({
@@ -63,13 +77,6 @@ const getValue = (p: Player, pos: string, useValue: boolean | undefined) => {
 	return p.value;
 };
 
-const addTerms = (predictedMOV: number, terms: number[]) => {
-	for (const term of terms) {
-		predictedMOV += term;
-	}
-	return predictedMOV;
-};
-
 const ovrByPosFactory = (
 	weightsByPos: Record<string, number[]>,
 	intercept: number,
@@ -80,10 +87,11 @@ const ovrByPosFactory = (
 	}: {
 		// How roster composition splits players at a position before the bench. Defaults to the players in weightsByPos as starters.
 		depthGroupsByPos?: Record<string, DepthGroupConfig[]>;
-		// For sports where a player can count at positions other than their natural one. counted is for team ovr, where each player should count once. display is for roster composition, which can show a player at several positions.
+		// For sports where a player can count at positions other than their natural one. counted is for team ovr, where each player should count once. display is for roster composition, which can show a player at several positions. prepareCounted gives the same groups as counted, but it's faster for adding many different players to the same roster.
 		positionGroups?: {
 			counted: GetPositionGroups;
 			display: GetPositionGroups;
+			prepareCounted: PreparePositionGroups;
 		};
 	} = {},
 ) => {
@@ -123,8 +131,9 @@ const ovrByPosFactory = (
 		return weight;
 	};
 
-	// depth undefined means normal team ovr, which counts the players in weightsByPos
-	const getTerms = (
+	// Adds the weighted values at a position to predictedMOV. depth undefined means normal team ovr, which counts the players in weightsByPos.
+	const addTerms = (
+		predictedMOV: number,
 		pos: string,
 		values: number[],
 		depth: "all" | undefined,
@@ -133,16 +142,15 @@ const ovrByPosFactory = (
 		const minLength = weightsByPos[pos]!.length;
 		const end =
 			depth === "all" ? Math.max(values.length, minLength) : minLength;
-		const terms = [];
 		for (let i = 0; i < end; i++) {
 			// Prepared batches reuse coefficients, including extrapolated bench
 			// weights. Both evaluators use the same coefficient and padding rules.
 			const weight = coefficients
 				? (coefficients[i] ??= getWeight(pos, i))
 				: getWeight(pos, i);
-			terms.push(weight * (values[i] ?? 0));
+			predictedMOV += weight * (values[i] ?? 0);
 		}
-		return terms;
+		return predictedMOV;
 	};
 
 	const ovr = (
@@ -159,7 +167,7 @@ const ovrByPosFactory = (
 				continue;
 			}
 			const values = group.map((info) => info.value);
-			predictedMOV = addTerms(predictedMOV, getTerms(pos, values, depth));
+			predictedMOV = addTerms(predictedMOV, pos, values, depth);
 		}
 
 		// The scale was fit for normal team ovr rated by ovr, so it doesn't apply to other subsets of players or value
@@ -226,38 +234,49 @@ const ovrByPosFactory = (
 			const replacementValue = replacementValues?.[pos] ?? 0;
 			return addTerms(
 				0,
-				getTerms(
-					pos,
-					values.map((value) => Math.max(value - replacementValue, 0)),
-					"all",
-					(coefficientsByPos[pos] ??= []),
-				),
+				pos,
+				values.map((value) => Math.max(value - replacementValue, 0)),
+				"all",
+				(coefficientsByPos[pos] ??= []),
 			);
 		};
 
 		if (positionGroups) {
-			// A new player can change the groups at every position, so evaluate the whole roster again
-			const evaluate = (roster: Player[]) => {
+			// A new player can change the groups at any position, but usually most are the same
+			const { groups, getGroupsWithPlayer } = positionGroups.prepareCounted(
+				players,
+				{ getValue: (p, pos) => getValue(p, pos, true) },
+			);
+
+			const sumGroup = (pos: string, group: PositionGroupPlayer<Player>[]) =>
+				sumWholeRosterTerms(
+					pos,
+					group.map((info) => info.value),
+				);
+
+			const sumsByGroup = new Map<PositionGroupPlayer<Player>[], number>();
+			for (const [pos, group] of groups) {
+				sumsByGroup.set(group, sumGroup(pos, group));
+			}
+
+			const evaluate = (groups: Map<string, PositionGroupPlayer<Player>[]>) => {
 				let predictedMOV = intercept;
-				for (const [pos, group] of getGroups(roster, true)) {
-					predictedMOV += sumWholeRosterTerms(
-						pos,
-						group.map((info) => info.value),
-					);
+				for (const [pos, group] of groups) {
+					predictedMOV += sumsByGroup.get(group) ?? sumGroup(pos, group);
 				}
 				return predictedMOV;
 			};
 
-			const baseline = evaluate(players);
+			const baseline = evaluate(groups);
 
 			return {
 				getDiff: (p, excluded = []) => {
 					if (excluded.length === 0) {
-						return evaluate([...players, p]) - baseline;
+						return evaluate(getGroupsWithPlayer(p)) - baseline;
 					}
 
 					const roster = players.filter((p2) => !excluded.includes(p2));
-					return evaluate([...roster, p]) - evaluate(roster);
+					return prepareWholeRoster(roster, replacementValues).getDiff(p);
 				},
 			};
 		}

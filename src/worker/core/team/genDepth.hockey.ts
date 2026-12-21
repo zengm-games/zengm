@@ -1,4 +1,4 @@
-import { g, helpers, local } from "../../util/index.ts";
+import { g, local } from "../../util/index.ts";
 import {
 	NUM_LINES,
 	NUM_PLAYERS_PER_LINE,
@@ -7,6 +7,7 @@ import type { PlayerRatings, Position } from "../../../common/types.hockey.ts";
 import type { Player } from "../../../common/types.ts";
 import { last } from "../../../common/utils.ts";
 import { player } from "../index.ts";
+import { copyDepth } from "./copyDepth.ts";
 
 // Either from player.formatAll, or from the ratings of a Player
 type PlayerForDepth = {
@@ -98,7 +99,7 @@ const genDepth = async (
 	if (initialDepth === undefined) {
 		throw new Error("Missing depth");
 	}
-	const depth = helpers.deepCopy(initialDepth);
+	const depth = copyDepth(initialDepth);
 
 	let players: PlayerForDepth[];
 

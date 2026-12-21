@@ -8,7 +8,7 @@ import { TOO_MANY_TEAMS_TOO_SLOW } from "../season/getInitialNumGamesConfDivSett
 import { countBy, last, orderBy } from "../../../common/utils.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { randInt, shuffle, uniform } from "../../../common/random.ts";
-import { getCumulativeWeights } from "./getCumulativeWeights.ts";
+import { SoftmaxPicker } from "./SoftmaxPicker.ts";
 import { getInSeasonContractExp } from "./decreaseDemands.ts";
 import { getContractSummaryOrThrow } from "../contract/index.ts";
 
@@ -122,7 +122,7 @@ export const normalizeContractDemands = async ({
 	}
 
 	// Store contracts here, so they can be edited without editing player object (for including dummy players in pool)
-	const playerInfos = players.map((p) => {
+	const playerInfos = players.map((p, index) => {
 		let dummy = false;
 		if (pidsSet) {
 			dummy = !pidsSet.has(p.pid);
@@ -139,6 +139,7 @@ export const normalizeContractDemands = async ({
 			pid: p.pid,
 			dummy,
 			value,
+			index,
 			softmaxValue: value * TEMP,
 			numBids: 0,
 			contractAmount: helpers.bound(
@@ -184,6 +185,7 @@ export const normalizeContractDemands = async ({
 	//console.time("foo");
 	const updatedPIDs = new Set<number>();
 	const randTeams = [...teams];
+	const picker = new SoftmaxPicker(playerInfosCurrent, PARAM);
 	for (let i = 0; i < numRounds; i++) {
 		const OFFSET = LEARNING_RATE * (1 / (1 + i / numRounds) ** 4);
 		const SCALE_UP = 1.0 + OFFSET;
@@ -210,10 +212,7 @@ export const normalizeContractDemands = async ({
 					p.contractAmount <= capSpace && p.numBids < NUM_BIDS_BEFORE_REMOVED,
 			);
 			while (capSpace > minContract && availablePlayers.length > 0) {
-				const weights = getCumulativeWeights(availablePlayers, PARAM);
-				const draw = Math.random() * weights.at(-1)!;
-				const p =
-					availablePlayers[weights.findIndex((weight) => weight >= draw)]!;
+				const p = picker.pick(availablePlayers);
 
 				p.numBids += 1;
 				capSpace -= p.contractAmount;

@@ -251,6 +251,88 @@ describe("multiEntry index", () => {
 	});
 });
 
+describe("multiple indexes on one store", () => {
+	const getPids = async (tid: number, draftYear: number) => {
+		const byTid = await idb.cache.players.indexGetAll("playersByTid", tid);
+		const byDraftYear = await idb.cache.players.indexGetAll(
+			"playersByDraftYearRetiredYear",
+			[[draftYear], [draftYear, Infinity]],
+		);
+		return [byTid, byDraftYear].map((players) =>
+			players.map((p) => p.pid).sort((a, b) => a - b),
+		);
+	};
+
+	beforeEach(async () => {
+		resetG();
+
+		await resetCache({
+			players: [0, 1, 2].map(() =>
+				player.generate(3, 30, 2017, true, DEFAULT_LEVEL),
+			),
+		});
+	});
+
+	test("changes to different indexes at different times are all found", async () => {
+		assert.deepStrictEqual(await getPids(3, 2017), [
+			[0, 1, 2],
+			[0, 1, 2],
+		]);
+
+		const p0 = (await idb.cache.players.get(0))!;
+		p0.tid = 4;
+		await idb.cache.players.put(p0);
+
+		// Before anything reads the index that changed above
+		const p1 = (await idb.cache.players.get(1))!;
+		p1.draft.year = 2018;
+		await idb.cache.players.put(p1);
+
+		assert.deepStrictEqual(await getPids(3, 2017), [
+			[1, 2],
+			[0, 2],
+		]);
+		assert.deepStrictEqual(await getPids(4, 2018), [[0], [1]]);
+	});
+
+	test("replacing a row with a new object updates every index, even if no indexed properties changed", async () => {
+		const p = (await idb.cache.players.get(0))!;
+		const p2 = { ...p, firstName: "New" };
+		await idb.cache.players.put(p2);
+
+		// Reading one index must not make the other seem up to date
+		const byTid = await idb.cache.players.indexGetAll("playersByTid", 3);
+		assert.strictEqual(
+			byTid.find((p) => p.pid === 0),
+			p2,
+		);
+		const byDraftYear = await idb.cache.players.indexGetAll(
+			"playersByDraftYearRetiredYear",
+			[[2017], [2017, Infinity]],
+		);
+		assert.strictEqual(
+			byDraftYear.find((p) => p.pid === 0),
+			p2,
+		);
+	});
+
+	test("adding and deleting rows updates every index", async () => {
+		await idb.cache.players.delete(1);
+		assert.deepStrictEqual(await getPids(3, 2017), [
+			[0, 2],
+			[0, 2],
+		]);
+
+		await idb.cache.players.add(
+			player.generate(3, 30, 2017, true, DEFAULT_LEVEL),
+		);
+		assert.deepStrictEqual(await getPids(3, 2017), [
+			[0, 2, 3],
+			[0, 2, 3],
+		]);
+	});
+});
+
 describe("unique index", () => {
 	beforeEach(async () => {
 		resetG();

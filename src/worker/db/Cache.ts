@@ -520,7 +520,8 @@ class Cache {
 		return this._dirty;
 	}
 
-	_dirtyIndexes: Set<Store>;
+	// Tracked for each index rather than each store, because usually only one index changes (like when a player switches teams) and rebuilding the others is slow
+	_dirtyIndexes: Set<Index>;
 
 	_dirtyRecords: Record<Store, Set<number | string>>;
 
@@ -701,100 +702,84 @@ class Cache {
 		}
 	}
 
-	// prevRow is the row that was in the cache with the same primary key before row was stored
+	// Does the index need to be rebuilt after row was stored? prevRow is the row that was in the cache with the same primary key before that
+	_isIndexStale(index: IndexInfo, row: any, prevRow: any) {
+		// Indexes reference the previous object, so they need to be rebuilt no matter what the keys are
+		if (prevRow !== undefined && prevRow !== row) {
+			return true;
+		}
+
+		if (index.multiEntry) {
+			const prevKeys = this._multiEntryKeys[index.name]?.get(row) ?? [];
+			return !sameKeys(prevKeys, getIndexKeys(index, row));
+		}
+
+		const key = getIndexKey(index, row);
+		const values = this._indexes[index.name];
+
+		if (index.unique) {
+			return values[key] !== row;
+		}
+
+		return !Object.hasOwn(values, key) || !values[key].includes(row);
+	}
+
+	// With no row, all indexes of the store are marked dirty
 	_markDirtyIndexes(store: Store, row?: any, prevRow?: any) {
 		const indexes = storeInfos[store].indexes;
-		if (!indexes || this._dirtyIndexes.has(store)) {
+		if (!indexes) {
 			return;
 		}
 
-		if (row) {
-			// Indexes reference the previous object, so they need to be rebuilt no matter what the keys are
-			if (prevRow !== undefined && prevRow !== row) {
-				this._dirtyIndexes.add(store);
-				return;
+		for (const index of indexes) {
+			if (
+				!this._dirtyIndexes.has(index.name) &&
+				(!row || this._isIndexStale(index, row, prevRow))
+			) {
+				this._dirtyIndexes.add(index.name);
 			}
-
-			for (const index of indexes) {
-				if (index.multiEntry) {
-					const prevKeys = this._multiEntryKeys[index.name]?.get(row) ?? [];
-					if (!sameKeys(prevKeys, getIndexKeys(index, row))) {
-						this._dirtyIndexes.add(store);
-
-						break;
-					}
-
-					continue;
-				}
-
-				const key = getIndexKey(index, row);
-
-				if (!index.unique) {
-					if (
-						!Object.hasOwn(this._indexes[index.name], key) ||
-						!this._indexes[index.name][key].includes(row)
-					) {
-						this._dirtyIndexes.add(store);
-
-						break;
-					}
-				} else if (this._indexes[index.name][key] !== row) {
-					this._dirtyIndexes.add(store);
-
-					break;
-				}
-			}
-		} else {
-			this._dirtyIndexes.add(store);
 		}
 	}
 
-	_refreshIndexes(store: Store) {
-		const storeInfo = storeInfos[store];
+	_refreshIndex(index: IndexInfo) {
+		const rows = Object.values(this._data[index2store[index.name]]);
+		const values: Record<string, any> = {};
+		this._indexes[index.name] = values;
+		this._dirtyIndexes.delete(index.name);
 
-		if (storeInfo.indexes) {
-			const rows = Object.values(this._data[store]);
-			for (const index of storeInfo.indexes) {
-				const values: Record<string, any> = {};
-				this._indexes[index.name] = values;
+		if (index.multiEntry) {
+			const multiEntryKeys = new Map<object, unknown[]>();
+			this._multiEntryKeys[index.name] = multiEntryKeys;
 
-				if (index.multiEntry) {
-					const multiEntryKeys = new Map<object, unknown[]>();
-					this._multiEntryKeys[index.name] = multiEntryKeys;
-
-					for (const row of rows as object[]) {
-						if (index.filter && !index.filter(row)) {
-							continue;
-						}
-
-						const keys = getIndexKeys(index, row);
-						for (const key of keys) {
-							values[key as string] ??= [];
-							values[key as string].push(row);
-						}
-						multiEntryKeys.set(row, keys);
-					}
-
+			for (const row of rows as object[]) {
+				if (index.filter && !index.filter(row)) {
 					continue;
 				}
 
-				for (const row of rows) {
-					if (index.filter && !index.filter(row)) {
-						continue;
-					}
-
-					const key = getIndexKey(index, row);
-
-					if (!index.unique) {
-						values[key] ??= [];
-						values[key].push(row);
-					} else {
-						values[key] = row;
-					}
+				const keys = getIndexKeys(index, row);
+				for (const key of keys) {
+					values[key as string] ??= [];
+					values[key as string].push(row);
 				}
+				multiEntryKeys.set(row, keys);
 			}
 
-			this._dirtyIndexes.delete(store);
+			return;
+		}
+
+		for (const row of rows) {
+			if (index.filter && !index.filter(row)) {
+				continue;
+			}
+
+			const key = getIndexKey(index, row);
+
+			if (!index.unique) {
+				values[key] ??= [];
+				values[key].push(row);
+			} else {
+				values[key] = row;
+			}
 		}
 	}
 
@@ -825,7 +810,9 @@ class Cache {
 				this._data[store][key] = row;
 			}
 
-			this._refreshIndexes(store);
+			for (const index of storeInfo.indexes ?? []) {
+				this._refreshIndex(index);
+			}
 		}
 
 		{
@@ -1040,10 +1027,8 @@ class Cache {
 	}
 
 	_checkIndexFreshness(index: Index) {
-		const store = index2store[index];
-
-		if (this._dirtyIndexes.has(store)) {
-			this._refreshIndexes(store);
+		if (this._dirtyIndexes.has(index)) {
+			this._refreshIndex(index2info[index]);
 		}
 	}
 

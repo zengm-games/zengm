@@ -3,6 +3,7 @@ import ovrByPosFactory from "./ovrByPosFactory.ts";
 import {
 	getCountedPositionGroups,
 	getDisplayPositionGroups,
+	prepareCountedPositionGroups,
 } from "./positionGroups.baseball.ts";
 
 // See analysis/team-ovr-baseball
@@ -37,6 +38,7 @@ const { getDepths, getReplacementValues, ovr, prepareWholeRoster } =
 		positionGroups: {
 			counted: getCountedPositionGroups,
 			display: getDisplayPositionGroups,
+			prepareCounted: prepareCountedPositionGroups,
 		},
 	});
 export { getDepths, getReplacementValues, ovr, prepareWholeRoster };

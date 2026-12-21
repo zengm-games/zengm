@@ -216,23 +216,19 @@ export default defineView({
 				});
 			} else {
 				const abbrevs = await player.loadAbbrevs(formatOptions);
-				const formatPlayer = player.createFormatter(formatOptions, abbrevs);
 
 				if (inputs.season === "all") {
+					const formatPlayer = player.createFormatter(
+						{ ...formatOptions, careerStats: false },
+						abbrevs,
+					);
 					rows = await readRows((pRaw) => {
 						const p = formatPlayer(pRaw);
 						if (!p) {
 							return [];
 						}
 
-						const {
-							careerStats,
-							careerStatsPlayoffs,
-							careerStatsCombined,
-							ratings: allRatings,
-							stats: allStats,
-							...pRest
-						} = p;
+						const { ratings: allRatings, stats: allStats, ...pRest } = p;
 						return allStats.map((stats) => {
 							const ratings =
 								allRatings.find((pr) => pr.season === stats.season) ??
@@ -247,6 +243,7 @@ export default defineView({
 						});
 					});
 				} else {
+					const formatPlayer = player.createFormatter(formatOptions, abbrevs);
 					rows = await readRows((pRaw) => {
 						const p = formatPlayer(pRaw);
 						if (!p) {

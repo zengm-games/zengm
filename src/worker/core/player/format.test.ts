@@ -85,6 +85,34 @@ test("return requested info if tid/season match", async () => {
 	assert(!Object.hasOwn(pf, "careerStatsPlayoffs"));
 });
 
+test("skip career stats when no stats are requested", async () => {
+	const pf = await player.format(p, {
+		attrs: ["pid"],
+		ratings: ["season", "ovr"],
+	});
+	assert(pf);
+
+	assert.strictEqual(pf.pid, p.pid);
+	assert.strictEqual(pf.ratings.length, p.ratings.length);
+	assert(!Object.hasOwn(pf, "careerStats"));
+});
+
+test("skip career stats when careerStats is false", async () => {
+	const options = {
+		stats: ["season", "tid", "fg"],
+		seasonType: ["regularSeason", "playoffs"],
+	} as const;
+	const withCareerStats = await player.format(p, options);
+	const pf = await player.format(p, { ...options, careerStats: false });
+	assert(withCareerStats);
+	assert(pf);
+
+	assert(Object.hasOwn(withCareerStats, "careerStats"));
+	assert(!Object.hasOwn(pf, "careerStats"));
+	assert(!Object.hasOwn(pf, "careerStatsPlayoffs"));
+	assert.deepStrictEqual(pf.stats, withCareerStats.stats);
+});
+
 test("return requested info if tid/season match for an array of player objects", async () => {
 	const pfs = await player.formatAll([p, p], {
 		attrs: ["tid", "awards"],

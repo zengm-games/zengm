@@ -14,6 +14,7 @@ import {
 	orderTeams,
 } from "../util/orderTeams.ts";
 import { getNumericStat } from "../../common/statValue.ts";
+import { maxBy } from "../../common/utils.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { validateTeam } from "../util/processInputs.ts";
 
@@ -253,9 +254,9 @@ const updatePlayers = async ({
 			Infinity,
 		]);
 
-		// League leaders
+		// League leaders. This runs after every day of games for every player in the league, so only get what is needed to find the leaders.
 		const leaderPlayers = await player.formatAll(playersAll, {
-			attrs: ["pid", "firstName", "lastName", "abbrev", "tid"],
+			attrs: ["pid"],
 			stats: leaderStats,
 			season: g.get("season"),
 			showNoStats: true,
@@ -274,20 +275,20 @@ const updatePlayers = async ({
 		}[] = [];
 
 		for (const stat of leaderStats) {
-			if (leaderPlayers[0]) {
-				leaderPlayers.sort(
-					(a, b) =>
-						(getNumericStat(b.stats[stat]) ?? 0) -
-						(getNumericStat(a.stats[stat]) ?? 0),
-				);
+			const leader = maxBy(
+				leaderPlayers,
+				(p) => getNumericStat(p.stats[stat]) ?? 0,
+			);
+			const p = leader && playersAll.find((p) => p.pid === leader.pid);
+			if (leader && p) {
 				leagueLeaders.push({
-					abbrev: leaderPlayers[0].abbrev,
-					firstName: leaderPlayers[0].firstName,
-					lastName: leaderPlayers[0].lastName,
-					pid: leaderPlayers[0].pid,
+					abbrev: helpers.getAbbrev(p.tid),
+					firstName: p.firstName,
+					lastName: p.lastName,
+					pid: p.pid,
 					stat,
-					tid: leaderPlayers[0].tid,
-					value: getNumericStat(leaderPlayers[0].stats[stat]) ?? 0,
+					tid: p.tid,
+					value: getNumericStat(leader.stats[stat]) ?? 0,
 				});
 			} else {
 				leagueLeaders.push({

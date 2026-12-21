@@ -1264,6 +1264,7 @@ const processStats = (
 		oldStats,
 		statType,
 		stats,
+		careerStats: includeCareerStats,
 		careerStatsByTeam,
 		careerStatsScaled,
 	}: PlayerFormatOptionsRequired,
@@ -1350,7 +1351,7 @@ const processStats = (
 	if (season !== undefined && singleSeasonType) {
 		// Take last value, because unless mergeStats is enabled there could be multiple
 		output.stats = output.stats.at(-1);
-	} else if (season === undefined) {
+	} else if (season === undefined && includeCareerStats && stats.length > 0) {
 		const processCareerStats = ({ statSums, statSumsExtra }: StatsRowsSum) =>
 			processPlayerStats(
 				p,
@@ -1534,6 +1535,7 @@ const normalizeOptions = (
 		oldStats = false,
 		statType = "perGame",
 		mergeStats = "none",
+		careerStats = true,
 		careerStatsByTeam = false,
 		careerStatsScaled,
 	} = optionsInput;
@@ -1566,6 +1568,7 @@ const normalizeOptions = (
 		oldStats,
 		statType,
 		mergeStats,
+		careerStats,
 		careerStatsByTeam,
 		careerStatsScaled,
 	};
@@ -1620,6 +1623,7 @@ const getAbbrevsNeeded = ({
  * @param {boolean=} options.fuzz When true (default false), noise is added to any returned ratings based on the fuzz variable for the given season (default: false); any user-facing rating should use true, any non-user-facing rating should use false.
  * @param {boolean=} options.oldStats When true (default false), stats from the previous season are displayed if there are no stats for the current season. This is currently only used for the free agents list, so it will either display stats from this season if they exist, or last season if they don't.
  * @param {string=} options.statType What type of stats to return, 'perGame', 'per36', or 'totals' (default is 'perGame).
+ * @param {boolean=} options.careerStats When false (default true), career stats are not returned even if options.season is undefined. This is faster.
  * @return {Object|Array.<Object>} Filtered player object or array of filtered player objects, depending on the first argument.
  */
 export const formatAll = async <Options extends PlayerFormatOptions>(

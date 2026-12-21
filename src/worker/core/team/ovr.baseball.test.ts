@@ -1,5 +1,6 @@
 import { assert, beforeAll, test } from "vitest";
 import { POSITION_COUNTS } from "../../../common/constants.ts";
+import { makeSeededRandom } from "../../../common/random.ts";
 import { resetG } from "../../../test/helpers.ts";
 import { ovr, prepareWholeRoster } from "./ovr.baseball.ts";
 
@@ -54,6 +55,46 @@ test("getDiff matches the change in whole roster ovr", () => {
 				wholeRosterOvr([...remaining, p]) - wholeRosterOvr(remaining),
 				1e-9,
 			);
+		}
+	}
+});
+
+test("getDiff matches the change in whole roster ovr for random rosters of any size", () => {
+	const random = makeSeededRandom(1);
+	const randInt = (min: number, max: number) =>
+		min + Math.floor(random() * (max - min + 1));
+
+	// Small ranges, so there are many ties
+	const makeRandomPlayer = () => {
+		const pos = positions[randInt(0, positions.length - 1)]!;
+		const value = randInt(40, 60);
+		return {
+			value,
+			ratings: {
+				ovr: value,
+				ovrs: Object.fromEntries(
+					positions.map((pos2) => [
+						pos2,
+						pos2 === pos ? value : randInt(20, value),
+					]),
+				),
+				pos,
+			},
+		};
+	};
+
+	for (let size = 0; size <= 30; size++) {
+		for (let i = 0; i < 5; i++) {
+			const players = Array.from({ length: size }, makeRandomPlayer);
+			const prepared = prepareWholeRoster(players);
+			for (let j = 0; j < 20; j++) {
+				const p = makeRandomPlayer();
+				assert.closeTo(
+					prepared.getDiff(p),
+					wholeRosterOvr([...players, p]) - wholeRosterOvr(players),
+					1e-9,
+				);
+			}
 		}
 	}
 });

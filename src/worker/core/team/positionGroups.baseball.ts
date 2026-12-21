@@ -2,10 +2,15 @@ import { NUM_STARTING_PITCHERS } from "../../../common/constants.baseball.ts";
 import type { Position } from "../../../common/types.baseball.ts";
 import {
 	DEF_POSITIONS_DH,
+	getCouldChangeDefense,
+	getCouldChangeStartingPitchers,
 	getDepthDefense,
 	getDepthPitchers,
 } from "./genDepth.baseball.ts";
-import type { PositionGroupPlayer } from "./ovrByPosFactory.ts";
+import type {
+	PositionGroupPlayer,
+	PreparedPositionGroups,
+} from "./ovrByPosFactory.ts";
 
 type Player = {
 	ratings: {
@@ -26,21 +31,32 @@ const NUM_BENCH = {
 const isPitcher = (p: Player) =>
 	p.ratings.pos === "SP" || p.ratings.pos === "RP";
 
-// The starters at each position in the depth chart
-const getStartersByPos = <P extends Player>(players: P[]) => {
-	const startersByPos = new Map<string, P[]>();
-	if (players.length === 0) {
-		return startersByPos;
-	}
+// Players are identified by index because some have no pid yet, like draft prospects
+const toDepthPlayer = (p: Player, index: number) => ({
+	pid: index,
+	ratings: p.ratings as {
+		ovrs: Record<Position, number>;
+		pos: Position;
+	},
+});
 
-	// Hypothetical additions can change every starter, so always build fresh depth charts using the original roster order. Players are identified by index because some have no pid yet, like draft prospects.
-	const depthPlayers = players.map((p, i) => ({
-		pid: i,
-		ratings: p.ratings as {
-			ovrs: Record<Position, number>;
-			pos: Position;
-		},
-	}));
+type DepthPlayer = ReturnType<typeof toDepthPlayer>;
+
+// Indexes of the starters at each position in DEF_POSITIONS_DH
+const getDefenseStarters = (depthPlayers: DepthPlayer[]) =>
+	getDepthDefense(depthPlayers, true).slice(0, DEF_POSITIONS_DH.length);
+
+// Indexes of the starting pitchers
+const getRotation = (depthPlayers: DepthPlayer[]) =>
+	getDepthPitchers(depthPlayers).slice(0, NUM_STARTING_PITCHERS);
+
+// Someone in both the defense and the rotation, which can happen on a small roster, only counts in the defense
+const groupStartersByPos = <P extends Player>(
+	players: P[],
+	defenseStarters: number[],
+	rotation: number[],
+) => {
+	const startersByPos = new Map<string, P[]>();
 	const starters = new Set<P>();
 	const addStarter = (index: number, pos: string) => {
 		const p = players[index]!;
@@ -55,21 +71,24 @@ const getStartersByPos = <P extends Player>(players: P[]) => {
 			startersByPos.set(pos, [p]);
 		}
 	};
-	const startingPositionPlayers = getDepthDefense(depthPlayers, true).slice(
-		0,
-		DEF_POSITIONS_DH.length,
-	);
-	for (const [i, index] of startingPositionPlayers.entries()) {
+	for (const [i, index] of defenseStarters.entries()) {
 		addStarter(index, DEF_POSITIONS_DH[i]!);
 	}
-	for (const index of getDepthPitchers(depthPlayers).slice(
-		0,
-		NUM_STARTING_PITCHERS,
-	)) {
+	for (const index of rotation) {
 		addStarter(index, "SP");
 	}
 
 	return startersByPos;
+};
+
+// The starters at each position in the depth chart
+const getStartersByPos = <P extends Player>(players: P[]) => {
+	const depthPlayers = players.map(toDepthPlayer);
+	return groupStartersByPos(
+		players,
+		getDefenseStarters(depthPlayers),
+		getRotation(depthPlayers),
+	);
 };
 
 const getNonStarters = <P extends Player>(
@@ -96,12 +115,11 @@ const getGroup = <P>(
 	...withValues(bench, pos, getValue),
 ];
 
-// For team ovr, each player counts once: starters at their depth chart position, and everyone else at their natural position
-export const getCountedPositionGroups = <P extends Player>(
+const countPositionGroups = <P extends Player>(
 	players: P[],
-	{ getValue }: { getValue: GetValue<P> },
+	startersByPos: Map<string, P[]>,
+	getValue: GetValue<P>,
 ) => {
-	const startersByPos = getStartersByPos(players);
 	const benchByPos = Map.groupBy(
 		getNonStarters(players, startersByPos),
 		(p) => p.ratings.pos,
@@ -119,7 +137,66 @@ export const getCountedPositionGroups = <P extends Player>(
 			),
 		);
 	}
-	return groups;
+	return { benchByPos, groups };
+};
+
+// For team ovr, each player counts once: starters at their depth chart position, and everyone else at their natural position
+export const getCountedPositionGroups = <P extends Player>(
+	players: P[],
+	{ getValue }: { getValue: GetValue<P> },
+) => countPositionGroups(players, getStartersByPos(players), getValue).groups;
+
+// For quickly getting the counted position groups after adding each of many players to the same roster. Most players would not change the starters, so only the bench at their position is different.
+export const prepareCountedPositionGroups = <P extends Player>(
+	players: P[],
+	{ getValue }: { getValue: GetValue<P> },
+): PreparedPositionGroups<P> => {
+	const depthPlayers = players.map(toDepthPlayer);
+	const defenseStarters = getDefenseStarters(depthPlayers);
+	const rotation = getRotation(depthPlayers);
+	const couldChangeDefense = getCouldChangeDefense(depthPlayers);
+	const couldChangeRotation = getCouldChangeStartingPitchers(depthPlayers);
+
+	const startersByPos = groupStartersByPos(players, defenseStarters, rotation);
+	const { benchByPos, groups } = countPositionGroups(
+		players,
+		startersByPos,
+		getValue,
+	);
+
+	return {
+		groups,
+		getGroupsWithPlayer: (p) => {
+			const depthPlayer = toDepthPlayer(p, players.length);
+			const newDefense = couldChangeDefense(depthPlayer.ratings);
+			const newRotation = couldChangeRotation(depthPlayer.ratings);
+
+			if (!newDefense && !newRotation) {
+				const { pos } = p.ratings;
+				return new Map(groups).set(
+					pos,
+					getGroup(
+						pos,
+						startersByPos.get(pos) ?? [],
+						[...(benchByPos.get(pos) ?? []), p],
+						getValue,
+					),
+				);
+			}
+
+			const newPlayers = [...players, p];
+			const newDepthPlayers = [...depthPlayers, depthPlayer];
+			return countPositionGroups(
+				newPlayers,
+				groupStartersByPos(
+					newPlayers,
+					newDefense ? getDefenseStarters(newDepthPlayers) : defenseStarters,
+					newRotation ? getRotation(newDepthPlayers) : rotation,
+				),
+				getValue,
+			).groups;
+		},
+	};
 };
 
 // For roster composition, the bench at each position is the best of the non-starters there, so the same bench player can be shown at several positions

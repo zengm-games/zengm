@@ -188,6 +188,7 @@ const getProcessedPlayers = async (
 		seasonType,
 		fuzz: true,
 		mergeStats: "totOnly",
+		careerStats: false,
 	})) as unknown as (Pick<
 		Player,
 		| "pid"
@@ -216,10 +217,6 @@ const getProcessedPlayers = async (
 		age: number;
 		scores: Record<string, number>;
 	})[];
-
-	for (const p of players) {
-		delete (p as any).careerStats;
-	}
 
 	if (stats.some((stat) => stat.endsWith("Max"))) {
 		for (const p of players) {

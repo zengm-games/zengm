@@ -1,4 +1,4 @@
-import { g, helpers, local } from "../../util/index.ts";
+import { g, local } from "../../util/index.ts";
 import type {
 	PlayerRatings,
 	Position,
@@ -7,6 +7,7 @@ import type { Player } from "../../../common/types.ts";
 import { groupByUnique, last, maxBy } from "../../../common/utils.ts";
 import { shuffle } from "../../../common/random.ts";
 import { player } from "../index.ts";
+import { copyDepth } from "./copyDepth.ts";
 
 // Everything used here, either from player.formatAll or from the ratings of a Player
 type PlayerForDepth = {
@@ -204,48 +205,52 @@ const findMaxBy = <T>(
 	return output;
 };
 
-export const getDepthDefense = (
-	players: {
-		pid: number;
-		ratings: {
-			ovrs: Record<Position, number>;
-			pos: Position;
-		};
-	}[],
-	dh: boolean,
-) => {
-	const defensivePlayersSorted: typeof players = [];
+type DefensePlayer = {
+	pid: number;
+	ratings: {
+		ovrs: Record<Position, number>;
+		pos: Position;
+	};
+};
+
+// Starters and the top of the bench are considered when swapping players to improve the total ovr, so nobody else can start
+const NUM_DEFENSE_CANDIDATES = 11;
+
+// Before any swaps, put the best remaining player at each position in order, and then sort the bench. If players are tied for a position, it goes to the first one in players.
+const fillDefense = (players: DefensePlayer[], dh: boolean) => {
+	const starters: DefensePlayer[] = [];
+	const starterScores: number[] = [];
 
 	const playersRemaining = [...players];
 
 	const defPositions = dh ? DEF_POSITIONS_DH : DEF_POSITIONS;
 
-	if (playersRemaining.length > 0) {
-		for (const scorePos of defPositions) {
-			const positionBonus = getScorePosBonus(scorePos);
-			let maxIndex = 0;
-			let maxScore = -Infinity;
-			for (let i = 0; i < playersRemaining.length; i++) {
-				const ratings = playersRemaining[i]!.ratings;
-				let currentScore = ratings.ovrs[scorePos];
-				if (ratings.pos === scorePos) {
-					currentScore += positionBonus;
-				}
-				if (currentScore > maxScore) {
-					maxIndex = i;
-					maxScore = currentScore;
-				}
-			}
+	for (const scorePos of defPositions) {
+		if (playersRemaining.length === 0) {
+			break;
+		}
 
-			defensivePlayersSorted.push(playersRemaining[maxIndex]!);
-			playersRemaining.splice(maxIndex, 1);
-			if (playersRemaining.length === 0) {
-				break;
+		const positionBonus = getScorePosBonus(scorePos);
+		let maxIndex = 0;
+		let maxScore = -Infinity;
+		for (let i = 0; i < playersRemaining.length; i++) {
+			const ratings = playersRemaining[i]!.ratings;
+			let currentScore = ratings.ovrs[scorePos];
+			if (ratings.pos === scorePos) {
+				currentScore += positionBonus;
+			}
+			if (currentScore > maxScore) {
+				maxIndex = i;
+				maxScore = currentScore;
 			}
 		}
+
+		starters.push(playersRemaining[maxIndex]!);
+		starterScores.push(maxScore);
+		playersRemaining.splice(maxIndex, 1);
 	}
 
-	playersRemaining.sort((a, b) => {
+	const bench = playersRemaining.sort((a, b) => {
 		const diff = benchScore(b.ratings) - benchScore(a.ratings);
 		if (diff === 0) {
 			// Deterministic order
@@ -253,11 +258,39 @@ export const getDepthDefense = (
 		}
 		return diff;
 	});
-	defensivePlayersSorted.push(...playersRemaining);
+
+	return { starters, starterScores, bench };
+};
+
+// Returns a function to check if adding a player to the end of players could change the starters from getDepthDefense with a DH. When it returns false, the starters are definitely the same, so there's no need to generate the depth chart again.
+export const getCouldChangeDefense = (players: DefensePlayer[]) => {
+	const { starterScores, bench } = fillDefense(players, true);
+
+	const lastBenchCandidate =
+		bench[NUM_DEFENSE_CANDIDATES - DEF_POSITIONS_DH.length - 1];
+	if (!lastBenchCandidate) {
+		// Not enough players, so anybody could start
+		return () => true;
+	}
+	const benchBar = benchScore(lastBenchCandidate.ratings);
+
+	return (ratings: DefensePlayer["ratings"]) =>
+		benchScore(ratings) >= benchBar ||
+		DEF_POSITIONS_DH.some(
+			(pos, i) => score({ ratings }, pos) > starterScores[i]!,
+		);
+};
+
+export const getDepthDefense = (players: DefensePlayer[], dh: boolean) => {
+	const { starters, bench } = fillDefense(players, dh);
+	const defensivePlayersSorted = [...starters, ...bench];
+	const defPositions = dh ? DEF_POSITIONS_DH : DEF_POSITIONS;
 
 	// Try swappinng players to see if that improves the total ovr
-	const numPlayersToTest =
-		defensivePlayersSorted.length < 11 ? defensivePlayersSorted.length : 11;
+	const numPlayersToTest = Math.min(
+		defensivePlayersSorted.length,
+		NUM_DEFENSE_CANDIDATES,
+	);
 	for (let numSwapTries = 0; numSwapTries < 5; numSwapTries++) {
 		let swapped = false;
 
@@ -307,45 +340,61 @@ export const getDepthDefense = (
 	return defensivePlayersSorted.map((p) => p.pid);
 };
 
-export const getDepthPitchers = (
-	players: {
-		pid: number;
-		ratings: {
-			ovrs: Record<Position, number>;
-		};
-	}[],
-) => {
-	const pitchersSorted: number[] = [];
+type Pitcher = {
+	pid: number;
+	ratings: {
+		ovrs: Record<Position, number>;
+		pos?: string;
+	};
+};
 
+// If players are tied for a role, it goes to the first one in players
+const fillPitchers = (players: Pitcher[]) => {
 	let playersRemaining = [...players];
 
 	const getTopByPos = (pos: "SP" | "RP", numToAdd: number) => {
-		const pids = [];
-		const indexes = new Set<number>();
 		const records = findMaxBy(playersRemaining, numToAdd, (p) => score(p, pos));
-		for (const record of records) {
-			pids.push(playersRemaining[record.index]!.pid);
-			indexes.add(record.index);
-		}
+		const indexes = new Set(records.map((record) => record.index));
 
 		// Can't use splice if there are multiple to remove
 		playersRemaining = playersRemaining.filter((p, i) => !indexes.has(i));
 
-		return pids;
+		return records;
 	};
 
-	// Top 3 starters
-	pitchersSorted.push(...getTopByPos("SP", 3));
-
-	// Closer
+	const topStarters = getTopByPos("SP", 3);
 	const closer = getTopByPos("RP", 1)[0];
+	const otherStarters = getTopByPos("SP", NUM_STARTERS - 3);
 
-	// Remaining 2 starters
-	pitchersSorted.push(...getTopByPos("SP", 2));
+	return {
+		starters: [...topStarters, ...otherStarters],
+		closer,
+		playersRemaining,
+	};
+};
 
-	// Everybody else
-	if (closer !== undefined) {
-		pitchersSorted.push(closer);
+// Like getCouldChangeDefense, but for the starting pitchers from getDepthPitchers
+export const getCouldChangeStartingPitchers = (players: Pitcher[]) => {
+	const { starters, closer } = fillPitchers(players);
+
+	const lastStarter = starters[NUM_STARTERS - 1];
+	if (!lastStarter || !closer) {
+		// Not enough players, so anybody could start
+		return () => true;
+	}
+
+	return (ratings: Pitcher["ratings"]) =>
+		score({ ratings }, "SP") > lastStarter.score ||
+		// The old closer would become available to start
+		score({ ratings }, "RP") > closer.score;
+};
+
+export const getDepthPitchers = (players: Pitcher[]) => {
+	const { starters, closer, playersRemaining } = fillPitchers(players);
+
+	const pitchersSorted = starters.map(({ record }) => record.pid);
+	if (closer) {
+		pitchersSorted.push(closer.record.pid);
 	}
 	playersRemaining.sort((a, b) => {
 		// Inlining this improves performance significantly, for some reason
@@ -376,7 +425,7 @@ const genDepth = async (
 	if (initialDepth === undefined) {
 		throw new Error("Missing depth");
 	}
-	const depth = helpers.deepCopy(initialDepth);
+	const depth = copyDepth(initialDepth);
 
 	let players: PlayerForDepth[];
 

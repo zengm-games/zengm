@@ -1571,6 +1571,9 @@ export type PlayerFormatOptions = {
 	statType?: PlayerStatType;
 	mergeStats?: "none" | "totOnly" | "totAndTeams";
 
+	// With no season, career stats are also returned. Set this to false if they're not needed, because summing up every season is slow. Then none of the career stats options below do anything. Default is true
+	careerStats?: boolean;
+
 	// With no season, also return career stats for each team, in careerStatsByTeam
 	careerStatsByTeam?: boolean;
 
@@ -1756,26 +1759,15 @@ type OptionRequested<Option> = [Option] extends [undefined]
 		? boolean
 		: true;
 
-type PlayerStatsPart<
+type CareerStatsPart<
 	Stats extends Readonly<PlayerStatAttr[]>,
 	Season extends number | undefined,
-	Single extends boolean,
 	Playoffs extends boolean,
 	RegularSeason extends boolean,
 	Combined extends boolean,
-	ShowNoStats extends boolean,
-	ShowRookies extends boolean,
 	CareerStatsByTeam extends boolean,
 	CareerStatsScaled extends PlayerFormatOptions["careerStatsScaled"],
-> = {
-	stats: Season extends number
-		? RowOrRows<
-				Single,
-				PlayerStatsRow<Stats, Combined, ShowNoStats>,
-				PlayerStatsSingleUndefined<ShowNoStats, ShowRookies>
-			>
-		: PlayerStatsRow<Stats, Combined, ShowNoStats>[];
-} & CareerStatsKey<
+> = CareerStatsKey<
 	"careerStats",
 	PlayerCareerStatsRow<Stats, false>,
 	Season,
@@ -1809,6 +1801,38 @@ type PlayerStatsPart<
 		OptionRequested<CareerStatsScaled>
 	>;
 
+type PlayerStatsPart<
+	Stats extends Readonly<PlayerStatAttr[]>,
+	Season extends number | undefined,
+	Single extends boolean,
+	Playoffs extends boolean,
+	RegularSeason extends boolean,
+	Combined extends boolean,
+	ShowNoStats extends boolean,
+	ShowRookies extends boolean,
+	CareerStats extends boolean,
+	CareerStatsByTeam extends boolean,
+	CareerStatsScaled extends PlayerFormatOptions["careerStatsScaled"],
+> = {
+	stats: Season extends number
+		? RowOrRows<
+				Single,
+				PlayerStatsRow<Stats, Combined, ShowNoStats>,
+				PlayerStatsSingleUndefined<ShowNoStats, ShowRookies>
+			>
+		: PlayerStatsRow<Stats, Combined, ShowNoStats>[];
+} & ([CareerStats] extends [true]
+	? CareerStatsPart<
+			Stats,
+			Season,
+			Playoffs,
+			RegularSeason,
+			Combined,
+			CareerStatsByTeam,
+			CareerStatsScaled
+		>
+	: unknown);
+
 // If it's not known whether attrs/ratings/stats were requested (like the type includes undefined), then its properties are optional
 type PlayerFilteredInner<
 	Attrs extends Readonly<PlayerAttr[]> | undefined,
@@ -1822,6 +1846,7 @@ type PlayerFilteredInner<
 	Combined extends boolean,
 	ShowNoStats extends boolean,
 	ShowRookies extends boolean,
+	CareerStats extends boolean,
 	CareerStatsByTeam extends boolean,
 	CareerStatsScaled extends PlayerFormatOptions["careerStatsScaled"],
 > = ([Attrs] extends [undefined]
@@ -1849,6 +1874,7 @@ type PlayerFilteredInner<
 					Combined,
 					ShowNoStats,
 					ShowRookies,
+					CareerStats,
 					CareerStatsByTeam,
 					CareerStatsScaled
 				>
@@ -1862,6 +1888,7 @@ type PlayerFilteredInner<
 						Combined,
 						ShowNoStats,
 						ShowRookies,
+						CareerStats,
 						CareerStatsByTeam,
 						CareerStatsScaled
 					>
@@ -1892,6 +1919,7 @@ type PlayerFilteredWithSeasonType<
 	SeasonTypeIncluded<SeasonTypeOption, "combined">,
 	PlayerFormatOptionValue<Options, "showNoStats", false>,
 	PlayerFormatOptionValue<Options, "showRookies", false>,
+	PlayerFormatOptionValue<Options, "careerStats", true>,
 	PlayerFormatOptionValue<Options, "careerStatsByTeam", false>,
 	PlayerFormatOptionValue<Options, "careerStatsScaled", undefined>
 >;

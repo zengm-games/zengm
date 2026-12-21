@@ -32,15 +32,11 @@ const scale = (predictedMOV: number) => {
 	return Math.round(rawOVR);
 };
 
-const { getDepths, ovr, prepareWholeRoster } = ovrByPosFactory(
-	weights,
-	intercept,
-	scale,
-	{
+const { getDepths, getReplacementValues, ovr, prepareWholeRoster } =
+	ovrByPosFactory(weights, intercept, scale, {
 		positionGroups: {
 			counted: getCountedPositionGroups,
 			display: getDisplayPositionGroups,
 		},
-	},
-);
-export { getDepths, ovr, prepareWholeRoster };
+	});
+export { getDepths, getReplacementValues, ovr, prepareWholeRoster };

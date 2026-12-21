@@ -20,6 +20,9 @@ export type PreparedRoster = {
 	getDiff: (p: Player, excluded?: Player[]) => number;
 };
 
+// By position, the value of a player a team could get at any time, like from free agency. In the draft, where picks are scarce, a slot filled by a worse player, or by nobody, is worth no more than this. Not in free agency, where the players available are the replacements.
+export type ReplacementValues = Record<string, number>;
+
 export type PositionGroupPlayer<P> = {
 	p: P;
 	value: number;
@@ -183,14 +186,54 @@ const ovrByPosFactory = (
 		return depths;
 	};
 
-	// For quickly evaluating how adding players to a roster changes ovr with depth "all" and useValue, like for comparing draft prospects, free agents, or players in a trade. A preparation belongs to one roster at a point in time.
-	const prepareWholeRoster = (players: Player[]): PreparedRoster => {
-		const coefficientsByPos: Record<string, number[]> = {};
-		const sumWholeRosterTerms = (pos: string, values: number[]) =>
-			addTerms(
-				0,
-				getTerms(pos, values, "all", (coefficientsByPos[pos] ??= [])),
+	// Replacement level at each position is a player well past the league's starters there, among players on teams and free agents, so a slot that would otherwise be empty counts as a cheap backup or free agent, rather than nobody. With N starters league-wide, that's the player at index 2N. At positions with fewer players, like K where teams carry only one, it's at index (N + number of players) / 2, halfway between the first non-starter and the end of the list, so it doesn't drop to the worst one. The index moves smoothly with the number of players, interpolating between neighbors, so replacement level never jumps when a few players come or go.
+	const getReplacementValues = (
+		players: Player[],
+		numTeams: number,
+	): ReplacementValues => {
+		const playersByPos = Map.groupBy(players, (p) => p.ratings.pos);
+		const replacementValues: ReplacementValues = {};
+		for (const [pos, weights] of Object.entries(weightsByPos)) {
+			const values = (playersByPos.get(pos) ?? [])
+				.map((p) => p.value)
+				.sort((a, b) => b - a);
+			if (values.length === 0) {
+				replacementValues[pos] = 0;
+				continue;
+			}
+
+			const numStarters = numTeams * weights.length;
+			const index = Math.min(
+				2 * numStarters,
+				(numStarters + values.length) / 2,
+				values.length - 1,
 			);
+			const lower = Math.floor(index);
+			const upper = Math.min(lower + 1, values.length - 1);
+			replacementValues[pos] =
+				values[lower]! + (index - lower) * (values[upper]! - values[lower]!);
+		}
+		return replacementValues;
+	};
+
+	// For quickly evaluating how adding players to a roster changes ovr with depth "all" and useValue, like for comparing draft prospects, free agents, or players in a trade. With replacementValues, each player counts only for his value over replacement, so a team doesn't value filling a slot it could fill from free agency at any time. A preparation belongs to one roster at a point in time.
+	const prepareWholeRoster = (
+		players: Player[],
+		replacementValues?: ReplacementValues,
+	): PreparedRoster => {
+		const coefficientsByPos: Record<string, number[]> = {};
+		const sumWholeRosterTerms = (pos: string, values: number[]) => {
+			const replacementValue = replacementValues?.[pos] ?? 0;
+			return addTerms(
+				0,
+				getTerms(
+					pos,
+					values.map((value) => Math.max(value - replacementValue, 0)),
+					"all",
+					(coefficientsByPos[pos] ??= []),
+				),
+			);
+		};
 
 		if (positionGroups) {
 			// A new player can change the groups at every position, so evaluate the whole roster again
@@ -257,7 +300,7 @@ const ovrByPosFactory = (
 		};
 	};
 
-	return { getDepths, ovr, prepareWholeRoster };
+	return { getDepths, getReplacementValues, ovr, prepareWholeRoster };
 };
 
 export default ovrByPosFactory;

@@ -11,7 +11,7 @@ import { idb } from "../../db/index.ts";
 import { g, local, lock } from "../../util/index.ts";
 import type { Conditions, Player } from "../../../common/types.ts";
 import { choice } from "../../../common/random.ts";
-import { getTeamOvrDiffs } from "../team/rosterFit.ts";
+import { getTeamOvrDiffs, loadReplacementValues } from "../team/rosterFit.ts";
 
 /**
  * Simulate draft picks until it's the user's turn or the draft is over.
@@ -65,6 +65,11 @@ const runPicks = async (
 			).filter(canBeDrafted);
 		}
 		playersAll.sort((a, b) => b.value - a.value);
+
+		// Drafted players join the pool replacement level comes from, but that only moves it a little, so it's computed once for the whole draft
+		const replacementValues = ROSTER_FIT_BY_POSITION
+			? await loadReplacementValues()
+			: undefined;
 
 		// This will actually draft "untilUserOrEnd"
 		const autoSelectPlayer = async (): Promise<void> => {
@@ -125,8 +130,12 @@ const runPicks = async (
 					dp.tid,
 				);
 				let score: (p: Player, i: number) => number;
-				if (ROSTER_FIT_BY_POSITION) {
-					const teamOvrDiffs = getTeamOvrDiffs(teamPlayers, playersAll);
+				if (replacementValues) {
+					const teamOvrDiffs = getTeamOvrDiffs(
+						teamPlayers,
+						playersAll,
+						replacementValues,
+					);
 					score = (p, i) => (teamOvrDiffs[i]! + 0.05 * p.value) ** 40;
 				} else {
 					score = (p) => p.value ** 69;

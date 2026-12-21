@@ -32,10 +32,6 @@ const depthGroupsByPos: Partial<Record<PrimaryPosition, DepthGroupConfig[]>> = {
 	LB: [{ type: "starters", numPlayers: 3 }],
 };
 
-const { getDepths, ovr, prepareWholeRoster } = ovrByPosFactory(
-	weights,
-	intercept,
-	scale,
-	{ depthGroupsByPos },
-);
-export { getDepths, ovr, prepareWholeRoster };
+const { getDepths, getReplacementValues, ovr, prepareWholeRoster } =
+	ovrByPosFactory(weights, intercept, scale, { depthGroupsByPos });
+export { getDepths, getReplacementValues, ovr, prepareWholeRoster };

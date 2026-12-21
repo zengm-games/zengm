@@ -44,10 +44,6 @@ const depthGroupsByPos: Record<Position, DepthGroupConfig[]> = {
 	G: repeat("starters", NUM_LINES.G, NUM_PLAYERS_PER_LINE.G),
 };
 
-const { getDepths, ovr, prepareWholeRoster } = ovrByPosFactory(
-	weights,
-	intercept,
-	scale,
-	{ depthGroupsByPos },
-);
-export { getDepths, ovr, prepareWholeRoster };
+const { getDepths, getReplacementValues, ovr, prepareWholeRoster } =
+	ovrByPosFactory(weights, intercept, scale, { depthGroupsByPos });
+export { getDepths, getReplacementValues, ovr, prepareWholeRoster };

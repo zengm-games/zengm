@@ -1,10 +1,11 @@
+import { PLAYER } from "../../../common/constants.ts";
 import type { Player, PlayerWithoutKey } from "../../../common/types.ts";
 import { last } from "../../../common/utils.ts";
 import { idb } from "../../db/index.ts";
-import { helpers } from "../../util/index.ts";
+import { g, helpers } from "../../util/index.ts";
 import { player } from "../index.ts";
-import { prepareWholeRoster } from "./ovr.ts";
-import type { PreparedRoster } from "./ovrByPosFactory.ts";
+import { getReplacementValues, prepareWholeRoster } from "./ovr.ts";
+import type { PreparedRoster, ReplacementValues } from "./ovrByPosFactory.ts";
 
 // The lowest a team scales the value of a player it receives in a trade, for a player it has little use for, like a backup QB behind a better starter
 const MIN_TRADE_FIT = 0.6;
@@ -26,20 +27,43 @@ const toTeamOvrPlayer = (p: FitPlayer) => {
 
 type TeamOvrPlayer = ReturnType<typeof toTeamOvrPlayer>;
 
-const prepareRoster = (players: TeamOvrPlayer[]) => {
+const prepareRoster = (
+	players: TeamOvrPlayer[],
+	replacementValues?: ReplacementValues,
+) => {
 	if (!prepareWholeRoster) {
 		throw new Error("Roster fit is not used in this sport");
 	}
 
-	return prepareWholeRoster(players);
+	return prepareWholeRoster(players, replacementValues);
 };
 
-// How much team ovr (counting the whole roster, rated by value) goes up when each of players is added to teamPlayers
+// Replacement level comes from the players a team could get: everyone on a team, plus free agents. Draft prospects are left out, since they aren't available until they're drafted.
+export const loadReplacementValues = async () => {
+	if (!getReplacementValues) {
+		throw new Error("Roster fit is not used in this sport");
+	}
+
+	const players = await idb.cache.players.indexGetAll("playersByTid", [
+		PLAYER.FREE_AGENT,
+		Infinity,
+	]);
+	return getReplacementValues(
+		players.map((p) => ({ value: p.value, ratings: last(p.ratings) })),
+		g.get("numActiveTeams"),
+	);
+};
+
+// How much team ovr (counting the whole roster, rated by value) goes up when each of players is added to teamPlayers. With replacementValues, like in the draft, each player counts only for his value over replacement.
 export const getTeamOvrDiffs = (
 	teamPlayers: FitPlayer[],
 	players: FitPlayer[],
+	replacementValues?: ReplacementValues,
 ) => {
-	const prepared = prepareRoster(teamPlayers.map(toTeamOvrPlayer));
+	const prepared = prepareRoster(
+		teamPlayers.map(toTeamOvrPlayer),
+		replacementValues,
+	);
 	return players.map((p) => prepared.getDiff(toTeamOvrPlayer(p)));
 };
 

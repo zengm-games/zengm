@@ -80,6 +80,13 @@ const ovr = (players: Player[], options: Options = {}) => {
 
 export default ovr;
 
+export const getReplacementValues = bySport({
+	baseball: ovrBaseball.getReplacementValues,
+	basketball: undefined,
+	football: ovrFootball.getReplacementValues,
+	hockey: ovrHockey.getReplacementValues,
+});
+
 export const prepareWholeRoster = bySport({
 	baseball: ovrBaseball.prepareWholeRoster,
 	basketball: undefined,

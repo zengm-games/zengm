@@ -1,4 +1,5 @@
-import { g, helpers } from "../../util/index.ts";
+import { roundContract } from "../../../common/roundContract.ts";
+import { g } from "../../util/index.ts";
 
 /**
  * Get a list of rookie salaries for all players in the draft.
@@ -64,7 +65,7 @@ const getRookieSalaries = (): number[] => {
 	}
 
 	const salariesRounded = salaries.map((salary) =>
-		helpers.roundContract(salary),
+		roundContract(salary, minContract),
 	);
 
 	return salariesRounded;

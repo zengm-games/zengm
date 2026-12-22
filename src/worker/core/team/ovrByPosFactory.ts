@@ -224,6 +224,50 @@ const ovrByPosFactory = (
 		return replacementValues;
 	};
 
+	type PreparedValues = {
+		values: number[];
+		getDiff: (value: number) => number;
+	};
+
+	// For quickly evaluating how adding each of many values to the same position changes its terms with depth "all". values must be sorted, highest first.
+	const prepareValues = (
+		pos: string,
+		values: number[],
+		replacementValue: number,
+	): PreparedValues => {
+		const getTerm = (value: number, i: number) =>
+			weights[i]! * Math.max(value - replacementValue, 0);
+
+		// One more than the number of values, to have room for the new one
+		const weights = Array.from({ length: values.length + 1 }, (_, i) =>
+			getWeight(pos, i),
+		);
+
+		// sums[i] is the sum of the first i terms, which don't change when a value is added after them
+		const sums = [0];
+		for (const [i, value] of values.entries()) {
+			sums.push(sums[i]! + getTerm(value, i));
+		}
+		const sumBefore = sums.at(-1)!;
+
+		return {
+			values,
+			getDiff: (value) => {
+				let index = 0;
+				while (index < values.length && values[index]! >= value) {
+					index += 1;
+				}
+
+				// Everybody after the new value moves down a spot
+				let sum = sums[index]! + getTerm(value, index);
+				for (let i = index; i < values.length; i++) {
+					sum += getTerm(values[i]!, i + 1);
+				}
+				return sum - sumBefore;
+			},
+		};
+	};
+
 	// For quickly evaluating how adding players to a roster changes ovr with depth "all" and useValue, like for comparing draft prospects, free agents, or players in a trade. With replacementValues, each player counts only for his value over replacement, so a team doesn't value filling a slot it could fill from free agency at any time. A preparation belongs to one roster at a point in time.
 	const prepareWholeRoster = (
 		players: Player[],
@@ -282,39 +326,44 @@ const ovrByPosFactory = (
 		}
 
 		// Every player counts at his own position only, so adding a player only changes the terms at his position
-		const valuesByPos = new Map<string, number[]>();
-		const sumsByPos = new Map<string, number>();
-		for (const [pos, group] of getGroups(players, true)) {
-			const values = group.map((info) => info.value);
-			valuesByPos.set(pos, values);
-			sumsByPos.set(pos, sumWholeRosterTerms(pos, values));
-		}
+		const groupsByPos = getGroups(players, true);
+		const preparedByPos = new Map<string, PreparedValues>();
+		const getPrepared = (pos: string) => {
+			let prepared = preparedByPos.get(pos);
+			if (!prepared) {
+				prepared = prepareValues(
+					pos,
+					groupsByPos.get(pos)?.map((info) => info.value) ?? [],
+					replacementValues?.[pos] ?? 0,
+				);
+				preparedByPos.set(pos, prepared);
+			}
+			return prepared;
+		};
 
 		return {
 			getDiff: (p, excluded = []) => {
 				const pos = p.ratings.pos;
-				const values = valuesByPos.get(pos)?.slice() ?? [];
+				const prepared = getPrepared(pos);
 
-				let sumBefore = sumsByPos.get(pos) ?? 0;
 				const excludedHere = excluded.filter((p2) => p2.ratings.pos === pos);
-				if (excludedHere.length > 0) {
-					for (const p2 of excludedHere) {
-						const index = values.indexOf(p2.value);
-						if (index < 0) {
-							throw new Error("Excluded player is not on the roster");
-						}
-						values.splice(index, 1);
+				if (excludedHere.length === 0) {
+					return prepared.getDiff(p.value);
+				}
+
+				const values = prepared.values.slice();
+				for (const p2 of excludedHere) {
+					const index = values.indexOf(p2.value);
+					if (index < 0) {
+						throw new Error("Excluded player is not on the roster");
 					}
-					sumBefore = sumWholeRosterTerms(pos, values);
+					values.splice(index, 1);
 				}
-
-				let index = 0;
-				while (index < values.length && values[index]! >= p.value) {
-					index += 1;
-				}
-				values.splice(index, 0, p.value);
-
-				return sumWholeRosterTerms(pos, values) - sumBefore;
+				return prepareValues(
+					pos,
+					values,
+					replacementValues?.[pos] ?? 0,
+				).getDiff(p.value);
 			},
 		};
 	};

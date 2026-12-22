@@ -1,11 +1,9 @@
-import { NUM_STARTING_PITCHERS } from "../../../common/constants.baseball.ts";
+import { arraysEqual } from "../../../common/utils.ts";
 import type { Position } from "../../../common/types.baseball.ts";
 import {
 	DEF_POSITIONS_DH,
-	getCouldChangeDefense,
-	getCouldChangeStartingPitchers,
-	getDepthDefense,
-	getDepthPitchers,
+	prepareDefenseStarters,
+	prepareStartingPitchers,
 } from "./genDepth.baseball.ts";
 import type {
 	PositionGroupPlayer,
@@ -39,16 +37,6 @@ const toDepthPlayer = (p: Player, index: number) => ({
 		pos: Position;
 	},
 });
-
-type DepthPlayer = ReturnType<typeof toDepthPlayer>;
-
-// Indexes of the starters at each position in DEF_POSITIONS_DH
-const getDefenseStarters = (depthPlayers: DepthPlayer[]) =>
-	getDepthDefense(depthPlayers, true).slice(0, DEF_POSITIONS_DH.length);
-
-// Indexes of the starting pitchers
-const getRotation = (depthPlayers: DepthPlayer[]) =>
-	getDepthPitchers(depthPlayers).slice(0, NUM_STARTING_PITCHERS);
 
 // Someone in both the defense and the rotation, which can happen on a small roster, only counts in the defense
 const groupStartersByPos = <P extends Player>(
@@ -86,8 +74,8 @@ const getStartersByPos = <P extends Player>(players: P[]) => {
 	const depthPlayers = players.map(toDepthPlayer);
 	return groupStartersByPos(
 		players,
-		getDefenseStarters(depthPlayers),
-		getRotation(depthPlayers),
+		prepareDefenseStarters(depthPlayers).starters,
+		prepareStartingPitchers(depthPlayers).starters,
 	);
 };
 
@@ -152,12 +140,14 @@ export const prepareCountedPositionGroups = <P extends Player>(
 	{ getValue }: { getValue: GetValue<P> },
 ): PreparedPositionGroups<P> => {
 	const depthPlayers = players.map(toDepthPlayer);
-	const defenseStarters = getDefenseStarters(depthPlayers);
-	const rotation = getRotation(depthPlayers);
-	const couldChangeDefense = getCouldChangeDefense(depthPlayers);
-	const couldChangeRotation = getCouldChangeStartingPitchers(depthPlayers);
+	const defense = prepareDefenseStarters(depthPlayers);
+	const rotation = prepareStartingPitchers(depthPlayers);
 
-	const startersByPos = groupStartersByPos(players, defenseStarters, rotation);
+	const startersByPos = groupStartersByPos(
+		players,
+		defense.starters,
+		rotation.starters,
+	);
 	const { benchByPos, groups } = countPositionGroups(
 		players,
 		startersByPos,
@@ -168,10 +158,13 @@ export const prepareCountedPositionGroups = <P extends Player>(
 		groups,
 		getGroupsWithPlayer: (p) => {
 			const depthPlayer = toDepthPlayer(p, players.length);
-			const newDefense = couldChangeDefense(depthPlayer.ratings);
-			const newRotation = couldChangeRotation(depthPlayer.ratings);
+			const newDefense = defense.getStartersWithPlayer(depthPlayer);
+			const newRotation = rotation.getStartersWithPlayer(depthPlayer);
 
-			if (!newDefense && !newRotation) {
+			if (
+				arraysEqual(newDefense, defense.starters) &&
+				arraysEqual(newRotation, rotation.starters)
+			) {
 				const { pos } = p.ratings;
 				return new Map(groups).set(
 					pos,
@@ -185,14 +178,9 @@ export const prepareCountedPositionGroups = <P extends Player>(
 			}
 
 			const newPlayers = [...players, p];
-			const newDepthPlayers = [...depthPlayers, depthPlayer];
 			return countPositionGroups(
 				newPlayers,
-				groupStartersByPos(
-					newPlayers,
-					newDefense ? getDefenseStarters(newDepthPlayers) : defenseStarters,
-					newRotation ? getRotation(newDepthPlayers) : rotation,
-				),
+				groupStartersByPos(newPlayers, newDefense, newRotation),
 				getValue,
 			).groups;
 		},

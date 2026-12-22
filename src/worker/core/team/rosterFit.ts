@@ -68,7 +68,8 @@ export const getTeamOvrDiffs = (
 };
 
 const median = (values: number[]) => {
-	const sorted = values.toSorted((a, b) => a - b);
+	// Typed arrays sort numerically without a comparator, which is faster
+	const sorted = Float64Array.from(values).sort();
 	return sorted[Math.floor(sorted.length / 2)]!;
 };
 
@@ -81,6 +82,7 @@ type CachedTeam = {
 export class RosterFitCalculator {
 	private teamOvrPlayersByPid = new Map<number, TeamOvrPlayer>();
 	private teamsByTid = new Map<number, CachedTeam>();
+	private activeTeams: Map<number, CachedTeam> | undefined;
 	private typicalDiffByPid = new Map<number, number>();
 
 	invalidate(tids: number[] | "all") {
@@ -92,7 +94,8 @@ export class RosterFitCalculator {
 			}
 		}
 
-		// Depends on every team's roster
+		// These depend on every team's roster
+		this.activeTeams = undefined;
 		this.typicalDiffByPid.clear();
 	}
 
@@ -121,6 +124,20 @@ export class RosterFitCalculator {
 		return team;
 	}
 
+	// This is called for many players in a row, so only look up the teams once
+	private async getActiveTeams() {
+		if (!this.activeTeams) {
+			const activeTeams = new Map<number, CachedTeam>();
+			for (const t of await idb.cache.teams.getAll()) {
+				if (!t.disabled) {
+					activeTeams.set(t.tid, await this.getTeam(t.tid));
+				}
+			}
+			this.activeTeams = activeTeams;
+		}
+		return this.activeTeams;
+	}
+
 	private getExcluded(team: CachedTeam, pidsExcluded: number[]) {
 		return pidsExcluded.map((pid) => {
 			const p = team.playersByPid.get(pid);
@@ -131,22 +148,25 @@ export class RosterFitCalculator {
 		});
 	}
 
-	// How much p adds to team tid, which may be his own team
-	async getTeamOvrDiff(p: Player, tid: number) {
-		const team = await this.getTeam(tid);
+	private getDiff(team: CachedTeam, tid: number, p: Player) {
 		const excluded = tid === p.tid ? this.getExcluded(team, [p.pid]) : [];
 		return team.prepared.getDiff(this.getTeamOvrPlayer(p), excluded);
+	}
+
+	// How much p adds to team tid, which may be his own team
+	async getTeamOvrDiff(p: Player, tid: number) {
+		return this.getDiff(await this.getTeam(tid), tid, p);
 	}
 
 	// How much p would add to the median team, other than his own
 	async getTypicalTeamOvrDiff(p: Player) {
 		let typicalDiff = this.typicalDiffByPid.get(p.pid);
 		if (typicalDiff === undefined) {
-			const teams = await idb.cache.teams.getAll();
+			const teams = await this.getActiveTeams();
 			const diffs = [];
-			for (const t of teams) {
-				if (!t.disabled && t.tid !== p.tid) {
-					diffs.push(await this.getTeamOvrDiff(p, t.tid));
+			for (const [tid, team] of teams) {
+				if (tid !== p.tid) {
+					diffs.push(this.getDiff(team, tid, p));
 				}
 			}
 			typicalDiff = median(diffs);

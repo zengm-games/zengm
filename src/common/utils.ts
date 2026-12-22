@@ -159,12 +159,14 @@ export const orderBy = <Item, Key extends OrderByKey<Item>>(
 	const ordersArray = typeof orders === "string" ? [orders] : orders;
 
 	// Sort values are computed once per item, not on every comparison, because key functions can be expensive (like in DataTable)
-	const rows = Array.from(items, (item) => ({
-		item,
-		values: keysArray.map(
-			(key) => (getValueByIteratee(key, item) ?? Infinity) as SortValue,
-		),
-	}));
+	const rows: { item: Item; values: SortValue[] }[] = [];
+	for (const item of items) {
+		const values: SortValue[] = [];
+		for (const key of keysArray) {
+			values.push((getValueByIteratee(key, item) ?? Infinity) as SortValue);
+		}
+		rows.push({ item, values });
+	}
 
 	rows.sort((a, b) => compareSortValues(a.values, b.values, ordersArray));
 
@@ -193,3 +195,16 @@ export function assertDefined<T>(value: T): asserts value is NonNullable<T> {
 		throw new Error("Should never happen");
 	}
 }
+
+export const arraysEqual = (x: number[], y: number[]) => {
+	if (x.length !== y.length) {
+		return false;
+	}
+
+	for (let i = 0; i < x.length; i++) {
+		if (x[i] !== y[i]) {
+			return false;
+		}
+	}
+	return true;
+};

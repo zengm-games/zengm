@@ -1,4 +1,4 @@
-import { orderBy } from "../../common/utils.ts";
+import { arraysEqual, orderBy } from "../../common/utils.ts";
 import helpers from "./helpers.ts";
 import type { TIEBREAKERS } from "../../common/constants.ts";
 import type { HeadToHead } from "../../common/types.ts";
@@ -88,15 +88,6 @@ type BaseAllTeams = {
 		tied: number;
 	};
 	tid: number;
-};
-
-const arraysEqual = (x: number[], y: number[]) => {
-	for (let i = 0; i < x.length; i++) {
-		if (x[i] !== y[i]) {
-			return false;
-		}
-	}
-	return true;
 };
 
 type BreakTiesOptions = {

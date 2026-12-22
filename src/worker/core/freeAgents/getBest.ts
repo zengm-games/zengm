@@ -2,7 +2,7 @@ import { g } from "../../util/index.ts";
 import type { PlayerWithoutKey } from "../../../common/types.ts";
 import { ROSTER_FIT_BY_POSITION } from "../../../common/constants.ts";
 import { getTeamOvrDiffs } from "../team/rosterFit.ts";
-import { last, orderBy } from "../../../common/utils.ts";
+import { last, maxBy } from "../../../common/utils.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { getContractDemand } from "../contract/index.ts";
 
@@ -23,47 +23,12 @@ const getBest = <T extends PlayerWithoutKey>(
 	playersOnRoster: T[],
 	playersAvailable: T[],
 	payroll?: number,
-): T | void => {
+): T | undefined => {
 	const maxRosterSize = g.get("maxRosterSize");
 	const minContract = g.get("minContract");
 	const salaryCap = g.get("salaryCap");
 	const salaryCapType = g.get("salaryCapType");
 	const numActiveTeams = g.get("numActiveTeams");
-
-	let playersSorted: T[];
-	if (ROSTER_FIT_BY_POSITION) {
-		// playersAvailable is sorted by value. So if we hit a player at a minimum contract at a position, no player with lower value needs to be considered
-		const seenMinContractAtPos = new Set();
-		const playersAvailableFiltered = playersAvailable.filter((p) => {
-			const pos = last(p.ratings).pos;
-			if (seenMinContractAtPos.has(pos)) {
-				return false;
-			}
-
-			if (
-				getContractDemand(p).amount <= minContract &&
-				p.injury.gamesRemaining === 0
-			) {
-				seenMinContractAtPos.add(pos);
-			}
-
-			return true;
-		});
-
-		const teamOvrDiffs = getTeamOvrDiffs(
-			playersOnRoster,
-			playersAvailableFiltered,
-		);
-		const wrapper = playersAvailableFiltered.map((p, i) => ({
-			p,
-			teamOvrDiff: teamOvrDiffs[i]!,
-		}));
-		playersSorted = orderBy(wrapper, (x) => x.teamOvrDiff, "desc").map(
-			(x) => x.p,
-		);
-	} else {
-		playersSorted = playersAvailable;
-	}
 
 	const skipSalaryCapCheck =
 		salaryCapType === "none" && Math.random() < 2 / numActiveTeams;
@@ -112,7 +77,7 @@ const getBest = <T extends PlayerWithoutKey>(
 		}
 	};
 
-	for (const p of playersSorted) {
+	const canAdd = (p: T) => {
 		const { amount } = getContractDemand(p);
 		const salaryCapCheck =
 			payroll === undefined ||
@@ -132,14 +97,44 @@ const getBest = <T extends PlayerWithoutKey>(
 			(salaryCapCheck || amount <= minContract) &&
 			getKeyPositionsNeeded()?.has(last(p.ratings).pos);
 
-		if (
+		return (
 			shouldAddPlayerNormal ||
 			shouldAddPlayerPosition ||
 			shouldAddPlayerMinContract
-		) {
-			return p;
-		}
+		);
+	};
+
+	if (!ROSTER_FIT_BY_POSITION) {
+		return playersAvailable.find(canAdd);
 	}
+
+	// playersAvailable is sorted by value. So if we hit a player at a minimum contract at a position, no player with lower value needs to be considered
+	const seenMinContractAtPos = new Set();
+	const candidates = playersAvailable.filter((p) => {
+		const pos = last(p.ratings).pos;
+		if (seenMinContractAtPos.has(pos)) {
+			return false;
+		}
+
+		if (
+			getContractDemand(p).amount <= minContract &&
+			p.injury.gamesRemaining === 0
+		) {
+			seenMinContractAtPos.add(pos);
+		}
+
+		// Do this before getTeamOvrDiffs, because that is slow and usually a team can only afford a few players
+		return canAdd(p);
+	});
+	if (candidates.length === 0) {
+		return;
+	}
+
+	const teamOvrDiffs = getTeamOvrDiffs(playersOnRoster, candidates);
+	return maxBy(
+		candidates.map((p, i) => ({ p, teamOvrDiff: teamOvrDiffs[i]! })),
+		"teamOvrDiff",
+	)?.p;
 };
 
 export default getBest;

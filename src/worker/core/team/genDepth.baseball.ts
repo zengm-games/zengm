@@ -57,7 +57,16 @@ const benchScore = (ratings: {
 		? ratings.ovrs.LF
 		: ratings.ovrs[ratings.pos];
 
-const DEF_POSITIONS = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"] as const;
+export const DEF_POSITIONS = [
+	"C",
+	"1B",
+	"2B",
+	"3B",
+	"SS",
+	"LF",
+	"CF",
+	"RF",
+] as const;
 export const DEF_POSITIONS_DH = [
 	"C",
 	"1B",
@@ -216,6 +225,16 @@ type DefensePlayer = {
 // Starters and the top of the bench are considered when swapping players to improve the total ovr, so nobody else can start
 const NUM_DEFENSE_CANDIDATES = 11;
 
+const sortBench = (players: DefensePlayer[]) =>
+	players.toSorted((a, b) => {
+		const diff = benchScore(b.ratings) - benchScore(a.ratings);
+		if (diff === 0) {
+			// Deterministic order
+			return b.pid - a.pid;
+		}
+		return diff;
+	});
+
 // Before any swaps, put the best remaining player at each position in order, and then sort the bench. If players are tied for a position, it goes to the first one in players.
 const fillDefense = (players: DefensePlayer[], dh: boolean) => {
 	const starters: DefensePlayer[] = [];
@@ -250,35 +269,7 @@ const fillDefense = (players: DefensePlayer[], dh: boolean) => {
 		playersRemaining.splice(maxIndex, 1);
 	}
 
-	const bench = playersRemaining.sort((a, b) => {
-		const diff = benchScore(b.ratings) - benchScore(a.ratings);
-		if (diff === 0) {
-			// Deterministic order
-			return b.pid - a.pid;
-		}
-		return diff;
-	});
-
-	return { starters, starterScores, bench };
-};
-
-// Returns a function to check if adding a player to the end of players could change the starters from getDepthDefense with a DH. When it returns false, the starters are definitely the same, so there's no need to generate the depth chart again.
-export const getCouldChangeDefense = (players: DefensePlayer[]) => {
-	const { starterScores, bench } = fillDefense(players, true);
-
-	const lastBenchCandidate =
-		bench[NUM_DEFENSE_CANDIDATES - DEF_POSITIONS_DH.length - 1];
-	if (!lastBenchCandidate) {
-		// Not enough players, so anybody could start
-		return () => true;
-	}
-	const benchBar = benchScore(lastBenchCandidate.ratings);
-
-	return (ratings: DefensePlayer["ratings"]) =>
-		benchScore(ratings) >= benchBar ||
-		DEF_POSITIONS_DH.some(
-			(pos, i) => score({ ratings }, pos) > starterScores[i]!,
-		);
+	return { starters, starterScores, bench: sortBench(playersRemaining) };
 };
 
 export const getDepthDefense = (players: DefensePlayer[], dh: boolean) => {
@@ -316,12 +307,12 @@ export const getDepthDefense = (players: DefensePlayer[], dh: boolean) => {
 					continue;
 				}
 
-				const pos2 = defPositions[j]!;
+				// Undefined for bench players, who don't contribute to the total ovr
+				const pos2 = defPositions[j];
 				const otherOvrs = p2.ratings.ovrs;
-				if (
-					currentOvrs[pos2] + otherOvrs[pos] >
-					currentPosOvr + otherOvrs[pos2]
-				) {
+				const currentTotal = currentPosOvr + (pos2 ? otherOvrs[pos2] : 0);
+				const swappedTotal = otherOvrs[pos] + (pos2 ? currentOvrs[pos2] : 0);
+				if (swappedTotal > currentTotal) {
 					defensivePlayersSorted[i] = p2;
 					defensivePlayersSorted[j] = p;
 					p = p2;
@@ -337,7 +328,57 @@ export const getDepthDefense = (players: DefensePlayer[], dh: boolean) => {
 		}
 	}
 
-	return defensivePlayersSorted.map((p) => p.pid);
+	// Sort the bench again, in case any starters were moved there
+	return [
+		...defensivePlayersSorted.slice(0, defPositions.length),
+		...sortBench(defensivePlayersSorted.slice(defPositions.length)),
+	].map((p) => p.pid);
+};
+
+export type PreparedStarters<Ratings> = {
+	// pids, in order
+	starters: number[];
+
+	// The starters after p is added to the end of players. This is the same array as starters if p definitely doesn't change them.
+	getStartersWithPlayer: (p: { pid: number; ratings: Ratings }) => number[];
+};
+
+// pids of the starters from getDepthDefense with a DH
+const getDefenseStarters = (players: DefensePlayer[]) =>
+	getDepthDefense(players, true).slice(0, DEF_POSITIONS_DH.length);
+
+// For quickly getting the defensive starters after adding each of many players to the same roster
+export const prepareDefenseStarters = (
+	players: DefensePlayer[],
+): PreparedStarters<DefensePlayer["ratings"]> => {
+	const filled = fillDefense(players, true);
+
+	// Adding a player can only move the current starters and candidates down, so nobody else could become one. Keep the order from players, because it's used to break ties.
+	const candidatesSet = new Set(
+		[...filled.starters, ...filled.bench].slice(0, NUM_DEFENSE_CANDIDATES),
+	);
+	const candidates = players.filter((p) => candidatesSet.has(p));
+
+	const starters = getDefenseStarters(candidates);
+
+	// Undefined if there are not enough players, so anybody could start
+	const lastBenchCandidate =
+		filled.bench[NUM_DEFENSE_CANDIDATES - DEF_POSITIONS_DH.length - 1];
+	const benchBar = lastBenchCandidate
+		? benchScore(lastBenchCandidate.ratings)
+		: -Infinity;
+
+	return {
+		starters,
+		getStartersWithPlayer: (p) => {
+			const couldChange =
+				benchScore(p.ratings) >= benchBar ||
+				DEF_POSITIONS_DH.some(
+					(pos, i) => score(p, pos) > filled.starterScores[i]!,
+				);
+			return couldChange ? getDefenseStarters([...candidates, p]) : starters;
+		},
+	};
 };
 
 type Pitcher = {
@@ -373,22 +414,6 @@ const fillPitchers = (players: Pitcher[]) => {
 	};
 };
 
-// Like getCouldChangeDefense, but for the starting pitchers from getDepthPitchers
-export const getCouldChangeStartingPitchers = (players: Pitcher[]) => {
-	const { starters, closer } = fillPitchers(players);
-
-	const lastStarter = starters[NUM_STARTERS - 1];
-	if (!lastStarter || !closer) {
-		// Not enough players, so anybody could start
-		return () => true;
-	}
-
-	return (ratings: Pitcher["ratings"]) =>
-		score({ ratings }, "SP") > lastStarter.score ||
-		// The old closer would become available to start
-		score({ ratings }, "RP") > closer.score;
-};
-
 export const getDepthPitchers = (players: Pitcher[]) => {
 	const { starters, closer, playersRemaining } = fillPitchers(players);
 
@@ -408,6 +433,43 @@ export const getDepthPitchers = (players: Pitcher[]) => {
 	pitchersSorted.push(...playersRemaining.map((p) => p.pid));
 
 	return pitchersSorted;
+};
+
+// pids of the starters from getDepthPitchers. On a small roster, this includes relievers
+const getStartingPitchers = (players: Pitcher[]) =>
+	getDepthPitchers(players).slice(0, NUM_STARTERS);
+
+// Like prepareDefenseStarters, but for the starting pitchers from getDepthPitchers
+export const prepareStartingPitchers = (
+	players: Pitcher[],
+): PreparedStarters<Pitcher["ratings"]> => {
+	const filled = fillPitchers(players);
+	const starters = getStartingPitchers(players);
+
+	const lastStarter = filled.starters[NUM_STARTERS - 1];
+	const { closer } = filled;
+	if (!lastStarter || !closer) {
+		// Not enough players, so anybody could start
+		return {
+			starters,
+			getStartersWithPlayer: (p) => getStartingPitchers([...players, p]),
+		};
+	}
+
+	// The closer is included because he'd be available to start if the new player replaces him. Keep the order from players, because it's used to break ties.
+	const candidatesSet = new Set(
+		[...filled.starters, closer].map(({ record }) => record),
+	);
+	const candidates = players.filter((p) => candidatesSet.has(p));
+
+	return {
+		starters,
+		getStartersWithPlayer: (p) => {
+			const couldChange =
+				score(p, "SP") > lastStarter.score || score(p, "RP") > closer.score;
+			return couldChange ? getStartingPitchers([...candidates, p]) : starters;
+		},
+	};
 };
 
 const genDepth = async (

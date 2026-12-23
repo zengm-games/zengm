@@ -84,7 +84,12 @@ export const copyFiles = async (
 		return;
 	}
 
-	const realPlayerFilenames = ["real-player-data", "real-player-stats"];
+	const realPlayerFilenames = [
+		"real-player-data-past",
+		"real-player-data-current",
+		"real-player-stats-past",
+		"real-player-stats-current",
+	];
 	for (const filename of realPlayerFilenames) {
 		const sourcePath = `data/${filename}.${sport}.json`;
 		try {

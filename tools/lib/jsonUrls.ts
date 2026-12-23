@@ -2,8 +2,10 @@
 export const JSON_FILENAMES = {
 	names: "names",
 	namesFemale: "names-female",
-	realPlayerData: "real-player-data",
-	realPlayerStats: "real-player-stats",
+	realPlayerDataPast: "real-player-data-past",
+	realPlayerDataCurrent: "real-player-data-current",
+	realPlayerStatsPast: "real-player-stats-past",
+	realPlayerStatsCurrent: "real-player-stats-current",
 } as const;
 
 type JsonKey = keyof typeof JSON_FILENAMES;

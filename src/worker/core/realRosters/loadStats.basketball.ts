@@ -1,5 +1,7 @@
 import type { SeasonLeaders } from "../../../common/types.ts";
 import type teamStats from "../team/stats.basketball.ts";
+import { makePastAndCurrentLoader } from "./makePastAndCurrentLoader.ts";
+import { mergeStats } from "./mergePastAndCurrent.basketball.ts";
 
 // Stats that were not tracked in a season are missing. Before 1974, trb was tracked but not orb and drb
 export type BasketballTeamStats = {
@@ -89,25 +91,10 @@ export type BasketballStats = {
 	>;
 };
 
-// Cache the promise rather than the result, so concurrent calls (like a prefetch followed by actually creating a league) only fetch once
-let cachedPromise: Promise<BasketballStats> | undefined;
-const loadData = () => {
-	if (!cachedPromise) {
-		cachedPromise = (async () => {
-			const response = await fetch(__JSON_URLS.realPlayerStats);
-			if (!response.ok) {
-				throw new Error(`HTTP error ${response.status}`);
-			}
-			return (await response.json()) as BasketballStats;
-		})();
-
-		// Allow retrying after an error
-		cachedPromise.catch(() => {
-			cachedPromise = undefined;
-		});
-	}
-
-	return cachedPromise;
-};
+const loadData = makePastAndCurrentLoader({
+	pastUrl: __JSON_URLS.realPlayerStatsPast,
+	currentUrl: __JSON_URLS.realPlayerStatsCurrent,
+	merge: mergeStats,
+});
 
 export default loadData;

@@ -14,10 +14,7 @@ globalThis.fetch = async (url: Parameters<typeof fetch>[0]) => {
 	}
 
 	let filePath = url.replace("/gen/", "data/");
-	if (
-		filePath.endsWith("real-player-data.json") ||
-		filePath.endsWith("real-player-stats.json")
-	) {
+	if (filePath.startsWith("data/real-player-")) {
 		filePath = filePath.replace(".json", `.${__SPORT}.json`);
 	}
 

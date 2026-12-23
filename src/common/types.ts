@@ -69,8 +69,10 @@ declare global {
 	const __JSON_URLS: {
 		names: string;
 		namesFemale: string;
-		realPlayerData: string;
-		realPlayerStats: string;
+		realPlayerDataPast: string;
+		realPlayerDataCurrent: string;
+		realPlayerStatsPast: string;
+		realPlayerStatsCurrent: string;
 	};
 }
 

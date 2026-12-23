@@ -32,21 +32,36 @@ class CacheOnlyOneItemPlugin {
 	}
 }
 
-registerRoute(
-	/\/gen\/real-player-data-/,
-	new CacheFirst({
+// Past seasons are in separate files from the current season, so that when only the current season is updated, past seasons are still cached. Each file needs its own cache because of CacheOnlyOneItemPlugin.
+const realPlayerCaches = [
+	// These two cache names are from when there was only one file for all seasons. Keeping the same names means those old files get deleted from the cache when the new ones are added.
+	{
 		cacheName: "real-player-data",
-		plugins: [new CacheOnlyOneItemPlugin("real-player-data")],
-	}),
-);
-
-registerRoute(
-	/\/gen\/real-player-stats-/,
-	new CacheFirst({
+		regex: /\/gen\/real-player-data-past-/,
+	},
+	{
 		cacheName: "real-player-stats",
-		plugins: [new CacheOnlyOneItemPlugin("real-player-stats")],
-	}),
-);
+		regex: /\/gen\/real-player-stats-past-/,
+	},
+
+	{
+		cacheName: "real-player-data-current",
+		regex: /\/gen\/real-player-data-current-/,
+	},
+	{
+		cacheName: "real-player-stats-current",
+		regex: /\/gen\/real-player-stats-current-/,
+	},
+];
+for (const { cacheName, regex } of realPlayerCaches) {
+	registerRoute(
+		regex,
+		new CacheFirst({
+			cacheName,
+			plugins: [new CacheOnlyOneItemPlugin(cacheName)],
+		}),
+	);
+}
 
 // Will be filled in by tools/build/buildSw.ts
 precacheAndRoute(self.__WB_MANIFEST);

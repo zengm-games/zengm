@@ -1,5 +1,7 @@
 import type { PLAYER } from "../../../common/constants.ts";
 import type { Phase, ScheduledEventWithoutKey } from "../../../common/types.ts";
+import { makePastAndCurrentLoader } from "./makePastAndCurrentLoader.ts";
+import { mergeData } from "./mergePastAndCurrent.basketball.ts";
 
 export type Ratings = {
 	slug: string;
@@ -189,25 +191,10 @@ export type Basketball = {
 	>;
 };
 
-// Cache the promise rather than the result, so concurrent calls (like a prefetch followed by actually creating a league) only fetch once
-let cachedPromise: Promise<Basketball> | undefined;
-const loadData = () => {
-	if (!cachedPromise) {
-		cachedPromise = (async () => {
-			const response = await fetch(__JSON_URLS.realPlayerData);
-			if (!response.ok) {
-				throw new Error(`HTTP error ${response.status}`);
-			}
-			return (await response.json()) as Basketball;
-		})();
-
-		// Allow retrying after an error
-		cachedPromise.catch(() => {
-			cachedPromise = undefined;
-		});
-	}
-
-	return cachedPromise;
-};
+const loadData = makePastAndCurrentLoader({
+	pastUrl: __JSON_URLS.realPlayerDataPast,
+	currentUrl: __JSON_URLS.realPlayerDataCurrent,
+	merge: mergeData,
+});
 
 export default loadData;

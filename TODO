@@ -1,3 +1,6 @@
+auto save during league creation (like editing teams/settings) cause it can take a lot of time to get the teams just right, you don't want to lose it
+- refresh notification?
+
 on roster page, team name does not appear anywhere because the dropdown is abbreviated https://discord.com/channels/290013534023057409/1575550432703418378/1575550432703418378
 
 minify svg https://github.com/rawify/SVGD.js

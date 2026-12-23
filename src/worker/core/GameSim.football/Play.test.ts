@@ -995,6 +995,218 @@ describe("penalty situations", () => {
 
 		assert.strictEqual(play.state.current.currentDrive, 0);
 	});
+
+	test("taunting on punt return is enforced from end of return and does not give punting team a first down", async () => {
+		const game = await initGameSim();
+		game.o = 0;
+		game.d = 1;
+		game.down = 4;
+		game.toGo = 2;
+		game.scrimmage = 55;
+		game.currentPlay = new Play(game);
+
+		game.updatePlayersOnField("punt");
+		const punter = game.pickPlayer(0);
+		const returner = game.pickPlayer(1);
+
+		const play = game.currentPlay;
+
+		// 42-yard punt from opp 45 to opp 3, then 6-yard return to own 9
+		play.addEvent({
+			type: "p",
+			p: punter,
+			yds: 42,
+		});
+		play.addEvent({
+			type: "possessionChange",
+			subtype: "punt",
+			yds: 0,
+		});
+		play.addEvent({
+			type: "penalty",
+			p: returner,
+			automaticFirstDown: false,
+			name: "Taunting",
+			penYds: 15,
+			spotYds: 6,
+			t: 1,
+			tackOn: true,
+		});
+		play.addEvent({
+			type: "pr",
+			p: returner,
+			yds: 6,
+		});
+
+		play.commit(false);
+
+		// Receiving team keeps possession, 1st & 10, half the distance to the goal from the 9-yard line
+		assert.strictEqual(play.state.current.o, 1);
+		assert.strictEqual(play.state.current.down, 1);
+		assert.strictEqual(play.state.current.toGo, 10);
+		assert.strictEqual(play.state.current.scrimmage, 5);
+	});
+
+	test("taunting on punt return in open field enforces 15 yards from end of return", async () => {
+		const game = await initGameSim();
+		game.o = 0;
+		game.d = 1;
+		game.down = 4;
+		game.toGo = 2;
+		game.scrimmage = 35;
+		game.currentPlay = new Play(game);
+
+		game.updatePlayersOnField("punt");
+		const punter = game.pickPlayer(0);
+		const returner = game.pickPlayer(1);
+
+		const play = game.currentPlay;
+
+		// 40-yard punt from own 35 to opp 25, then 15-yard return to own 40
+		play.addEvent({
+			type: "p",
+			p: punter,
+			yds: 40,
+		});
+		play.addEvent({
+			type: "possessionChange",
+			subtype: "punt",
+			yds: 0,
+		});
+		play.addEvent({
+			type: "penalty",
+			p: returner,
+			automaticFirstDown: false,
+			name: "Taunting",
+			penYds: 15,
+			spotYds: 15,
+			t: 1,
+			tackOn: true,
+		});
+		play.addEvent({
+			type: "pr",
+			p: returner,
+			yds: 15,
+		});
+
+		play.commit(false);
+
+		// Return counts (own 40), then 15 yards back to own 25, receiving team 1st & 10
+		assert.strictEqual(play.state.current.o, 1);
+		assert.strictEqual(play.state.current.down, 1);
+		assert.strictEqual(play.state.current.toGo, 10);
+		assert.strictEqual(play.state.current.scrimmage, 25);
+	});
+
+	test("taunting plus illegal block on punt return keeps receiving team possession", async () => {
+		const game = await initGameSim();
+		game.o = 0;
+		game.d = 1;
+		game.down = 4;
+		game.toGo = 2;
+		game.scrimmage = 30;
+		game.currentPlay = new Play(game);
+
+		game.updatePlayersOnField("punt");
+		const punter = game.pickPlayer(0);
+		const returner = game.pickPlayer(1);
+
+		const play = game.currentPlay;
+
+		// 40-yard punt from own 30 to opp 30, 6-yard return to own 36
+		play.addEvent({
+			type: "p",
+			p: punter,
+			yds: 40,
+		});
+		play.addEvent({
+			type: "possessionChange",
+			subtype: "punt",
+			yds: 0,
+		});
+		play.addEvent({
+			type: "penalty",
+			p: returner,
+			automaticFirstDown: false,
+			name: "Illegal block above the waist",
+			penYds: 10,
+			spotYds: 3,
+			t: 1,
+			tackOn: false,
+		});
+		play.addEvent({
+			type: "penalty",
+			p: returner,
+			automaticFirstDown: false,
+			name: "Taunting",
+			penYds: 15,
+			spotYds: 6,
+			t: 1,
+			tackOn: true,
+		});
+		play.addEvent({
+			type: "pr",
+			p: returner,
+			yds: 6,
+		});
+
+		play.commit(false);
+
+		// Kicking team declines 10-yd block (would be own 23) and accepts 15-yd taunting (own 21);
+		// receiving team keeps possession with 1st & 10
+		assert.strictEqual(play.state.current.o, 1);
+		assert.strictEqual(play.state.current.down, 1);
+		assert.strictEqual(play.state.current.toGo, 10);
+		assert.strictEqual(play.state.current.scrimmage, 21);
+	});
+
+	test("taunting on kickoff return enforces 15 yards from end of return and keeps receiving team possession", async () => {
+		const game = await initGameSim();
+		game.o = 0;
+		game.d = 1;
+		game.awaitingKickoff = 0;
+		game.currentPlay = new Play(game);
+
+		game.updatePlayersOnField("kickoff");
+		const kicker = game.pickPlayer(0);
+		const returner = game.pickPlayer(1);
+
+		const play = game.currentPlay;
+
+		play.addEvent({
+			type: "k",
+			p: kicker,
+			kickTo: 10,
+		});
+		play.addEvent({
+			type: "possessionChange",
+			subtype: "kickoff",
+			yds: 0,
+		});
+		play.addEvent({
+			type: "penalty",
+			p: returner,
+			automaticFirstDown: false,
+			name: "Taunting",
+			penYds: 15,
+			spotYds: 25,
+			t: 1,
+			tackOn: true,
+		});
+		play.addEvent({
+			type: "kr",
+			p: returner,
+			yds: 25,
+		});
+
+		play.commit(false);
+
+		// Returned from 10 to 35, then 15 yards back to 20, receiving team 1st & 10
+		assert.strictEqual(play.state.current.o, 1);
+		assert.strictEqual(play.state.current.down, 1);
+		assert.strictEqual(play.state.current.toGo, 10);
+		assert.strictEqual(play.state.current.scrimmage, 20);
+	});
 });
 
 describe("overtime", () => {

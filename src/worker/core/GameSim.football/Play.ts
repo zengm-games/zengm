@@ -1228,19 +1228,56 @@ class Play {
 							tackOn: false,
 						});
 					} else if (penaltyRollback.type === "tackOn") {
-						subResults.push({
-							indexEvent: -1,
-							state: this.state.initial.clone(),
-							tackOn: false,
-						});
+						const cleanHandsBefore =
+							this.cleanHandsChangeOfPossessionIndexes.filter(
+								(index) => index < penaltyRollback.indexEvent,
+							);
+						const lastCleanHandsIndex =
+							cleanHandsBefore.length > 0
+								? Math.max(...cleanHandsBefore)
+								: undefined;
+						const indexEvent = this.spotOfEnforcementIndexes.at(-1);
 
-						const indexEvent = this.spotOfEnforcementIndexes.at(-1)!;
-						if (indexEvent > 0) {
+						if (
+							lastCleanHandsIndex !== undefined &&
+							indexEvent !== undefined &&
+							(indexEvent > lastCleanHandsIndex ||
+								(indexEvent >= lastCleanHandsIndex &&
+									penalty.event.name === "Taunting"))
+						) {
+							// After a clean-hands change of possession (e.g. a punt or kickoff return),
+							// never roll back before the change of possession to give the kicking team the ball back.
+							// Dead-ball fouls like Taunting are enforced solely from the succeeding spot (end of return).
+							if (
+								penalty.event.name !== "Taunting" &&
+								indexEvent > lastCleanHandsIndex
+							) {
+								subResults.push({
+									indexEvent: lastCleanHandsIndex,
+									state: this.state.initial.clone(),
+									tackOn: false,
+								});
+							}
+
 							subResults.push({
 								indexEvent,
 								state: this.state.initial.clone(),
 								tackOn: true,
 							});
+						} else {
+							subResults.push({
+								indexEvent: -1,
+								state: this.state.initial.clone(),
+								tackOn: false,
+							});
+
+							if (indexEvent !== undefined && indexEvent > 0) {
+								subResults.push({
+									indexEvent,
+									state: this.state.initial.clone(),
+									tackOn: true,
+								});
+							}
 						}
 					}
 

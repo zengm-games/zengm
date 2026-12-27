@@ -17,4 +17,11 @@ const limitRating = (rating: number): number => {
 	return Math.floor(rating);
 };
 
+/**
+ * Like limitRating, but decimals are rounded up or down randomly rather than always down. Then rounding has no effect on average, even when a rating is changed many times.
+ */
+export const limitRatingRandom = (rating: number): number => {
+	return limitRating(rating + Math.random());
+};
+
 export default limitRating;

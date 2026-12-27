@@ -1,53 +1,43 @@
 import genFuzz from "./genFuzz.ts";
 import heightToRating from "./heightToRating.ts";
 import limitRating from "./limitRating.ts";
-import { helpers } from "../../util/index.ts";
-import type {
-	PlayerRatings,
-	RatingKey,
-} from "../../../common/types.basketball.ts";
+import genRatingLuck, {
+	type RatingKeyNotHgt,
+} from "./genRatingLuck.basketball.ts";
+import type { PlayerRatings } from "../../../common/types.basketball.ts";
 import { heightDist, randInt, realGauss } from "../../../common/random.ts";
-import { assertDefined } from "../../../common/utils.ts";
 
-const typeFactors: Record<
-	"point" | "wing" | "big",
-	Partial<Record<RatingKey, number>>
+/**
+ * For each rating of a 19 year old draft prospect:
+ *
+ * - average: Average for a player with a hgt rating of 50, which is between 6'7" and 6'8".
+ * - hgt: How much the average changes for each point of hgt.
+ * - spread: Standard deviation, for players of the same height.
+ * - inside: Some players play more inside than others, regardless of height. This is what makes shooters who never go inside, big men who never shoot, and everything in between.
+ */
+const RATING_INFO: Record<
+	RatingKeyNotHgt,
+	{ average: number; hgt: number; spread: number; inside: number }
 > = {
-	point: {
-		jmp: 1.65,
-		spd: 1.65,
-		drb: 1.5,
-		pss: 1.5,
-		ft: 1.4,
-		fg: 1.4,
-		tp: 1.4,
-		oiq: 1.2,
-		endu: 1.4,
-	},
-	wing: {
-		drb: 1.2,
-		dnk: 1.5,
-		jmp: 1.4,
-		spd: 1.4,
-		ft: 1.2,
-		fg: 1.2,
-		tp: 1.2,
-	},
-	big: {
-		stre: 1.2,
-		ins: 1.6,
-		dnk: 1.5,
-		reb: 1.4,
-		ft: 0.8,
-		fg: 0.8,
-		tp: 0.8,
-		diq: 1.2,
-	},
+	stre: { average: 42, hgt: 0.22, spread: 9, inside: 0.3 },
+	spd: { average: 49, hgt: -0.4, spread: 9, inside: 0 },
+	jmp: { average: 49, hgt: -0.3, spread: 9.5, inside: 0 },
+	endu: { average: 36, hgt: -0.1, spread: 8, inside: 0 },
+	ins: { average: 36, hgt: 0.2, spread: 12.5, inside: 0.6 },
+	dnk: { average: 47, hgt: 0.25, spread: 10.5, inside: 0.5 },
+	ft: { average: 39, hgt: -0.4, spread: 10, inside: -0.3 },
+	fg: { average: 37, hgt: -0.35, spread: 11, inside: -0.2 },
+	tp: { average: 37, hgt: -0.45, spread: 11.5, inside: -0.7 },
+	oiq: { average: 34, hgt: -0.1, spread: 9, inside: 0 },
+	diq: { average: 35, hgt: 0.05, spread: 9.5, inside: 0 },
+	drb: { average: 46, hgt: -0.42, spread: 7.5, inside: -0.2 },
+	pss: { average: 42, hgt: -0.38, spread: 7.5, inside: -0.1 },
+	reb: { average: 46, hgt: 0.35, spread: 9, inside: 0.4 },
 };
 
-const athleticismRatings = new Set(["stre", "spd", "jmp", "endu", "dnk"]);
-const shootingRatings = new Set(["ft", "fg", "tp"]);
-const skillRatings = new Set(["oiq", "diq", "drb", "pss", "reb"]); // ins purposely left out
+// How similar a player's ratings are to each other. See genRatingLuck
+const OVERALL_CORRELATION = 0.2;
+const GROUP_CORRELATION = 0.5;
 
 const genRatings = (
 	season: number,
@@ -64,99 +54,38 @@ const genRatings = (
 	const wingspanAdjust = heightInInches + randInt(-1, 1); // hgt 0-100 corresponds to height 5'6" to 7'9" (Anything taller or shorter than the extremes will just get 100/0)
 
 	const hgt = hgtOverride ?? heightToRating(wingspanAdjust);
-	heightInInches = Math.round(heightInInches); // Pick type of player (point, wing, or big) based on height
+	heightInInches = Math.round(heightInInches);
 
-	const randType = Math.random();
-	let type: keyof typeof typeFactors;
+	const luck = genRatingLuck(OVERALL_CORRELATION, GROUP_CORRELATION);
+	const insideLuck = realGauss();
 
-	if (hgt >= 59) {
-		// 6'10" or taller
-		if (randType < 0.01) {
-			type = "point";
-		} else if (randType < 0.05) {
-			type = "wing";
-		} else {
-			type = "big";
-		}
-	} else if (hgt <= 33) {
-		// 6'3" or shorter
-		if (randType < 0.1) {
-			type = "wing";
-		} else {
-			type = "point";
-		}
-	} else {
-		// TEMP DISABLE WITH ESLINT 9 UPGRADE eslint-disable-next-line no-lonely-if
-		if (randType < 0.03) {
-			type = "point";
-		} else if (randType < 0.3) {
-			type = "big";
-		} else {
-			type = "wing";
-		}
-	}
+	const getRating = (key: RatingKeyNotHgt) => {
+		const info = RATING_INFO[key];
 
-	// Tall players are less talented, and all tend towards dumb and can't shoot because they are rookies
-	const rawRatings = {
-		stre: 37,
-		spd: 40,
-		jmp: 40,
-		endu: 17,
-		ins: 27,
-		dnk: 27,
-		ft: 32,
-		fg: 32,
-		tp: 32,
-		oiq: 22,
-		diq: 22,
-		drb: 37,
-		pss: 37,
-		reb: 37,
+		// Scale down luck when it's partly replaced by insideLuck, so spread is still the standard deviation
+		const totalLuck =
+			info.inside * insideLuck + Math.sqrt(1 - info.inside ** 2) * luck[key];
+
+		return limitRating(
+			info.average + info.hgt * (hgt - 50) + info.spread * totalLuck,
+		);
 	};
 
-	// For correlation across ratings, to ensure some awesome players, but athleticism and skill are independent to
-	// ensure there are some who are elite in one but not the other
-	const factorAthleticism = helpers.bound(realGauss(1, 0.2), 0.2, 1.2);
-	const factorShooting = helpers.bound(realGauss(1, 0.2), 0.2, 1.2);
-	const factorSkill = helpers.bound(realGauss(1, 0.2), 0.2, 1.2);
-	const factorIns = helpers.bound(realGauss(1, 0.2), 0.2, 1.2);
-
-	for (const key of helpers.keys(rawRatings)) {
-		const typeFactor = typeFactors[type][key] ?? 1;
-		let factor = factorIns;
-
-		if (athleticismRatings.has(key)) {
-			factor = factorAthleticism;
-		} else if (shootingRatings.has(key)) {
-			factor = factorShooting;
-		} else if (skillRatings.has(key)) {
-			factor = factorSkill;
-		}
-
-		// For TypeScript
-		// https://github.com/microsoft/TypeScript/issues/21732
-		assertDefined(typeFactor);
-
-		rawRatings[key] = limitRating(
-			factor * typeFactor * realGauss(rawRatings[key], 3),
-		);
-	}
-
 	const ratings = {
-		stre: rawRatings.stre,
-		spd: rawRatings.spd,
-		jmp: rawRatings.jmp,
-		endu: rawRatings.endu,
-		ins: rawRatings.ins,
-		dnk: rawRatings.dnk,
-		ft: rawRatings.ft,
-		fg: rawRatings.fg,
-		tp: rawRatings.tp,
-		oiq: rawRatings.oiq,
-		diq: rawRatings.diq,
-		drb: rawRatings.drb,
-		pss: rawRatings.pss,
-		reb: rawRatings.reb,
+		stre: getRating("stre"),
+		spd: getRating("spd"),
+		jmp: getRating("jmp"),
+		endu: getRating("endu"),
+		ins: getRating("ins"),
+		dnk: getRating("dnk"),
+		ft: getRating("ft"),
+		fg: getRating("fg"),
+		tp: getRating("tp"),
+		oiq: getRating("oiq"),
+		diq: getRating("diq"),
+		drb: getRating("drb"),
+		pss: getRating("pss"),
+		reb: getRating("reb"),
 		hgt,
 		fuzz: genFuzz(scoutingLevel),
 		ovr: 0,

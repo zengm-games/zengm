@@ -5,22 +5,21 @@ import {
 } from "../../../common/constants.ts";
 import {
 	developSeason,
-	developSeasonSync,
 	getRealPlayerDeterminismInfo,
 } from "./developSeason.ts";
 import ovr from "./ovr.ts";
 import pos from "./pos.ts";
 import skills from "./skills.ts";
-import { g, helpers } from "../../util/index.ts";
+import { helpers } from "../../util/index.ts";
 import type {
 	MinimalPlayerRatings,
 	NonEmptyArray,
 } from "../../../common/types.ts";
 import genWeight from "./genWeight.ts";
+import potBasketball from "./pot.basketball.ts";
 import potEstimator from "./potEstimator.ts";
-import { TOO_MANY_TEAMS_TOO_SLOW } from "../season/getInitialNumGamesConfDivSettings.ts";
+import type { PlayerRatings } from "../../../common/types.basketball.ts";
 import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
-import { bySport } from "../../../common/sportFunctions.ts";
 import { last, assertDefined } from "../../../common/utils.ts";
 
 // ovrs and pots only exist in sports with position-specific ratings, and there they have a value for every position
@@ -29,89 +28,41 @@ const getRatingByPos = (
 	pos: string,
 ) => ratingsByPos![pos]!;
 
-const NUM_SIMULATIONS = 20; // Higher is more accurate, but slower. Low accuracy is fine, though!
-
-// Repeatedly simulate aging up to 29, and pick the 75th percentile max
-export const monteCarloPot = async ({
+// 75th percentile of a player's peak ovr up to age 29
+export const getPot = async ({
 	ratings,
 	age,
 	srID,
 	pos,
-	usePotEstimator,
 }: {
 	ratings: MinimalPlayerRatings;
 	age: number;
 	srID?: string;
 	pos?: string;
-	usePotEstimator?: boolean;
 }): Promise<number> => {
+	if (__SPORT === "basketball") {
+		return potBasketball(
+			ratings as PlayerRatings,
+			age,
+			await getRealPlayerDeterminismInfo(srID, true),
+		);
+	}
+
+	if (pos === undefined) {
+		throw new Error("pos is required");
+	}
+
+	const ovr = getRatingByPos(ratings.ovrs, pos);
 	if (age >= 29) {
-		return pos ? getRatingByPos(ratings.ovrs, pos) : ratings.ovr;
+		return ovr;
 	}
 
-	if (
-		bySport({
-			baseball: true,
-			basketball:
-				usePotEstimator || g.get("numActiveTeams") >= TOO_MANY_TEAMS_TOO_SLOW,
-			football: true,
-			hockey: true,
-		})
-	) {
-		let ovr;
-		let pot;
-
-		if (__SPORT !== "basketball") {
-			if (pos === undefined) {
-				throw new Error("pos is required for potEstimator");
-			}
-
-			ovr = getRatingByPos(ratings.ovrs, pos);
-			pot = potEstimator(ovr, age, pos);
-		} else {
-			ovr = ratings.ovr;
-			pot = potEstimator(ovr, age);
-		}
-
-		if (ovr > pot) {
-			return ovr;
-		}
-
-		return helpers.bound(Math.round(pot), 0, 100);
+	const pot = potEstimator(ovr, age, pos);
+	if (ovr > pot) {
+		return ovr;
 	}
 
-	const maxOvrs = [];
-
-	// Only do the async part once, rather than in every iteration of the loop
-	const realPlayerDeterminismInfo = await getRealPlayerDeterminismInfo(
-		srID,
-		true,
-	);
-
-	for (let i = 0; i < NUM_SIMULATIONS; i++) {
-		// Shallow copy is sufficient because developSeason (only basketball gets here) only modifies top level numeric ratings
-		const copiedRatings = { ...ratings };
-		let maxOvr = pos ? getRatingByPos(ratings.ovrs, pos) : ratings.ovr;
-
-		for (let ageTemp = age + 1; ageTemp < 30; ageTemp++) {
-			developSeasonSync(
-				copiedRatings,
-				ageTemp,
-				DEFAULT_LEVEL,
-				realPlayerDeterminismInfo,
-			);
-
-			const currentOvr = ovr(copiedRatings, pos);
-
-			if (currentOvr > maxOvr) {
-				maxOvr = currentOvr;
-			}
-		}
-
-		maxOvrs.push(maxOvr);
-	}
-
-	return maxOvrs.sort((a, b) => a - b)[Math.floor(0.75 * NUM_SIMULATIONS)]!;
+	return helpers.bound(Math.round(pot), 0, 100);
 };
 
 /**
@@ -158,7 +109,7 @@ const develop = async (
 		}
 
 		if (!ratings.locked) {
-			await developSeason(ratings, age, p.srID, coachingLevel, false);
+			await developSeason(ratings, age, p.srID, coachingLevel);
 		}
 	}
 
@@ -174,7 +125,7 @@ const develop = async (
 			ratings.ovr = ovr(ratings);
 
 			if (!skipPot) {
-				ratings.pot = await monteCarloPot({ ratings, age, srID: p.srID });
+				ratings.pot = await getPot({ ratings, age, srID: p.srID });
 			}
 
 			if (typeof p.pos === "string") {
@@ -201,7 +152,7 @@ const develop = async (
 			if (!skipPot) {
 				ratings.pots = {};
 				for (const pos2 of POSITIONS) {
-					ratings.pots[pos2] = await monteCarloPot({
+					ratings.pots[pos2] = await getPot({
 						ratings,
 						age,
 						srID: p.srID,

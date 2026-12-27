@@ -12,7 +12,7 @@ import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
 import player from "../player/index.ts";
 import genRatings from "../player/genRatings.basketball.ts";
 import ovr from "../player/ovr.basketball.ts";
-import { potEstimatorBasketballWithoutNoise } from "../player/potEstimator.ts";
+import potBasketball from "../player/pot.basketball.ts";
 import type { Basketball } from "./loadData.basketball.ts";
 
 /*
@@ -34,13 +34,13 @@ for (let i = 0; i < N; i++) {
 console.log(`const VALUE_BY_PICK = ${JSON.stringify(sums.map(sum => helpers.localeParseFloat(sum.toFixed(1))).slice(0, 60))};\nconst VALUE_UNDRAFTED = ${sums[63].toFixed(1)};`);
 */
 const VALUE_BY_PICK = [
-	64.3, 61.7, 60.1, 58.9, 58.1, 57.3, 56.7, 56.1, 55.5, 55.1, 54.7, 54.3, 53.9,
-	53.5, 53.2, 52.9, 52.6, 52.3, 52, 51.7, 51.5, 51.2, 51, 50.7, 50.5, 50.3, 50,
-	49.8, 49.6, 49.3, 49.1, 48.9, 48.6, 48.4, 48.2, 48, 47.8, 47.5, 47.3, 47.1,
-	46.8, 46.6, 46.3, 46.1, 45.8, 45.5, 45.2, 44.9, 44.6, 44.2, 43.9, 43.5, 43.1,
-	42.6, 42.2, 41.7, 41.2, 40.7, 40.2, 39.6,
+	65.7, 63.6, 62.3, 61.4, 60.6, 60, 59.5, 58.9, 58.5, 58, 57.6, 57.2, 56.8,
+	56.5, 56.1, 55.8, 55.4, 55.1, 54.8, 54.5, 54.2, 53.9, 53.6, 53.3, 53, 52.7,
+	52.5, 52.2, 51.9, 51.7, 51.4, 51.1, 50.9, 50.6, 50.3, 50.1, 49.8, 49.5, 49.3,
+	49, 48.7, 48.4, 48.1, 47.7, 47.4, 47.1, 46.7, 46.3, 46, 45.6, 45.2, 44.8,
+	44.4, 43.9, 43.5, 43, 42.5, 42, 41.5, 41,
 ];
-const VALUE_UNDRAFTED = 36.6;
+const VALUE_UNDRAFTED = 38.4;
 
 /*
 Like VALUE_BY_PICK, but pooling many draft classes together, so the top end includes players better than the best player in a typical draft class. Each row is [fraction of draft prospects who are better, value]. Run this script in the worker console in a random players league (30 teams) to get the data:
@@ -56,44 +56,44 @@ quantiles = [0.0001, 0.0002, 0.0003, 0.0005, 0.0007, 0.001, 0.0015, 0.002, 0.003
 console.log(`const VALUE_BY_QUANTILE = ${JSON.stringify(quantiles.map(q => [q, helpers.localeParseFloat(values[Math.round(q * values.length) - 1].toFixed(1))]))};`);
 */
 const VALUE_BY_QUANTILE: [number, number][] = [
-	[0.0001, 73],
-	[0.0002, 72.2],
-	[0.0003, 71.4],
-	[0.0005, 70.6],
-	[0.0007, 70],
-	[0.001, 69.4],
-	[0.0015, 68.5],
-	[0.002, 67.9],
-	[0.003, 67.1],
-	[0.005, 65.8],
-	[0.007, 65.1],
-	[0.01, 64.1],
-	[0.02, 62.2],
-	[0.03, 60.8],
-	[0.05, 59],
-	[0.07, 57.8],
-	[0.1, 56.4],
-	[0.15, 54.7],
-	[0.2, 53.5],
-	[0.25, 52.4],
-	[0.3, 51.5],
-	[0.35, 50.6],
-	[0.4, 49.7],
-	[0.45, 49],
-	[0.5, 48.2],
-	[0.55, 47.3],
-	[0.6, 46.6],
-	[0.65, 45.6],
-	[0.7, 44.6],
-	[0.75, 43.2],
-	[0.8, 41.6],
-	[0.85, 39.6],
-	[0.9, 37.1],
-	[0.93, 35.1],
-	[0.95, 33.4],
-	[0.97, 31],
-	[0.98, 29.4],
-	[0.99, 27.2],
+	[0.0001, 73.4],
+	[0.0002, 72.4],
+	[0.0003, 71.8],
+	[0.0005, 71],
+	[0.0007, 70.4],
+	[0.001, 69.8],
+	[0.0015, 69],
+	[0.002, 68.4],
+	[0.003, 67.8],
+	[0.005, 66.8],
+	[0.007, 66.2],
+	[0.01, 65.4],
+	[0.02, 64],
+	[0.03, 63],
+	[0.05, 61.4],
+	[0.07, 60.2],
+	[0.1, 59.1],
+	[0.15, 57.6],
+	[0.2, 56.2],
+	[0.25, 55.2],
+	[0.3, 54.2],
+	[0.35, 53],
+	[0.4, 52.1],
+	[0.45, 51.3],
+	[0.5, 50.3],
+	[0.55, 49.3],
+	[0.6, 48.3],
+	[0.65, 47.3],
+	[0.7, 45.8],
+	[0.75, 44.4],
+	[0.8, 42.6],
+	[0.85, 40.9],
+	[0.9, 38.8],
+	[0.93, 37.2],
+	[0.95, 35.5],
+	[0.97, 33.6],
+	[0.98, 32.2],
+	[0.99, 30.4],
 ];
 
 // For the "career" setting, only seasons with ovr above this count towards a player's career value, so that hanging around the end of the bench for a long time doesn't count for much
@@ -105,10 +105,11 @@ const MIN_NUM_COMPARABLES = 20;
 const MAX_OVR_DIFF_COMPARABLE = 10;
 
 const getValue = (ratings: Record<RatingKey, number>, age: number) => {
-	const ovrValue = ovr(ratings);
-	const pot = potEstimatorBasketballWithoutNoise(ovrValue, age);
-
-	return player.valueCombineOvrPot(ovrValue, pot, age);
+	return player.valueCombineOvrPot(
+		ovr(ratings),
+		potBasketball(ratings, age),
+		age,
+	);
 };
 
 // index is the 0-based position in a 30 team draft, and can be fractional

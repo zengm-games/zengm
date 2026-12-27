@@ -1,6 +1,6 @@
 import { PHASE, PLAYER } from "../../../common/constants.ts";
 import addRatingsRow from "./addRatingsRow.ts";
-import develop, { monteCarloPot } from "./develop.ts";
+import develop, { getPot } from "./develop.ts";
 import generate from "./generate.ts";
 import heightToRating from "./heightToRating.ts";
 import name from "./name.ts";
@@ -274,7 +274,7 @@ const augmentPartialPlayer = async (
 
 				r.ovr = ovr(r);
 				r.skills = skills(r);
-				r.pot = await monteCarloPot({
+				r.pot = await getPot({
 					ratings: r,
 					age: r.season - p.born.year,
 					srID: p.srID,
@@ -316,13 +316,10 @@ const augmentPartialPlayer = async (
 			(r.pot === undefined || r.pot < r.ovr || appliedFuzz)
 		) {
 			// Only basketball, in case position is not known at this point
-			r.pot = await monteCarloPot({
+			r.pot = await getPot({
 				ratings: r,
 				age: r.season - p.born.year,
 				srID: p.srID,
-
-				// Just do a rough estimate for old pot, doesn't matter much
-				usePotEstimator: r.season < currentSeason,
 			});
 		}
 

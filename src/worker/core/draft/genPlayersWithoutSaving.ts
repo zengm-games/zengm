@@ -10,7 +10,7 @@ import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts"
 // To improve the distribution of DP ages in leagues with modified draftAges, this code will change the % of players who declare for draft each year to work better with modified draftAges settings. Previously, it was just a constant defaultFractionPerYear.
 const defaultFractionPerYear = bySport({
 	baseball: 0.5,
-	basketball: 0.5,
+	basketball: 0.3,
 	football: 0.5,
 	hockey: 0.75,
 });
@@ -168,8 +168,8 @@ const genPlayersWithoutSaving = async (
 		}
 	}
 
-	// Small chance of making top 4 players (in 70 player draft) special - on average, one per draft class
-	if (existingPlayers.length === 0) {
+	// Small chance of making top 4 players (in 70 player draft) special - on average, one per draft class. Basketball doesn't need this, because its draft prospects have enough variability.
+	if (__SPORT !== "basketball" && existingPlayers.length === 0) {
 		const numSpecialPlayerChances = Math.round((4 / 70) * numPlayers);
 
 		for (let i = 0; i < numSpecialPlayerChances; i++) {

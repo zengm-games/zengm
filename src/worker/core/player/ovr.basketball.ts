@@ -25,13 +25,18 @@ const OVR_WEIGHTS_ENTRIES = Object.entries(OVR_WEIGHTS) as [
 	{ weight: number; mean: number },
 ][];
 
-const ovr = (ratings: Record<RatingKey, number>): number => {
+// ovr before the fudge factor and rounding. This is useful because it's linear.
+export const getRawOvr = (ratings: Record<RatingKey, number>) => {
 	let r = 0;
 	for (const [key, { weight, mean }] of OVR_WEIGHTS_ENTRIES) {
 		r += weight * (ratings[key] - mean);
 	}
 	r += 48.5;
 
+	return r;
+};
+
+export const rawOvrToOvr = (r: number) => {
 	// Fudge factor to keep ovr ratings the same as they used to be (back before 2018 ratings rescaling)
 	// +8 at 68
 	// +4 at 50
@@ -60,6 +65,10 @@ const ovr = (ratings: Record<RatingKey, number>): number => {
 	}
 
 	return val;
+};
+
+const ovr = (ratings: Record<RatingKey, number>): number => {
+	return rawOvrToOvr(getRawOvr(ratings));
 };
 
 export default ovr;

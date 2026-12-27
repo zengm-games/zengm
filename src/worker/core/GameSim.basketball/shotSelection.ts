@@ -44,11 +44,17 @@ const PASSING_WEIGHTS_SUM = helpers.sum(RANK_WEIGHTS.Ps.slice(0, 4));
 // Go to scorers more than expected just from the value of their shots. This gets multiplied by the log of the usage composite rating.
 const USAGE_FACTOR = 0.22;
 
+// How much do players stick to the types of shots they're good at? Higher means more specialists, such as shooters who only take 3s.
+const SPECIALIZATION = 1.7;
+
 // How much does shotSelection (oiq) affect which types of shots a player takes? High shotSelection sticks to the shots he's good at.
 const SHOT_SELECTION_TYPE = 1.5;
 
+// How much more do good scorers shoot than bad scorers?
+const SCORER_VOLUME = 1.4;
+
 // How much does shotSelection (oiq) affect how much a player shoots? With high shotSelection, good scorers shoot more and bad scorers shoot less. With low shotSelection, there is less difference between them.
-const SHOT_SELECTION_VOLUME = 0.8;
+const SHOT_SELECTION_VOLUME = 1.1;
 
 // [points] Total value of the shots of an average starter. Players above this are good scorers and players below this are bad scorers.
 const AVERAGE_TOTAL_VALUE = 1.95;
@@ -69,6 +75,9 @@ type ShotTypeInfo = {
 	// [points] How easy is it to get this type of shot?
 	availability: number;
 
+	// [points] Value of this type of shot for an average starter, not including availability
+	averageValue: number;
+
 	// Affects the probability of a made shot being assisted
 	assisted: number;
 
@@ -84,24 +93,26 @@ type ShotTypeInfo = {
 export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	atRim: {
 		pts: 2,
-		probMake: 0.523,
+		probMake: 0.526,
 		probMakeSkill: 0.81,
 		probAndOne: 0.25,
 		probMissAndFoul: 0.37,
-		availability: -0.41,
+		availability: -0.39,
+		averageValue: 1.61,
 		assisted: 0.65,
 		defense: 0.43,
 		defenseInteriorFraction: 0.9,
 		defenseAverage: 0.602,
-		block: 0.296,
+		block: 0.295,
 	},
 	lowPost: {
 		pts: 2,
-		probMake: 0.483,
+		probMake: 0.477,
 		probMakeSkill: 0.48,
 		probAndOne: 0.15,
 		probMissAndFoul: 0.33,
-		availability: 0.08,
+		availability: 0.125,
+		averageValue: 1.11,
 		assisted: -0.1,
 		defense: 0.52,
 		defenseInteriorFraction: 0.75,
@@ -110,11 +121,12 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	midRange: {
 		pts: 2,
-		probMake: 0.303,
+		probMake: 0.294,
 		probMakeSkill: 0.55,
 		probAndOne: 0.05,
 		probMissAndFoul: 0.07,
 		availability: 0.035,
+		averageValue: 0.94,
 		assisted: 0.2,
 		defense: 0.3,
 		defenseInteriorFraction: 0.25,
@@ -123,11 +135,12 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	threePointer: {
 		pts: 3,
-		probMake: 0.286,
+		probMake: 0.279,
 		probMakeSkill: 0.39,
 		probAndOne: 0.01,
 		probMissAndFoul: 0.02,
-		availability: 0.293,
+		availability: 0.277,
+		averageValue: 1.08,
 		assisted: 1.95,
 		defense: 0.15,
 		defenseInteriorFraction: 0,
@@ -171,7 +184,7 @@ export const getProbFt = (compositeRating: CompositeRatings) =>
 	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
 
 export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
-	0.73 * (compositeRating.drawingFouls! / 0.5) ** 2;
+	0.735 * (compositeRating.drawingFouls! / 0.5) ** 2;
 
 /**
  * Relative weights for each of SHOT_SELECTION_TYPES. This only depends on the player, not on his teammates or the defense or league settings (league settings are for making things happen more or less often, so they should not have side effects here).
@@ -179,15 +192,9 @@ export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
 export const getShotWeights = (compositeRating: CompositeRatings) => {
 	const probFt = getProbFt(compositeRating);
 	const foulFactor = getShootingFoulFactor(compositeRating);
-	const values = SHOT_SELECTION_TYPES.map((type) => {
-		const {
-			availability,
-			defense,
-			defenseAverage,
-			probAndOne,
-			probMissAndFoul,
-			pts,
-		} = SHOT_TYPE_INFO[type];
+	const skillValues = SHOT_SELECTION_TYPES.map((type) => {
+		const { defense, defenseAverage, probAndOne, probMissAndFoul, pts } =
+			SHOT_TYPE_INFO[type];
 
 		const probMake = helpers.bound(
 			getProbMakeNoDefense(compositeRating, type) - defense * defenseAverage,
@@ -197,8 +204,7 @@ export const getShotWeights = (compositeRating: CompositeRatings) => {
 
 		let value =
 			probMake * (pts + probAndOne * foulFactor * probFt) +
-			(1 - probMake) * probMissAndFoul * foulFactor * pts * probFt +
-			availability;
+			(1 - probMake) * probMissAndFoul * foulFactor * pts * probFt;
 
 		if (type === "midRange") {
 			// Good mid-range shooters and good ball handlers like this shot more than expected just from its value
@@ -219,18 +225,32 @@ export const getShotWeights = (compositeRating: CompositeRatings) => {
 	});
 
 	const shotSelection = compositeRating.shotSelection! - 0.5;
-	const typeFactor = 1 + SHOT_SELECTION_TYPE * shotSelection;
-	const volumeFactor = 1 + SHOT_SELECTION_VOLUME * shotSelection;
+	const typeFactor = SPECIALIZATION + SHOT_SELECTION_TYPE * shotSelection;
+	const volumeFactor = SCORER_VOLUME + SHOT_SELECTION_VOLUME * shotSelection;
 
 	// This determines which types of shots the player takes
-	const typeWeights = values.map((value) =>
-		Math.exp((value * typeFactor) / SHOT_NOISE),
-	);
+	const typeWeights = skillValues.map((value, i) => {
+		const { availability, averageValue } =
+			SHOT_TYPE_INFO[SHOT_SELECTION_TYPES[i]!];
+		return Math.exp(
+			(availability + averageValue + typeFactor * (value - averageValue)) /
+				SHOT_NOISE,
+		);
+	});
 
 	// This determines how much the player shoots. Having several good types of shots is better than having just one.
 	const totalValue =
 		SHOT_NOISE *
-		Math.log(helpers.sum(values.map((value) => Math.exp(value / SHOT_NOISE))));
+		Math.log(
+			helpers.sum(
+				skillValues.map((value, i) =>
+					Math.exp(
+						(value + SHOT_TYPE_INFO[SHOT_SELECTION_TYPES[i]!].availability) /
+							SHOT_NOISE,
+					),
+				),
+			),
+		);
 	const appeal =
 		AVERAGE_TOTAL_VALUE +
 		volumeFactor * (totalValue - AVERAGE_TOTAL_VALUE) +

@@ -1665,7 +1665,7 @@ class GameSim extends GameSimBase {
 		return boundProb(
 			this.intensity.turnover *
 				g.get("turnoverFactor") *
-				0.12 *
+				0.113 *
 				(stealing / 0.535) ** 1.3 *
 				(0.585 / (0.5 * (dribbling + passing))),
 		);
@@ -1708,7 +1708,7 @@ class GameSim extends GameSimBase {
 	probStl() {
 		return boundProb(
 			g.get("stealFactor") *
-				((0.595 * this.team[this.d].compositeRating.stealing) /
+				((0.574 * this.team[this.d].compositeRating.stealing) /
 					(0.5 *
 						(this.team[this.o].compositeRating.dribbling +
 							this.team[this.o].compositeRating.passing))),
@@ -1958,7 +1958,7 @@ class GameSim extends GameSimBase {
 						g.get("assistFactor") *
 						getProbAssisted(p.compositeRating, shotType, shot.passingHelp)
 			) {
-				passer = this.pickPlayer("passing", this.o, 8, p);
+				passer = this.pickPlayer("passing", this.o, 6, p);
 			}
 		}
 
@@ -2633,7 +2633,7 @@ class GameSim extends GameSimBase {
 	doFt(p: PlayerGameSim, amount: number) {
 		// 95% max, a 75 FT rating gets you 90%, and a 25 FT rating gets you 60%
 		const ftp = helpers.bound(
-			g.get("ftAccuracyFactor") * p.compositeRating.shootingFT * 0.6 + 0.45,
+			g.get("ftAccuracyFactor") * p.compositeRating.shootingFT * 0.6 + 0.47,
 			0,
 			0.95,
 		);

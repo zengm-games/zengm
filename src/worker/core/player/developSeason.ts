@@ -7,19 +7,17 @@ import { g, helpers } from "../../util/index.ts";
 import { RATINGS } from "../../../common/constants.ts";
 import loadDataBasketball from "../realRosters/loadData.basketball.ts";
 import type { Ratings } from "../realRosters/loadData.basketball.ts";
-import limitRating from "./limitRating.ts";
+import { limitRatingRandom } from "./limitRating.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 
 // Cache for performance
 let groupedRatings: Record<string, Ratings> | undefined;
 
 type RealPlayerDeterminismInfo = {
-	bornYear: number;
-	realPlayerDeterminism: number;
-	srID: string;
+	determinism: number;
+	getRatings: (age: number) => Ratings | undefined;
 };
 
-// Async part of developSeason, split out so it can be done only once when calling developSeasonSync many times (like in monteCarloPot)
 export const getRealPlayerDeterminismInfo = async (
 	srID: string | undefined,
 	forPot: boolean,
@@ -55,18 +53,22 @@ export const getRealPlayerDeterminismInfo = async (
 		}
 	}
 
+	const { bornYear } = bio;
+	const ratingsBySeason = groupedRatings;
+
 	return {
-		bornYear: bio.bornYear,
-		realPlayerDeterminism,
-		srID,
+		determinism: realPlayerDeterminism,
+
+		// Find real ratings with same age - can't just use season to look it up, because legends and random debut
+		getRatings: (age) => ratingsBySeason[`${srID}_${bornYear + age}`],
 	};
 };
 
-export const developSeasonSync = (
+export const developSeason = async (
 	ratings: MinimalPlayerRatings,
 	age: number,
+	srID: string | undefined,
 	coachingLevel: number,
-	realPlayerDeterminismInfo: RealPlayerDeterminismInfo | undefined,
 ) => {
 	bySport({
 		baseball: developSeasonBaseball(ratings as any, age, coachingLevel),
@@ -75,36 +77,14 @@ export const developSeasonSync = (
 		hockey: developSeasonHockey(ratings as any, age, coachingLevel),
 	});
 
-	if (!realPlayerDeterminismInfo || !groupedRatings) {
-		return;
-	}
-
-	const { bornYear, realPlayerDeterminism, srID } = realPlayerDeterminismInfo;
-
-	// Find real ratings with same age - can't just use season to look it up, because legends and random debut
-	const targetSeason = bornYear + age;
-	const realRatings = groupedRatings[`${srID}_${targetSeason}`];
-
-	if (realRatings) {
+	const info = await getRealPlayerDeterminismInfo(srID, false);
+	const realRatings = info?.getRatings(age);
+	if (info && realRatings) {
 		for (const key of RATINGS) {
-			(ratings as any)[key] = limitRating(
-				realPlayerDeterminism * (realRatings as any)[key] +
-					(1 - realPlayerDeterminism) * (ratings as any)[key],
+			(ratings as any)[key] = limitRatingRandom(
+				info.determinism * (realRatings as any)[key] +
+					(1 - info.determinism) * (ratings as any)[key],
 			);
 		}
 	}
-};
-
-export const developSeason = async (
-	ratings: MinimalPlayerRatings,
-	age: number,
-	srID: string | undefined,
-	coachingLevel: number,
-	forPot: boolean,
-) => {
-	const realPlayerDeterminismInfo = await getRealPlayerDeterminismInfo(
-		srID,
-		forPot,
-	);
-	developSeasonSync(ratings, age, coachingLevel, realPlayerDeterminismInfo);
 };

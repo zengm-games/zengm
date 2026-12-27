@@ -1,0 +1,360 @@
+import { helpers } from "../../util/index.ts";
+import { getRankedSum, RANK_WEIGHTS } from "./synergy.ts";
+
+/**
+ * Who shoots, and what type of shot do they take?
+ *
+ * For every shot, all the players on the court are considered for each of the 4 types of shots. Each of those options has some value (basically points per shot, from the player's ratings) plus random noise, and the offense takes the best option. If the noise has a Gumbel distribution, then that is the same as picking an option with probability proportional to exp(value / NOISE), so it takes just one random number and no actual noise needs to be generated.
+ *
+ * Some of the noise is how open the player is. If a great option gets picked, that says nothing about how open he was. If a bad option gets picked, he must have been open, or it would not have been picked. So the more often an option is picked, the less open it is on average. That is what makes efficiency go down when a player shoots more. See getOpenness.
+ */
+
+export type ShotSelectionType =
+	| "atRim"
+	| "lowPost"
+	| "midRange"
+	| "threePointer";
+
+export const SHOT_SELECTION_TYPES: ShotSelectionType[] = [
+	"atRim",
+	"lowPost",
+	"midRange",
+	"threePointer",
+];
+
+// [points] How much luck is there in which shot is available on a possession? Higher values mean shots are spread out more evenly between players and types of shots.
+export const SHOT_NOISE = 0.5;
+
+// How much of SHOT_NOISE is being open (which makes it easier to score), as opposed to things that don't matter for making the shot
+const OPENNESS_FRACTION = 0.45;
+
+// Beyond this, players who rarely shoot do not get any more open
+const PLAYER_OPENNESS_MAX = 1;
+
+// [points] A mid-range shot is what's left when nothing better is available. Players who are good at it don't have to force their other shots, so those become easier. This gets multiplied by the fraction of a player's shots that are mid-range, relative to average. In real life, this is about 0.2 for shots at the rim, from 3-10 feet, and from three, when comparing players with similar ratings.
+const MID_RANGE_FALLBACK = 0.2;
+const MID_RANGE_AVERAGE_FRACTION = 0.16;
+
+// [points] How much does playing with a good passer help?
+const PASSING_HELP = 0.35;
+
+// 4 teammates
+const PASSING_WEIGHTS_SUM = helpers.sum(RANK_WEIGHTS.Ps.slice(0, 4));
+
+// Go to scorers more than expected just from the value of their shots. This gets multiplied by the log of the usage composite rating.
+const USAGE_FACTOR = 0.22;
+
+// How much does shotSelection (oiq) affect which types of shots a player takes? High shotSelection sticks to the shots he's good at.
+const SHOT_SELECTION_TYPE = 1.5;
+
+// How much does shotSelection (oiq) affect how much a player shoots? With high shotSelection, good scorers shoot more and bad scorers shoot less. With low shotSelection, there is less difference between them.
+const SHOT_SELECTION_VOLUME = 0.8;
+
+// [points] Total value of the shots of an average starter. Players above this are good scorers and players below this are bad scorers.
+const AVERAGE_TOTAL_VALUE = 1.95;
+
+// Below this, players are reluctant to shoot 3s at all
+const THREE_POINTER_RELUCTANT_CUTOFF = 0.42;
+
+type ShotTypeInfo = {
+	pts: number;
+
+	// Probability of making the shot is probMake + probMakeSkill * composite rating, before accounting for defense
+	probMake: number;
+	probMakeSkill: number;
+
+	probAndOne: number;
+	probMissAndFoul: number;
+
+	// [points] How easy is it to get this type of shot?
+	availability: number;
+
+	// Affects the probability of a made shot being assisted
+	assisted: number;
+
+	// How much does defense lower the probability of making the shot? This gets multiplied by a mix of the defenseInterior and defensePerimeter composite ratings of the team, which is defenseAverage for an average team.
+	defense: number;
+	defenseInteriorFraction: number;
+	defenseAverage: number;
+
+	// Probability of getting blocked is this times the blocking composite rating squared
+	block: number;
+};
+
+export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
+	atRim: {
+		pts: 2,
+		probMake: 0.523,
+		probMakeSkill: 0.81,
+		probAndOne: 0.25,
+		probMissAndFoul: 0.37,
+		availability: -0.41,
+		assisted: 0.65,
+		defense: 0.43,
+		defenseInteriorFraction: 0.9,
+		defenseAverage: 0.602,
+		block: 0.296,
+	},
+	lowPost: {
+		pts: 2,
+		probMake: 0.483,
+		probMakeSkill: 0.48,
+		probAndOne: 0.15,
+		probMissAndFoul: 0.33,
+		availability: 0.08,
+		assisted: -0.1,
+		defense: 0.52,
+		defenseInteriorFraction: 0.75,
+		defenseAverage: 0.595,
+		block: 0.275,
+	},
+	midRange: {
+		pts: 2,
+		probMake: 0.303,
+		probMakeSkill: 0.55,
+		probAndOne: 0.05,
+		probMissAndFoul: 0.07,
+		availability: 0.035,
+		assisted: 0.2,
+		defense: 0.3,
+		defenseInteriorFraction: 0.25,
+		defenseAverage: 0.575,
+		block: 0.093,
+	},
+	threePointer: {
+		pts: 3,
+		probMake: 0.286,
+		probMakeSkill: 0.39,
+		probAndOne: 0.01,
+		probMissAndFoul: 0.02,
+		availability: 0.293,
+		assisted: 1.95,
+		defense: 0.15,
+		defenseInteriorFraction: 0,
+		defenseAverage: 0.564,
+		block: 0.028,
+	},
+};
+
+type CompositeRatings = Record<string, number>;
+
+export const getProbMakeNoDefense = (
+	compositeRating: CompositeRatings,
+	type: ShotSelectionType,
+) => {
+	const info = SHOT_TYPE_INFO[type];
+
+	if (type === "threePointer") {
+		let rating = compositeRating.shootingThreePointer!;
+		let penalty = 0;
+		if (rating > 0.55) {
+			// Diminishing returns, scale 0.55-1.0 to 0.55-0.85
+			rating = 0.55 + (rating - 0.55) * (0.3 / 0.45);
+		} else if (rating < THREE_POINTER_RELUCTANT_CUTOFF) {
+			penalty = 0.35 * (THREE_POINTER_RELUCTANT_CUTOFF - rating);
+		}
+
+		return info.probMake + info.probMakeSkill * rating - penalty;
+	}
+
+	const rating =
+		type === "atRim"
+			? compositeRating.shootingAtRim!
+			: type === "lowPost"
+				? compositeRating.shootingLowPost!
+				: compositeRating.shootingMidRange!;
+
+	return info.probMake + info.probMakeSkill * rating;
+};
+
+export const getProbFt = (compositeRating: CompositeRatings) =>
+	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
+
+export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
+	0.73 * (compositeRating.drawingFouls! / 0.5) ** 2;
+
+/**
+ * Relative weights for each of SHOT_SELECTION_TYPES. This only depends on the player, not on his teammates or the defense or league settings (league settings are for making things happen more or less often, so they should not have side effects here).
+ */
+export const getShotWeights = (compositeRating: CompositeRatings) => {
+	const probFt = getProbFt(compositeRating);
+	const foulFactor = getShootingFoulFactor(compositeRating);
+	const values = SHOT_SELECTION_TYPES.map((type) => {
+		const {
+			availability,
+			defense,
+			defenseAverage,
+			probAndOne,
+			probMissAndFoul,
+			pts,
+		} = SHOT_TYPE_INFO[type];
+
+		const probMake = helpers.bound(
+			getProbMakeNoDefense(compositeRating, type) - defense * defenseAverage,
+			0.02,
+			0.97,
+		);
+
+		let value =
+			probMake * (pts + probAndOne * foulFactor * probFt) +
+			(1 - probMake) * probMissAndFoul * foulFactor * pts * probFt +
+			availability;
+
+		if (type === "midRange") {
+			// Good mid-range shooters and good ball handlers like this shot more than expected just from its value
+			value +=
+				1 * (compositeRating.shootingMidRange! - 0.5) +
+				1 * (compositeRating.dribbling! - 0.55);
+		} else if (type === "threePointer") {
+			value -=
+				7 *
+				Math.max(
+					0,
+					THREE_POINTER_RELUCTANT_CUTOFF -
+						compositeRating.shootingThreePointer!,
+				);
+		}
+
+		return value;
+	});
+
+	const shotSelection = compositeRating.shotSelection! - 0.5;
+	const typeFactor = 1 + SHOT_SELECTION_TYPE * shotSelection;
+	const volumeFactor = 1 + SHOT_SELECTION_VOLUME * shotSelection;
+
+	// This determines which types of shots the player takes
+	const typeWeights = values.map((value) =>
+		Math.exp((value * typeFactor) / SHOT_NOISE),
+	);
+
+	// This determines how much the player shoots. Having several good types of shots is better than having just one.
+	const totalValue =
+		SHOT_NOISE *
+		Math.log(helpers.sum(values.map((value) => Math.exp(value / SHOT_NOISE))));
+	const appeal =
+		AVERAGE_TOTAL_VALUE +
+		volumeFactor * (totalValue - AVERAGE_TOTAL_VALUE) +
+		USAGE_FACTOR * Math.log(Math.max(compositeRating.usage!, 0.001));
+
+	const factor = Math.exp(appeal / SHOT_NOISE) / helpers.sum(typeWeights);
+	return typeWeights.map((typeWeight) => typeWeight * factor);
+};
+
+/**
+ * How much does this team's defense lower the probability of making each type of shot, and how much less often does the offense take them?
+ */
+export const getShotDefense = (
+	defenseInterior: number,
+	defensePerimeter: number,
+) =>
+	SHOT_SELECTION_TYPES.map((type) => {
+		const { defense, defenseAverage, defenseInteriorFraction, pts } =
+			SHOT_TYPE_INFO[type];
+
+		const rating =
+			defenseInteriorFraction * defenseInterior +
+			(1 - defenseInteriorFraction) * defensePerimeter;
+
+		return {
+			probMake: defense * rating,
+			weight: Math.exp(
+				(-defense * (rating - defenseAverage) * pts) / SHOT_NOISE,
+			),
+		};
+	});
+
+/**
+ * How much do teammates help a player get good shots? The best passer matters the most, but it still helps to have more than one. Returns points per shot, and 0 is about average.
+ *
+ * @param sortedPassing Passing composite rating of each player on the court, sorted from highest to lowest.
+ * @param passing Passing composite rating of the player taking the shot. He can't pass to himself.
+ */
+export const getPassingHelp = (sortedPassing: number[], passing: number) => {
+	const rankedAverage =
+		getRankedSum(sortedPassing, RANK_WEIGHTS.Ps, passing) / PASSING_WEIGHTS_SUM;
+
+	return PASSING_HELP * (rankedAverage - 0.55);
+};
+
+/**
+ * How open is the player taking this shot, in points per shot? 0 is about average.
+ */
+export const getOpenness = ({
+	midRangeFraction,
+	numPlayersOnCourt,
+	playerFraction,
+	type,
+	typeFraction,
+}: {
+	// What fraction of this player's shots are mid-range?
+	midRangeFraction: number;
+	numPlayersOnCourt: number;
+	// What fraction of his team's shots does this player take, when he's on the court?
+	playerFraction: number;
+	type: ShotSelectionType;
+	// What fraction of this player's shots are this type?
+	typeFraction: number;
+}) => {
+	// The more a player shoots, the less open he is
+	const playerOpenness = Math.min(
+		-Math.log(playerFraction * numPlayersOnCourt),
+		PLAYER_OPENNESS_MAX,
+	);
+
+	// Same for each type of shot, with two exceptions. There's no bonus for types of shots a player rarely takes, otherwise bad shooters would make too many of their rare 3 pointers. And there's no penalty for taking a lot of mid-range shots, because players who are good at those can get them any time.
+	const typeOpenness =
+		type === "midRange"
+			? 0
+			: Math.min(-Math.log(typeFraction * SHOT_SELECTION_TYPES.length), 0);
+
+	const midRangeFallback =
+		type === "midRange"
+			? 0
+			: MID_RANGE_FALLBACK * (midRangeFraction - MID_RANGE_AVERAGE_FRACTION);
+
+	return (
+		OPENNESS_FRACTION * SHOT_NOISE * (playerOpenness + typeOpenness) +
+		midRangeFallback
+	);
+};
+
+/**
+ * Convert something in units of points per shot to a change in the probability of making a shot.
+ */
+export const ptsToProbMake = (
+	pts: number,
+	compositeRating: CompositeRatings,
+	type: ShotSelectionType,
+) => {
+	const info = SHOT_TYPE_INFO[type];
+	const probFt = getProbFt(compositeRating);
+	const foulFactor = getShootingFoulFactor(compositeRating);
+
+	return (
+		pts /
+		(info.pts +
+			info.probAndOne * foulFactor * probFt -
+			info.probMissAndFoul * foulFactor * info.pts * probFt)
+	);
+};
+
+/**
+ * Probability that this shot is assisted, if it goes in. Players who create their own shots are assisted less.
+ */
+export const getProbAssisted = (
+	compositeRating: CompositeRatings,
+	type: ShotSelectionType,
+	passingHelp: number,
+) => {
+	// Usage was raised to the 1.9 power in loadTeams
+	const selfCreation =
+		0.5 * compositeRating.dribbling! +
+		0.5 * compositeRating.usage! ** (1 / 1.9);
+
+	const logit =
+		SHOT_TYPE_INFO[type].assisted +
+		(3 * passingHelp) / PASSING_HELP -
+		5.5 * (selfCreation - 0.52);
+
+	return 1 / (1 + Math.exp(-logit));
+};

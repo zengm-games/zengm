@@ -23,6 +23,29 @@ import {
 import getWinner from "../../../common/getWinner.ts";
 import { formatClock } from "../../../common/formatClock.ts";
 import PlayByPlayLogger from "./PlayByPlayLogger.ts";
+import {
+	getOpenness,
+	getPassingHelp,
+	getProbAssisted,
+	getProbMakeNoDefense,
+	getShootingFoulFactor,
+	getShotDefense,
+	getShotWeights,
+	ptsToProbMake,
+	SHOT_NOISE,
+	SHOT_SELECTION_TYPES,
+	SHOT_TYPE_INFO,
+	type ShotSelectionType,
+} from "./shotSelection.ts";
+import {
+	getRankedSum,
+	getSkillCredits,
+	getSynergy,
+	RANK_WEIGHTS,
+	sortDescending,
+	type SkillCredits,
+	type Synergy,
+} from "./synergy.ts";
 import { choice, truncGauss, uniform } from "../../../common/random.ts";
 
 // const NUM_TIMEOUTS_MAX_FINAL_PERIOD = 4;
@@ -30,6 +53,19 @@ import { choice, truncGauss, uniform } from "../../../common/random.ts";
 const NUM_TIMEOUTS_OVERTIME = 2;
 
 const TIMEOUTS_STOP_CLOCK = 2; // [minutes]
+
+const SUM_WEIGHTS_B = helpers.sum(RANK_WEIGHTS.B);
+const SUM_WEIGHTS_PS = helpers.sum(RANK_WEIGHTS.Ps);
+const SUM_WEIGHTS_DI = helpers.sum(RANK_WEIGHTS.Di);
+
+// Besides players getting less tired, what's different in the playoffs? Fit to how the NBA changed from the regular season to the playoffs in 2014-2026, for the same matchups. In the regular season, these are all 1 (or 0 for openness).
+const PLAYOFF_INTENSITY = {
+	pace: 0.98,
+	foulRate: 1.055,
+	assist: 0.96,
+	turnover: 0.96,
+	openness: -0.04, // [points per shot]
+};
 
 const TIP_IN_ONLY_LIMIT = 0.2; // [seconds] - only tip-ins from an inbound with less than this much time
 
@@ -104,11 +140,10 @@ type TeamGameSim = {
 	stat: any;
 	compositeRating: any;
 	player: PlayerGameSim[];
-	synergy: {
-		def: number;
-		off: number;
-		reb: number;
-	};
+	shotWeights?: number[][];
+	synergy?: Synergy;
+	synergyPlayers?: PlayerGameSim[];
+	shotDefense?: ReturnType<typeof getShotDefense>;
 };
 
 type PossessionOutcome =
@@ -189,8 +224,6 @@ class GameSim extends GameSimBase {
 
 	garbageTime: GarbageTime;
 
-	synergyFactor: number;
-
 	lastScoringPlay: {
 		team: TeamNum;
 		player: PlayerGameSim;
@@ -220,6 +253,7 @@ class GameSim extends GameSimBase {
 	elamTarget: number;
 
 	fatigueFactor: number;
+	intensity: typeof PLAYOFF_INTENSITY;
 
 	numPlayersOnCourt: number;
 
@@ -235,10 +269,8 @@ class GameSim extends GameSimBase {
 	lastOrbPlayer: PlayerGameSim | undefined;
 
 	ratingArrayCache: number[];
-	skillsCountCache = new Map<
-		PlayerGameSim,
-		Record<"3" | "A" | "B" | "Di" | "Dp" | "Po" | "Ps" | "R", number>
-	>();
+	skillCreditsCache = new Map<PlayerGameSim, SkillCredits>();
+	shotWeightsCache = new Map<PlayerGameSim, number[]>();
 
 	/**
 	 * Initialize the two teams that are playing this game.
@@ -285,7 +317,12 @@ class GameSim extends GameSimBase {
 		this.quarterLength = g.get("quarterLength");
 		this.foulsNeededToFoulOut = g.get("foulsNeededToFoulOut");
 
-		this.paceFactor = g.get("pace") / 100;
+		this.intensity =
+			g.get("phase") === PHASE.PLAYOFFS
+				? PLAYOFF_INTENSITY
+				: { pace: 1, foulRate: 1, assist: 1, turnover: 1, openness: 0 };
+
+		this.paceFactor = (this.intensity.pace * g.get("pace")) / 100;
 		this.paceFactor +=
 			0.025 * helpers.bound((this.paceFactor - 1) / 0.2, -1, 1);
 
@@ -324,8 +361,6 @@ class GameSim extends GameSimBase {
 		this.foulsLastTwoMinutes = [0, 0];
 
 		// Parameters
-		this.synergyFactor = 0.1; // How important is synergy?
-
 		this.lastScoringPlay = [];
 		this.clutchPlays = [];
 		this.elam = this.allStarGame ? g.get("elamASG") : g.get("elam");
@@ -337,7 +372,6 @@ class GameSim extends GameSimBase {
 
 		if (g.get("phase") === PHASE.PLAYOFFS) {
 			this.fatigueFactor /= 1.85;
-			this.synergyFactor *= 2.5;
 		}
 
 		if (!neutralSite) {
@@ -355,9 +389,14 @@ class GameSim extends GameSimBase {
 	 *
 	 */
 	homeCourtAdvantage(homeCourtFactor: number) {
+		// With 0.75, the default setting is worth about 2.5 points
 		const homeCourtModifier =
 			homeCourtFactor *
-			helpers.bound(1 + g.get("homeCourtAdvantage") / 100, 0.01, Infinity);
+			helpers.bound(
+				1 + (0.75 * g.get("homeCourtAdvantage")) / 100,
+				0.01,
+				Infinity,
+			);
 
 		for (const t of teamNums) {
 			let factor;
@@ -732,7 +771,7 @@ class GameSim extends GameSimBase {
 			probability *= 0.5;
 		}
 
-		return probability * g.get("foulRateFactor");
+		return probability * this.intensity.foulRate * g.get("foulRateFactor");
 	}
 
 	// When a shot is made and the clock is still running, some time runs off the clock before the next possession starts. No need to worry about going into negative clock values, since the clock stops after made baskets with under 2 minutes left
@@ -1153,99 +1192,40 @@ class GameSim extends GameSimBase {
 	 */
 	updateSynergy() {
 		for (const t of teamNums) {
-			// Count all the *fractional* skills of the active players on a team (including duplicates)
-			const skillsCount = {
-				"3": 0,
-				A: 0,
-				B: 0,
-				Di: 0,
-				Dp: 0,
-				Po: 0,
-				Ps: 0,
-				R: 0,
-			};
+			const players = this.playersOnCourt[t];
 
-			for (let i = 0; i < this.numPlayersOnCourt; i++) {
-				const p = this.playersOnCourt[t][i]!;
-
-				let skills = this.skillsCountCache.get(p);
-
-				if (!skills) {
-					// 1 / (1 + e^-(15 * (x - 0.61))) from 0 to 1
-					// 0.61 is not always used - keep in sync with skills.js!
-
-					const r = p.compositeRating;
-					skills = {
-						"3": helpers.sigmoid(r.shootingThreePointer, 15, 0.59),
-						A: helpers.sigmoid(r.athleticism, 15, 0.63),
-						B: helpers.sigmoid(r.dribbling, 15, 0.68),
-						Di: helpers.sigmoid(r.defenseInterior, 15, 0.57),
-						Dp: helpers.sigmoid(r.defensePerimeter, 15, 0.61),
-						Po: helpers.sigmoid(r.shootingLowPost, 15, 0.61),
-						Ps: helpers.sigmoid(r.passing, 15, 0.63),
-						R: helpers.sigmoid(r.rebounding, 15, 0.61),
-					};
-
-					this.skillsCountCache.set(p, skills);
-				}
-
-				skillsCount["3"] += skills["3"];
-				skillsCount.A += skills.A;
-				skillsCount.B += skills.B;
-				skillsCount.Di += skills.Di;
-				skillsCount.Dp += skills.Dp;
-				skillsCount.Po += skills.Po;
-				skillsCount.Ps += skills.Ps;
-				skillsCount.R += skills.R;
+			// Often only one team makes substitutions
+			const synergyPlayers = this.team[t].synergyPlayers;
+			if (synergyPlayers && players.every((p, i) => p === synergyPlayers[i])) {
+				continue;
 			}
+			this.team[t].synergyPlayers = [...players];
 
-			// Base offensive synergy
-			this.team[t].synergy.off = 0;
-			this.team[t].synergy.off += 5 * helpers.sigmoid(skillsCount["3"], 3, 2); // 5 / (1 + e^-(3 * (x - 2))) from 0 to 5
+			const synergy = getSynergy(
+				players.map((p) => {
+					let skillCredits = this.skillCreditsCache.get(p);
+					if (!skillCredits) {
+						skillCredits = getSkillCredits(p.compositeRating);
+						this.skillCreditsCache.set(p, skillCredits);
+					}
+					return skillCredits;
+				}),
+			);
+			this.team[t].synergy = synergy;
 
-			this.team[t].synergy.off +=
-				3 * helpers.sigmoid(skillsCount.B, 15, 0.75) +
-				helpers.sigmoid(skillsCount.B, 5, 1.75); // 3 / (1 + e^-(15 * (x - 0.75))) + 1 / (1 + e^-(5 * (x - 1.75))) from 0 to 5
-
-			this.team[t].synergy.off +=
-				3 * helpers.sigmoid(skillsCount.Ps, 15, 0.75) +
-				helpers.sigmoid(skillsCount.Ps, 5, 1.75) +
-				helpers.sigmoid(skillsCount.Ps, 5, 2.75); // 3 / (1 + e^-(15 * (x - 0.75))) + 1 / (1 + e^-(5 * (x - 1.75))) + 1 / (1 + e^-(5 * (x - 2.75))) from 0 to 5
-
-			this.team[t].synergy.off += helpers.sigmoid(skillsCount.Po, 15, 0.75); // 1 / (1 + e^-(15 * (x - 0.75))) from 0 to 5
-
-			this.team[t].synergy.off +=
-				helpers.sigmoid(skillsCount.A, 15, 1.75) +
-				helpers.sigmoid(skillsCount.A, 5, 2.75); // 1 / (1 + e^-(15 * (x - 1.75))) + 1 / (1 + e^-(5 * (x - 2.75))) from 0 to 5
-
-			this.team[t].synergy.off /= 17; // Punish teams for not having multiple perimeter skills
-
-			const perimFactor =
-				helpers.bound(
-					Math.sqrt(1 + skillsCount.B + skillsCount.Ps + skillsCount["3"]) - 1,
-					0,
-					2,
-				) / 2; // Between 0 and 1, representing the perimeter skills
-
-			this.team[t].synergy.off *= 0.5 + 0.5 * perimFactor; // Defensive synergy
-
-			this.team[t].synergy.def = 0;
-			this.team[t].synergy.def += helpers.sigmoid(skillsCount.Dp, 15, 0.75); // 1 / (1 + e^-(15 * (x - 0.75))) from 0 to 5
-
-			this.team[t].synergy.def += 2 * helpers.sigmoid(skillsCount.Di, 15, 0.75); // 2 / (1 + e^-(15 * (x - 0.75))) from 0 to 5
-
-			this.team[t].synergy.def +=
-				helpers.sigmoid(skillsCount.A, 5, 2) +
-				helpers.sigmoid(skillsCount.A, 5, 3.25); // 1 / (1 + e^-(5 * (x - 2))) + 1 / (1 + e^-(5 * (x - 3.25))) from 0 to 5
-
-			this.team[t].synergy.def /= 6; // Rebounding synergy
-
-			this.team[t].synergy.reb = 0;
-			this.team[t].synergy.reb +=
-				helpers.sigmoid(skillsCount.R, 15, 0.75) +
-				helpers.sigmoid(skillsCount.R, 5, 1.75); // 1 / (1 + e^-(15 * (x - 0.75))) + 1 / (1 + e^-(5 * (x - 1.75))) from 0 to 5
-
-			this.team[t].synergy.reb /= 4;
+			// How likely is each player to take each type of shot, before accounting for things that change during the game like fatigue and the defense?
+			this.team[t].shotWeights = players.map((p, i) => {
+				let shotWeights = this.shotWeightsCache.get(p);
+				if (!shotWeights) {
+					shotWeights = getShotWeights(p.compositeRating);
+					this.shotWeightsCache.set(p, shotWeights);
+				}
+				return shotWeights.map(
+					(weight, j) =>
+						weight *
+						Math.exp(synergy.shots[i]![SHOT_SELECTION_TYPES[j]!] / SHOT_NOISE),
+				);
+			});
 		}
 	}
 
@@ -1264,39 +1244,72 @@ class GameSim extends GameSimBase {
 
 			const perfFactor = 1 - 0.2 * Math.tanh(diff / 60);
 
-			// Only update ones that are actually used
-			let dribbling = 0;
-			let passing = 0;
-			let rebounding = 0;
-			let defense = 0;
-			let defensePerimeter = 0;
-			let blocking = 0;
-			for (const p of this.playersOnCourt[t]) {
-				const ratings = p.compositeRating;
-				const fatigue = this.fatigue(p.energy);
-				const pf = p.stat.pf;
-				const foulLimitFactor =
-					pf === foulLimit ? 0.9 : pf > foulLimit ? 0.75 : 1;
-
-				dribbling += ratings.dribbling * fatigue * perfFactor;
-				passing += ratings.passing * fatigue * perfFactor;
-				rebounding += ratings.rebounding * fatigue * perfFactor;
-				defense += ratings.defense * fatigue * perfFactor * foulLimitFactor;
-				defensePerimeter +=
-					ratings.defensePerimeter * fatigue * perfFactor * foulLimitFactor;
-				blocking += ratings.blocking * fatigue * perfFactor * foulLimitFactor;
-			}
-
+			const players = this.playersOnCourt[t];
 			const ratings = this.team[t].compositeRating;
-			const synergy = this.team[t].synergy;
+			const synergy = this.team[t].synergy!;
 
-			ratings.dribbling = dribbling / 5 + this.synergyFactor * synergy.off;
-			ratings.passing = passing / 5 + this.synergyFactor * synergy.off;
-			ratings.rebounding = rebounding / 5 + this.synergyFactor * synergy.reb;
-			ratings.defense = defense / 5 + this.synergyFactor * synergy.def;
-			ratings.defensePerimeter =
-				defensePerimeter / 5 + this.synergyFactor * synergy.def;
-			ratings.blocking = blocking / 5 + this.synergyFactor * synergy.def;
+			let rebounding = 0;
+			for (const p of players) {
+				rebounding +=
+					p.compositeRating.rebounding * this.fatigue(p.energy) * perfFactor;
+			}
+			ratings.rebounding = rebounding / 5 + synergy.rebounding;
+
+			// For performance, only update ones that are actually used this possession
+			if (t === this.o) {
+				const dribbling: number[] = [];
+				const passing: number[] = [];
+				for (const p of players) {
+					const factor = this.fatigue(p.energy) * perfFactor;
+					dribbling.push(p.compositeRating.dribbling * factor);
+					passing.push(p.compositeRating.passing * factor);
+				}
+
+				// These are not normal averages, because some players matter more than others. See RANK_WEIGHTS.
+				ratings.dribbling =
+					getRankedSum(sortDescending(dribbling), RANK_WEIGHTS.B) /
+						SUM_WEIGHTS_B +
+					synergy.dribbling;
+				ratings.passing =
+					getRankedSum(sortDescending(passing), RANK_WEIGHTS.Ps) /
+					SUM_WEIGHTS_PS;
+			} else {
+				const defenseInterior: number[] = [];
+				const blocking: number[] = [];
+				let defensePerimeter = 0;
+				let stealing = 0;
+				let fouling = 0;
+				for (const p of players) {
+					const pf = p.stat.pf;
+					const foulLimitFactor =
+						pf === foulLimit ? 0.9 : pf > foulLimit ? 0.75 : 1;
+					const factor = this.fatigue(p.energy) * perfFactor * foulLimitFactor;
+
+					defenseInterior.push(p.compositeRating.defenseInterior * factor);
+					blocking.push(p.compositeRating.blocking * factor);
+					defensePerimeter += p.compositeRating.defensePerimeter * factor;
+					stealing += p.compositeRating.stealing * factor;
+					fouling += p.compositeRating.fouling;
+				}
+
+				// Interior defense is mostly about the best rim protector. Perimeter defense needs everybody.
+				ratings.defenseInterior =
+					getRankedSum(sortDescending(defenseInterior), RANK_WEIGHTS.Di) /
+						SUM_WEIGHTS_DI +
+					synergy.defInterior;
+				ratings.blocking =
+					getRankedSum(sortDescending(blocking), RANK_WEIGHTS.Di) /
+						SUM_WEIGHTS_DI +
+					0.5 * synergy.defInterior;
+				ratings.defensePerimeter = defensePerimeter / 5 + synergy.defPerimeter;
+				ratings.stealing = stealing / 5 + 0.5 * synergy.defPerimeter;
+				ratings.fouling = fouling / this.numPlayersOnCourt;
+
+				this.team[t].shotDefense = getShotDefense(
+					ratings.defenseInterior,
+					ratings.defensePerimeter,
+				);
+			}
 		}
 	}
 
@@ -1566,8 +1579,6 @@ class GameSim extends GameSimBase {
 			}
 		}
 
-		const shooter = this.pickPlayer("usage", this.o, 1.25);
-
 		// Non-shooting foul?
 		if (
 			Math.random() < this.probNonShootingFoul() ||
@@ -1610,14 +1621,12 @@ class GameSim extends GameSimBase {
 			}
 
 			if (inBonus) {
+				const shooter = this.pickPlayer("usage", this.o, 1.25);
 				this.doPf({ t: this.d, type: "pfBonus", shooter });
-			} else {
-				this.doPf({ t: this.d, type: "pfNonShooting" });
-			}
-
-			if (inBonus) {
 				return this.doFt(shooter, 2);
 			}
+
+			this.doPf({ t: this.d, type: "pfNonShooting" });
 
 			return "nonShootingFoul";
 		}
@@ -1636,7 +1645,6 @@ class GameSim extends GameSimBase {
 
 		// Shot!
 		return this.doShot(
-			shooter,
 			clockFactor,
 			possessionStartsInFrontcourt,
 			tipInFromOutOfBounds,
@@ -1650,12 +1658,16 @@ class GameSim extends GameSimBase {
 	 * @return {number} Probability from 0 to 1.
 	 */
 	probTov() {
+		const { dribbling, passing } = this.team[this.o].compositeRating;
+		const { stealing } = this.team[this.d].compositeRating;
+
+		// Everything is relative to an average team, which has 0.535 stealing and 0.585 dribbling and passing
 		return boundProb(
-			(g.get("turnoverFactor") *
-				(0.14 * this.team[this.d].compositeRating.defense)) /
-				(0.5 *
-					(this.team[this.o].compositeRating.dribbling +
-						this.team[this.o].compositeRating.passing)),
+			this.intensity.turnover *
+				g.get("turnoverFactor") *
+				0.12 *
+				(stealing / 0.535) ** 1.3 *
+				(0.585 / (0.5 * (dribbling + passing))),
 		);
 	}
 
@@ -1696,7 +1708,7 @@ class GameSim extends GameSimBase {
 	probStl() {
 		return boundProb(
 			g.get("stealFactor") *
-				((0.45 * this.team[this.d].compositeRating.defensePerimeter) /
+				((0.595 * this.team[this.d].compositeRating.stealing) /
 					(0.5 *
 						(this.team[this.o].compositeRating.dribbling +
 							this.team[this.o].compositeRating.passing))),
@@ -1738,39 +1750,121 @@ class GameSim extends GameSimBase {
 		);
 	}
 
+	/**
+	 * Pick who shoots and what type of shot he takes. See shotSelection.ts for how this works.
+	 */
+	pickShot(onlyThreePointers: boolean) {
+		const playersOnCourt = this.playersOnCourt[this.o];
+		const shotDefense = this.team[this.d].shotDefense!;
+		const shotWeightsPlayers = this.team[this.o].shotWeights!;
+		const numTypes = SHOT_SELECTION_TYPES.length;
+
+		const fatigue: number[] = [];
+		const passing: number[] = [];
+		for (let i = 0; i < this.numPlayersOnCourt; i++) {
+			const p = playersOnCourt[i]!;
+			fatigue.push(this.fatigue(p.energy));
+			passing.push(p.compositeRating.passing * fatigue[i]!);
+		}
+		const sortedPassing = sortDescending([...passing]);
+
+		// weights has one entry for each type of shot for the first player, then for the second player, etc.
+		const weights: number[] = [];
+		const passingHelp: number[] = [];
+		let sumTwos = 0;
+		let sumThrees = 0;
+		for (let i = 0; i < this.numPlayersOnCourt; i++) {
+			passingHelp.push(getPassingHelp(sortedPassing, passing[i]!));
+
+			// Same for all types of shots. Tired players shoot less.
+			const factor =
+				Math.exp(passingHelp[i]! / SHOT_NOISE) * fatigue[i]! * fatigue[i]!;
+
+			const shotWeights = shotWeightsPlayers[i]!;
+			for (let j = 0; j < numTypes; j++) {
+				const weight = shotWeights[j]! * factor * shotDefense[j]!.weight;
+				weights.push(weight);
+				if (SHOT_SELECTION_TYPES[j] === "threePointer") {
+					sumThrees += weight;
+				} else {
+					sumTwos += weight;
+				}
+			}
+		}
+
+		const threePointer =
+			onlyThreePointers ||
+			Math.random() <
+				(g.get("threePointTendencyFactor") * sumThrees) / (sumTwos + sumThrees);
+
+		let index = -1;
+		let rand = Math.random() * (threePointer ? sumThrees : sumTwos);
+		for (let i = 0; i < weights.length; i++) {
+			if (
+				(SHOT_SELECTION_TYPES[i % numTypes] === "threePointer") ===
+				threePointer
+			) {
+				index = i;
+				rand -= weights[i]!;
+				if (rand < 0) {
+					break;
+				}
+			}
+		}
+
+		const playerIndex = Math.floor(index / numTypes);
+
+		const playerOffset = playerIndex * numTypes;
+		let sumPlayer = 0;
+		for (let j = 0; j < numTypes; j++) {
+			sumPlayer += weights[playerOffset + j]!;
+		}
+
+		// This intentionally ignores threePointTendencyFactor, so that setting does not also affect shooting percentages
+		const openness = getOpenness({
+			midRangeFraction:
+				weights[playerOffset + SHOT_SELECTION_TYPES.indexOf("midRange")]! /
+				sumPlayer,
+			numPlayersOnCourt: this.numPlayersOnCourt,
+			playerFraction: onlyThreePointers
+				? weights[index]! / sumThrees
+				: sumPlayer / (sumTwos + sumThrees),
+			type: SHOT_SELECTION_TYPES[index % numTypes]!,
+			typeFraction: onlyThreePointers ? 1 : weights[index]! / sumPlayer,
+		});
+
+		const type = SHOT_SELECTION_TYPES[index % numTypes]!;
+
+		return {
+			p: playersOnCourt[playerIndex]!,
+			passingHelp: passingHelp[playerIndex]!,
+
+			// [points per shot]
+			quality:
+				openness +
+				passingHelp[playerIndex]! +
+				this.team[this.o].synergy!.shots[playerIndex]![type] +
+				this.intensity.openness,
+
+			type,
+		};
+	}
+
 	getShotInfo({
-		currentFatigue,
+		canBeAssisted,
 		lateGamePutBack,
-		p,
 		passer,
-		tipInFromOutOfBounds,
+		pTipInOrPutBack,
 		putBack,
+		tipInFromOutOfBounds,
 	}: {
-		currentFatigue: number;
+		canBeAssisted: boolean;
 		lateGamePutBack: boolean;
-		p: PlayerGameSim;
 		passer: PlayerGameSim | undefined;
-		tipInFromOutOfBounds: boolean;
+		pTipInOrPutBack: PlayerGameSim | undefined;
 		putBack: boolean;
+		tipInFromOutOfBounds: boolean;
 	}) {
-		let shootingThreePointerScaled = p.compositeRating.shootingThreePointer;
-
-		// Too many players shooting 3s at the high end - scale 0.55-1.0 to 0.55-0.85
-		if (shootingThreePointerScaled > 0.55) {
-			shootingThreePointerScaled =
-				0.55 + (shootingThreePointerScaled - 0.55) * (0.3 / 0.45);
-		}
-
-		// Too many players shooting 3s at the low end - scale 0.35-0.45 to 0.1-0.45, and 0-0.35 to 0-0.1
-		let shootingThreePointerScaled2 = shootingThreePointerScaled;
-		if (shootingThreePointerScaled2 < 0.35) {
-			shootingThreePointerScaled2 =
-				0 + shootingThreePointerScaled2 * (0.1 / 0.35);
-		} else if (shootingThreePointerScaled2 < 0.45) {
-			shootingThreePointerScaled2 =
-				0.1 + (shootingThreePointerScaled2 - 0.35) * (0.35 / 0.1);
-		}
-
 		// In some situations (4th quarter late game situations depending on score, and last second heaves in other quarters) players shoot more 3s
 		const diff = this.team[this.d].stat.pts - this.team[this.o].stat.pts;
 		const quarter = this.team[this.o].stat.ptsQtrs.length;
@@ -1792,100 +1886,98 @@ class GameSim extends GameSimBase {
 		}
 
 		// Pick the type of shot and store the success rate (with no defense) in probMake and the probability of an and one in probAndOne
+		let p: PlayerGameSim;
 		let probAndOne;
 		let probMake;
 		let probMissAndFoul;
 		let type: ShotType;
 		let fgaLogType: FgaType | "fgaTpFake" | "fgaTp" | "fgaTipIn";
-		if (tipInFromOutOfBounds && passer !== undefined) {
+
+		// Difference in probMake from this specific shot being easier or harder than normal
+		let shotQuality = 0;
+
+		if (pTipInOrPutBack && tipInFromOutOfBounds) {
+			p = pTipInOrPutBack;
 			fgaLogType = "fgaTipIn";
 			type = "tipIn";
 			probMissAndFoul = 0.02;
 			probMake = 0.1 + p.compositeRating.shootingAtRim * 0.1;
 			probAndOne = 0.01;
-		} else if (putBack) {
+		} else if (pTipInOrPutBack && putBack) {
+			p = pTipInOrPutBack;
 			type = "putBack";
 			fgaLogType = "fgaPutBack";
-			probMissAndFoul = 0.37;
-			probMake = p.compositeRating.shootingAtRim * 0.41 + 0.54;
-			probAndOne = 0.25;
+			probMissAndFoul = SHOT_TYPE_INFO.atRim.probMissAndFoul;
+			probMake = getProbMakeNoDefense(p.compositeRating, "atRim");
+			probAndOne = SHOT_TYPE_INFO.atRim.probAndOne;
 
 			if (lateGamePutBack) {
 				probMissAndFoul *= 0.75;
 				probMake *= 0.75;
 				probAndOne *= 0.75;
 			}
-		} else if (
-			forceThreePointer ||
-			Math.random() <
-				0.67 * shootingThreePointerScaled2 * g.get("threePointTendencyFactor")
-		) {
-			// Three pointer
-			type = "threePointer";
-			fgaLogType = g.get("threePointers") ? "fgaTp" : "fgaTpFake";
-			probMissAndFoul = 0.02;
-			probMake = shootingThreePointerScaled * 0.3 + 0.36;
-			probAndOne = 0.01;
-
-			// Better shooting in the ASG, why not?
-			if (this.allStarGame) {
-				probMake += 0.02;
-			}
-			probMake *= g.get("threePointAccuracyFactor");
 		} else {
-			const r1 = 0.8 * Math.random() * p.compositeRating.shootingMidRange;
-			const r2 =
-				Math.random() *
-				(p.compositeRating.shootingAtRim +
-					this.synergyFactor *
-						(this.team[this.o].synergy.off - this.team[this.d].synergy.def)); // Synergy makes easy shots either more likely or less likely
+			const shot = this.pickShot(forceThreePointer);
+			p = shot.p;
+			type = shot.type;
+			const shotType: ShotSelectionType = shot.type;
 
-			const r3 =
-				Math.random() *
-				(p.compositeRating.shootingLowPost +
-					this.synergyFactor *
-						(this.team[this.o].synergy.off - this.team[this.d].synergy.def)); // Synergy makes easy shots either more likely or less likely
+			probMissAndFoul = SHOT_TYPE_INFO[shotType].probMissAndFoul;
+			probMake = getProbMakeNoDefense(p.compositeRating, shotType);
+			probAndOne = SHOT_TYPE_INFO[shotType].probAndOne;
+			shotQuality = ptsToProbMake(shot.quality, p.compositeRating, shotType);
 
-			if (r1 > r2 && r1 > r3) {
-				// Two point jumper
-				type = "midRange";
-				fgaLogType = "fgaMidRange";
-				probMissAndFoul = 0.07;
-				probMake = p.compositeRating.shootingMidRange * 0.32 + 0.42;
-				probAndOne = 0.05;
-			} else if (r2 > r3) {
-				// Dunk, fast break or half court
-				type = "atRim";
-				fgaLogType = "fgaAtRim";
-				probMissAndFoul = 0.37;
-				probMake = p.compositeRating.shootingAtRim * 0.41 + 0.54;
-				probAndOne = 0.25;
+			if (shotType === "threePointer") {
+				fgaLogType = g.get("threePointers") ? "fgaTp" : "fgaTpFake";
+
+				// Better shooting in the ASG, why not?
+				if (this.allStarGame) {
+					probMake += 0.02;
+				}
+				probMake *= g.get("threePointAccuracyFactor");
 			} else {
-				// Post up
-				fgaLogType = "fgaLowPost";
-				type = "lowPost";
-				probMissAndFoul = 0.33;
-				probMake = p.compositeRating.shootingLowPost * 0.32 + 0.34;
-				probAndOne = 0.15;
-			}
-			// Better shooting in the ASG, why not?
-			if (this.allStarGame) {
-				probMake += 0.1;
+				fgaLogType =
+					shotType === "atRim"
+						? "fgaAtRim"
+						: shotType === "lowPost"
+							? "fgaLowPost"
+							: "fgaMidRange";
+
+				// Better shooting in the ASG, why not?
+				if (this.allStarGame) {
+					probMake += 0.1;
+				}
+				probMake *= g.get("twoPointAccuracyFactor");
 			}
 
-			probMake *= g.get("twoPointAccuracyFactor");
+			// Is this an "assisted" attempt (i.e. an assist will be recorded if it's made)
+			if (
+				canBeAssisted &&
+				Math.random() <
+					this.intensity.assist *
+						g.get("assistFactor") *
+						getProbAssisted(p.compositeRating, shotType, shot.passingHelp)
+			) {
+				passer = this.pickPlayer("passing", this.o, 8, p);
+			}
 		}
 
+		// Tip-ins and putbacks are defended like other shots at the rim
+		const defenseType: ShotSelectionType =
+			type === "tipIn" || type === "putBack" ? "atRim" : type;
+
 		let blocked;
-		if (this.probBlk() > Math.random()) {
+		if (this.probBlk(defenseType) > Math.random()) {
 			blocked = true;
 		} else {
 			blocked = false;
 
+			// 0.46 is the fouling composite rating of an average team
 			let foulFactor =
-				0.65 *
-				(p.compositeRating.drawingFouls / 0.5) ** 2 *
-				g.get("foulRateFactor");
+				getShootingFoulFactor(p.compositeRating) *
+				this.intensity.foulRate *
+				g.get("foulRateFactor") *
+				(this.team[this.d].compositeRating.fouling / 0.46);
 
 			if (this.allStarGame) {
 				foulFactor *= 0.4;
@@ -1895,21 +1987,15 @@ class GameSim extends GameSimBase {
 			probAndOne *= foulFactor;
 			probMake =
 				(probMake -
-					0.25 * this.team[this.d].compositeRating.defense +
-					this.synergyFactor *
-						(this.team[this.o].synergy.off - this.team[this.d].synergy.def)) *
-				currentFatigue;
+					this.team[this.d].shotDefense![
+						SHOT_SELECTION_TYPES.indexOf(defenseType)
+					]!.probMake) *
+					this.fatigue(p.energy) +
+				shotQuality;
 
-			if (!tipInFromOutOfBounds) {
-				// Adjust probMake for end of quarter situations, where shot quality will be lower without much time
-				if (rushed) {
-					probMake *= Math.sqrt(this.possessionLength / 8);
-				}
-
-				// Assisted shots are easier
-				if (passer !== undefined) {
-					probMake += 0.025;
-				}
+			// Adjust probMake for end of quarter situations, where shot quality will be lower without much time
+			if (rushed && !tipInFromOutOfBounds) {
+				probMake *= Math.sqrt(this.possessionLength / 8);
 			}
 		}
 
@@ -1917,6 +2003,8 @@ class GameSim extends GameSimBase {
 			blocked,
 			desperation: forceThreePointer || rushed,
 			fgaLogType,
+			p,
+			passer,
 			probAndOne,
 			probMake,
 			probMissAndFoul,
@@ -1925,7 +2013,6 @@ class GameSim extends GameSimBase {
 	}
 
 	doShot(
-		p: PlayerGameSim,
 		clockFactor: BasketballClockFactor,
 		possessionStartsInFrontcourt: boolean,
 		tipInFromOutOfBounds: boolean,
@@ -1933,23 +2020,20 @@ class GameSim extends GameSimBase {
 	) {
 		const putBack = lateGamePutBack; // Eventually use this in more situations
 
-		// If it's a putback, override shooter selection with whoever got the last offensive rebound
-		if (putBack && this.lastOrbPlayer !== undefined) {
-			p = this.lastOrbPlayer;
+		// For tip-ins and putbacks, there is only one possible type of shot, so the shooter is picked now. For normal shots, that happens in getShotInfo.
+		let pTipInOrPutBack: PlayerGameSim | undefined;
+		let passerTipIn: PlayerGameSim | undefined;
+		if (putBack) {
+			// Whoever got the last offensive rebound
+			pTipInOrPutBack =
+				this.lastOrbPlayer ?? this.pickPlayer("usage", this.o, 1.25);
+		} else if (tipInFromOutOfBounds && this.numPlayersOnCourt > 1) {
+			pTipInOrPutBack = this.pickPlayer("usage", this.o, 1.25);
+			passerTipIn = this.pickPlayer("passing", this.o, 10, pTipInOrPutBack);
 		}
 
-		const currentFatigue = this.fatigue(p.energy);
-
-		// Is this an "assisted" attempt (i.e. an assist will be recorded if it's made)
-		let passer: PlayerGameSim | undefined;
-		if (
-			(tipInFromOutOfBounds ||
-				(this.t > 1 && this.probAst() > Math.random())) &&
-			!putBack &&
-			this.numPlayersOnCourt > 1
-		) {
-			passer = this.pickPlayer("passing", this.o, 10, p);
-		}
+		// Not enough time for a pass
+		const canBeAssisted = this.t > 1 && this.numPlayersOnCourt > 1;
 
 		// Ball is already in frontcourt. How long until the shot goes up?
 		let lowerLimit = Math.min(this.t / 2, 2);
@@ -1993,9 +2077,9 @@ class GameSim extends GameSimBase {
 			if (Math.random() < this.probTov()) {
 				let pTurnover;
 				if (tipInFromOutOfBounds) {
-					pTurnover = passer;
+					pTurnover = passerTipIn;
 				} else if (putBack) {
-					pTurnover = p;
+					pTurnover = pTipInOrPutBack;
 				}
 				return this.doTov(pTurnover);
 			}
@@ -2010,17 +2094,19 @@ class GameSim extends GameSimBase {
 			blocked,
 			desperation,
 			fgaLogType,
+			p,
+			passer,
 			probAndOne,
 			probMake,
 			probMissAndFoul,
 			type,
 		} = this.getShotInfo({
-			currentFatigue,
+			canBeAssisted,
 			lateGamePutBack,
-			p,
-			passer,
-			tipInFromOutOfBounds,
+			passer: passerTipIn,
+			pTipInOrPutBack,
 			putBack,
+			tipInFromOutOfBounds,
 		});
 
 		const baseLogInformation = {
@@ -2148,10 +2234,10 @@ class GameSim extends GameSimBase {
 	 *
 	 * @return {number} Probability from 0 to 1.
 	 */
-	probBlk() {
+	probBlk(type: ShotSelectionType) {
 		return (
 			g.get("blockFactor") *
-			0.2 *
+			SHOT_TYPE_INFO[type].block *
 			this.team[this.d].compositeRating.blocking ** 2
 		);
 	}
@@ -2226,7 +2312,7 @@ class GameSim extends GameSimBase {
 
 		let fouler;
 		if (andOne) {
-			fouler = this.pickPlayer("fouling", this.d, 1);
+			fouler = this.pickPlayer("fouling", this.d, 1.25);
 		}
 
 		let fgMakeLogType: FgMakeType | undefined;
@@ -2311,19 +2397,6 @@ class GameSim extends GameSimBase {
 		}
 
 		return "fg";
-	}
-
-	/**
-	 * Probability that a shot taken this possession is assisted.
-	 *
-	 * @return {number} Probability from 0 to 1.
-	 */
-	probAst() {
-		return (
-			((0.6 * (2 + this.team[this.o].compositeRating.passing)) /
-				(2 + this.team[this.d].compositeRating.defense)) *
-			g.get("assistFactor")
-		);
 	}
 
 	// This runs before an overtime period is played, so all these shots lead to another overtime period, not the end of the game
@@ -2628,7 +2701,7 @@ class GameSim extends GameSimBase {
 			  },
 	) {
 		const t = info.t;
-		const p = info.fouler ?? this.pickPlayer("fouling", t, 1);
+		const p = info.fouler ?? this.pickPlayer("fouling", t, 1.25);
 		this.recordStat(t, p, "pf");
 
 		// pfAndOne is handled in the shot event
@@ -2694,9 +2767,9 @@ class GameSim extends GameSimBase {
 		}
 
 		if (
-			(0.75 * (2 + this.team[this.d].compositeRating.rebounding)) /
+			(0.75 * (0.8 + this.team[this.d].compositeRating.rebounding)) /
 				(g.get("orbFactor") *
-					(2 + this.team[this.o].compositeRating.rebounding)) >
+					(0.8 + this.team[this.o].compositeRating.rebounding)) >
 			Math.random()
 		) {
 			p = this.pickPlayer("rebounding", this.d, 3);

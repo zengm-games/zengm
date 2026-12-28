@@ -1,0 +1,74 @@
+Sims basketball games without the UI, and compares the results with the NBA. Run it before and after changing game sim, progs, player generation, ovr, or real player ratings.
+
+    node analysis/game-sim-basketball/scorecard.ts
+
+The results are in `data-scorecard.html`. Open it in your browser, and refresh it after running this again.
+
+To see what a change did:
+
+    node analysis/game-sim-basketball/scorecard.ts --save before
+    (change some code)
+    node analysis/game-sim-basketball/scorecard.ts --compare before
+
+For career arcs, draft value, and what happens to teams over time:
+
+    node analysis/game-sim-basketball/scorecard.ts careers
+
+That plays 4 random players leagues for 50 seasons each, with drafts, contracts, trades, and injuries. With 5 or more CPU cores, it takes about 10 minutes and 4 GB of memory, so it's not included by default. Use `all` for that and everything else. `--save` and `--compare` work here too, including for the charts.
+
+It runs the actual code in src, so there is nothing to build. Use `--help` to see all the options. Some useful ones:
+
+- List sections to only run those, like `scorecard.ts league playoffs`
+- `--scale 0.2` for a quick look, or `--scale 4` for less noise
+- `--seed 2` for different random players
+
+The random numbers are seeded, so running it twice gives the same results. If you only change game sim, both runs have the same random players.
+
+## Player and team ovr
+
+    node analysis/game-sim-basketball/ovr.ts
+
+This sims about 900,000 games to find the player and team ovr formulas that best predict who wins, and prints the numbers to put in `src/worker/core/player/ovr.basketball.ts` and `src/worker/core/team/ovr.basketball.ts`. It takes about 5 minutes with 8 CPU cores. Run it again after any change that affects how valuable ratings are. This replaces `analysis/player-ovr-basketball` and `analysis/team-ovr-basketball`.
+
+The weight of `tp` in player ovr gets multiplied by the 3 point tendency setting, up to 1. That matched the best weight when running this with different `--settings`, and all the other weights stayed about the same.
+
+## Tendencies
+
+    node analysis/game-sim-basketball/tendencies.ts
+
+This finds the tendency settings for every NBA season, by changing them until random players leagues have the same averages as the NBA. It writes them to `src/ui/views/Settings/gameSimPresets.ts` and `../bbgm-rosters/manual/play-style-adjustments.csv`. Then run the scripts in bbgm-rosters to update real players leagues. It takes about 5 minutes with 8 CPU cores.
+
+- Run it again for all seasons after any change that affects league averages. First check in the scorecard that the default settings are still like recent NBA seasons.
+- After a new season ends, run it for just that season, like `tendencies.ts 2027`. Before that, add how many mid-range shots there were to `MID_RANGE_PERCENT`.
+- With real players, averages are only right if their ratings are on the same scale as random players in every season.
+- Shot locations are only available since 1998, so before that it assumes teams took as many mid-range shots as in 1998-2007.
+- The NBA didn't count turnovers before 1971, or steals, blocks, and offensive rebounds before 1974. For those it uses the settings from the first 3 seasons that have them.
+- Free throws are matched, but not fouls. From 1973 to 1985 there were about 2-4.5 more fouls per game in the NBA.
+
+## How to read the scorecard
+
+- "±" is one standard error. Ignore differences smaller than about 2 of those.
+- When comparing with the NBA, each row of the chart has its own scale, so that the range of NBA seasons is always in the same place. If the dot is in the gray band, it's good.
+- "Closer" and "further" are only shown for changes that are bigger than 2 standard errors, and not if both runs are in the NBA range.
+- NBA numbers are calculated from the files in `data`, with the same code as the sim numbers.
+- Except in the careers sections, there are no injuries, and random players leagues are always newly generated.
+- In the careers sections, NBA numbers are from players drafted from 1989 to 2008, so their careers are basically over, or from the last 20 seasons. Some numbers are for 5 drafts or 10 seasons at a time, and then the NBA range is too.
+- Careers are random, so even with 4 leagues the lines in the charts are a bit bumpy. For the NBA they are even more bumpy, like there are only 20 #1 picks.
+- In the real section, ratings through 2020 are from a model and 2021+ are made by hand.
+
+## Files
+
+- `scorecard.ts`: starts everything, and decides what goes in the results
+- `ovr.ts`: finds the ovr formulas
+- `tendencies.ts`: finds the settings for each NBA season
+- `pool.ts`: starts the threads
+- `bundle.ts`: bundles the code from src
+- `worker.ts`: sims games, in multiple threads
+- `metrics.ts`: calculates all the numbers, except...
+- `careers.ts`: the careers sections
+- `report.ts`: makes the HTML, and the data for saved runs
+
+## Not done yet
+
+- Finding the best possible ratings for real stars, to see which ones the sim can't represent
+- How much each synergy separates teams

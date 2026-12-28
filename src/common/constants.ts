@@ -460,6 +460,7 @@ export const EXHIBITION_GAME_SETTINGS = [
 	"turnoverFactor",
 	"stealFactor",
 	"threePointTendencyFactor",
+	"midRangeTendencyFactor",
 	"threePointAccuracyFactor",
 	"twoPointAccuracyFactor",
 	"ftAccuracyFactor",

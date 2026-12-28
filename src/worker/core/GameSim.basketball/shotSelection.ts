@@ -152,6 +152,57 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 };
 
+// With default settings, about this many shots are 3 pointers, and this many of the 2 pointers are mid-range
+const THREE_POINTER_FRACTION = 0.39;
+const MID_RANGE_FRACTION = 0.245;
+
+// Not 0, because even teams who never shoot 3s will throw one up at the end of a quarter, and then someone has to be picked to do that
+const MIN_TYPE_FACTOR = 1e-6;
+
+/**
+ * How do league settings change how often teams take each of SHOT_SELECTION_TYPES? Default settings are 1 for all of them.
+ *
+ * For an average team, the number of 3 pointers and the number of mid-range shots really are multiplied by the tendency factors. It can't be that simple for every team, because then a team with a lot of shooters could end up taking more than 100% of its shots from there. So, multiply the odds rather than the probability.
+ */
+export const getTypeFactors = ({
+	midRangeTendencyFactor,
+	threePointers,
+	threePointTendencyFactor,
+}: {
+	midRangeTendencyFactor: number;
+	threePointers: boolean;
+	threePointTendencyFactor: number;
+}) => {
+	const getOddsFactor = (fraction: number, tendencyFactor: number) => {
+		const newFraction = helpers.bound(fraction * tendencyFactor, 0, 0.98);
+		return (newFraction / (1 - newFraction)) * ((1 - fraction) / fraction);
+	};
+
+	// With no 3 point line, there is no reason to shoot from there
+	const threePointer = getOddsFactor(
+		THREE_POINTER_FRACTION,
+		threePointers ? threePointTendencyFactor : 0,
+	);
+	const midRange = getOddsFactor(MID_RANGE_FRACTION, midRangeTendencyFactor);
+
+	// These keep the total the same. So more mid-range shots means less of the other 2 pointers but the same number of 3 pointers, and more 3 pointers means less of all 2 pointers.
+	const normalizeTwos =
+		1 / (1 - MID_RANGE_FRACTION + MID_RANGE_FRACTION * midRange);
+	const normalize =
+		1 / (1 - THREE_POINTER_FRACTION + THREE_POINTER_FRACTION * threePointer);
+
+	const factors: Record<ShotSelectionType, number> = {
+		atRim: normalize * normalizeTwos,
+		lowPost: normalize * normalizeTwos,
+		midRange: normalize * normalizeTwos * midRange,
+		threePointer: normalize * threePointer,
+	};
+
+	return SHOT_SELECTION_TYPES.map((type) =>
+		Math.max(factors[type], MIN_TYPE_FACTOR),
+	);
+};
+
 type CompositeRatings = Record<string, number>;
 
 export const getProbMakeNoDefense = (
@@ -194,9 +245,14 @@ export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
 	FOUL_FACTOR * (compositeRating.drawingFouls! / 0.5) ** FOUL_POWER;
 
 /**
- * Relative weights for each of SHOT_SELECTION_TYPES. This only depends on the player, not on his teammates or the defense or league settings (league settings are for making things happen more or less often, so they should not have side effects here).
+ * Relative weights for each of SHOT_SELECTION_TYPES. This only depends on the player and the league settings, not on his teammates or the defense.
+ *
+ * @param typeFactors From getTypeFactors. These are like changing availability in SHOT_TYPE_INFO. So when nobody shoots 3s, a player who can't do anything else shoots less, but a player who's also good inside just takes more shots there.
  */
-export const getShotWeights = (compositeRating: CompositeRatings) => {
+export const getShotWeights = (
+	compositeRating: CompositeRatings,
+	typeFactors: number[],
+) => {
 	const probFt = getProbFt(compositeRating);
 	const foulFactor = getShootingFoulFactor(compositeRating);
 	const skillValues = SHOT_SELECTION_TYPES.map((type) => {
@@ -239,9 +295,12 @@ export const getShotWeights = (compositeRating: CompositeRatings) => {
 	const typeWeights = skillValues.map((value, i) => {
 		const { availability, averageValue } =
 			SHOT_TYPE_INFO[SHOT_SELECTION_TYPES[i]!];
-		return Math.exp(
-			(availability + averageValue + typeFactor * (value - averageValue)) /
-				SHOT_NOISE,
+		return (
+			typeFactors[i]! *
+			Math.exp(
+				(availability + averageValue + typeFactor * (value - averageValue)) /
+					SHOT_NOISE,
+			)
 		);
 	});
 
@@ -250,11 +309,13 @@ export const getShotWeights = (compositeRating: CompositeRatings) => {
 		SHOT_NOISE *
 		Math.log(
 			helpers.sum(
-				skillValues.map((value, i) =>
-					Math.exp(
-						(value + SHOT_TYPE_INFO[SHOT_SELECTION_TYPES[i]!].availability) /
-							SHOT_NOISE,
-					),
+				skillValues.map(
+					(value, i) =>
+						typeFactors[i]! *
+						Math.exp(
+							(value + SHOT_TYPE_INFO[SHOT_SELECTION_TYPES[i]!].availability) /
+								SHOT_NOISE,
+						),
 				),
 			),
 		);

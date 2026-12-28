@@ -1,3 +1,4 @@
+import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
 import { g, helpers } from "../../util/index.ts";
 import { PHASE, STARTING_NUM_TIMEOUTS } from "../../../common/constants.ts";
 import {
@@ -32,6 +33,7 @@ import {
 	getPasserWeight,
 	getShotDefense,
 	getShotWeights,
+	getTypeFactors,
 	ptsToProbMake,
 	SHOT_NOISE,
 	SHOT_SELECTION_TYPES,
@@ -273,6 +275,14 @@ class GameSim extends GameSimBase {
 	skillCreditsCache = new Map<PlayerGameSim, SkillCredits>();
 	shotWeightsCache = new Map<PlayerGameSim, number[]>();
 
+	threePointers: boolean;
+
+	// How much do 3s matter for spacing? From 0 to 1.
+	threePointImportance: number;
+
+	// How much do league settings change how often teams take each type of shot?
+	typeFactors: number[];
+
 	/**
 	 * Initialize the two teams that are playing this game.
 	 *
@@ -317,6 +327,13 @@ class GameSim extends GameSimBase {
 		// Read every possession, so cache them rather than calling g.get each time. Needs to be before updatePlayersOnCourt.
 		this.quarterLength = g.get("quarterLength");
 		this.foulsNeededToFoulOut = g.get("foulsNeededToFoulOut");
+		this.threePointers = g.get("threePointers");
+		this.threePointImportance = getThreePointImportance();
+		this.typeFactors = getTypeFactors({
+			midRangeTendencyFactor: g.get("midRangeTendencyFactor"),
+			threePointers: this.threePointers,
+			threePointTendencyFactor: g.get("threePointTendencyFactor"),
+		});
 
 		this.intensity =
 			g.get("phase") === PHASE.PLAYOFFS
@@ -1206,7 +1223,10 @@ class GameSim extends GameSimBase {
 				players.map((p) => {
 					let skillCredits = this.skillCreditsCache.get(p);
 					if (!skillCredits) {
-						skillCredits = getSkillCredits(p.compositeRating);
+						skillCredits = getSkillCredits(
+							p.compositeRating,
+							this.threePointImportance,
+						);
 						this.skillCreditsCache.set(p, skillCredits);
 					}
 					return skillCredits;
@@ -1218,7 +1238,7 @@ class GameSim extends GameSimBase {
 			this.team[t].shotWeights = players.map((p, i) => {
 				let shotWeights = this.shotWeightsCache.get(p);
 				if (!shotWeights) {
-					shotWeights = getShotWeights(p.compositeRating);
+					shotWeights = getShotWeights(p.compositeRating, this.typeFactors);
 					this.shotWeightsCache.set(p, shotWeights);
 				}
 				return shotWeights.map(
@@ -1773,7 +1793,7 @@ class GameSim extends GameSimBase {
 		const weights: number[] = [];
 		const playerWeights: number[] = [];
 		const passingHelp: number[] = [];
-		let sumTwos = 0;
+		let sum = 0;
 		let sumThrees = 0;
 		for (let i = 0; i < this.numPlayersOnCourt; i++) {
 			passingHelp.push(getPassingHelp(sortedPassing, passing[i]!));
@@ -1790,24 +1810,18 @@ class GameSim extends GameSimBase {
 				playerWeight += weight;
 				if (SHOT_SELECTION_TYPES[j] === "threePointer") {
 					sumThrees += weight;
-				} else {
-					sumTwos += weight;
 				}
 			}
 			playerWeights.push(playerWeight);
+			sum += playerWeight;
 		}
 
-		const threePointer =
-			onlyThreePointers ||
-			Math.random() <
-				(g.get("threePointTendencyFactor") * sumThrees) / (sumTwos + sumThrees);
-
 		let index = -1;
-		let rand = Math.random() * (threePointer ? sumThrees : sumTwos);
+		let rand = Math.random() * (onlyThreePointers ? sumThrees : sum);
 		for (let i = 0; i < weights.length; i++) {
 			if (
-				(SHOT_SELECTION_TYPES[i % numTypes] === "threePointer") ===
-				threePointer
+				!onlyThreePointers ||
+				SHOT_SELECTION_TYPES[i % numTypes] === "threePointer"
 			) {
 				index = i;
 				rand -= weights[i]!;
@@ -1819,23 +1833,25 @@ class GameSim extends GameSimBase {
 
 		const playerIndex = Math.floor(index / numTypes);
 
-		const playerOffset = playerIndex * numTypes;
-		const sumPlayer = playerWeights[playerIndex]!;
+		const typeIndex = index % numTypes;
+		const type = SHOT_SELECTION_TYPES[typeIndex]!;
 
-		// This intentionally ignores threePointTendencyFactor, so that setting does not also affect shooting percentages
+		// What fraction of this player's shots are a certain type? This is relative to how common that type of shot is in the league, because the settings for how often teams take 3s and mid-range shots should not also affect shooting percentages.
+		const getTypeFraction = (i: number) =>
+			weights[playerIndex * numTypes + i]! /
+			(this.typeFactors[i]! * playerWeights[playerIndex]!);
+
 		const openness = getOpenness({
-			midRangeFraction:
-				weights[playerOffset + SHOT_SELECTION_TYPES.indexOf("midRange")]! /
-				sumPlayer,
+			midRangeFraction: getTypeFraction(
+				SHOT_SELECTION_TYPES.indexOf("midRange"),
+			),
 			numPlayersOnCourt: this.numPlayersOnCourt,
 			playerFraction: onlyThreePointers
 				? weights[index]! / sumThrees
-				: sumPlayer / (sumTwos + sumThrees),
-			type: SHOT_SELECTION_TYPES[index % numTypes]!,
-			typeFraction: onlyThreePointers ? 1 : weights[index]! / sumPlayer,
+				: playerWeights[playerIndex]! / sum,
+			type,
+			typeFraction: onlyThreePointers ? 1 : getTypeFraction(typeIndex),
 		});
-
-		const type = SHOT_SELECTION_TYPES[index % numTypes]!;
 
 		return {
 			p: playersOnCourt[playerIndex]!,
@@ -1898,7 +1914,8 @@ class GameSim extends GameSimBase {
 		const diff = this.team[this.d].stat.pts - this.team[this.o].stat.pts;
 		const quarter = this.team[this.o].stat.ptsQtrs.length;
 		const forceThreePointer =
-			(diff >= 3 &&
+			(this.threePointers &&
+				diff >= 3 &&
 				diff <= 10 &&
 				this.t <= 10 &&
 				quarter >= this.numPeriods &&
@@ -1957,7 +1974,7 @@ class GameSim extends GameSimBase {
 			shotQuality = ptsToProbMake(shot.quality, p.compositeRating, shotType);
 
 			if (shotType === "threePointer") {
-				fgaLogType = g.get("threePointers") ? "fgaTp" : "fgaTpFake";
+				fgaLogType = this.threePointers ? "fgaTp" : "fgaTpFake";
 
 				// Better shooting in the ASG, why not?
 				if (this.allStarGame) {
@@ -2207,7 +2224,7 @@ class GameSim extends GameSimBase {
 		if (probMissAndFoul > Math.random()) {
 			this.isClockRunning = false;
 			advanceClock();
-			const threePointer = type === "threePointer" && g.get("threePointers");
+			const threePointer = type === "threePointer" && this.threePointers;
 
 			this.doPf({
 				t: this.d,
@@ -2366,7 +2383,7 @@ class GameSim extends GameSimBase {
 			this.recordStat(this.o, p, "fgMidRange");
 			fgMakeLogType = andOne ? "fgMidRangeAndOne" : "fgMidRange";
 		} else if (type === "threePointer") {
-			if (g.get("threePointers")) {
+			if (this.threePointers) {
 				this.recordStat(this.o, p, "pts"); // Extra point for 3's
 			}
 			this.recordStat(this.o, p, "tpa");

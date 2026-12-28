@@ -3,6 +3,7 @@ import {
 	ratingKeysNotHgt,
 	type RatingKeyNotHgt,
 } from "./genRatingLuck.basketball.ts";
+import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
 import { getRawOvr, OVR_WEIGHTS, rawOvrToOvr } from "./ovr.basketball.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
 
@@ -13,11 +14,23 @@ for (const key of ratingKeysNotHgt) {
 	weights[key] = OVR_WEIGHTS[key].weight;
 }
 
-// Cache for performance
-const changeDistributions: Record<
+// Cache for performance. This is only valid while tpFactor stays the same.
+let changeDistributions: Record<
 	number,
 	ReturnType<typeof getChangeDistribution>
 > = {};
+let prevTpFactor = 1;
+
+const getOvrChangeDistribution = (age: number) => {
+	const tpFactor = getThreePointImportance();
+	if (tpFactor !== prevTpFactor) {
+		weights.tp = tpFactor * OVR_WEIGHTS.tp.weight;
+		changeDistributions = {};
+		prevTpFactor = tpFactor;
+	}
+
+	return (changeDistributions[age] ??= getChangeDistribution(age, weights));
+};
 
 /**
  * 75th percentile of a player's peak ovr up to age 29.
@@ -41,10 +54,7 @@ const pot = (
 	let peak = average;
 
 	for (let futureAge = age + 1; futureAge <= MAX_AGE; futureAge++) {
-		const change = (changeDistributions[futureAge] ??= getChangeDistribution(
-			futureAge,
-			weights,
-		));
+		const change = getOvrChangeDistribution(futureAge);
 		average += change.average;
 		variance += change.variance;
 

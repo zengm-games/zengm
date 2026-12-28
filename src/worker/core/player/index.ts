@@ -40,6 +40,7 @@ import name from "./name.ts";
 import ovr from "./ovr.ts";
 import pos from "./pos.ts";
 import { canChangeProgs, changeProgs, changeProgsBulk } from "./progs.ts";
+import recomputeOvrs from "./recomputeOvrs.ts";
 import release from "./release.ts";
 import remove from "./remove.ts";
 import retire from "./retire.ts";
@@ -97,6 +98,7 @@ export default {
 	name,
 	ovr,
 	pos,
+	recomputeOvrs,
 	release,
 	remove,
 	retire,

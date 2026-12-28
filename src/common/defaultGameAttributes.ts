@@ -76,6 +76,7 @@ const gameAttributesKeysSportSpecific = {
 	basketball: new Set<GameAttributeKey>([
 		"threePointers",
 		"threePointTendencyFactor",
+		"midRangeTendencyFactor",
 		"threePointAccuracyFactor",
 		"twoPointAccuracyFactor",
 		"ftAccuracyFactor",
@@ -568,6 +569,7 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 	pace: 100,
 	threePointers: true,
 	threePointTendencyFactor: 1,
+	midRangeTendencyFactor: 1,
 	threePointAccuracyFactor: 1,
 	twoPointAccuracyFactor: 1,
 	ftAccuracyFactor: 1,

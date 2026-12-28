@@ -8,7 +8,7 @@ import { bySport } from "../../../common/sportFunctions.ts";
 const ovr = (ratings: MinimalPlayerRatings, pos?: string) => {
 	return bySport<(...args: any[]) => number>({
 		baseball: ovrBaseball,
-		basketball: ovrBasketball,
+		basketball: (ratings2) => ovrBasketball(ratings2),
 		football: ovrFootball,
 		hockey: ovrHockey,
 	})(ratings, pos);

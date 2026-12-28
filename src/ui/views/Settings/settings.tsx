@@ -1989,7 +1989,7 @@ export const settings: Setting[] = (
 			godModeRequired: "always",
 			type: "bool",
 			description:
-				"If you disable three pointers, shots from that range will still be displayed as three pointers in stats tables, but they will only count for two points.",
+				"If you disable three pointers, players will rarely shoot from that range. Those shots will still be displayed as three pointers in stats tables, but they will only count for two points.",
 		},
 		{
 			category: "Tendencies",
@@ -1999,6 +1999,15 @@ export const settings: Setting[] = (
 			type: "float",
 			description:
 				"The baseline rate for number of three pointers is multiplied by this number.",
+		},
+		{
+			category: "Tendencies",
+			key: "midRangeTendencyFactor",
+			name: "Mid-Range Tendency Factor",
+			godModeRequired: "always",
+			type: "float",
+			description:
+				"The baseline rate for how many two pointers are mid-range shots is multiplied by this number.",
 		},
 		{
 			category: "Tendencies",

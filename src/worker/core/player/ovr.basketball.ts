@@ -1,4 +1,5 @@
 import type { RatingKey } from "../../../common/types.basketball.ts";
+import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
 import { helpers } from "../../util/index.ts";
 
 // Each rating's weight in ovr, and the typical value that's subtracted from it before weighting. These numbers are from analysis/game-sim-basketball/ovr.ts. Run it again after changing anything in the game sim that affects how valuable ratings are.
@@ -31,9 +32,12 @@ const OVR_WEIGHTS_ENTRIES = helpers.entries(OVR_WEIGHTS);
 
 // ovr before rounding and the limits of 0 and 100. This is useful because it's linear, except for hgt, which rarely changes.
 export const getRawOvr = (ratings: Record<RatingKey, number>) => {
+	// tp matters less when teams don't take a lot of 3s, and not at all with no 3 point line. The other weights are about the same in every league.
+	const tpFactor = getThreePointImportance();
+
 	let r = INTERCEPT;
 	for (const [key, { weight, mean }] of OVR_WEIGHTS_ENTRIES) {
-		r += weight * (ratings[key] - mean);
+		r += (key === "tp" ? tpFactor * weight : weight) * (ratings[key] - mean);
 	}
 	r += OVR_TALL.weight * Math.max(0, ratings.hgt - OVR_TALL.cutoff);
 

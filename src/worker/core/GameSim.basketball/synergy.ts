@@ -25,8 +25,16 @@ const skillKeys = helpers.keys(SKILLS);
 
 export type SkillCredits = Record<Skill, number>;
 
+// Before teams took a lot of 3s, someone still had to guard the good shooters from mid-range. That doesn't make as much space.
+const MID_RANGE_CUTOFF = 0.59;
+const MID_RANGE_SPACING = 0.35;
+
+/**
+ * @param threePointImportance From 0 (nobody shoots 3s) to 1 (default settings, or even more 3s).
+ */
 export const getSkillCredits = (
 	compositeRating: Record<string, number>,
+	threePointImportance: number,
 ): SkillCredits => {
 	const credits = {} as SkillCredits;
 	for (const skill of skillKeys) {
@@ -37,6 +45,13 @@ export const getSkillCredits = (
 			COMPOSITE_WEIGHTS[key]!.skill!.cutoff!,
 		);
 	}
+
+	credits["3"] =
+		threePointImportance * credits["3"] +
+		(1 - threePointImportance) *
+			MID_RANGE_SPACING *
+			helpers.sigmoid(compositeRating.shootingMidRange!, 25, MID_RANGE_CUTOFF);
+
 	return credits;
 };
 

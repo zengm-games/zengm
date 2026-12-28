@@ -1,4 +1,5 @@
 import { TEAM_OVR_RANK_KEYS } from "../../../common/constants.ts";
+import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
 import { OVR_TALL, OVR_WEIGHTS } from "../player/ovr.basketball.ts";
 import ovr from "./ovr.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
@@ -33,8 +34,14 @@ export const getRankKeyWeight = (key: string) => {
 
 	const { weight } = OVR_WEIGHTS[key as RatingKey];
 
-	// About half of the players on a normal team are tall enough for hgt to count extra
-	return key === "hgt" ? weight + OVR_TALL.weight / 2 : weight;
+	if (key === "hgt") {
+		// About half of the players on a normal team are tall enough for hgt to count extra
+		return weight + OVR_TALL.weight / 2;
+	}
+	if (key === "tp") {
+		return getThreePointImportance() * weight;
+	}
+	return weight;
 };
 
 // Highest value gets rank 1, and tied values share a rank

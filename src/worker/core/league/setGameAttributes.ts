@@ -2,7 +2,7 @@ import { idb } from "../../db/index.ts";
 import { g, helpers, local } from "../../util/index.ts";
 import { wrapNewValueIfCurrentlyWrapped } from "../../util/g.ts";
 import type { GameAttributesLeague } from "../../../common/types.ts";
-import { draft, team } from "../index.ts";
+import { draft, player, team } from "../index.ts";
 import gameAttributesToUI from "./gameAttributesToUI.ts";
 import { unwrapGameAttribute } from "../../../common/unwrapGameAttribute.ts";
 import { getAutoTicketPriceByTid } from "../game/attendance.ts";
@@ -17,6 +17,7 @@ import { initUILocalGames } from "../../util/initUILocalGames.ts";
 import { disableNba2027, initializeNba2027 } from "../draft/nba2027.ts";
 import { groupByUnique } from "../../../common/utils.ts";
 import { userControlsTeam } from "../../util/userControlsTeam.ts";
+import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
 
 const updateMetaDifficulty = async (difficulty: number) => {
 	await updateMeta({
@@ -33,6 +34,11 @@ const setGameAttributes = async (
 	} = {},
 ) => {
 	const toUpdate = new Set<keyof GameAttributesLeague>();
+
+	// undefined when creating a new league, because then all the players were already created with the right settings
+	const prevThreePointImportance = Object.hasOwn(g, "threePointTendencyFactor")
+		? getThreePointImportance()
+		: undefined;
 
 	if (
 		gameAttributes.difficulty !== undefined &&
@@ -165,6 +171,15 @@ const setGameAttributes = async (
 				}
 			}
 		}
+	}
+
+	if (
+		__SPORT === "basketball" &&
+		prevThreePointImportance !== undefined &&
+		prevThreePointImportance !== getThreePointImportance()
+	) {
+		// This affects how much tp matters in player.ovr
+		await player.recomputeOvrs();
 	}
 
 	if (toUpdate.has("draftType")) {

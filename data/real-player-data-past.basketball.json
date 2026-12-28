@@ -791629,26 +791629,29 @@
     },
     {
       "info": {
-        "blockFactor": 1,
+        "assistFactor": 0.497,
+        "blockFactor": 0.657,
         "draftType": "noLottery",
+        "foulRateFactor": 0.778,
         "foulsUntilBonus": [
           100,
           100,
           100
         ],
-        "ftAccuracyFactor": 0.87,
+        "ftAccuracyFactor": 0.613,
+        "midRangeTendencyFactor": 1.809,
         "numGames": 60,
         "numGamesConf": null,
         "numGamesDiv": null,
-        "orbFactor": 1.09375,
-        "pace": 104,
+        "orbFactor": 1.076,
+        "pace": 103.8,
         "salaryCapType": "none",
-        "stealFactor": 0.9,
-        "threePointAccuracyFactor": 1,
-        "threePointTendencyFactor": 0.025,
+        "stealFactor": 0.78,
+        "threePointAccuracyFactor": 0.915,
+        "threePointTendencyFactor": 0,
         "threePointers": false,
-        "turnoverFactor": 1.15,
-        "twoPointAccuracyFactor": 0.7
+        "turnoverFactor": 1.23,
+        "twoPointAccuracyFactor": 0.679
       },
       "phase": 0,
       "season": 1947,
@@ -791743,10 +791746,13 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 0.9,
+        "assistFactor": 0.485,
+        "foulRateFactor": 0.819,
+        "ftAccuracyFactor": 0.712,
+        "midRangeTendencyFactor": 1.797,
         "numGames": 48,
-        "pace": 108,
-        "twoPointAccuracyFactor": 0.71
+        "pace": 108.2,
+        "twoPointAccuracyFactor": 0.684
       },
       "phase": 0,
       "season": 1948,
@@ -791846,10 +791852,13 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 0.94,
+        "assistFactor": 1.205,
+        "foulRateFactor": 1.035,
+        "ftAccuracyFactor": 0.796,
+        "midRangeTendencyFactor": 1.762,
         "numGames": 60,
-        "pace": 104,
-        "twoPointAccuracyFactor": 0.77
+        "pace": 104.3,
+        "twoPointAccuracyFactor": 0.728
       },
       "phase": 0,
       "season": 1949,
@@ -791979,9 +791988,12 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 0.95,
-        "pace": 99,
-        "twoPointAccuracyFactor": 0.79
+        "assistFactor": 1.306,
+        "foulRateFactor": 1.141,
+        "ftAccuracyFactor": 0.825,
+        "midRangeTendencyFactor": 1.74,
+        "pace": 100.2,
+        "twoPointAccuracyFactor": 0.736
       },
       "phase": 0,
       "season": 1950,
@@ -792077,8 +792089,12 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 0.96,
-        "twoPointAccuracyFactor": 0.81
+        "assistFactor": 1.322,
+        "foulRateFactor": 1.171,
+        "ftAccuracyFactor": 0.887,
+        "midRangeTendencyFactor": 1.75,
+        "pace": 100.9,
+        "twoPointAccuracyFactor": 0.757
       },
       "phase": 0,
       "season": 1951,
@@ -792086,9 +792102,13 @@
     },
     {
       "info": {
+        "assistFactor": 1.396,
+        "foulRateFactor": 1.205,
+        "ftAccuracyFactor": 0.892,
+        "midRangeTendencyFactor": 1.743,
         "numGames": 66,
-        "pace": 97,
-        "twoPointAccuracyFactor": 0.8232
+        "pace": 98.3,
+        "twoPointAccuracyFactor": 0.768
       },
       "phase": 0,
       "season": 1952,
@@ -792106,10 +792126,13 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 0.97,
+        "assistFactor": 1.388,
+        "foulRateFactor": 1.328,
+        "ftAccuracyFactor": 0.831,
+        "midRangeTendencyFactor": 1.711,
         "numGames": 70,
-        "pace": 95,
-        "twoPointAccuracyFactor": 0.83
+        "pace": 96,
+        "twoPointAccuracyFactor": 0.76
       },
       "phase": 0,
       "season": 1953,
@@ -792131,9 +792154,13 @@
     },
     {
       "info": {
+        "assistFactor": 1.369,
+        "foulRateFactor": 1.273,
+        "ftAccuracyFactor": 0.811,
+        "midRangeTendencyFactor": 1.728,
         "numGames": 72,
-        "pace": 93,
-        "twoPointAccuracyFactor": 0.8333
+        "pace": 92.7,
+        "twoPointAccuracyFactor": 0.77
       },
       "phase": 0,
       "season": 1954,
@@ -792157,14 +792184,17 @@
     },
     {
       "info": {
+        "assistFactor": 1.342,
+        "foulRateFactor": 1.073,
         "foulsUntilBonus": [
           6,
           6,
           6
         ],
-        "ftAccuracyFactor": 0.98,
-        "pace": 101,
-        "twoPointAccuracyFactor": 0.8455
+        "ftAccuracyFactor": 0.897,
+        "midRangeTendencyFactor": 1.777,
+        "pace": 102.3,
+        "twoPointAccuracyFactor": 0.806
       },
       "phase": 0,
       "season": 1955,
@@ -792211,9 +792241,12 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 0.99,
-        "pace": 106.17,
-        "twoPointAccuracyFactor": 0.85805
+        "assistFactor": 1.297,
+        "foulRateFactor": 1.07,
+        "ftAccuracyFactor": 0.92,
+        "midRangeTendencyFactor": 1.782,
+        "pace": 108,
+        "twoPointAccuracyFactor": 0.807
       },
       "phase": 0,
       "season": 1956,
@@ -792231,8 +792264,12 @@
     },
     {
       "info": {
-        "pace": 109.736,
-        "twoPointAccuracyFactor": 0.84615
+        "assistFactor": 0.99,
+        "foulRateFactor": 1.013,
+        "ftAccuracyFactor": 0.939,
+        "midRangeTendencyFactor": 1.789,
+        "pace": 110.7,
+        "twoPointAccuracyFactor": 0.802
       },
       "phase": 0,
       "season": 1957,
@@ -792255,8 +792292,12 @@
     },
     {
       "info": {
-        "pace": 118.564,
-        "twoPointAccuracyFactor": 0.8521
+        "assistFactor": 0.948,
+        "foulRateFactor": 0.978,
+        "ftAccuracyFactor": 0.927,
+        "midRangeTendencyFactor": 1.8,
+        "pace": 118.8,
+        "twoPointAccuracyFactor": 0.81
       },
       "phase": 0,
       "season": 1958,
@@ -792274,9 +792315,12 @@
     },
     {
       "info": {
-        "ftAccuracyFactor": 1,
-        "pace": 118.68,
-        "twoPointAccuracyFactor": 0.8725
+        "assistFactor": 0.916,
+        "foulRateFactor": 0.952,
+        "ftAccuracyFactor": 0.951,
+        "midRangeTendencyFactor": 1.809,
+        "pace": 118.6,
+        "twoPointAccuracyFactor": 0.829
       },
       "phase": 0,
       "season": 1959,
@@ -792294,9 +792338,13 @@
     },
     {
       "info": {
+        "assistFactor": 0.957,
+        "foulRateFactor": 0.911,
+        "ftAccuracyFactor": 0.885,
+        "midRangeTendencyFactor": 1.819,
         "numGames": 75,
-        "pace": 126.113,
-        "twoPointAccuracyFactor": 0.898
+        "pace": 125.9,
+        "twoPointAccuracyFactor": 0.854
       },
       "phase": 0,
       "season": 1960,
@@ -792319,9 +792367,13 @@
     },
     {
       "info": {
+        "assistFactor": 1.008,
+        "foulRateFactor": 0.943,
+        "ftAccuracyFactor": 0.881,
+        "midRangeTendencyFactor": 1.816,
         "numGames": 79,
-        "pace": 127.219,
-        "twoPointAccuracyFactor": 0.9065
+        "pace": 127.6,
+        "twoPointAccuracyFactor": 0.859
       },
       "phase": 0,
       "season": 1961,
@@ -792339,9 +792391,13 @@
     },
     {
       "info": {
+        "assistFactor": 0.987,
+        "foulRateFactor": 0.949,
+        "ftAccuracyFactor": 0.869,
+        "midRangeTendencyFactor": 1.825,
         "numGames": 80,
-        "pace": 125.168,
-        "twoPointAccuracyFactor": 0.9269
+        "pace": 125.4,
+        "twoPointAccuracyFactor": 0.876
       },
       "phase": 0,
       "season": 1962,
@@ -792465,8 +792521,12 @@
     },
     {
       "info": {
-        "pace": 117.316,
-        "twoPointAccuracyFactor": 0.9439
+        "assistFactor": 0.964,
+        "foulRateFactor": 1,
+        "ftAccuracyFactor": 0.865,
+        "midRangeTendencyFactor": 1.815,
+        "pace": 117.8,
+        "twoPointAccuracyFactor": 0.892
       },
       "phase": 0,
       "season": 1963,
@@ -792484,8 +792544,12 @@
     },
     {
       "info": {
-        "pace": 114.689,
-        "twoPointAccuracyFactor": 0.92945
+        "assistFactor": 0.945,
+        "foulRateFactor": 0.991,
+        "ftAccuracyFactor": 0.85,
+        "midRangeTendencyFactor": 1.809,
+        "pace": 115,
+        "twoPointAccuracyFactor": 0.882
       },
       "phase": 0,
       "season": 1964,
@@ -792503,8 +792567,12 @@
     },
     {
       "info": {
-        "pace": 115.617,
-        "twoPointAccuracyFactor": 0.91755
+        "assistFactor": 0.935,
+        "foulRateFactor": 0.987,
+        "ftAccuracyFactor": 0.846,
+        "midRangeTendencyFactor": 1.805,
+        "pace": 116.2,
+        "twoPointAccuracyFactor": 0.872
       },
       "phase": 0,
       "season": 1965,
@@ -792522,9 +792590,13 @@
     },
     {
       "info": {
+        "assistFactor": 0.977,
         "draftType": "coinFlip",
-        "pace": 118.921,
-        "twoPointAccuracyFactor": 0.92945
+        "foulRateFactor": 0.995,
+        "ftAccuracyFactor": 0.865,
+        "midRangeTendencyFactor": 1.814,
+        "pace": 119.3,
+        "twoPointAccuracyFactor": 0.881
       },
       "phase": 0,
       "season": 1966,
@@ -792615,14 +792687,18 @@
     },
     {
       "info": {
+        "assistFactor": 0.937,
+        "foulRateFactor": 0.94,
         "foulsUntilBonus": [
           5,
           4,
           2
         ],
+        "ftAccuracyFactor": 0.879,
+        "midRangeTendencyFactor": 1.834,
         "numGames": 81,
-        "pace": 119.602,
-        "twoPointAccuracyFactor": 0.9439
+        "pace": 119,
+        "twoPointAccuracyFactor": 0.897
       },
       "phase": 0,
       "season": 1967,
@@ -792724,9 +792800,13 @@
     },
     {
       "info": {
+        "assistFactor": 0.963,
+        "foulRateFactor": 0.981,
+        "ftAccuracyFactor": 0.843,
+        "midRangeTendencyFactor": 1.821,
         "numGames": 82,
-        "pace": 117.058,
-        "twoPointAccuracyFactor": 0.95325
+        "pace": 117.2,
+        "twoPointAccuracyFactor": 0.902
       },
       "phase": 0,
       "season": 1968,
@@ -792798,8 +792878,12 @@
     },
     {
       "info": {
-        "pace": 114.571,
-        "twoPointAccuracyFactor": 0.9439
+        "assistFactor": 1.008,
+        "foulRateFactor": 0.954,
+        "ftAccuracyFactor": 0.825,
+        "midRangeTendencyFactor": 1.825,
+        "pace": 114.4,
+        "twoPointAccuracyFactor": 0.899
       },
       "phase": 0,
       "season": 1969,
@@ -792818,8 +792902,12 @@
     },
     {
       "info": {
-        "pace": 114.811,
-        "twoPointAccuracyFactor": 0.96005
+        "assistFactor": 1.029,
+        "foulRateFactor": 0.939,
+        "ftAccuracyFactor": 0.941,
+        "midRangeTendencyFactor": 1.835,
+        "pace": 114.3,
+        "twoPointAccuracyFactor": 0.925
       },
       "phase": 0,
       "season": 1970,
@@ -792946,8 +793034,13 @@
     },
     {
       "info": {
-        "pace": 112.988,
-        "twoPointAccuracyFactor": 0.9507
+        "assistFactor": 1.046,
+        "foulRateFactor": 0.927,
+        "ftAccuracyFactor": 0.918,
+        "midRangeTendencyFactor": 1.834,
+        "pace": 112.2,
+        "turnoverFactor": 1.191,
+        "twoPointAccuracyFactor": 0.913
       },
       "phase": 0,
       "season": 1971,
@@ -792966,7 +793059,13 @@
     },
     {
       "info": {
-        "pace": 109.785
+        "assistFactor": 1.054,
+        "foulRateFactor": 0.915,
+        "ftAccuracyFactor": 0.929,
+        "midRangeTendencyFactor": 1.83,
+        "pace": 109.4,
+        "turnoverFactor": 1.232,
+        "twoPointAccuracyFactor": 0.92
       },
       "phase": 0,
       "season": 1972,
@@ -793093,8 +793192,13 @@
     },
     {
       "info": {
-        "pace": 110.385,
-        "twoPointAccuracyFactor": 0.9541
+        "assistFactor": 1.088,
+        "foulRateFactor": 0.787,
+        "ftAccuracyFactor": 0.96,
+        "midRangeTendencyFactor": 1.853,
+        "pace": 108.6,
+        "turnoverFactor": 1.267,
+        "twoPointAccuracyFactor": 0.935
       },
       "phase": 0,
       "season": 1973,
@@ -793113,9 +793217,16 @@
     },
     {
       "info": {
-        "orbFactor": 1.097125,
-        "pace": 107.8,
-        "twoPointAccuracyFactor": 0.95835
+        "assistFactor": 1.089,
+        "blockFactor": 0.684,
+        "foulRateFactor": 0.82,
+        "ftAccuracyFactor": 0.998,
+        "midRangeTendencyFactor": 1.856,
+        "orbFactor": 1.078,
+        "pace": 105.9,
+        "stealFactor": 0.744,
+        "turnoverFactor": 1.331,
+        "twoPointAccuracyFactor": 0.938
       },
       "phase": 0,
       "season": 1974,
@@ -793141,10 +793252,16 @@
     },
     {
       "info": {
-        "orbFactor": 1.09375,
-        "pace": 104.5,
-        "stealFactor": 0.94,
-        "twoPointAccuracyFactor": 0.9558
+        "assistFactor": 1.09,
+        "blockFactor": 0.633,
+        "foulRateFactor": 0.821,
+        "ftAccuracyFactor": 0.975,
+        "midRangeTendencyFactor": 1.855,
+        "orbFactor": 1.074,
+        "pace": 102.9,
+        "stealFactor": 0.789,
+        "turnoverFactor": 1.3,
+        "twoPointAccuracyFactor": 0.933
       },
       "phase": 0,
       "season": 1975,
@@ -793162,10 +793279,16 @@
     },
     {
       "info": {
-        "pace": 105.5,
-        "stealFactor": 0.98,
-        "turnoverFactor": 1.14,
-        "twoPointAccuracyFactor": 0.9575
+        "assistFactor": 1.04,
+        "blockFactor": 0.653,
+        "foulRateFactor": 0.861,
+        "ftAccuracyFactor": 0.937,
+        "midRangeTendencyFactor": 1.839,
+        "orbFactor": 1.076,
+        "pace": 104,
+        "stealFactor": 0.806,
+        "turnoverFactor": 1.285,
+        "twoPointAccuracyFactor": 0.931
       },
       "phase": 0,
       "season": 1976,
@@ -793185,11 +793308,15 @@
     },
     {
       "info": {
-        "orbFactor": 1.111,
-        "pace": 106.5,
-        "stealFactor": 1.03,
-        "turnoverFactor": 1.16,
-        "twoPointAccuracyFactor": 0.9694
+        "assistFactor": 1.062,
+        "blockFactor": 0.755,
+        "foulRateFactor": 0.892,
+        "ftAccuracyFactor": 0.934,
+        "orbFactor": 1.1,
+        "pace": 105,
+        "stealFactor": 0.814,
+        "turnoverFactor": 1.324,
+        "twoPointAccuracyFactor": 0.945
       },
       "phase": 0,
       "season": 1977,
@@ -793208,11 +793335,16 @@
     },
     {
       "info": {
-        "orbFactor": 1.107625,
-        "pace": 106.7,
-        "stealFactor": 1.07,
-        "turnoverFactor": 1.14,
-        "twoPointAccuracyFactor": 0.9762
+        "assistFactor": 1.096,
+        "blockFactor": 0.751,
+        "foulRateFactor": 0.898,
+        "ftAccuracyFactor": 0.941,
+        "midRangeTendencyFactor": 1.851,
+        "orbFactor": 1.101,
+        "pace": 105.9,
+        "stealFactor": 0.849,
+        "turnoverFactor": 1.288,
+        "twoPointAccuracyFactor": 0.951
       },
       "phase": 0,
       "season": 1978,
@@ -793360,11 +793492,16 @@
     },
     {
       "info": {
-        "blockFactor": 1.1,
-        "orbFactor": 1.111,
-        "pace": 105.8,
-        "stealFactor": 1,
-        "twoPointAccuracyFactor": 0.99575
+        "assistFactor": 1.104,
+        "blockFactor": 0.797,
+        "foulRateFactor": 0.935,
+        "ftAccuracyFactor": 0.94,
+        "midRangeTendencyFactor": 1.841,
+        "orbFactor": 1.116,
+        "pace": 104.7,
+        "stealFactor": 0.826,
+        "turnoverFactor": 1.283,
+        "twoPointAccuracyFactor": 0.976
       },
       "phase": 0,
       "season": 1979,
@@ -793512,13 +793649,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.128625,
-        "pace": 103.1,
-        "stealFactor": 1.08,
-        "threePointTendencyFactor": 0.08,
+        "assistFactor": 1.123,
+        "blockFactor": 0.814,
+        "foulRateFactor": 0.95,
+        "ftAccuracyFactor": 0.977,
+        "orbFactor": 1.13,
+        "pace": 102.9,
+        "stealFactor": 0.89,
+        "threePointAccuracyFactor": 0.955,
+        "threePointTendencyFactor": 0.057,
         "threePointers": true,
-        "turnoverFactor": 1.13,
-        "twoPointAccuracyFactor": 1
+        "turnoverFactor": 1.254,
+        "twoPointAccuracyFactor": 0.975
       },
       "phase": 0,
       "season": 1980,
@@ -793670,11 +793812,17 @@
     },
     {
       "info": {
-        "orbFactor": 1.118125,
-        "pace": 101.8,
-        "stealFactor": 1.05,
-        "threePointTendencyFactor": 0.06,
-        "twoPointAccuracyFactor": 1.008
+        "blockFactor": 0.825,
+        "foulRateFactor": 0.985,
+        "ftAccuracyFactor": 0.935,
+        "midRangeTendencyFactor": 1.858,
+        "orbFactor": 1.126,
+        "pace": 101.2,
+        "stealFactor": 0.858,
+        "threePointAccuracyFactor": 0.913,
+        "threePointTendencyFactor": 0.036,
+        "turnoverFactor": 1.259,
+        "twoPointAccuracyFactor": 0.98
       },
       "phase": 0,
       "season": 1981,
@@ -793693,12 +793841,17 @@
     },
     {
       "info": {
-        "orbFactor": 1.11475,
-        "pace": 100.9,
-        "stealFactor": 1,
-        "threePointTendencyFactor": 0.065,
-        "turnoverFactor": 1.1,
-        "twoPointAccuracyFactor": 1.02
+        "assistFactor": 1.102,
+        "blockFactor": 0.837,
+        "foulRateFactor": 0.991,
+        "ftAccuracyFactor": 0.918,
+        "midRangeTendencyFactor": 1.841,
+        "orbFactor": 1.12,
+        "pace": 100.6,
+        "threePointAccuracyFactor": 0.931,
+        "threePointTendencyFactor": 0.044,
+        "turnoverFactor": 1.21,
+        "twoPointAccuracyFactor": 0.987
       },
       "phase": 0,
       "season": 1982,
@@ -793783,11 +793936,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.1215,
-        "pace": 103.1,
-        "stealFactor": 1.01,
-        "turnoverFactor": 1.13,
-        "twoPointAccuracyFactor": 1.009
+        "assistFactor": 1.134,
+        "blockFactor": 0.858,
+        "foulRateFactor": 0.964,
+        "ftAccuracyFactor": 0.904,
+        "midRangeTendencyFactor": 1.85,
+        "orbFactor": 1.123,
+        "pace": 102.4,
+        "stealFactor": 0.833,
+        "threePointAccuracyFactor": 0.867,
+        "threePointTendencyFactor": 0.043,
+        "turnoverFactor": 1.273,
+        "twoPointAccuracyFactor": 0.984
       },
       "phase": 0,
       "season": 1983,
@@ -793814,12 +793974,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.107625,
-        "pace": 101.4,
-        "stealFactor": 1.03,
-        "threePointTendencyFactor": 0.068,
-        "turnoverFactor": 1.1,
-        "twoPointAccuracyFactor": 1.023
+        "assistFactor": 1.143,
+        "blockFactor": 0.822,
+        "foulRateFactor": 1.01,
+        "ftAccuracyFactor": 0.961,
+        "midRangeTendencyFactor": 1.837,
+        "orbFactor": 1.12,
+        "pace": 101.3,
+        "stealFactor": 0.849,
+        "threePointAccuracyFactor": 0.907,
+        "threePointTendencyFactor": 0.046,
+        "turnoverFactor": 1.218,
+        "twoPointAccuracyFactor": 0.986
       },
       "phase": 0,
       "season": 1984,
@@ -793838,10 +794004,20 @@
     },
     {
       "info": {
+        "assistFactor": 1.136,
+        "blockFactor": 0.828,
         "draftType": "randomLottery",
-        "pace": 102.1,
+        "foulRateFactor": 1.015,
+        "ftAccuracyFactor": 0.981,
+        "midRangeTendencyFactor": 1.844,
+        "orbFactor": 1.119,
+        "pace": 101.8,
         "salaryCapType": "soft",
-        "threePointTendencyFactor": 0.092
+        "stealFactor": 0.85,
+        "threePointAccuracyFactor": 0.943,
+        "threePointTendencyFactor": 0.066,
+        "turnoverFactor": 1.195,
+        "twoPointAccuracyFactor": 0.99
       },
       "phase": 0,
       "season": 1985,
@@ -793934,10 +794110,17 @@
     },
     {
       "info": {
-        "orbFactor": 1.10425,
-        "stealFactor": 1.06,
-        "threePointTendencyFactor": 0.095,
-        "twoPointAccuracyFactor": 1.016
+        "blockFactor": 0.825,
+        "foulRateFactor": 1.032,
+        "ftAccuracyFactor": 0.952,
+        "midRangeTendencyFactor": 1.849,
+        "orbFactor": 1.107,
+        "pace": 101.6,
+        "stealFactor": 0.883,
+        "threePointAccuracyFactor": 0.944,
+        "threePointTendencyFactor": 0.072,
+        "turnoverFactor": 1.204,
+        "twoPointAccuracyFactor": 0.98
       },
       "phase": 0,
       "season": 1986,
@@ -793956,13 +794139,19 @@
     },
     {
       "info": {
+        "assistFactor": 1.14,
+        "blockFactor": 0.872,
         "draftType": "randomLotteryFirst3",
-        "orbFactor": 1.128625,
-        "pace": 100.8,
-        "stealFactor": 1.08,
-        "threePointTendencyFactor": 0.14,
-        "turnoverFactor": 1.07,
-        "twoPointAccuracyFactor": 1.006
+        "foulRateFactor": 1.041,
+        "ftAccuracyFactor": 0.971,
+        "midRangeTendencyFactor": 1.848,
+        "orbFactor": 1.125,
+        "pace": 101.5,
+        "stealFactor": 0.911,
+        "threePointAccuracyFactor": 0.963,
+        "threePointTendencyFactor": 0.112,
+        "turnoverFactor": 1.158,
+        "twoPointAccuracyFactor": 0.973
       },
       "phase": 0,
       "season": 1987,
@@ -793981,11 +794170,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.118125,
-        "pace": 99.6,
-        "stealFactor": 1.12,
-        "threePointTendencyFactor": 0.149,
-        "twoPointAccuracyFactor": 1.005
+        "assistFactor": 1.142,
+        "blockFactor": 0.864,
+        "foulRateFactor": 1.03,
+        "ftAccuracyFactor": 0.985,
+        "midRangeTendencyFactor": 1.855,
+        "orbFactor": 1.117,
+        "pace": 100.1,
+        "stealFactor": 0.903,
+        "threePointAccuracyFactor": 0.993,
+        "threePointTendencyFactor": 0.12,
+        "turnoverFactor": 1.149,
+        "twoPointAccuracyFactor": 0.975
       },
       "phase": 0,
       "season": 1988,
@@ -794218,12 +794414,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.1215,
-        "pace": 100.6,
-        "stealFactor": 1.2,
-        "threePointTendencyFactor": 0.193,
-        "turnoverFactor": 1.09,
-        "twoPointAccuracyFactor": 1.004
+        "assistFactor": 1.12,
+        "blockFactor": 0.86,
+        "foulRateFactor": 1.019,
+        "ftAccuracyFactor": 0.983,
+        "midRangeTendencyFactor": 1.827,
+        "orbFactor": 1.119,
+        "pace": 101.5,
+        "stealFactor": 0.942,
+        "threePointAccuracyFactor": 0.988,
+        "threePointTendencyFactor": 0.164,
+        "turnoverFactor": 1.171,
+        "twoPointAccuracyFactor": 0.973
       },
       "phase": 0,
       "season": 1989,
@@ -794392,13 +794594,19 @@
     },
     {
       "info": {
+        "assistFactor": 1.106,
+        "blockFactor": 0.827,
         "draftType": "nba1990",
-        "orbFactor": 1.111,
-        "pace": 98.3,
-        "stealFactor": 1.16,
-        "threePointTendencyFactor": 0.199,
-        "turnoverFactor": 1.06,
-        "twoPointAccuracyFactor": 1.001
+        "foulRateFactor": 1.024,
+        "ftAccuracyFactor": 0.976,
+        "midRangeTendencyFactor": 1.83,
+        "orbFactor": 1.104,
+        "pace": 99.2,
+        "stealFactor": 0.948,
+        "threePointAccuracyFactor": 1.003,
+        "threePointTendencyFactor": 0.166,
+        "turnoverFactor": 1.116,
+        "twoPointAccuracyFactor": 0.97
       },
       "phase": 0,
       "season": 1990,
@@ -794417,10 +794625,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.118125,
-        "pace": 97.8,
-        "stealFactor": 1.2,
-        "threePointTendencyFactor": 0.214
+        "assistFactor": 1.11,
+        "blockFactor": 0.87,
+        "foulRateFactor": 1.016,
+        "ftAccuracyFactor": 0.975,
+        "midRangeTendencyFactor": 1.829,
+        "orbFactor": 1.108,
+        "pace": 99,
+        "stealFactor": 0.953,
+        "threePointAccuracyFactor": 0.975,
+        "threePointTendencyFactor": 0.183,
+        "turnoverFactor": 1.122,
+        "twoPointAccuracyFactor": 0.972
       },
       "phase": 0,
       "season": 1991,
@@ -794588,11 +794804,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.135375,
-        "pace": 96.6,
-        "stealFactor": 1.21,
-        "threePointTendencyFactor": 0.232,
-        "twoPointAccuracyFactor": 0.997
+        "assistFactor": 1.097,
+        "blockFactor": 0.923,
+        "foulRateFactor": 0.987,
+        "ftAccuracyFactor": 0.954,
+        "midRangeTendencyFactor": 1.846,
+        "orbFactor": 1.116,
+        "pace": 98.4,
+        "stealFactor": 0.99,
+        "threePointAccuracyFactor": 1,
+        "threePointTendencyFactor": 0.195,
+        "turnoverFactor": 1.085,
+        "twoPointAccuracyFactor": 0.975
       },
       "phase": 0,
       "season": 1992,
@@ -794611,11 +794834,17 @@
     },
     {
       "info": {
-        "orbFactor": 1.118125,
-        "pace": 96.8,
-        "stealFactor": 1.23,
-        "threePointTendencyFactor": 0.274,
-        "twoPointAccuracyFactor": 1.003
+        "assistFactor": 1.107,
+        "blockFactor": 0.894,
+        "foulRateFactor": 1.041,
+        "ftAccuracyFactor": 0.942,
+        "midRangeTendencyFactor": 1.835,
+        "orbFactor": 1.102,
+        "pace": 97.7,
+        "stealFactor": 0.963,
+        "threePointTendencyFactor": 0.239,
+        "turnoverFactor": 1.128,
+        "twoPointAccuracyFactor": 0.971
       },
       "phase": 0,
       "season": 1993,
@@ -794635,14 +794864,18 @@
     },
     {
       "info": {
-        "blockFactor": 1.2,
+        "assistFactor": 1.13,
+        "blockFactor": 0.932,
         "draftType": "nba1994",
-        "orbFactor": 1.128625,
-        "pace": 95.1,
-        "stealFactor": 1.25,
-        "threePointTendencyFactor": 0.31,
-        "turnoverFactor": 1.07,
-        "twoPointAccuracyFactor": 0.991
+        "ftAccuracyFactor": 0.882,
+        "midRangeTendencyFactor": 1.828,
+        "orbFactor": 1.106,
+        "pace": 96.1,
+        "stealFactor": 0.992,
+        "threePointAccuracyFactor": 0.994,
+        "threePointTendencyFactor": 0.27,
+        "turnoverFactor": 1.153,
+        "twoPointAccuracyFactor": 0.964
       },
       "phase": 0,
       "season": 1994,
@@ -794661,12 +794894,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.107625,
-        "pace": 92.9,
-        "stealFactor": 1.18,
-        "threePointTendencyFactor": 0.485,
-        "turnoverFactor": 1.09,
-        "twoPointAccuracyFactor": 1.007
+        "assistFactor": 1.085,
+        "blockFactor": 1.013,
+        "foulRateFactor": 1.143,
+        "ftAccuracyFactor": 0.888,
+        "midRangeTendencyFactor": 1.809,
+        "orbFactor": 1.093,
+        "pace": 94,
+        "stealFactor": 0.932,
+        "threePointAccuracyFactor": 1.026,
+        "threePointTendencyFactor": 0.453,
+        "turnoverFactor": 1.169,
+        "twoPointAccuracyFactor": 0.969
       },
       "phase": 0,
       "season": 1995,
@@ -794686,11 +794925,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.100875,
-        "pace": 91.8,
-        "stealFactor": 1.15,
-        "threePointTendencyFactor": 0.518,
-        "twoPointAccuracyFactor": 0.996
+        "assistFactor": 1.072,
+        "blockFactor": 1.014,
+        "foulRateFactor": 1.132,
+        "ftAccuracyFactor": 0.9,
+        "midRangeTendencyFactor": 1.811,
+        "orbFactor": 1.082,
+        "pace": 92.7,
+        "stealFactor": 0.902,
+        "threePointAccuracyFactor": 1.044,
+        "threePointTendencyFactor": 0.483,
+        "turnoverFactor": 1.178,
+        "twoPointAccuracyFactor": 0.962
       },
       "phase": 0,
       "season": 1996,
@@ -794709,11 +794955,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.107625,
-        "pace": 90.1,
-        "stealFactor": 1.21,
-        "threePointTendencyFactor": 0.551,
-        "twoPointAccuracyFactor": 0.985
+        "assistFactor": 1.062,
+        "blockFactor": 1.008,
+        "foulRateFactor": 1.12,
+        "ftAccuracyFactor": 0.893,
+        "midRangeTendencyFactor": 1.821,
+        "orbFactor": 1.084,
+        "pace": 91.3,
+        "stealFactor": 0.933,
+        "threePointAccuracyFactor": 1.032,
+        "threePointTendencyFactor": 0.511,
+        "turnoverFactor": 1.182,
+        "twoPointAccuracyFactor": 0.953
       },
       "phase": 0,
       "season": 1997,
@@ -794732,11 +794985,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.1215,
-        "pace": 90.3,
-        "stealFactor": 1.23,
-        "threePointTendencyFactor": 0.417,
-        "twoPointAccuracyFactor": 0.965
+        "assistFactor": 1.093,
+        "blockFactor": 0.978,
+        "foulRateFactor": 1.092,
+        "ftAccuracyFactor": 0.887,
+        "midRangeTendencyFactor": 1.765,
+        "orbFactor": 1.092,
+        "pace": 91.4,
+        "stealFactor": 0.967,
+        "threePointAccuracyFactor": 1.011,
+        "threePointTendencyFactor": 0.375,
+        "turnoverFactor": 1.162,
+        "twoPointAccuracyFactor": 0.938
       },
       "phase": 0,
       "season": 1998,
@@ -794756,11 +795016,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.111,
-        "pace": 88.9,
-        "stealFactor": 1.17,
-        "threePointTendencyFactor": 0.438,
-        "twoPointAccuracyFactor": 0.937
+        "assistFactor": 1.075,
+        "blockFactor": 0.989,
+        "foulRateFactor": 1.09,
+        "ftAccuracyFactor": 0.866,
+        "midRangeTendencyFactor": 1.803,
+        "orbFactor": 1.075,
+        "pace": 89.8,
+        "stealFactor": 0.974,
+        "threePointAccuracyFactor": 0.994,
+        "threePointTendencyFactor": 0.397,
+        "turnoverFactor": 1.174,
+        "twoPointAccuracyFactor": 0.921
       },
       "phase": 0,
       "season": 1999,
@@ -794780,11 +795047,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.086625,
-        "pace": 93.1,
-        "threePointTendencyFactor": 0.435,
-        "turnoverFactor": 1.07,
-        "twoPointAccuracyFactor": 0.96
+        "assistFactor": 1.078,
+        "blockFactor": 0.992,
+        "foulRateFactor": 1.052,
+        "ftAccuracyFactor": 0.927,
+        "midRangeTendencyFactor": 1.883,
+        "orbFactor": 1.054,
+        "pace": 93.6,
+        "stealFactor": 0.918,
+        "threePointAccuracyFactor": 1.016,
+        "threePointTendencyFactor": 0.396,
+        "turnoverFactor": 1.146,
+        "twoPointAccuracyFactor": 0.946
       },
       "phase": 0,
       "season": 2000,
@@ -794804,12 +795078,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.0765,
-        "pace": 91.3,
-        "stealFactor": 1.15,
-        "threePointTendencyFactor": 0.443,
-        "turnoverFactor": 1.06,
-        "twoPointAccuracyFactor": 0.946
+        "assistFactor": 1.081,
+        "blockFactor": 1.036,
+        "foulRateFactor": 1.055,
+        "ftAccuracyFactor": 0.921,
+        "midRangeTendencyFactor": 1.88,
+        "orbFactor": 1.045,
+        "pace": 91.8,
+        "stealFactor": 0.934,
+        "threePointAccuracyFactor": 1.02,
+        "threePointTendencyFactor": 0.409,
+        "turnoverFactor": 1.132,
+        "twoPointAccuracyFactor": 0.936
       },
       "phase": 0,
       "season": 2001,
@@ -794829,12 +795109,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.090375,
-        "pace": 90.7,
-        "stealFactor": 1.17,
-        "threePointTendencyFactor": 0.479,
-        "turnoverFactor": 1.04,
-        "twoPointAccuracyFactor": 0.954
+        "assistFactor": 1.067,
+        "blockFactor": 1.027,
+        "foulRateFactor": 1.029,
+        "ftAccuracyFactor": 0.941,
+        "midRangeTendencyFactor": 1.892,
+        "orbFactor": 1.052,
+        "pace": 92,
+        "stealFactor": 0.964,
+        "threePointAccuracyFactor": 1.019,
+        "threePointTendencyFactor": 0.439,
+        "turnoverFactor": 1.088,
+        "twoPointAccuracyFactor": 0.946
       },
       "phase": 0,
       "season": 2002,
@@ -794859,12 +795145,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.079875,
-        "pace": 91,
-        "stealFactor": 1.16,
-        "threePointTendencyFactor": 0.476,
-        "turnoverFactor": 1.06,
-        "twoPointAccuracyFactor": 0.949
+        "assistFactor": 1.058,
+        "blockFactor": 0.983,
+        "foulRateFactor": 1.046,
+        "ftAccuracyFactor": 0.951,
+        "midRangeTendencyFactor": 1.873,
+        "orbFactor": 1.049,
+        "pace": 91.9,
+        "stealFactor": 0.957,
+        "threePointAccuracyFactor": 1.006,
+        "threePointTendencyFactor": 0.437,
+        "turnoverFactor": 1.126,
+        "twoPointAccuracyFactor": 0.936
       },
       "phase": 0,
       "season": 2003,
@@ -794883,11 +795175,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.086625,
-        "pace": 90.1,
-        "threePointTendencyFactor": 0.488,
-        "turnoverFactor": 1.07,
-        "twoPointAccuracyFactor": 0.943
+        "assistFactor": 1.068,
+        "blockFactor": 1.014,
+        "foulRateFactor": 1.037,
+        "ftAccuracyFactor": 0.935,
+        "midRangeTendencyFactor": 1.811,
+        "orbFactor": 1.052,
+        "pace": 91,
+        "stealFactor": 0.948,
+        "threePointAccuracyFactor": 1.002,
+        "threePointTendencyFactor": 0.452,
+        "turnoverFactor": 1.133,
+        "twoPointAccuracyFactor": 0.928
       },
       "phase": 0,
       "season": 2004,
@@ -795066,15 +795365,20 @@
     },
     {
       "info": {
-        "blockFactor": 1.1,
+        "assistFactor": 1.034,
+        "blockFactor": 0.953,
+        "foulRateFactor": 1.098,
+        "ftAccuracyFactor": 0.949,
+        "midRangeTendencyFactor": 1.809,
         "numGamesConf": 36,
         "numGamesDiv": 16,
-        "orbFactor": 1.079875,
-        "pace": 90.9,
-        "stealFactor": 1.14,
-        "threePointTendencyFactor": 0.512,
-        "turnoverFactor": 1.04,
-        "twoPointAccuracyFactor": 0.964
+        "orbFactor": 1.051,
+        "pace": 91.9,
+        "stealFactor": 0.925,
+        "threePointAccuracyFactor": 1.017,
+        "threePointTendencyFactor": 0.474,
+        "turnoverFactor": 1.087,
+        "twoPointAccuracyFactor": 0.94
       },
       "phase": 0,
       "season": 2005,
@@ -795094,11 +795398,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.04875,
-        "pace": 90.5,
-        "stealFactor": 1.09,
-        "threePointTendencyFactor": 0.521,
-        "twoPointAccuracyFactor": 0.98
+        "assistFactor": 1.005,
+        "blockFactor": 0.949,
+        "foulRateFactor": 1.133,
+        "ftAccuracyFactor": 0.914,
+        "midRangeTendencyFactor": 1.747,
+        "orbFactor": 1.031,
+        "pace": 91,
+        "stealFactor": 0.887,
+        "threePointAccuracyFactor": 1.031,
+        "threePointTendencyFactor": 0.485,
+        "turnoverFactor": 1.093,
+        "twoPointAccuracyFactor": 0.944
       },
       "phase": 0,
       "season": 2006,
@@ -795118,12 +795429,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.041625,
-        "pace": 91.9,
-        "stealFactor": 1.02,
-        "threePointTendencyFactor": 0.545,
-        "turnoverFactor": 1.06,
-        "twoPointAccuracyFactor": 0.995
+        "assistFactor": 1.012,
+        "blockFactor": 0.927,
+        "foulRateFactor": 1.115,
+        "ftAccuracyFactor": 0.935,
+        "midRangeTendencyFactor": 1.724,
+        "orbFactor": 1.029,
+        "pace": 91.8,
+        "stealFactor": 0.857,
+        "threePointAccuracyFactor": 1.026,
+        "threePointTendencyFactor": 0.516,
+        "turnoverFactor": 1.143,
+        "twoPointAccuracyFactor": 0.95
       },
       "phase": 0,
       "season": 2007,
@@ -795142,11 +795459,18 @@
     },
     {
       "info": {
-        "pace": 92.4,
-        "stealFactor": 1.1,
-        "threePointTendencyFactor": 0.58,
-        "turnoverFactor": 1.02,
-        "twoPointAccuracyFactor": 0.993
+        "assistFactor": 1.007,
+        "blockFactor": 0.959,
+        "foulRateFactor": 1.092,
+        "ftAccuracyFactor": 0.946,
+        "midRangeTendencyFactor": 1.761,
+        "orbFactor": 1.021,
+        "pace": 92.9,
+        "stealFactor": 0.923,
+        "threePointAccuracyFactor": 1.028,
+        "threePointTendencyFactor": 0.539,
+        "turnoverFactor": 1.066,
+        "twoPointAccuracyFactor": 0.956
       },
       "phase": 0,
       "season": 2008,
@@ -795166,9 +795490,17 @@
     },
     {
       "info": {
-        "pace": 91.7,
-        "threePointTendencyFactor": 0.583,
-        "twoPointAccuracyFactor": 0.995
+        "assistFactor": 0.972,
+        "blockFactor": 0.972,
+        "foulRateFactor": 1.077,
+        "ftAccuracyFactor": 0.984,
+        "midRangeTendencyFactor": 1.725,
+        "orbFactor": 1.023,
+        "pace": 92.2,
+        "stealFactor": 0.931,
+        "threePointAccuracyFactor": 1.038,
+        "threePointTendencyFactor": 0.546,
+        "turnoverFactor": 1.064
       },
       "phase": 0,
       "season": 2009,
@@ -795187,11 +795519,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.031125,
-        "pace": 92.7,
-        "stealFactor": 1.09,
-        "threePointTendencyFactor": 0.577,
-        "twoPointAccuracyFactor": 1.009
+        "assistFactor": 0.973,
+        "blockFactor": 0.966,
+        "foulRateFactor": 1.063,
+        "ftAccuracyFactor": 0.956,
+        "midRangeTendencyFactor": 1.68,
+        "orbFactor": 1.017,
+        "pace": 92.9,
+        "stealFactor": 0.905,
+        "threePointAccuracyFactor": 1.015,
+        "threePointTendencyFactor": 0.534,
+        "turnoverFactor": 1.067,
+        "twoPointAccuracyFactor": 0.961
       },
       "phase": 0,
       "season": 2010,
@@ -795210,11 +795549,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.034875,
-        "pace": 92.1,
-        "stealFactor": 1.08,
-        "turnoverFactor": 1.03,
-        "twoPointAccuracyFactor": 0.999
+        "assistFactor": 0.997,
+        "blockFactor": 0.952,
+        "foulRateFactor": 1.051,
+        "ftAccuracyFactor": 0.967,
+        "midRangeTendencyFactor": 1.647,
+        "orbFactor": 1.018,
+        "pace": 92.3,
+        "stealFactor": 0.921,
+        "threePointAccuracyFactor": 1.02,
+        "threePointTendencyFactor": 0.538,
+        "turnoverFactor": 1.073,
+        "twoPointAccuracyFactor": 0.955
       },
       "phase": 0,
       "season": 2011,
@@ -795222,12 +795568,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.0555,
-        "pace": 91.3,
-        "stealFactor": 1.14,
-        "threePointTendencyFactor": 0.595,
-        "turnoverFactor": 1.04,
-        "twoPointAccuracyFactor": 0.978
+        "assistFactor": 0.988,
+        "blockFactor": 1.016,
+        "foulRateFactor": 0.994,
+        "ftAccuracyFactor": 0.933,
+        "midRangeTendencyFactor": 1.636,
+        "orbFactor": 1.025,
+        "pace": 91.7,
+        "stealFactor": 0.942,
+        "threePointAccuracyFactor": 0.999,
+        "threePointTendencyFactor": 0.548,
+        "turnoverFactor": 1.106,
+        "twoPointAccuracyFactor": 0.947
       },
       "phase": 0,
       "season": 2012,
@@ -795235,11 +795587,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.041625,
-        "pace": 92,
-        "stealFactor": 1.15,
-        "threePointTendencyFactor": 0.64,
-        "twoPointAccuracyFactor": 0.991
+        "assistFactor": 1.016,
+        "blockFactor": 1.019,
+        "foulRateFactor": 0.983,
+        "ftAccuracyFactor": 0.934,
+        "midRangeTendencyFactor": 1.57,
+        "orbFactor": 1.019,
+        "pace": 92.4,
+        "stealFactor": 0.96,
+        "threePointAccuracyFactor": 1.016,
+        "threePointTendencyFactor": 0.6,
+        "turnoverFactor": 1.094,
+        "twoPointAccuracyFactor": 0.952
       },
       "phase": 0,
       "season": 2013,
@@ -795258,12 +795617,18 @@
     },
     {
       "info": {
-        "orbFactor": 1.024375,
+        "assistFactor": 0.985,
+        "blockFactor": 0.936,
+        "foulRateFactor": 1.013,
+        "ftAccuracyFactor": 0.948,
+        "midRangeTendencyFactor": 1.508,
+        "orbFactor": 1.005,
         "pace": 93.9,
-        "stealFactor": 1.13,
-        "threePointTendencyFactor": 0.676,
-        "turnoverFactor": 1.03,
-        "twoPointAccuracyFactor": 1
+        "stealFactor": 0.939,
+        "threePointAccuracyFactor": 1.02,
+        "threePointTendencyFactor": 0.636,
+        "turnoverFactor": 1.093,
+        "twoPointAccuracyFactor": 0.95
       },
       "phase": 0,
       "season": 2014,
@@ -795283,9 +795648,18 @@
     },
     {
       "info": {
-        "stealFactor": 1.15,
-        "threePointTendencyFactor": 0.705,
-        "turnoverFactor": 1.02
+        "assistFactor": 0.992,
+        "blockFactor": 0.946,
+        "foulRateFactor": 0.985,
+        "ftAccuracyFactor": 0.93,
+        "midRangeTendencyFactor": 1.502,
+        "orbFactor": 1.001,
+        "pace": 94.3,
+        "stealFactor": 0.97,
+        "threePointAccuracyFactor": 0.998,
+        "threePointTendencyFactor": 0.662,
+        "turnoverFactor": 1.077,
+        "twoPointAccuracyFactor": 0.946
       },
       "phase": 0,
       "season": 2015,
@@ -795305,11 +795679,18 @@
     },
     {
       "info": {
-        "orbFactor": 1,
-        "pace": 95.8,
-        "stealFactor": 1.16,
-        "threePointTendencyFactor": 0.744,
-        "turnoverFactor": 1.01
+        "assistFactor": 0.974,
+        "blockFactor": 0.965,
+        "foulRateFactor": 1.014,
+        "ftAccuracyFactor": 0.945,
+        "midRangeTendencyFactor": 1.454,
+        "orbFactor": 0.985,
+        "pace": 95.5,
+        "stealFactor": 0.979,
+        "threePointAccuracyFactor": 0.999,
+        "threePointTendencyFactor": 0.706,
+        "turnoverFactor": 1.054,
+        "twoPointAccuracyFactor": 0.954
       },
       "phase": 0,
       "season": 2016,
@@ -795329,10 +795710,18 @@
     },
     {
       "info": {
-        "blockFactor": 1,
-        "pace": 96.4,
-        "threePointTendencyFactor": 0.827,
-        "turnoverFactor": 1
+        "assistFactor": 0.957,
+        "blockFactor": 0.942,
+        "foulRateFactor": 1.005,
+        "ftAccuracyFactor": 0.994,
+        "midRangeTendencyFactor": 1.387,
+        "orbFactor": 0.978,
+        "pace": 96.5,
+        "stealFactor": 0.99,
+        "threePointAccuracyFactor": 1.008,
+        "threePointTendencyFactor": 0.794,
+        "turnoverFactor": 1.02,
+        "twoPointAccuracyFactor": 0.964
       },
       "phase": 0,
       "season": 2017,
@@ -795353,9 +795742,17 @@
     },
     {
       "info": {
-        "pace": 97.3,
-        "stealFactor": 1.14,
-        "threePointTendencyFactor": 0.881
+        "blockFactor": 0.97,
+        "foulRateFactor": 0.985,
+        "ftAccuracyFactor": 0.975,
+        "midRangeTendencyFactor": 1.344,
+        "orbFactor": 0.966,
+        "pace": 96.8,
+        "stealFactor": 0.968,
+        "threePointAccuracyFactor": 1.017,
+        "threePointTendencyFactor": 0.846,
+        "turnoverFactor": 1.039,
+        "twoPointAccuracyFactor": 0.974
       },
       "phase": 0,
       "season": 2018,
@@ -795374,10 +795771,19 @@
     },
     {
       "info": {
+        "assistFactor": 0.972,
+        "blockFactor": 0.956,
         "draftType": "nba2019",
-        "pace": 100,
-        "stealFactor": 1.1,
-        "threePointTendencyFactor": 0.946
+        "foulRateFactor": 0.971,
+        "ftAccuracyFactor": 0.974,
+        "midRangeTendencyFactor": 1.128,
+        "orbFactor": 0.971,
+        "pace": 100.3,
+        "stealFactor": 0.97,
+        "threePointAccuracyFactor": 0.999,
+        "threePointTendencyFactor": 0.902,
+        "turnoverFactor": 1,
+        "twoPointAccuracyFactor": 0.972
       },
       "phase": 0,
       "season": 2019,
@@ -795399,12 +795805,38 @@
     },
     {
       "info": {
-        "pace": 100.2,
-        "stealFactor": 1.09,
-        "threePointTendencyFactor": 1
+        "assistFactor": 0.954,
+        "blockFactor": 0.97,
+        "foulRateFactor": 0.997,
+        "ftAccuracyFactor": 0.999,
+        "midRangeTendencyFactor": 1.058,
+        "orbFactor": 0.967,
+        "stealFactor": 0.946,
+        "threePointAccuracyFactor": 1.001,
+        "threePointTendencyFactor": 0.968,
+        "turnoverFactor": 1.033
       },
       "phase": 0,
       "season": 2020,
+      "type": "gameAttributes"
+    },
+    {
+      "info": {
+        "assistFactor": 0.958,
+        "blockFactor": 0.982,
+        "foulRateFactor": 0.974,
+        "ftAccuracyFactor": 1.014,
+        "midRangeTendencyFactor": 1.066,
+        "orbFactor": 0.965,
+        "pace": 99.3,
+        "stealFactor": 0.979,
+        "threePointAccuracyFactor": 1.023,
+        "threePointTendencyFactor": 0.996,
+        "turnoverFactor": 0.992,
+        "twoPointAccuracyFactor": 0.986
+      },
+      "phase": 0,
+      "season": 2021,
       "type": "gameAttributes"
     },
     {
@@ -795501,6 +795933,23 @@
     },
     {
       "info": {
+        "assistFactor": 0.971,
+        "blockFactor": 0.955,
+        "foulRateFactor": 0.987,
+        "ftAccuracyFactor": 1.001,
+        "midRangeTendencyFactor": 1.046,
+        "orbFactor": 0.977,
+        "pace": 98.9,
+        "stealFactor": 0.997,
+        "threePointAccuracyFactor": 0.99,
+        "threePointTendencyFactor": 1.015
+      },
+      "phase": 0,
+      "season": 2022,
+      "type": "gameAttributes"
+    },
+    {
+      "info": {
         "luxuryPayroll": 150250,
         "maxContract": 41200,
         "minContract": 1050,
@@ -795509,6 +795958,25 @@
       },
       "phase": 4,
       "season": 2022,
+      "type": "gameAttributes"
+    },
+    {
+      "info": {
+        "assistFactor": 0.968,
+        "blockFactor": 0.914,
+        "foulRateFactor": 1.016,
+        "ftAccuracyFactor": 1.026,
+        "midRangeTendencyFactor": 1.002,
+        "orbFactor": 0.987,
+        "pace": 99.7,
+        "stealFactor": 0.924,
+        "threePointAccuracyFactor": 1.008,
+        "threePointTendencyFactor": 0.982,
+        "turnoverFactor": 0.998,
+        "twoPointAccuracyFactor": 0.999
+      },
+      "phase": 0,
+      "season": 2023,
       "type": "gameAttributes"
     },
     {
@@ -795527,6 +795995,25 @@
     },
     {
       "info": {
+        "assistFactor": 1.011,
+        "blockFactor": 1.025,
+        "foulRateFactor": 0.977,
+        "ftAccuracyFactor": 1.027,
+        "midRangeTendencyFactor": 0.981,
+        "orbFactor": 0.989,
+        "pace": 99.5,
+        "stealFactor": 0.983,
+        "threePointAccuracyFactor": 1.019,
+        "threePointTendencyFactor": 1.003,
+        "turnoverFactor": 0.975,
+        "twoPointAccuracyFactor": 1.006
+      },
+      "phase": 0,
+      "season": 2024,
+      "type": "gameAttributes"
+    },
+    {
+      "info": {
         "luxuryPayroll": 170800,
         "maxContract": 46850,
         "minPayroll": 93750,
@@ -795534,6 +796021,25 @@
       },
       "phase": 4,
       "season": 2024,
+      "type": "gameAttributes"
+    },
+    {
+      "info": {
+        "assistFactor": 1.005,
+        "blockFactor": 0.99,
+        "foulRateFactor": 0.986,
+        "ftAccuracyFactor": 1.018,
+        "midRangeTendencyFactor": 0.915,
+        "orbFactor": 1.002,
+        "pace": 100,
+        "stealFactor": 1.025,
+        "threePointAccuracyFactor": 1.003,
+        "threePointTendencyFactor": 1.072,
+        "turnoverFactor": 1.018,
+        "twoPointAccuracyFactor": 1.001
+      },
+      "phase": 0,
+      "season": 2025,
       "type": "gameAttributes"
     },
     {
@@ -795546,6 +796052,23 @@
       },
       "phase": 4,
       "season": 2025,
+      "type": "gameAttributes"
+    },
+    {
+      "info": {
+        "assistFactor": 1.011,
+        "blockFactor": 0.979,
+        "foulRateFactor": 1.035,
+        "ftAccuracyFactor": 1.026,
+        "midRangeTendencyFactor": 0.939,
+        "orbFactor": 1.013,
+        "pace": 100.6,
+        "stealFactor": 1.039,
+        "threePointTendencyFactor": 1.053,
+        "turnoverFactor": 1.021
+      },
+      "phase": 0,
+      "season": 2026,
       "type": "gameAttributes"
     },
     {

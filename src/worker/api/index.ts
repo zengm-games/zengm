@@ -1193,6 +1193,7 @@ const deleteScheduledEvents = async (type: string) => {
 					[
 						"pace",
 						"threePointTendencyFactor",
+						"midRangeTendencyFactor",
 						"threePointAccuracyFactor",
 						"twoPointAccuracyFactor",
 						"ftAccuracyFactor",
@@ -1200,6 +1201,8 @@ const deleteScheduledEvents = async (type: string) => {
 						"stealFactor",
 						"turnoverFactor",
 						"orbFactor",
+						"foulRateFactor",
+						"assistFactor",
 					],
 					event,
 				);

@@ -56,6 +56,7 @@ const gameAttributeKeys = [
 	"threePointers",
 	"pace",
 	"threePointTendencyFactor",
+	"midRangeTendencyFactor",
 	"threePointAccuracyFactor",
 	"twoPointAccuracyFactor",
 	"ftAccuracyFactor",

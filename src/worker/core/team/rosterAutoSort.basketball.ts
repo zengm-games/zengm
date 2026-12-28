@@ -1,6 +1,10 @@
 import { idb } from "../../db/index.ts";
 import { g } from "../../util/index.ts";
 import { player } from "../index.ts";
+import {
+	getDevelopmentPtModifier,
+	isDevelopingYoungPlayers,
+} from "./developYoungPlayers.ts";
 
 /**
  * Given a list of players sorted by ability, find the starters.
@@ -115,10 +119,22 @@ const rosterAutoSort = async (tid: number, onlyNewPlayers?: boolean) => {
 		tid,
 	);
 	const players = await player.formatAll(playersFromCache, {
-		attrs: ["pid", "valueNoPot", "valueNoPotFuzz"],
+		attrs: ["pid", "age", "valueNoPot", "valueNoPotFuzz"],
 		ratings: ["pos"],
 		season: g.get("season"),
 	});
+
+	const t = await idb.cache.teams.get(tid);
+	const teamSeason = await idb.cache.teamSeasons.indexGet(
+		"teamSeasonsByTidSeason",
+		[tid, g.get("season")],
+	);
+	if (t && teamSeason && isDevelopingYoungPlayers(t, teamSeason)) {
+		// Otherwise they'd play a lot, but rarely start
+		for (const p of players) {
+			p.valueNoPot *= getDevelopmentPtModifier(p.age);
+		}
+	}
 
 	const rosterOrders = getRosterOrderByPid(players, tid, true);
 

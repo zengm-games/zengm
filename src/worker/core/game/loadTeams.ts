@@ -1,7 +1,7 @@
 import { allStar, player, season, team } from "../index.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers } from "../../util/index.ts";
-import type { Player, Conditions } from "../../../common/types.ts";
+import type { Player, Conditions, Team } from "../../../common/types.ts";
 import {
 	COMPOSITE_WEIGHTS,
 	DEFAULT_PLAY_THROUGH_INJURIES,
@@ -14,6 +14,10 @@ import {
 	ALL_STAR_GAME_TIDS,
 	isAllStarTid,
 } from "../../../common/specialGames.ts";
+import {
+	getDevelopmentPtModifier,
+	isDevelopingYoungPlayers,
+} from "../team/developYoungPlayers.ts";
 
 const MAX_NUM_PLAYERS_PACE = 7;
 
@@ -151,6 +155,7 @@ export const processTeam = async (
 		playThroughInjuries: [number, number];
 		restInGarbageTime?: boolean;
 		depth?: unknown;
+		strategy?: Team["strategy"];
 	},
 	teamSeason: {
 		won: number;
@@ -256,6 +261,11 @@ export const processTeam = async (
 
 	const playThroughInjuries = actualPlayThroughInjuries[playoffs ? 1 : 0];
 
+	const developingYoungPlayers = isDevelopingYoungPlayers(
+		teamInput,
+		teamSeason,
+	);
+
 	let game6EliminationGameOrGame7: boolean | undefined;
 	const compositeWeights = Object.entries(COMPOSITE_WEIGHTS);
 
@@ -307,9 +317,11 @@ export const processTeam = async (
 			energy: 1,
 		};
 
-		// Reset ptModifier for AI teams. This should not be necessary since it should always be 1, but let's be safe.
+		// AI teams don't use the ptModifier that's saved for each player
 		if (!g.get("userTids").includes(t.id) || g.get("spectator")) {
-			p2.ptModifier = 1;
+			p2.ptModifier = developingYoungPlayers
+				? getDevelopmentPtModifier(p2.age)
+				: 1;
 		}
 		const seasonStats: Record<string, number> = {};
 

@@ -10,12 +10,20 @@ import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts"
 // To improve the distribution of DP ages in leagues with modified draftAges, this code will change the % of players who declare for draft each year to work better with modified draftAges settings. Previously, it was just a constant defaultFractionPerYear.
 const defaultFractionPerYear = bySport({
 	baseball: 0.5,
-	basketball: 0.3,
+	basketball: 0.17,
 	football: 0.5,
 	hockey: 0.75,
 });
 
-// For default values of numYearsBeforeLastYear, output is: basketball/football = 0.5, hockey = 0.75
+// How much luck there is in who enters the draft early, compared to pot. In basketball, almost all of the best prospects leave college as soon as they can, and second round picks are usually older. So top picks start out worse than they'd be otherwise, and late picks are more ready to play.
+const maxDeclareLuck = bySport({
+	baseball: 50,
+	basketball: 20,
+	football: 50,
+	hockey: 50,
+});
+
+// For default values of draftAges, output is defaultFractionPerYear
 const getFractionPerYear = (ageGap: number) => {
 	if (ageGap === 0) {
 		return 1;
@@ -142,9 +150,10 @@ const genPlayersWithoutSaving = async (
 
 	const fudgeFactors = new WeakMap<PlayerWithoutKey, number>();
 	const getFudgeFactor = (p: PlayerWithoutKey) => {
-		// Add a fudge factor, used when sorting below to add a little randomness to players entering draft. This may
-		// seem quite large, but empirically it seems to work well.
-		return fudgeFactors.getOrInsertComputed(p, () => randInt(-50, 50));
+		// Add a fudge factor, used when sorting below to add a little randomness to players entering draft
+		return fudgeFactors.getOrInsertComputed(p, () =>
+			randInt(-maxDeclareLuck, maxDeclareLuck),
+		);
 	};
 
 	for (let i = 0; i < minMaxAgeDiff + 1; i++) {

@@ -30,9 +30,9 @@ const GAME_PREDICTION_CONSTANTS: GamePredictionConstants = bySport({
 		liveSigmaExponent: 0.5,
 	},
 	basketball: {
-		perOvr: 0.307,
-		homeCourtOvr: 7.8,
-		sigma: 13.15,
+		perOvr: 0.3,
+		homeCourtOvr: 8.8,
+		sigma: 12.2,
 		liveLeadDecay: 0.455,
 		liveSigmaExponent: 0.353,
 	},

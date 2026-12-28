@@ -16,12 +16,12 @@ const getNumPlayersOnCourt = () =>
 		? g.get("numPlayersOnCourt")
 		: defaultGameAttributes.numPlayersOnCourt;
 
-// See analysis/team-ovr-basketball
+// From analysis/game-sim-basketball/ovr.ts
 const getCoefficients = (playoffs: boolean) => {
 	if (playoffs) {
-		return { a: 0.6388, b: -0.2245, k: 157.43 };
+		return { a: 0.2849, b: -0.104, k: 104.76 };
 	}
-	return { a: 0.3334, b: -0.1609, k: 102.98 };
+	return { a: 0.2382, b: -0.06, k: 102.37 };
 };
 
 // Players who count towards team ovr, best first. With fewer players on the court, the first coefficients are used for them and the normal bench coefficients for the bench.
@@ -115,7 +115,7 @@ export const ovr = (
 
 	if (counted.numPlayersOnCourt < 5) {
 		// Rough estimates to keep ovr on 0-100 scale
-		predictedMOV += (60 * (5 - counted.numPlayersOnCourt)) / 5;
+		predictedMOV += 10 * (5 - counted.numPlayersOnCourt);
 	}
 
 	if (rating !== undefined) {
@@ -124,11 +124,5 @@ export const ovr = (
 	}
 
 	// Translate from -15/15 to 0/100 scale
-	let rawOVR = (predictedMOV * 50) / 15 + 50;
-
-	if (playoffs) {
-		rawOVR -= 40;
-	}
-
-	return Math.round(rawOVR);
+	return Math.round((predictedMOV * 50) / 15 + 50);
 };

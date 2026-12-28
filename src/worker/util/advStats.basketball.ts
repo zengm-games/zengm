@@ -420,14 +420,10 @@ const calculateBPM = (
 		const coeffsBPM: number[] = [];
 		const coeffsORBPM: number[] = [];
 
-		const interBPM =
-			pos < 3
-				? ((3 - pos) / 2) * -0.818
-				: ((pos - 3) / 2) * 0 + ((5 - pos) / 2) * 0 + 1.387 * (role - 3);
-		const interORBPM =
-			pos < 3
-				? ((3 - pos) / 2) * -1.698
-				: ((pos - 3) / 2) * 0 + ((5 - pos) / 2) * 0 + 0.43 * (role - 3);
+		// Position only matters for guards, but role matters for everyone
+		const guard = Math.max(0, (3 - pos) / 2);
+		const interBPM = -0.818 * guard + 1.387 * (role - 3);
+		const interORBPM = -1.698 * guard + 0.43 * (role - 3);
 
 		for (let j = 0; j < coeffsBPM1.length; j++) {
 			const posB = j === 1 || j === 2 ? role : pos;

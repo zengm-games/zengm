@@ -29,6 +29,7 @@ import {
 	getProbAssisted,
 	getProbMakeNoDefense,
 	getShootingFoulFactor,
+	getPasserWeight,
 	getShotDefense,
 	getShotWeights,
 	ptsToProbMake,
@@ -1770,6 +1771,7 @@ class GameSim extends GameSimBase {
 
 		// weights has one entry for each type of shot for the first player, then for the second player, etc.
 		const weights: number[] = [];
+		const playerWeights: number[] = [];
 		const passingHelp: number[] = [];
 		let sumTwos = 0;
 		let sumThrees = 0;
@@ -1781,15 +1783,18 @@ class GameSim extends GameSimBase {
 				Math.exp(passingHelp[i]! / SHOT_NOISE) * fatigue[i]! * fatigue[i]!;
 
 			const shotWeights = shotWeightsPlayers[i]!;
+			let playerWeight = 0;
 			for (let j = 0; j < numTypes; j++) {
 				const weight = shotWeights[j]! * factor * shotDefense[j]!.weight;
 				weights.push(weight);
+				playerWeight += weight;
 				if (SHOT_SELECTION_TYPES[j] === "threePointer") {
 					sumThrees += weight;
 				} else {
 					sumTwos += weight;
 				}
 			}
+			playerWeights.push(playerWeight);
 		}
 
 		const threePointer =
@@ -1815,10 +1820,7 @@ class GameSim extends GameSimBase {
 		const playerIndex = Math.floor(index / numTypes);
 
 		const playerOffset = playerIndex * numTypes;
-		let sumPlayer = 0;
-		for (let j = 0; j < numTypes; j++) {
-			sumPlayer += weights[playerOffset + j]!;
-		}
+		const sumPlayer = playerWeights[playerIndex]!;
 
 		// This intentionally ignores threePointTendencyFactor, so that setting does not also affect shooting percentages
 		const openness = getOpenness({
@@ -1839,6 +1841,9 @@ class GameSim extends GameSimBase {
 			p: playersOnCourt[playerIndex]!,
 			passingHelp: passingHelp[playerIndex]!,
 
+			// How much each player on the court shoots
+			playerWeights,
+
 			// [points per shot]
 			quality:
 				openness +
@@ -1848,6 +1853,30 @@ class GameSim extends GameSimBase {
 
 			type,
 		};
+	}
+
+	/**
+	 * Pick who gets the assist, if the shot goes in.
+	 *
+	 * @param playerWeights How much each player on the court shoots, from pickShot.
+	 */
+	pickPasser(shooter: PlayerGameSim, playerWeights: number[]) {
+		const playersOnCourt = this.playersOnCourt[this.o];
+		if (playersOnCourt.length === 1) {
+			return;
+		}
+
+		const weights = playersOnCourt.map((p, i) =>
+			p === shooter
+				? 0
+				: // In case all of his teammates have a passing rating of 0
+					Number.EPSILON +
+					getPasserWeight(
+						p.compositeRating.passing * this.fatigue(p.energy),
+						playerWeights[i]!,
+					),
+		);
+		return choice(playersOnCourt, weights);
 	}
 
 	getShotInfo({
@@ -1958,7 +1987,7 @@ class GameSim extends GameSimBase {
 						g.get("assistFactor") *
 						getProbAssisted(p.compositeRating, shotType, shot.passingHelp)
 			) {
-				passer = this.pickPlayer("passing", this.o, 6, p);
+				passer = this.pickPasser(p, shot.playerWeights);
 			}
 		}
 

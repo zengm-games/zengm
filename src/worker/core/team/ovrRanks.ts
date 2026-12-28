@@ -1,5 +1,5 @@
 import { TEAM_OVR_RANK_KEYS } from "../../../common/constants.ts";
-import { OVR_WEIGHTS } from "../player/ovr.basketball.ts";
+import { OVR_TALL, OVR_WEIGHTS } from "../player/ovr.basketball.ts";
 import ovr from "./ovr.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
 
@@ -25,9 +25,17 @@ export const getOvrsByRankKey = (players: Player[], options: Options) => {
 	return ovrs;
 };
 
-// Converts team ovr computed from one of TEAM_OVR_RANK_KEYS to its part of team ovr. In basketball, team ovr is a weighted sum of player ovrs, so weighting a rating by its weight in player ovr gives its part of team ovr. Approximate, because player ovr has a non-linear fudge factor. Positions are already parts of team ovr.
-export const getRankKeyWeight = (key: string) =>
-	__SPORT === "basketball" ? OVR_WEIGHTS[key as RatingKey].weight : 1;
+// Converts team ovr computed from one of TEAM_OVR_RANK_KEYS to its part of team ovr. In basketball, team ovr is a weighted sum of player ovrs, so weighting a rating by its weight in player ovr gives its part of team ovr. Approximate, because hgt matters more for tall players. Positions are already parts of team ovr.
+export const getRankKeyWeight = (key: string) => {
+	if (__SPORT !== "basketball") {
+		return 1;
+	}
+
+	const { weight } = OVR_WEIGHTS[key as RatingKey];
+
+	// About half of the players on a normal team are tall enough for hgt to count extra
+	return key === "hgt" ? weight + OVR_TALL.weight / 2 : weight;
+};
 
 // Highest value gets rank 1, and tied values share a rank
 export const valuesToRanks = (values: number[]) => {

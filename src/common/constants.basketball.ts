@@ -42,11 +42,11 @@ export const COMPOSITE_WEIGHTS: CompositeWeights<RatingKey> = {
 	},
 	shootingAtRim: {
 		ratings: ["hgt", "stre", "jmp", "dnk"],
-		weights: [1, 0.3, 0.3, 0.3],
+		weights: [1, 0.4, 0.4, 0.6],
 	},
 	shootingLowPost: {
 		ratings: ["hgt", "stre", "spd", "ins"],
-		weights: [1, 0.6, 0.2, 1],
+		weights: [0.8, 0.6, 0.2, 1.2],
 		skill: {
 			label: "Po",
 			cutoff: 0.61,
@@ -91,7 +91,7 @@ export const COMPOSITE_WEIGHTS: CompositeWeights<RatingKey> = {
 	},
 	drawingFouls: {
 		ratings: ["hgt", "spd", "drb", "dnk", "oiq"],
-		weights: [1, 1, 1, 1, 1],
+		weights: [0.6, 1, 1, 1, 1],
 	},
 
 	defenseInterior: {

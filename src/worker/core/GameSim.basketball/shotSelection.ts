@@ -25,8 +25,11 @@ export const SHOT_SELECTION_TYPES: ShotSelectionType[] = [
 // [points] How much luck is there in which shot is available on a possession? Higher values mean shots are spread out more evenly between players and types of shots.
 export const SHOT_NOISE = 0.5;
 
-// How much of SHOT_NOISE is being open (which makes it easier to score), as opposed to things that don't matter for making the shot
-const OPENNESS_FRACTION = 0.45;
+// How much of SHOT_NOISE is being open (which makes it easier to score), as opposed to things that don't matter for making the shot? This is what makes players less efficient when they take more shots, or when they take more of the same type of shot.
+//
+// The player one is fit to what happens to NBA players when their teammates change, and they have to shoot more or less than the previous season. If it's too high, then stars with high usage are too inefficient, and don't matter enough.
+const PLAYER_OPENNESS_FRACTION = 0.3;
+const TYPE_OPENNESS_FRACTION = 0.45;
 
 // Beyond this, players who rarely shoot do not get any more open
 const PLAYER_OPENNESS_MAX = 1;
@@ -42,16 +45,16 @@ const PASSING_HELP = 0.35;
 const PASSING_WEIGHTS_SUM = helpers.sum(RANK_WEIGHTS.Ps.slice(0, 4));
 
 // Go to scorers more than expected just from the value of their shots. This gets multiplied by the log of the usage composite rating.
-const USAGE_FACTOR = 0.22;
+const USAGE_FACTOR = 0.42;
 
 // How much do players stick to the types of shots they're good at? Higher means more specialists, such as shooters who only take 3s.
-const SPECIALIZATION = 1.7;
+const SPECIALIZATION = 1.5;
 
 // How much does shotSelection (oiq) affect which types of shots a player takes? High shotSelection sticks to the shots he's good at.
 const SHOT_SELECTION_TYPE = 1.5;
 
 // How much more do good scorers shoot than bad scorers?
-const SCORER_VOLUME = 1.4;
+const SCORER_VOLUME = 0.8;
 
 // How much does shotSelection (oiq) affect how much a player shoots? With high shotSelection, good scorers shoot more and bad scorers shoot less. With low shotSelection, there is less difference between them.
 const SHOT_SELECTION_VOLUME = 1.1;
@@ -93,12 +96,12 @@ type ShotTypeInfo = {
 export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	atRim: {
 		pts: 2,
-		probMake: 0.526,
-		probMakeSkill: 0.81,
+		probMake: 0.379,
+		probMakeSkill: 1.1,
 		probAndOne: 0.25,
 		probMissAndFoul: 0.37,
-		availability: -0.39,
-		averageValue: 1.61,
+		availability: -0.42,
+		averageValue: 1.64,
 		assisted: 0.65,
 		defense: 0.43,
 		defenseInteriorFraction: 0.9,
@@ -107,12 +110,12 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	lowPost: {
 		pts: 2,
-		probMake: 0.477,
-		probMakeSkill: 0.48,
+		probMake: 0.389,
+		probMakeSkill: 0.68,
 		probAndOne: 0.15,
 		probMissAndFoul: 0.33,
 		availability: 0.125,
-		averageValue: 1.11,
+		averageValue: 1.13,
 		assisted: -0.1,
 		defense: 0.52,
 		defenseInteriorFraction: 0.75,
@@ -121,12 +124,12 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	midRange: {
 		pts: 2,
-		probMake: 0.294,
-		probMakeSkill: 0.55,
+		probMake: 0.234,
+		probMakeSkill: 0.65,
 		probAndOne: 0.05,
 		probMissAndFoul: 0.07,
-		availability: 0.035,
-		averageValue: 0.94,
+		availability: 0.07,
+		averageValue: 0.93,
 		assisted: 0.2,
 		defense: 0.3,
 		defenseInteriorFraction: 0.25,
@@ -135,12 +138,12 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	threePointer: {
 		pts: 3,
-		probMake: 0.279,
+		probMake: 0.283,
 		probMakeSkill: 0.39,
 		probAndOne: 0.01,
 		probMissAndFoul: 0.02,
-		availability: 0.277,
-		averageValue: 1.08,
+		availability: 0.31,
+		averageValue: 1.05,
 		assisted: 1.95,
 		defense: 0.15,
 		defenseInteriorFraction: 0,
@@ -183,8 +186,12 @@ export const getProbMakeNoDefense = (
 export const getProbFt = (compositeRating: CompositeRatings) =>
 	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
 
+// Raising it to a power makes the best players at drawing fouls stand out, like in the NBA. A lot of the efficiency of high scorers comes from free throws.
+const FOUL_FACTOR = 0.665;
+const FOUL_POWER = 2.8;
+
 export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
-	0.735 * (compositeRating.drawingFouls! / 0.5) ** 2;
+	FOUL_FACTOR * (compositeRating.drawingFouls! / 0.5) ** FOUL_POWER;
 
 /**
  * Relative weights for each of SHOT_SELECTION_TYPES. This only depends on the player, not on his teammates or the defense or league settings (league settings are for making things happen more or less often, so they should not have side effects here).
@@ -296,6 +303,19 @@ export const getPassingHelp = (sortedPassing: number[], passing: number) => {
 	return PASSING_HELP * (rankedAverage - 0.55);
 };
 
+// Good passers get most of the assists, and so do players who shoot a lot, because they have the ball a lot
+const ASSIST_PASSING_POWER = 4;
+const ASSIST_SHOOTING_POWER = 1;
+
+/**
+ * Relative probability of getting the assist when a teammate scores.
+ *
+ * @param passing Passing composite rating.
+ * @param playerWeight Sum of all shot weights for this player.
+ */
+export const getPasserWeight = (passing: number, playerWeight: number) =>
+	passing ** ASSIST_PASSING_POWER * playerWeight ** ASSIST_SHOOTING_POWER;
+
 /**
  * How open is the player taking this shot, in points per shot? 0 is about average.
  */
@@ -333,7 +353,9 @@ export const getOpenness = ({
 			: MID_RANGE_FALLBACK * (midRangeFraction - MID_RANGE_AVERAGE_FRACTION);
 
 	return (
-		OPENNESS_FRACTION * SHOT_NOISE * (playerOpenness + typeOpenness) +
+		SHOT_NOISE *
+			(PLAYER_OPENNESS_FRACTION * playerOpenness +
+				TYPE_OPENNESS_FRACTION * typeOpenness) +
 		midRangeFallback
 	);
 };

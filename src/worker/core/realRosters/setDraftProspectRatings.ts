@@ -36,13 +36,13 @@ for (let i = 0; i < N; i++) {
 console.log(`const VALUE_BY_PICK = ${JSON.stringify(sums.map(sum => helpers.localeParseFloat(sum.toFixed(1))).slice(0, 60))};\nconst VALUE_UNDRAFTED = ${sums[63].toFixed(1)};`);
 */
 const VALUE_BY_PICK = [
-	69.3, 65.5, 63.4, 61.9, 60.6, 59.6, 58.7, 57.9, 57.1, 56.5, 55.8, 55.2, 54.7,
-	54.1, 53.6, 53.1, 52.6, 52.2, 51.7, 51.3, 50.9, 50.5, 50, 49.6, 49.3, 48.9,
-	48.5, 48.1, 47.7, 47.4, 47, 46.7, 46.3, 45.9, 45.6, 45.2, 44.8, 44.5, 44.1,
-	43.7, 43.4, 43, 42.6, 42.2, 41.8, 41.5, 41.1, 40.7, 40.3, 39.8, 39.4, 38.9,
-	38.5, 38, 37.5, 37, 36.5, 36, 35.4, 34.8,
+	66, 62.8, 61.1, 59.8, 58.8, 57.9, 57.2, 56.5, 55.9, 55.4, 54.9, 54.4, 53.9,
+	53.5, 53.1, 52.7, 52.3, 51.9, 51.5, 51.2, 50.9, 50.5, 50.2, 49.9, 49.6, 49.3,
+	48.9, 48.6, 48.3, 48, 47.7, 47.5, 47.2, 46.9, 46.6, 46.3, 46, 45.7, 45.4,
+	45.1, 44.8, 44.5, 44.2, 43.9, 43.6, 43.3, 43, 42.6, 42.3, 42, 41.6, 41.3,
+	40.9, 40.5, 40.2, 39.8, 39.3, 38.9, 38.4, 37.9,
 ];
-const VALUE_UNDRAFTED = 31.8;
+const VALUE_UNDRAFTED = 35.5;
 
 /*
 Like VALUE_BY_PICK, but pooling many draft classes together, so the top end includes players better than the best player in a typical draft class. Each row is [fraction of draft prospects who are better, value]. Run this script in the worker console in a random players league (30 teams) to get the data:
@@ -58,48 +58,48 @@ quantiles = [0.0001, 0.0002, 0.0003, 0.0005, 0.0007, 0.001, 0.0015, 0.002, 0.003
 console.log(`const VALUE_BY_QUANTILE = ${JSON.stringify(quantiles.map(q => [q, helpers.localeParseFloat(values[Math.round(q * values.length) - 1].toFixed(1))]))};`);
 */
 const VALUE_BY_QUANTILE: [number, number][] = [
-	[0.0001, 82.8],
-	[0.0002, 81.1],
-	[0.0003, 79.8],
-	[0.0005, 78.6],
-	[0.0007, 77.6],
-	[0.001, 76.3],
-	[0.0015, 75.3],
-	[0.002, 74.3],
-	[0.003, 73.1],
-	[0.005, 71.3],
-	[0.007, 70.1],
-	[0.01, 68.8],
-	[0.02, 66.1],
-	[0.03, 64.3],
-	[0.05, 62],
-	[0.07, 60.3],
-	[0.1, 58.3],
-	[0.15, 55.8],
-	[0.2, 53.8],
-	[0.25, 52.2],
-	[0.3, 50.8],
-	[0.35, 49.3],
-	[0.4, 47.8],
-	[0.45, 46.6],
-	[0.5, 45.3],
-	[0.55, 44.1],
-	[0.6, 42.8],
-	[0.65, 41.6],
-	[0.7, 40],
-	[0.75, 38.6],
-	[0.8, 36.8],
-	[0.85, 34.8],
-	[0.9, 32.1],
-	[0.93, 30.1],
-	[0.95, 28.3],
-	[0.97, 25.8],
-	[0.98, 24.1],
-	[0.99, 21.1],
+	[0.0001, 77.4],
+	[0.0002, 76],
+	[0.0003, 75.2],
+	[0.0005, 74],
+	[0.0007, 73],
+	[0.001, 72.2],
+	[0.0015, 71.2],
+	[0.002, 70.4],
+	[0.003, 69.4],
+	[0.005, 67.8],
+	[0.007, 66.4],
+	[0.01, 65.4],
+	[0.02, 63.4],
+	[0.03, 61.8],
+	[0.05, 60],
+	[0.07, 58.4],
+	[0.1, 57],
+	[0.15, 55],
+	[0.2, 53.4],
+	[0.25, 52.1],
+	[0.3, 50.4],
+	[0.35, 49.4],
+	[0.4, 48.4],
+	[0.45, 47.4],
+	[0.5, 46.4],
+	[0.55, 45.4],
+	[0.6, 44.4],
+	[0.65, 43.4],
+	[0.7, 42.2],
+	[0.75, 41],
+	[0.8, 39.4],
+	[0.85, 38],
+	[0.9, 35.8],
+	[0.93, 34.2],
+	[0.95, 32.8],
+	[0.97, 30.4],
+	[0.98, 29.4],
+	[0.99, 27],
 ];
 
 // For the "career" setting, only seasons with ovr above this count towards a player's career value, so that hanging around the end of the bench for a long time doesn't count for much. About a fifth of real player seasons are below this, and most real free agents are too.
-const REPLACEMENT_OVR = 47;
+const REPLACEMENT_OVR = 43;
 
 // For projecting the rest of the careers of active players, look at historical players with similar ovr at the same age. Only use seasons long enough ago that those players' careers are basically complete.
 const MIN_YEARS_AGO_COMPARABLE = 15;

@@ -19,25 +19,25 @@ const RATING_INFO: Record<
 	RatingKeyNotHgt,
 	{ average: number; hgt: number; spread: number; inside: number }
 > = {
-	stre: { average: 42, hgt: 0.22, spread: 9, inside: 0.3 },
-	spd: { average: 49, hgt: -0.4, spread: 9, inside: 0 },
-	jmp: { average: 49, hgt: -0.3, spread: 9.5, inside: 0 },
-	endu: { average: 36, hgt: -0.1, spread: 8, inside: 0 },
-	ins: { average: 36, hgt: 0.2, spread: 12.5, inside: 0.6 },
-	dnk: { average: 47, hgt: 0.25, spread: 10.5, inside: 0.5 },
-	ft: { average: 39, hgt: -0.4, spread: 10, inside: -0.3 },
-	fg: { average: 37, hgt: -0.35, spread: 11, inside: -0.2 },
-	tp: { average: 37, hgt: -0.45, spread: 11.5, inside: -0.7 },
-	oiq: { average: 34, hgt: -0.1, spread: 9, inside: 0 },
-	diq: { average: 35, hgt: 0.05, spread: 9.5, inside: 0 },
-	drb: { average: 46, hgt: -0.42, spread: 7.5, inside: -0.2 },
-	pss: { average: 42, hgt: -0.38, spread: 7.5, inside: -0.1 },
-	reb: { average: 46, hgt: 0.35, spread: 9, inside: 0.4 },
+	stre: { average: 41, hgt: 0.22, spread: 7, inside: 0.3 },
+	spd: { average: 49, hgt: -0.4, spread: 7, inside: 0 },
+	jmp: { average: 48, hgt: -0.3, spread: 7.5, inside: 0 },
+	endu: { average: 35, hgt: -0.1, spread: 6.5, inside: 0 },
+	ins: { average: 35, hgt: 0.2, spread: 11, inside: 0.6 },
+	dnk: { average: 46, hgt: 0.25, spread: 9, inside: 0.5 },
+	ft: { average: 39, hgt: -0.4, spread: 8.5, inside: -0.3 },
+	fg: { average: 36, hgt: -0.35, spread: 9.5, inside: -0.2 },
+	tp: { average: 35.5, hgt: -0.45, spread: 11, inside: -0.7 },
+	oiq: { average: 32, hgt: -0.1, spread: 9.5, inside: 0 },
+	diq: { average: 35, hgt: 0.05, spread: 7, inside: 0 },
+	drb: { average: 45, hgt: -0.42, spread: 6, inside: -0.2 },
+	pss: { average: 42, hgt: -0.38, spread: 6.5, inside: -0.1 },
+	reb: { average: 45, hgt: 0.35, spread: 7.5, inside: 0.4 },
 };
 
-// How similar a player's ratings are to each other. See genRatingLuck
-const OVERALL_CORRELATION = 0.2;
-const GROUP_CORRELATION = 0.5;
+// How similar a player's ratings are to each other. See genRatingLuck. With a higher OVERALL_CORRELATION, more prospects are good or bad at everything, so it's easier to tell who will be a star, and there are fewer late bloomers.
+const OVERALL_CORRELATION = 0.15;
+const GROUP_CORRELATION = 0.45;
 
 const genRatings = (
 	season: number,

@@ -63,10 +63,17 @@ export type Player = {
 	pid: number;
 	tid: number;
 	name: string;
+
+	// [inches]
+	height: number;
+
 	age: number;
 	rookie: boolean;
 	ratings: Ratings;
 	pos: string;
+
+	// This determines playing time. The default is what an AI team would think of him.
+	valueNoPot?: number;
 };
 
 export type PlayoffTeam = { regular: [number, number]; playoffs: number };

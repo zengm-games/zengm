@@ -1,5 +1,9 @@
 import { assert, describe, test } from "vitest";
-import { getTypeFactors, SHOT_SELECTION_TYPES } from "./shotSelection.ts";
+import {
+	getShotWeights,
+	getTypeFactors,
+	SHOT_SELECTION_TYPES,
+} from "./shotSelection.ts";
 
 const DEFAULTS = {
 	midRangeTendencyFactor: 1,
@@ -60,5 +64,62 @@ describe("getTypeFactors", () => {
 		const fractions = getFractions({ threePointers: false });
 		assert(fractions.threePointer! > 0);
 		assert(fractions.threePointer! < 0.001);
+	});
+});
+
+describe("getShotWeights", () => {
+	const getShots = (
+		compositeRating: Record<string, number>,
+		typeFactors = getTypeFactors(DEFAULTS),
+	) => {
+		const weights = getShotWeights(
+			{
+				dribbling: 0.5,
+				drawingFouls: 0.5,
+				shootingAtRim: 0.5,
+				shootingFT: 0.5,
+				shootingLowPost: 0.5,
+				shootingMidRange: 0.5,
+				shootingThreePointer: 0.5,
+				shotSelection: 0.5,
+				usage: 0.25,
+				...compositeRating,
+			},
+			typeFactors,
+		);
+		const total = Math.sumPrecise(weights);
+		return {
+			fractions: Object.fromEntries(
+				SHOT_SELECTION_TYPES.map((type, i) => [type, weights[i]! / total]),
+			),
+			total,
+		};
+	};
+
+	const average = getShots({});
+
+	test("good ball handlers get closer to the basket, without changing how much they shoot", () => {
+		const shots = getShots({ dribbling: 0.7 });
+		assert(shots.fractions.atRim! > average.fractions.atRim!);
+		assert(shots.fractions.lowPost! > average.fractions.lowPost!);
+		assert(shots.fractions.midRange! < average.fractions.midRange!);
+		assert(shots.fractions.threePointer! < average.fractions.threePointer!);
+		assert.approximately(shots.total, average.total, 1e-9);
+	});
+
+	test("bad ball handlers still get inside without the ball", () => {
+		assert.deepStrictEqual(getShots({ dribbling: 0.2 }), average);
+	});
+
+	test("3 point shooting only affects how much a player shoots when teams take 3s", () => {
+		const getIncrease = (threePointTendencyFactor: number) => {
+			const settings = { ...DEFAULTS, threePointTendencyFactor };
+			return (
+				getShots({ shootingThreePointer: 0.7 }, getTypeFactors(settings))
+					.total / getShots({}, getTypeFactors(settings)).total
+			);
+		};
+		assert(getIncrease(1) > 1.05);
+		assert.approximately(getIncrease(0), 1, 0.01);
 	});
 });

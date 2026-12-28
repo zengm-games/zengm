@@ -54,7 +54,7 @@ This finds the tendency settings for every NBA season, by changing them until ra
 - Except in the careers sections, there are no injuries, and random players leagues are always newly generated.
 - In the careers sections, NBA numbers are from players drafted from 1989 to 2008, so their careers are basically over, or from the last 20 seasons. Some numbers are for 5 drafts or 10 seasons at a time, and then the NBA range is too.
 - Careers are random, so even with 4 leagues the lines in the charts are a bit bumpy. For the NBA they are even more bumpy, like there are only 20 #1 picks.
-- In the real section, ratings through 2020 are from a model and 2021+ are made by hand.
+- In the real section, ratings are made by `src/3-model/ratings` in bbgm-rosters. After changing game sim or ovr they have to be made again, otherwise real players are still rated for the old sim.
 
 ## Files
 
@@ -64,6 +64,7 @@ This finds the tendency settings for every NBA season, by changing them until ra
 - `pool.ts`: starts the threads
 - `bundle.ts`: bundles the code from src
 - `worker.ts`: sims games, in multiple threads
+- `simTeams.ts`: makes teams and sims games between them. This and `pool.ts` are also used in bbgm-rosters, to make ratings for real players (see `src/3-model/ratings` there)
 - `metrics.ts`: calculates all the numbers, except...
 - `careers.ts`: the careers sections
 - `report.ts`: makes the HTML, and the data for saved runs

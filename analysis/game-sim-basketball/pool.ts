@@ -13,14 +13,18 @@ export const DEFAULT_NUM_THREADS = Math.min(
 	Math.max(1, availableParallelism() - 1),
 );
 
-export class Pool {
+const DEFAULT_WORKER_URL = new URL("worker.ts", import.meta.url);
+
+// Other workers have other types of tasks, like the one that makes real player ratings in bbgm-rosters
+export class Pool<WorkerTask extends { type: string } = Task> {
 	private readonly idle: Worker[] = [];
 	private readonly queue: {
-		task: Task;
+		task: WorkerTask;
 		resolve: (result: any) => void;
 	}[] = [];
 	private readonly workers = new Set<Worker>();
 	private readonly bundleUrl: string;
+	private readonly workerUrl: URL;
 	private readonly onProgress: (done: number, total: number) => void;
 	private readonly failed = Promise.withResolvers<never>();
 	private done = 0;
@@ -28,9 +32,11 @@ export class Pool {
 
 	constructor(
 		bundlePath: string,
+		workerUrl: URL,
 		numThreads: number,
 		onProgress: (done: number, total: number) => void,
 	) {
+		this.workerUrl = workerUrl;
 		this.bundleUrl = pathToFileURL(bundlePath).href;
 		this.onProgress = onProgress;
 		for (let i = 0; i < numThreads; i++) {
@@ -39,7 +45,7 @@ export class Pool {
 	}
 
 	private createWorker() {
-		const worker = new Worker(new URL("worker.ts", import.meta.url), {
+		const worker = new Worker(this.workerUrl, {
 			workerData: { bundleUrl: this.bundleUrl },
 		});
 		worker.on("error", this.failed.reject);
@@ -54,11 +60,11 @@ export class Pool {
 	}
 
 	// Run a function that uses this pool, and stop right away if any task fails
-	async use(callback: (pool: Pool) => Promise<void>) {
+	async use(callback: (pool: Pool<WorkerTask>) => Promise<void>) {
 		await Promise.race([callback(this), this.failed.promise]);
 	}
 
-	run<T>(task: Task) {
+	run<T>(task: WorkerTask) {
 		this.total += 1;
 		return new Promise<T>((resolve) => {
 			this.queue.push({ task, resolve });
@@ -123,14 +129,20 @@ const showProgress = (done: number, total: number) => {
 };
 
 // Bundle the source code, start some threads, and clean up at the end
-export const usePool = async (
+export const usePool = async <WorkerTask extends { type: string } = Task>(
 	numThreads: number,
-	callback: (pool: Pool) => Promise<void>,
+	callback: (pool: Pool<WorkerTask>) => Promise<void>,
+	workerUrl = DEFAULT_WORKER_URL,
 ) => {
 	const dir = await mkdtemp(path.join(tmpdir(), "game-sim-basketball-"));
-	let pool: Pool | undefined;
+	let pool: Pool<WorkerTask> | undefined;
 	try {
-		pool = new Pool(await bundle(root, dir), numThreads, showProgress);
+		pool = new Pool(
+			await bundle(root, dir),
+			workerUrl,
+			numThreads,
+			showProgress,
+		);
 		await pool.use(callback);
 	} finally {
 		await pool?.close();

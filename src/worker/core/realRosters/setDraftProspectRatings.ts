@@ -10,6 +10,8 @@ import type {
 } from "../../../common/types.ts";
 import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
 import player from "../player/index.ts";
+import { getAverageProgsBetween } from "../player/averageProgs.basketball.ts";
+import { ratingKeysNotHgt } from "../player/genRatingLuck.basketball.ts";
 import genRatings from "../player/genRatings.basketball.ts";
 import ovr from "../player/ovr.basketball.ts";
 import potBasketball from "../player/pot.basketball.ts";
@@ -96,8 +98,8 @@ const VALUE_BY_QUANTILE: [number, number][] = [
 	[0.99, 21.1],
 ];
 
-// For the "career" setting, only seasons with ovr above this count towards a player's career value, so that hanging around the end of the bench for a long time doesn't count for much
-const REPLACEMENT_OVR = 40;
+// For the "career" setting, only seasons with ovr above this count towards a player's career value, so that hanging around the end of the bench for a long time doesn't count for much. About a fifth of real player seasons are below this, and most real free agents are too.
+const REPLACEMENT_OVR = 47;
 
 // For projecting the rest of the careers of active players, look at historical players with similar ovr at the same age. Only use seasons long enough ago that those players' careers are basically complete.
 const MIN_YEARS_AGO_COMPARABLE = 15;
@@ -390,27 +392,53 @@ const getWeights = (realDraftRatings: RealDraftRatingsSetting) => {
 	return weights;
 };
 
-// ratings should already have nerfDraftProspect applied
+// Real ratings start with a player's first season in the league, which is after he already had some progs since the draft. So subtract the average progs for those ages.
+const undoProgs = (
+	ratings: Record<RatingKey, number>,
+	ratingsAge: number,
+	draftAge: number,
+) => {
+	if (ratingsAge <= draftAge) {
+		// Happens for upcoming draft prospects, whose ratings are already from the draft
+		return;
+	}
+
+	for (const key of ratingKeysNotHgt) {
+		ratings[key] = player.limitRating(
+			Math.round(
+				ratings[key] + getAverageProgsBetween(key, ratingsAge, draftAge),
+			),
+		);
+	}
+};
+
+/**
+ * Change ratings from the player's first season (when he was ratingsAge) to what they should be at the draft (when he was draftAge).
+ */
 export const setDraftProspectRatings = ({
-	age,
 	basketball,
 	draft,
+	draftAge,
 	ratings,
+	ratingsAge,
 	realDraftRatings,
 	slug,
 }: {
-	age: number;
 	basketball: Basketball;
 	draft: {
 		round: number | undefined;
 		pick: number | undefined;
 	};
+	draftAge: number;
 	ratings: Record<RatingKey, number>;
+	ratingsAge: number;
 	realDraftRatings: RealDraftRatingsSetting;
 	slug: string;
 }) => {
+	undoProgs(ratings, ratingsAge, draftAge);
+
 	const weights = getWeights(realDraftRatings);
-	const rookieValue = getValue(ratings, age);
+	const rookieValue = getValue(ratings, draftAge);
 
 	const getTargetValue = (mode: RealDraftRatings) => {
 		if (mode === "random") {
@@ -453,5 +481,5 @@ export const setDraftProspectRatings = ({
 		}
 	}
 
-	adjustRatingsToTargetValue(ratings, age, targetValue);
+	adjustRatingsToTargetValue(ratings, draftAge, targetValue);
 };

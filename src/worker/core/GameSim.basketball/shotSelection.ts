@@ -45,7 +45,7 @@ const PASSING_HELP = 0.35;
 const PASSING_WEIGHTS_SUM = helpers.sum(RANK_WEIGHTS.Ps.slice(0, 4));
 
 // Go to scorers more than expected just from the value of their shots. This gets multiplied by the log of the usage composite rating.
-const USAGE_FACTOR = 0.42;
+const USAGE_FACTOR = 0.48;
 
 // How much do players stick to the types of shots they're good at? Higher means more specialists, such as shooters who only take 3s.
 const SPECIALIZATION = 1.5;
@@ -53,14 +53,21 @@ const SPECIALIZATION = 1.5;
 // How much does shotSelection (oiq) affect which types of shots a player takes? High shotSelection sticks to the shots he's good at.
 const SHOT_SELECTION_TYPE = 1.5;
 
-// How much more do good scorers shoot than bad scorers?
-const SCORER_VOLUME = 0.8;
+// How much more do good scorers shoot than bad scorers? This is from the value of their shots, so 3 point shooting only matters in leagues where teams take a lot of 3s.
+const SCORER_VOLUME = 0.9;
 
 // How much does shotSelection (oiq) affect how much a player shoots? With high shotSelection, good scorers shoot more and bad scorers shoot less. With low shotSelection, there is less difference between them.
 const SHOT_SELECTION_VOLUME = 1.1;
 
 // [points] Total value of the shots of an average starter. Players above this are good scorers and players below this are bad scorers.
 const AVERAGE_TOTAL_VALUE = 1.95;
+
+// Good ball handlers can beat their man off the dribble, so they get closer to the basket. Everybody else still gets inside without the ball, so there's no penalty for bad ball handlers. This is how many points per shot more they like those shots than expected from their value, for each point of dribbling above average.
+const DRIBBLING_INSIDE = 2;
+const AVERAGE_DRIBBLING = 0.55;
+
+// Good mid-range shooters like that shot more than expected from its value
+const MID_RANGE_PREFERENCE = 1;
 
 // Below this, players are reluctant to shoot 3s at all
 const THREE_POINTER_RELUCTANT_CUTOFF = 0.42;
@@ -81,6 +88,9 @@ type ShotTypeInfo = {
 	// [points] Value of this type of shot for an average starter, not including availability
 	averageValue: number;
 
+	// Is this close to the basket? See DRIBBLING_INSIDE.
+	inside: boolean;
+
 	// Affects the probability of a made shot being assisted
 	assisted: number;
 
@@ -100,8 +110,9 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		probMakeSkill: 1.1,
 		probAndOne: 0.25,
 		probMissAndFoul: 0.37,
-		availability: -0.42,
+		availability: -0.87,
 		averageValue: 1.64,
+		inside: true,
 		assisted: 0.65,
 		defense: 0.43,
 		defenseInteriorFraction: 0.9,
@@ -114,8 +125,9 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		probMakeSkill: 0.68,
 		probAndOne: 0.15,
 		probMissAndFoul: 0.33,
-		availability: 0.125,
+		availability: -0.34,
 		averageValue: 1.13,
+		inside: true,
 		assisted: -0.1,
 		defense: 0.52,
 		defenseInteriorFraction: 0.75,
@@ -128,8 +140,9 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		probMakeSkill: 0.65,
 		probAndOne: 0.05,
 		probMissAndFoul: 0.07,
-		availability: 0.07,
+		availability: -0.18,
 		averageValue: 0.93,
+		inside: false,
 		assisted: 0.2,
 		defense: 0.3,
 		defenseInteriorFraction: 0.25,
@@ -142,8 +155,9 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		probMakeSkill: 0.39,
 		probAndOne: 0.01,
 		probMissAndFoul: 0.02,
-		availability: 0.31,
+		availability: -0.02,
 		averageValue: 1.05,
+		inside: false,
 		assisted: 1.95,
 		defense: 0.15,
 		defenseInteriorFraction: 0,
@@ -238,7 +252,7 @@ export const getProbFt = (compositeRating: CompositeRatings) =>
 	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
 
 // Raising it to a power makes the best players at drawing fouls stand out, like in the NBA. A lot of the efficiency of high scorers comes from free throws.
-const FOUL_FACTOR = 0.665;
+const FOUL_FACTOR = 0.69;
 const FOUL_POWER = 2.8;
 
 export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
@@ -269,12 +283,7 @@ export const getShotWeights = (
 			probMake * (pts + probAndOne * foulFactor * probFt) +
 			(1 - probMake) * probMissAndFoul * foulFactor * pts * probFt;
 
-		if (type === "midRange") {
-			// Good mid-range shooters and good ball handlers like this shot more than expected just from its value
-			value +=
-				1 * (compositeRating.shootingMidRange! - 0.5) +
-				1 * (compositeRating.dribbling! - 0.55);
-		} else if (type === "threePointer") {
+		if (type === "threePointer") {
 			value -=
 				7 *
 				Math.max(
@@ -291,14 +300,29 @@ export const getShotWeights = (
 	const typeFactor = SPECIALIZATION + SHOT_SELECTION_TYPE * shotSelection;
 	const volumeFactor = SCORER_VOLUME + SHOT_SELECTION_VOLUME * shotSelection;
 
-	// This determines which types of shots the player takes
+	const insidePreference =
+		DRIBBLING_INSIDE *
+		Math.max(0, compositeRating.dribbling! - AVERAGE_DRIBBLING);
+	const midRangePreference =
+		MID_RANGE_PREFERENCE * (compositeRating.shootingMidRange! - 0.5);
+
+	// This determines which types of shots the player takes. The preferences are only used here, so they don't affect how much he shoots.
 	const typeWeights = skillValues.map((value, i) => {
-		const { availability, averageValue } =
-			SHOT_TYPE_INFO[SHOT_SELECTION_TYPES[i]!];
+		const type = SHOT_SELECTION_TYPES[i]!;
+		const { availability, averageValue, inside } = SHOT_TYPE_INFO[type];
+		const preference =
+			value +
+			(inside
+				? insidePreference
+				: type === "midRange"
+					? midRangePreference
+					: 0);
 		return (
 			typeFactors[i]! *
 			Math.exp(
-				(availability + averageValue + typeFactor * (value - averageValue)) /
+				(availability +
+					averageValue +
+					typeFactor * (preference - averageValue)) /
 					SHOT_NOISE,
 			)
 		);
@@ -375,6 +399,8 @@ const ASSIST_SHOOTING_POWER = 1;
  * @param playerWeight Sum of all shot weights for this player.
  */
 export const getPasserWeight = (passing: number, playerWeight: number) =>
+	// In case everybody has a passing rating of 0
+	Number.EPSILON +
 	passing ** ASSIST_PASSING_POWER * playerWeight ** ASSIST_SHOOTING_POWER;
 
 /**
@@ -451,13 +477,13 @@ export const getProbAssisted = (
 ) => {
 	// Usage was raised to the 1.9 power in loadTeams
 	const selfCreation =
-		0.5 * compositeRating.dribbling! +
-		0.5 * compositeRating.usage! ** (1 / 1.9);
+		0.6 * compositeRating.dribbling! +
+		0.4 * compositeRating.usage! ** (1 / 1.9);
 
 	const logit =
 		SHOT_TYPE_INFO[type].assisted +
 		(3 * passingHelp) / PASSING_HELP -
-		5.5 * (selfCreation - 0.52);
+		11 * (selfCreation - 0.55);
 
 	return 1 / (1 + Math.exp(-logit));
 };

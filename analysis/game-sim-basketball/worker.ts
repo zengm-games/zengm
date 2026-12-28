@@ -1,4 +1,4 @@
-import { parentPort, workerData } from "node:worker_threads";
+import { parentPort } from "node:worker_threads";
 import {
 	emptyStats,
 	PLAYER_STATS,
@@ -22,68 +22,24 @@ import {
 	type TeamSeason,
 	type TendenciesResult,
 } from "./types.ts";
+import {
+	genPlayers,
+	groupBy,
+	makeTeam,
+	makeTeams,
+	randInt,
+	resetLeague,
+	seedRandom,
+	setGameAttributes,
+	shuffle,
+	simGame,
+	zengm,
+} from "./simTeams.ts";
 
-// So errors show where they are in the actual source code
-process.setSourceMapsEnabled(true);
-
-// See bundle.ts for what's in here
-const zengm: Record<string, any> = await import(workerData.bundleUrl);
 const { g, PHASE, player } = zengm;
 
 const NUM_PLAYERS_PER_TEAM = 13;
 const FIRST_REAL_SEASON = 1980;
-
-// Same seed, same random numbers. So as long as player generation doesn't change, every run has the same leagues, and differences are from game sim changes rather than luck.
-const seedRandom = (seed: number) => {
-	let state = Math.trunc(seed * 1_000_003 + 12_345);
-	Math.random = () => {
-		// mulberry32
-		state = Math.trunc(state + 0x6d_2b_79_f5);
-		let t = Math.imul(state ^ (state >>> 15), 1 | state);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-	};
-};
-
-const randInt = (max: number) => Math.floor(Math.random() * max);
-
-const shuffle = <T>(array: T[]) => {
-	const output = [...array];
-	for (let i = output.length - 1; i > 0; i--) {
-		const j = randInt(i + 1);
-		[output[i], output[j]] = [output[j]!, output[i]!];
-	}
-	return output;
-};
-
-const groupBy = <T>(rows: T[], getKey: (row: T) => string | number) => {
-	const groups = new Map<string | number, T[]>();
-	for (const row of rows) {
-		const key = getKey(row);
-		const group = groups.get(key);
-		if (group) {
-			group.push(row);
-		} else {
-			groups.set(key, [row]);
-		}
-	}
-	return groups;
-};
-
-const resetLeague = async (phase: number = PHASE.REGULAR_SEASON) => {
-	zengm.resetG();
-	await zengm.resetCache({});
-	g.setWithoutSavingToDB("phase", phase);
-
-	// So no team is treated as the user's team
-	g.setWithoutSavingToDB("spectator", true);
-};
-
-const setGameAttributes = (settings: Record<string, unknown>) => {
-	for (const [key, value] of Object.entries(settings)) {
-		g.setWithoutSavingToDB(key, value);
-	}
-};
 
 const addStats = (total: any, stats: any) => {
 	for (const key of PLAYER_STATS) {
@@ -101,94 +57,6 @@ const pickStats = (row: any, getKey = (key: string) => key) => {
 		stats[key] = row[getKey(key)] ?? 0;
 	}
 	return stats;
-};
-
-const getValueNoPot = (ratings: Ratings, pos: string, age: number) => {
-	return player.value(
-		{
-			born: { year: g.get("season") - age },
-			ratings: [{ ...ratings, pos }],
-			stats: [],
-		},
-		{ noPot: true, ovrMean: 47, ovrStd: 10 },
-	);
-};
-
-// Turn players into a team that's ready for GameSim, with the same starters an AI team would pick
-const makeTeam = async (
-	tid: number,
-	players: Player[],
-	{ keepOrder }: { keepOrder?: boolean } = {},
-) => {
-	const rows = players.map((p) => ({
-		pid: p.pid,
-		tid,
-		firstName: p.name,
-		lastName: "",
-		born: { year: g.get("season") - p.age },
-		injury: { type: "Healthy", gamesRemaining: 0 },
-		ptModifier: 1,
-		ratings: [
-			{ ...p.ratings, pos: p.pos, fuzz: 0, skills: [], ovrs: undefined },
-		],
-		stats: [],
-		value: 0,
-		valueNoPot: getValueNoPot(p.ratings, p.pos, p.age),
-		rosterOrder: 0,
-	}));
-
-	if (keepOrder) {
-		for (const [i, p] of rows.entries()) {
-			p.rosterOrder = i;
-		}
-	} else {
-		const rosterOrders = zengm.getRosterOrderByPid(
-			rows.map((p) => ({
-				pid: p.pid,
-				valueNoPot: p.valueNoPot,
-				valueNoPotFuzz: p.valueNoPot,
-				ratings: { pos: p.ratings[0]!.pos },
-			})),
-			tid,
-			false,
-		);
-		for (const p of rows) {
-			p.rosterOrder = rosterOrders.get(p.pid);
-		}
-	}
-
-	return zengm.processTeam(
-		{ tid, playThroughInjuries: [50, 4] },
-		{ won: 0, lost: 0, tied: 0, otl: 0, cid: 0, did: 0 },
-		rows,
-	);
-};
-
-// GameSim changes the teams it's given, so it needs a new copy every time. This is faster than structuredClone.
-const copyTeam = (t: any) => ({
-	...t,
-	compositeRating: { ...t.compositeRating },
-	synergy: { ...t.synergy },
-	stat: { ...t.stat, ptsQtrs: [...t.stat.ptsQtrs] },
-	player: t.player.map((p: any) => ({
-		...p,
-		compositeRating: { ...p.compositeRating },
-		injury: { ...p.injury },
-		stat: { ...p.stat },
-	})),
-});
-
-const simGame = (home: any, away: any, neutralSite = false) => {
-	return new zengm.GameSim({
-		gid: 0,
-		day: 0,
-		teams: [copyTeam(home), copyTeam(away)],
-		doPlayByPlay: false,
-		homeCourtFactor: 1,
-		neutralSite,
-		allStarGame: false,
-		baseInjuryRate: 0,
-	}).run().team;
 };
 
 const getMargin = (teams: any[]) => teams[0].stat.pts - teams[1].stat.pts;
@@ -222,46 +90,6 @@ class StatsTracker {
 		return Array.from(this.teams, ([id, row]) => ({ id: String(id), ...row }));
 	}
 }
-
-const genPlayers = async (): Promise<Player[]> => {
-	const teams = zengm.helpers.getTeamsDefault();
-	const players = await zengm.createRandomPlayers({
-		activeTids: teams.map((t: any) => t.tid),
-		onlyFreeAgents: false,
-		scoutingLevel: zengm.DEFAULT_LEVEL,
-		teams,
-	});
-
-	const season = g.get("season");
-	return players.map((p: any, pid: number): Player => {
-		const row = p.ratings.at(-1);
-		const ratings: Ratings = { ovr: row.ovr, pot: row.pot };
-		for (const key of zengm.RATINGS) {
-			ratings[key] = row[key];
-		}
-		return {
-			pid,
-			tid: p.tid,
-			name: `Random player ${pid}`,
-			age: season - p.born.year,
-			rookie: p.draft.year === season - 1,
-			ratings,
-			pos: row.pos,
-		};
-	});
-};
-
-const makeTeams = async (players: Player[]) => {
-	const teams = [];
-	const groups = groupBy(
-		players.filter((p) => p.tid >= 0),
-		(p) => p.tid,
-	);
-	for (const [tid, roster] of groups) {
-		teams.push(await makeTeam(Number(tid), roster));
-	}
-	return teams;
-};
 
 const season = async ({
 	numGames,
@@ -737,6 +565,7 @@ const real = async ({
 			pid: players.length,
 			tid: abbrevs.indexOf(abbrev),
 			name: row.slug,
+			height: data.bios[row.slug].height,
 			age: season - data.bios[row.slug].bornYear,
 			rookie: false,
 			ratings,

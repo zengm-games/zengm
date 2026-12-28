@@ -12,9 +12,9 @@ export const COMPOSITE_WEIGHTS: CompositeWeights<RatingKey> = {
 	pace: {
 		ratings: ["spd", "jmp", "dnk", "tp", "drb", "pss"],
 	},
+	// How good is he at creating his own shots? There's no tp here, because how much that matters depends on how often teams shoot 3s. See getShotWeights in the game sim.
 	usage: {
-		ratings: ["ins", "dnk", "fg", "spd", "drb"],
-		weights: [1.8, 1, 1, 0.25, 0.25],
+		ratings: ["ins", "dnk", "fg", "drb"],
 		skill: {
 			label: "V",
 			cutoff: 0.61,
@@ -36,9 +36,10 @@ export const COMPOSITE_WEIGHTS: CompositeWeights<RatingKey> = {
 			cutoff: 0.63,
 		},
 	},
+	// How careless is he with the ball? What he does with the ball is handled in the game sim. The ball is easier to steal from tall players, because they dribble higher.
 	turnovers: {
-		ratings: [50, "ins", "pss", "oiq"],
-		weights: [0.5, 1, 1, -1],
+		ratings: [50, "hgt", "oiq", "drb"],
+		weights: [4, 0.25, -1, -0.5],
 	},
 	shootingAtRim: {
 		ratings: ["hgt", "stre", "jmp", "dnk"],
@@ -89,9 +90,10 @@ export const COMPOSITE_WEIGHTS: CompositeWeights<RatingKey> = {
 		ratings: [50, "hgt", "diq", "spd"],
 		weights: [2, 0.4, -1, -0.1],
 	},
+	// Big and strong players are hard to stop without fouling, and so are quick ball handlers
 	drawingFouls: {
-		ratings: ["hgt", "spd", "drb", "dnk", "oiq"],
-		weights: [0.6, 1, 1, 1, 1],
+		ratings: ["hgt", "stre", "spd", "drb", "dnk", "oiq"],
+		weights: [1.2, 1, 0.5, 1.5, 1.5, 1],
 	},
 
 	defenseInterior: {

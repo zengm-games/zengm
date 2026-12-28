@@ -14,17 +14,22 @@ import "fake-indexeddb/auto";
 import "${src}/test/setup.ts";
 import "${src}/worker/index.ts";
 export { default as GameSim } from "${src}/worker/core/GameSim.basketball/index.ts";
+export * from "${src}/worker/core/GameSim.basketball/shotSelection.ts";
+export { getTurnoverWeights } from "${src}/worker/core/GameSim.basketball/turnovers.ts";
 export { player, realRosters, team } from "${src}/worker/core/index.ts";
 export { createRandomPlayers } from "${src}/worker/core/league/create/createRandomPlayers.ts";
+export { getChangeDistribution } from "${src}/worker/core/player/developSeason.basketball.ts";
 export { default as heightToRating } from "${src}/worker/core/player/heightToRating.ts";
+export { getRawOvr, OVR_TALL } from "${src}/worker/core/player/ovr.basketball.ts";
 export { getRosterOrderByPid } from "${src}/worker/core/team/rosterAutoSort.basketball.ts";
 export { processTeam } from "${src}/worker/core/game/loadTeams.ts";
 export { default as loadData } from "${src}/worker/core/realRosters/loadData.basketball.ts";
 export { default as loadStats } from "${src}/worker/core/realRosters/loadStats.basketball.ts";
 export { g, helpers } from "${src}/worker/util/index.ts";
+export { getThreePointImportance } from "${src}/worker/util/getThreePointImportance.ts";
 export { resetCache, resetG } from "${src}/test/helpers.ts";
 export { DEFAULT_LEVEL } from "${src}/common/budgetLevels.ts";
-export { DEFAULT_CONFS, DEFAULT_DIVS, PHASE, RATINGS } from "${src}/common/constants.ts";
+export { COMPOSITE_WEIGHTS, DEFAULT_CONFS, DEFAULT_DIVS, PHASE, RATINGS } from "${src}/common/constants.ts";
 
 // For playing many seasons
 export { default as api } from "${src}/worker/api/index.ts";

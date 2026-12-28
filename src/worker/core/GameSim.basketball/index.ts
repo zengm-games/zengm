@@ -40,6 +40,7 @@ import {
 	SHOT_TYPE_INFO,
 	type ShotSelectionType,
 } from "./shotSelection.ts";
+import { getTurnoverWeights } from "./turnovers.ts";
 import {
 	getRankedSum,
 	getSkillCredits,
@@ -1692,13 +1693,38 @@ class GameSim extends GameSimBase {
 		);
 	}
 
+	pickTurnoverPlayer() {
+		const { shotWeights } = this.team[this.o];
+		const playersOnCourt = this.playersOnCourt[this.o];
+
+		return choice(
+			playersOnCourt,
+			getTurnoverWeights(
+				playersOnCourt.map((p, i) => {
+					const fatigue = this.fatigue(p.energy);
+					const playerShotWeights = shotWeights![i]!.map(
+						(weight) => weight * fatigue * fatigue,
+					);
+					return {
+						passerWeight: getPasserWeight(
+							p.compositeRating.passing * fatigue,
+							helpers.sum(playerShotWeights),
+						),
+						shotWeights: playerShotWeights,
+						turnovers: p.compositeRating.turnovers,
+					};
+				}),
+			),
+		);
+	}
+
 	/**
 	 * Turnover.
 	 *
 	 * @return {string} Either "tov" or "stl" depending on whether the turnover was caused by a steal or not.
 	 */
 	doTov(pOverride?: PlayerGameSim) {
-		const p = pOverride ?? this.pickPlayer("turnovers", this.o, 2);
+		const p = pOverride ?? this.pickTurnoverPlayer();
 		this.recordStat(this.o, p, "tov");
 
 		if (this.probStl() > Math.random()) {
@@ -1885,9 +1911,7 @@ class GameSim extends GameSimBase {
 		const weights = playersOnCourt.map((p, i) =>
 			p === shooter
 				? 0
-				: // In case all of his teammates have a passing rating of 0
-					Number.EPSILON +
-					getPasserWeight(
+				: getPasserWeight(
 						p.compositeRating.passing * this.fatigue(p.energy),
 						playerWeights[i]!,
 					),

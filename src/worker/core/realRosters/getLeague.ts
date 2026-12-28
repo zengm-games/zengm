@@ -21,7 +21,6 @@ import { legendsInfo } from "./getLeagueInfo.ts";
 import { formatSchedule } from "./formatSchedule.ts";
 import getDraftProspects from "./getDraftProspects.ts";
 import formatPlayerFactory, { getDraftTid } from "./formatPlayerFactory.ts";
-import nerfDraftProspect from "./nerfDraftProspect.ts";
 import getOnlyRatings, { type OnlyRatings } from "./getOnlyRatings.ts";
 import oldAbbrevTo2020BBGMAbbrev from "./oldAbbrevTo2020BBGMAbbrev.ts";
 import addRelatives from "./addRelatives.ts";
@@ -323,18 +322,18 @@ const getLeague = async (options: GetLeagueOptions) => {
 							throw new Error(`No ratings found for "${p.srID}"`);
 						}
 						const currentRatings = getOnlyRatings(rookieRatings);
-						nerfDraftProspect(currentRatings);
 						p.ratings = [currentRatings];
 						const bio = basketball.bios[p.srID];
 						if (bio) {
 							setDraftProspectRatings({
-								age: p.draft.year + 1 - p.born.year,
 								basketball,
 								draft: {
 									round: bio.draftRound,
 									pick: bio.draftPick,
 								},
+								draftAge: p.draft.year - p.born.year,
 								ratings: currentRatings,
+								ratingsAge: rookieRatings.season - bio.bornYear,
 								realDraftRatings: options.realDraftRatings,
 								slug: p.srID,
 							});
@@ -726,10 +725,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 				!options.randomDebuts &&
 				options.season < REAL_PLAYERS_INFO!.MAX_SEASON
 			) {
-				const applyRookieContractAndFixRatings = (p: {
-					born: {
-						year: number;
-					};
+				const applyRookieContract = (p: {
 					draft: {
 						round: number | undefined;
 						pick: number | undefined;
@@ -772,18 +768,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 						}
 					}
 
-					const currentRatings = p.ratings[0];
-					currentRatings.season = options.season;
-					nerfDraftProspect(currentRatings);
-
-					setDraftProspectRatings({
-						age: currentRatings.season - p.born.year,
-						basketball,
-						draft: p.draft,
-						ratings: currentRatings,
-						realDraftRatings: options.realDraftRatings,
-						slug: p.srID,
-					});
+					p.ratings[0].season = options.season;
 				};
 
 				const playersBySlug = Object.groupBy(players, (p) => p.srID);
@@ -812,7 +797,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 							originalTid: t2.tid,
 						};
 
-						applyRookieContractAndFixRatings(p);
+						applyRookieContract(p);
 					}
 				}
 
@@ -849,7 +834,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 									originalTid: draftTid,
 								};
 
-								applyRookieContractAndFixRatings(p);
+								applyRookieContract(p);
 							}
 						}
 					}

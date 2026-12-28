@@ -14,7 +14,6 @@ import { estimatePlusMinus } from "./estimatePlusMinus.ts";
 import { getTeamsRow } from "./getTeamsRow.ts";
 import getOnlyRatings, { type OnlyRatings } from "./getOnlyRatings.ts";
 import type { Basketball, Ratings } from "./loadData.basketball.ts";
-import nerfDraftProspect from "./nerfDraftProspect.ts";
 import oldAbbrevTo2020BBGMAbbrev from "./oldAbbrevTo2020BBGMAbbrev.ts";
 import { setDraftProspectRatings } from "./setDraftProspectRatings.ts";
 import { getEWA } from "../../util/advStats.basketball.ts";
@@ -300,26 +299,19 @@ const formatPlayerFactory = async (
 			});
 		}
 
-		if (draftProspect || addDummyRookieRatings) {
-			const currentRatings = processedRatings[0];
-
-			if (!draftRatingsAlreadySet) {
-				nerfDraftProspect(currentRatings);
-			}
-
-			if (options.type === "real") {
-				setDraftProspectRatings({
-					age: currentRatings.season! - bornYear,
-					basketball,
-					draft: {
-						round: bio.draftRound,
-						pick: bio.draftPick,
-					},
-					ratings: currentRatings,
-					realDraftRatings: options.realDraftRatings,
-					slug,
-				});
-			}
+		if ((draftProspect || addDummyRookieRatings) && options.type === "real") {
+			setDraftProspectRatings({
+				basketball,
+				draft: {
+					round: bio.draftRound,
+					pick: bio.draftPick,
+				},
+				draftAge: draft.year - bornYear,
+				ratings: processedRatings[0],
+				ratingsAge: allRatings[0]!.season - bornYear,
+				realDraftRatings: options.realDraftRatings,
+				slug,
+			});
 		}
 
 		const name = legends ? `${bio.name} ${ratings.season}` : bio.name;

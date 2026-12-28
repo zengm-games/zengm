@@ -19,9 +19,9 @@ const getNumPlayersOnCourt = () =>
 // From analysis/game-sim-basketball/ovr.ts
 const getCoefficients = (playoffs: boolean) => {
 	if (playoffs) {
-		return { a: 0.2849, b: -0.104, k: 104.76 };
+		return { a: 0.3195, b: -0.132, k: 107.2 };
 	}
-	return { a: 0.2382, b: -0.06, k: 102.37 };
+	return { a: 0.2787, b: -0.096, k: 105.29 };
 };
 
 // Players who count towards team ovr, best first. With fewer players on the court, the first coefficients are used for them and the normal bench coefficients for the bench.

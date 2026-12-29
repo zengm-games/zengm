@@ -24,6 +24,8 @@ const getCoefficients = (playoffs: boolean) => {
 	return { a: 0.2787, b: -0.096, k: 105.29 };
 };
 
+const TYPICAL_STARTER_OVR = 50;
+
 // Players who count towards team ovr, best first. With fewer players on the court, the first coefficients are used for them and the normal bench coefficients for the bench.
 const getCounted = <P extends Player>(players: P[]) => {
 	const numPlayersOnCourt = getNumPlayersOnCourt();
@@ -113,9 +115,10 @@ export const ovr = (
 			(p ? getValue(p, rating) : 0);
 	}
 
-	if (counted.numPlayersOnCourt < 5) {
-		// Rough estimates to keep ovr on 0-100 scale
-		predictedMOV += 10 * (5 - counted.numPlayersOnCourt);
+	// With fewer than 5 players on the court, the other starters don't exist. Pretend every team has the same ones, to keep ovr on the same scale.
+	for (let i = counted.numPlayersOnCourt; i < 5; i++) {
+		predictedMOV +=
+			coefficients.a * Math.exp(coefficients.b * i) * TYPICAL_STARTER_OVR;
 	}
 
 	if (rating !== undefined) {

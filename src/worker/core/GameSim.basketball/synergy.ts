@@ -100,6 +100,22 @@ export const getRankedSum = (
 	return sum;
 };
 
+/**
+ * Same as getRankedSum, but this is a weighted average. So it's on the same scale as the values, no matter how many players are on the court.
+ */
+export const getRankedAverage = (
+	sorted: number[],
+	weights: number[],
+	exclude?: number,
+) => {
+	const numPlayers = sorted.length - (exclude === undefined ? 0 : 1);
+	let sumWeights = 0;
+	for (let i = 0; i < numPlayers; i++) {
+		sumWeights += i < weights.length ? weights[i]! : weights.at(-1)!;
+	}
+	return getRankedSum(sorted, weights, exclude) / sumWeights;
+};
+
 // This gets called several times every possession with just 5 values, and for that an insertion sort is much faster than the built-in sort. Sorts in place.
 export const sortDescending = (values: number[]) => {
 	for (let i = 1; i < values.length; i++) {

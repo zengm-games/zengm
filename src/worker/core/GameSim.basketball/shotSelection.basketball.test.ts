@@ -40,9 +40,35 @@ describe("getTypeFactors", () => {
 	});
 
 	test("multiplies the number of three pointers", () => {
-		const fractions = getFractions({ threePointTendencyFactor: 0.5 });
-		assert.approximately(fractions.threePointer!, 0.195, 0.001);
-		assert.approximately(fractions.midRange!, 0.805 * 0.245, 0.001);
+		for (const threePointTendencyFactor of [0.5, 1.5, 2]) {
+			const fractions = getFractions({ threePointTendencyFactor });
+			assert.approximately(
+				fractions.threePointer!,
+				0.39 * threePointTendencyFactor,
+				0.001,
+			);
+		}
+	});
+
+	test("mid-range shots replace three pointers", () => {
+		for (const settings of [
+			{ threePointTendencyFactor: 0.5 },
+			{ threePointTendencyFactor: 0 },
+			{ threePointers: false },
+		]) {
+			const fractions = getFractions(settings);
+			assert.approximately(fractions.atRim!, DEFAULT_FRACTIONS.atRim, 0.001);
+			assert.approximately(
+				fractions.lowPost!,
+				DEFAULT_FRACTIONS.lowPost,
+				0.001,
+			);
+		}
+	});
+
+	test("lots of three pointers replace all other shots", () => {
+		const fractions = getFractions({ threePointTendencyFactor: 2 });
+		assert.approximately(fractions.midRange!, 0.22 * 0.245, 0.001);
 	});
 
 	test("multiplies the number of mid-range shots, without changing the number of three pointers", () => {

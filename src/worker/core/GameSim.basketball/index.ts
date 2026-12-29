@@ -42,7 +42,7 @@ import {
 } from "./shotSelection.ts";
 import { getTurnoverWeights } from "./turnovers.ts";
 import {
-	getRankedSum,
+	getRankedAverage,
 	getSkillCredits,
 	getSynergy,
 	RANK_WEIGHTS,
@@ -57,10 +57,6 @@ import { choice, truncGauss, uniform } from "../../../common/random.ts";
 const NUM_TIMEOUTS_OVERTIME = 2;
 
 const TIMEOUTS_STOP_CLOCK = 2; // [minutes]
-
-const SUM_WEIGHTS_B = helpers.sum(RANK_WEIGHTS.B);
-const SUM_WEIGHTS_PS = helpers.sum(RANK_WEIGHTS.Ps);
-const SUM_WEIGHTS_DI = helpers.sum(RANK_WEIGHTS.Di);
 
 // Besides players getting less tired, what's different in the playoffs? Fit to how the NBA changed from the regular season to the playoffs in 2014-2026, for the same matchups. In the regular season, these are all 1 (or 0 for openness).
 const PLAYOFF_INTENSITY = {
@@ -1289,12 +1285,12 @@ class GameSim extends GameSimBase {
 
 				// These are not normal averages, because some players matter more than others. See RANK_WEIGHTS.
 				ratings.dribbling =
-					getRankedSum(sortDescending(dribbling), RANK_WEIGHTS.B) /
-						SUM_WEIGHTS_B +
+					getRankedAverage(sortDescending(dribbling), RANK_WEIGHTS.B) +
 					synergy.dribbling;
-				ratings.passing =
-					getRankedSum(sortDescending(passing), RANK_WEIGHTS.Ps) /
-					SUM_WEIGHTS_PS;
+				ratings.passing = getRankedAverage(
+					sortDescending(passing),
+					RANK_WEIGHTS.Ps,
+				);
 			} else {
 				const defenseInterior: number[] = [];
 				const blocking: number[] = [];
@@ -1316,15 +1312,17 @@ class GameSim extends GameSimBase {
 
 				// Interior defense is mostly about the best rim protector. Perimeter defense needs everybody.
 				ratings.defenseInterior =
-					getRankedSum(sortDescending(defenseInterior), RANK_WEIGHTS.Di) /
-						SUM_WEIGHTS_DI +
+					getRankedAverage(sortDescending(defenseInterior), RANK_WEIGHTS.Di) +
 					synergy.defInterior;
 				ratings.blocking =
-					getRankedSum(sortDescending(blocking), RANK_WEIGHTS.Di) /
-						SUM_WEIGHTS_DI +
+					getRankedAverage(sortDescending(blocking), RANK_WEIGHTS.Di) +
 					0.5 * synergy.defInterior;
+
+				// This is the only one that's not an average, because with fewer defenders there's more open space
 				ratings.defensePerimeter = defensePerimeter / 5 + synergy.defPerimeter;
-				ratings.stealing = stealing / 5 + 0.5 * synergy.defPerimeter;
+
+				ratings.stealing =
+					stealing / this.numPlayersOnCourt + 0.5 * synergy.defPerimeter;
 				ratings.fouling = fouling / this.numPlayersOnCourt;
 
 				this.team[t].shotDefense = getShotDefense(

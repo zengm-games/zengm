@@ -1,5 +1,5 @@
 import { helpers } from "../../util/index.ts";
-import { getRankedSum, RANK_WEIGHTS } from "./synergy.ts";
+import { getRankedAverage, RANK_WEIGHTS } from "./synergy.ts";
 
 /**
  * Who shoots, and what type of shot do they take?
@@ -40,9 +40,6 @@ const MID_RANGE_AVERAGE_FRACTION = 0.16;
 
 // [points] How much does playing with a good passer help?
 const PASSING_HELP = 0.35;
-
-// 4 teammates
-const PASSING_WEIGHTS_SUM = helpers.sum(RANK_WEIGHTS.Ps.slice(0, 4));
 
 // Go to scorers more than expected just from the value of their shots. This gets multiplied by the log of the usage composite rating.
 const USAGE_FACTOR = 0.48;
@@ -170,13 +167,19 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 const THREE_POINTER_FRACTION = 0.39;
 const MID_RANGE_FRACTION = 0.245;
 
+// All other shots are close to the basket
+const INSIDE_FRACTION = (1 - THREE_POINTER_FRACTION) * (1 - MID_RANGE_FRACTION);
+
+// Teams can't take all their shots from one place
+const MAX_FRACTION = 0.98;
+
 // Not 0, because even teams who never shoot 3s will throw one up at the end of a quarter, and then someone has to be picked to do that
 const MIN_TYPE_FACTOR = 1e-6;
 
 /**
  * How do league settings change how often teams take each of SHOT_SELECTION_TYPES? Default settings are 1 for all of them.
  *
- * For an average team, the number of 3 pointers and the number of mid-range shots really are multiplied by the tendency factors. It can't be that simple for every team, because then a team with a lot of shooters could end up taking more than 100% of its shots from there. So, multiply the odds rather than the probability.
+ * For an average team, the number of 3 pointers and the number of mid-range shots really are multiplied by the tendency factors. It's not that simple for every team, because a team with a lot of shooters can't take more than 100% of its shots from there. These factors only change how often each type of shot is available, compared to the other types.
  */
 export const getTypeFactors = ({
 	midRangeTendencyFactor,
@@ -187,29 +190,36 @@ export const getTypeFactors = ({
 	threePointers: boolean;
 	threePointTendencyFactor: number;
 }) => {
-	const getOddsFactor = (fraction: number, tendencyFactor: number) => {
-		const newFraction = helpers.bound(fraction * tendencyFactor, 0, 0.98);
-		return (newFraction / (1 - newFraction)) * ((1 - fraction) / fraction);
-	};
-
 	// With no 3 point line, there is no reason to shoot from there
-	const threePointer = getOddsFactor(
-		THREE_POINTER_FRACTION,
-		threePointers ? threePointTendencyFactor : 0,
+	const threePointer = helpers.bound(
+		threePointers ? THREE_POINTER_FRACTION * threePointTendencyFactor : 0,
+		0,
+		MAX_FRACTION,
 	);
-	const midRange = getOddsFactor(MID_RANGE_FRACTION, midRangeTendencyFactor);
+	const twoPointer = 1 - threePointer;
 
-	// These keep the total the same. So more mid-range shots means less of the other 2 pointers but the same number of 3 pointers, and more 3 pointers means less of all 2 pointers.
-	const normalizeTwos =
-		1 / (1 - MID_RANGE_FRACTION + MID_RANGE_FRACTION * midRange);
-	const normalize =
-		1 / (1 - THREE_POINTER_FRACTION + THREE_POINTER_FRACTION * threePointer);
+	// When teams take fewer 3s, they take more mid-range shots instead. In the NBA, shots close to the basket have been 43-47% of all shots in every season since 1998, while 3s went from 16% to 42%. More 3s than normal have to come from all 2 pointers, because there aren't enough mid-range shots left to replace.
+	const normalMidRangeFraction = Math.max(
+		MID_RANGE_FRACTION,
+		1 - INSIDE_FRACTION / twoPointer,
+	);
+
+	// More mid-range shots means less of the other 2 pointers, but the same number of 3 pointers
+	const midRangeFraction = helpers.bound(
+		normalMidRangeFraction * midRangeTendencyFactor,
+		0,
+		MAX_FRACTION,
+	);
+
+	const inside = (twoPointer * (1 - midRangeFraction)) / INSIDE_FRACTION;
 
 	const factors: Record<ShotSelectionType, number> = {
-		atRim: normalize * normalizeTwos,
-		lowPost: normalize * normalizeTwos,
-		midRange: normalize * normalizeTwos * midRange,
-		threePointer: normalize * threePointer,
+		atRim: inside,
+		lowPost: inside,
+		midRange:
+			(twoPointer * midRangeFraction) /
+			((1 - THREE_POINTER_FRACTION) * MID_RANGE_FRACTION),
+		threePointer: threePointer / THREE_POINTER_FRACTION,
 	};
 
 	return SHOT_SELECTION_TYPES.map((type) =>
@@ -382,10 +392,15 @@ export const getShotDefense = (
  * @param passing Passing composite rating of the player taking the shot. He can't pass to himself.
  */
 export const getPassingHelp = (sortedPassing: number[], passing: number) => {
-	const rankedAverage =
-		getRankedSum(sortedPassing, RANK_WEIGHTS.Ps, passing) / PASSING_WEIGHTS_SUM;
+	// In 1 on 1, nobody can pass to him, but there are no help defenders either
+	if (sortedPassing.length === 1) {
+		return 0;
+	}
 
-	return PASSING_HELP * (rankedAverage - 0.55);
+	return (
+		PASSING_HELP *
+		(getRankedAverage(sortedPassing, RANK_WEIGHTS.Ps, passing) - 0.55)
+	);
 };
 
 // Good passers get most of the assists, and so do players who shoot a lot, because they have the ball a lot

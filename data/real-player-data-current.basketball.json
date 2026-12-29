@@ -14509,6 +14509,26 @@
       {
         "abbrev": "GS",
         "originalAbbrev": "GS",
+        "range": [
+          null,
+          [
+            2027,
+            0
+          ]
+        ],
+        "round": 1,
+        "season": 2032
+      },
+      {
+        "abbrev": "WAS",
+        "originalAbbrev": "GS",
+        "range": [
+          [
+            2027,
+            1
+          ],
+          null
+        ],
         "round": 1,
         "season": 2032
       },
@@ -15210,128 +15230,8 @@
     ]
   },
   "inProgressSeason": {
-    "date": "2026-12-26",
+    "date": "2026-12-29",
     "schedule": [
-      {
-        "awayAbbrev": "CHA",
-        "day": 63,
-        "homeAbbrev": "ATL"
-      },
-      {
-        "awayAbbrev": "NOL",
-        "day": 63,
-        "homeAbbrev": "BKN"
-      },
-      {
-        "awayAbbrev": "DET",
-        "day": 63,
-        "homeAbbrev": "CHI"
-      },
-      {
-        "awayAbbrev": "PHO",
-        "day": 63,
-        "homeAbbrev": "DAL"
-      },
-      {
-        "awayAbbrev": "MEM",
-        "day": 63,
-        "homeAbbrev": "LAC"
-      },
-      {
-        "awayAbbrev": "TOR",
-        "day": 63,
-        "homeAbbrev": "ORL"
-      },
-      {
-        "awayAbbrev": "IND",
-        "day": 63,
-        "homeAbbrev": "UTA"
-      },
-      {
-        "awayAbbrev": "POR",
-        "day": 63,
-        "homeAbbrev": "WAS"
-      },
-      {
-        "awayAbbrev": "WAS",
-        "day": 64,
-        "homeAbbrev": "CLE"
-      },
-      {
-        "awayAbbrev": "IND",
-        "day": 64,
-        "homeAbbrev": "DEN"
-      },
-      {
-        "awayAbbrev": "POR",
-        "day": 64,
-        "homeAbbrev": "DET"
-      },
-      {
-        "awayAbbrev": "MIN",
-        "day": 64,
-        "homeAbbrev": "GS"
-      },
-      {
-        "awayAbbrev": "OKC",
-        "day": 64,
-        "homeAbbrev": "HOU"
-      },
-      {
-        "awayAbbrev": "PHI",
-        "day": 64,
-        "homeAbbrev": "LAC"
-      },
-      {
-        "awayAbbrev": "MEM",
-        "day": 64,
-        "homeAbbrev": "LAL"
-      },
-      {
-        "awayAbbrev": "CHA",
-        "day": 64,
-        "homeAbbrev": "MIA"
-      },
-      {
-        "awayAbbrev": "BKN",
-        "day": 64,
-        "homeAbbrev": "NYC"
-      },
-      {
-        "awayAbbrev": "MIL",
-        "day": 64,
-        "homeAbbrev": "ORL"
-      },
-      {
-        "awayAbbrev": "UTA",
-        "day": 64,
-        "homeAbbrev": "SAC"
-      },
-      {
-        "awayAbbrev": "ATL",
-        "day": 64,
-        "homeAbbrev": "SA"
-      },
-      {
-        "awayAbbrev": "CLE",
-        "day": 65,
-        "homeAbbrev": "BOS"
-      },
-      {
-        "awayAbbrev": "MIN",
-        "day": 65,
-        "homeAbbrev": "DEN"
-      },
-      {
-        "awayAbbrev": "GS",
-        "day": 65,
-        "homeAbbrev": "PHO"
-      },
-      {
-        "awayAbbrev": "NOL",
-        "day": 65,
-        "homeAbbrev": "TOR"
-      },
       {
         "awayAbbrev": "CHI",
         "day": 66,
@@ -19082,23 +18982,23 @@
     "teamSeasons": {
       "ATL": {
         "lastTen": [
-          1,
           0,
-          1,
-          1,
           0,
           1,
           0,
           1,
+          1,
           0,
-          0
+          1,
+          0,
+          1
         ],
-        "lost": 11,
-        "lostAway": 5,
-        "lostConf": 5,
-        "lostDiv": 2,
-        "lostHome": 6,
-        "streak": 1,
+        "lost": 13,
+        "lostAway": 6,
+        "lostConf": 6,
+        "lostDiv": 3,
+        "lostHome": 7,
+        "streak": -2,
         "won": 18,
         "wonAway": 10,
         "wonConf": 15,
@@ -19109,26 +19009,26 @@
         "lastTen": [
           0,
           1,
+          0,
+          1,
           1,
           0,
           0,
           1,
           0,
-          1,
-          1,
           1
         ],
-        "lost": 19,
-        "lostAway": 8,
-        "lostConf": 13,
-        "lostDiv": 5,
+        "lost": 20,
+        "lostAway": 9,
+        "lostConf": 14,
+        "lostDiv": 6,
         "lostHome": 11,
         "streak": -1,
-        "won": 11,
+        "won": 12,
         "wonAway": 7,
         "wonConf": 7,
         "wonDiv": 0,
-        "wonHome": 4
+        "wonHome": 5
       },
       "BOS": {
         "lastTen": [
@@ -19148,24 +19048,24 @@
         "lostConf": 3,
         "lostDiv": 0,
         "lostHome": 2,
-        "streak": 11,
-        "won": 23,
+        "streak": 12,
+        "won": 24,
         "wonAway": 10,
-        "wonConf": 19,
+        "wonConf": 20,
         "wonDiv": 5,
-        "wonHome": 13
+        "wonHome": 14
       },
       "CHA": {
         "lastTen": [
           1,
           1,
-          0,
-          1,
-          1,
           1,
           1,
           0,
-          0,
+          1,
+          1,
+          1,
+          1,
           0
         ],
         "lost": 18,
@@ -19173,15 +19073,16 @@
         "lostConf": 13,
         "lostDiv": 3,
         "lostHome": 9,
-        "streak": 2,
-        "won": 11,
-        "wonAway": 3,
-        "wonConf": 9,
-        "wonDiv": 5,
+        "streak": 4,
+        "won": 13,
+        "wonAway": 5,
+        "wonConf": 11,
+        "wonDiv": 7,
         "wonHome": 8
       },
       "CHI": {
         "lastTen": [
+          0,
           1,
           0,
           0,
@@ -19190,15 +19091,14 @@
           0,
           1,
           1,
-          0,
           0
         ],
-        "lost": 17,
+        "lost": 18,
         "lostAway": 8,
-        "lostConf": 14,
-        "lostDiv": 2,
-        "lostHome": 9,
-        "streak": 1,
+        "lostConf": 15,
+        "lostDiv": 3,
+        "lostHome": 10,
+        "streak": -1,
         "won": 13,
         "wonAway": 7,
         "wonConf": 9,
@@ -19207,6 +19107,8 @@
       },
       "CLE": {
         "lastTen": [
+          0,
+          1,
           1,
           1,
           1,
@@ -19214,32 +19116,30 @@
           1,
           0,
           0,
-          0,
-          0,
-          1
+          0
         ],
-        "lost": 17,
-        "lostAway": 9,
-        "lostConf": 12,
+        "lost": 18,
+        "lostAway": 10,
+        "lostConf": 13,
         "lostDiv": 3,
         "lostHome": 8,
-        "streak": 3,
-        "won": 14,
+        "streak": -1,
+        "won": 15,
         "wonAway": 5,
-        "wonConf": 11,
+        "wonConf": 12,
         "wonDiv": 4,
-        "wonHome": 9
+        "wonHome": 10
       },
       "DAL": {
         "lastTen": [
           1,
           1,
           1,
-          0,
-          1,
-          1,
           1,
           0,
+          1,
+          1,
+          1,
           0,
           0
         ],
@@ -19248,48 +19148,48 @@
         "lostConf": 6,
         "lostDiv": 4,
         "lostHome": 5,
-        "streak": 3,
-        "won": 18,
+        "streak": 4,
+        "won": 19,
         "wonAway": 8,
-        "wonConf": 11,
+        "wonConf": 12,
         "wonDiv": 1,
-        "wonHome": 10
+        "wonHome": 11
       },
       "DEN": {
         "lastTen": [
+          0,
+          1,
           1,
           1,
           1,
           0,
           0,
           1,
-          1,
-          0,
           1,
           0
         ],
-        "lost": 12,
+        "lost": 13,
         "lostAway": 6,
-        "lostConf": 8,
-        "lostDiv": 2,
-        "lostHome": 6,
-        "streak": 3,
-        "won": 17,
+        "lostConf": 9,
+        "lostDiv": 3,
+        "lostHome": 7,
+        "streak": -1,
+        "won": 18,
         "wonAway": 12,
         "wonConf": 13,
         "wonDiv": 3,
-        "wonHome": 5
+        "wonHome": 6
       },
       "DET": {
         "lastTen": [
-          0,
+          1,
           1,
           0,
           1,
           0,
-          0,
-          0,
           1,
+          0,
+          0,
           0,
           1
         ],
@@ -19298,57 +19198,57 @@
         "lostConf": 11,
         "lostDiv": 1,
         "lostHome": 7,
-        "streak": -1,
-        "won": 17,
-        "wonAway": 10,
-        "wonConf": 12,
-        "wonDiv": 2,
-        "wonHome": 7
+        "streak": 2,
+        "won": 19,
+        "wonAway": 11,
+        "wonConf": 13,
+        "wonDiv": 3,
+        "wonHome": 8
       },
       "GS": {
         "lastTen": [
           0,
-          0,
-          0,
           1,
           0,
           0,
           0,
           1,
-          1,
+          0,
+          0,
+          0,
           1
         ],
-        "lost": 16,
-        "lostAway": 12,
-        "lostConf": 14,
-        "lostDiv": 3,
+        "lost": 17,
+        "lostAway": 13,
+        "lostConf": 15,
+        "lostDiv": 4,
         "lostHome": 4,
-        "streak": -3,
-        "won": 15,
+        "streak": -1,
+        "won": 16,
         "wonAway": 5,
-        "wonConf": 10,
+        "wonConf": 11,
         "wonDiv": 5,
-        "wonHome": 10
+        "wonHome": 11
       },
       "HOU": {
         "lastTen": [
+          0,
           1,
           0,
           1,
           1,
           0,
           0,
-          1,
           1,
           1,
           1
         ],
-        "lost": 8,
+        "lost": 9,
         "lostAway": 6,
-        "lostConf": 4,
+        "lostConf": 5,
         "lostDiv": 1,
-        "lostHome": 2,
-        "streak": 1,
+        "lostHome": 3,
+        "streak": -1,
         "won": 22,
         "wonAway": 8,
         "wonConf": 12,
@@ -19357,31 +19257,33 @@
       },
       "IND": {
         "lastTen": [
-          1,
-          0,
-          1,
           0,
           1,
           1,
           0,
           1,
+          0,
           1,
+          1,
+          0,
           1
         ],
-        "lost": 17,
-        "lostAway": 9,
+        "lost": 18,
+        "lostAway": 10,
         "lostConf": 11,
         "lostDiv": 3,
         "lostHome": 8,
-        "streak": 1,
-        "won": 13,
-        "wonAway": 7,
+        "streak": -1,
+        "won": 14,
+        "wonAway": 8,
         "wonConf": 7,
         "wonDiv": 2,
         "wonHome": 6
       },
       "LAC": {
         "lastTen": [
+          0,
+          0,
           1,
           0,
           0,
@@ -19389,16 +19291,14 @@
           0,
           0,
           0,
-          0,
-          0,
-          1
+          0
         ],
-        "lost": 23,
+        "lost": 25,
         "lostAway": 14,
-        "lostConf": 18,
+        "lostConf": 19,
         "lostDiv": 5,
-        "lostHome": 9,
-        "streak": 1,
+        "lostHome": 11,
+        "streak": -2,
         "won": 6,
         "wonAway": 1,
         "wonConf": 5,
@@ -19407,15 +19307,15 @@
       },
       "LAL": {
         "lastTen": [
-          0,
-          0,
-          1,
-          1,
-          1,
-          1,
           1,
           0,
+          0,
           1,
+          1,
+          1,
+          1,
+          1,
+          0,
           1
         ],
         "lost": 8,
@@ -19423,35 +19323,35 @@
         "lostConf": 7,
         "lostDiv": 1,
         "lostHome": 5,
-        "streak": -2,
-        "won": 23,
+        "streak": 1,
+        "won": 24,
         "wonAway": 13,
-        "wonConf": 16,
+        "wonConf": 17,
         "wonDiv": 6,
-        "wonHome": 10
+        "wonHome": 11
       },
       "MEM": {
         "lastTen": [
-          1,
-          1,
-          0,
           0,
           1,
           1,
           1,
           0,
+          0,
+          1,
+          1,
           1,
           0
         ],
-        "lost": 11,
-        "lostAway": 3,
-        "lostConf": 8,
+        "lost": 12,
+        "lostAway": 4,
+        "lostConf": 9,
         "lostDiv": 3,
         "lostHome": 8,
-        "streak": 2,
-        "won": 21,
-        "wonAway": 12,
-        "wonConf": 13,
+        "streak": -1,
+        "won": 22,
+        "wonAway": 13,
+        "wonConf": 14,
         "wonDiv": 2,
         "wonHome": 9
       },
@@ -19459,21 +19359,21 @@
         "lastTen": [
           0,
           0,
+          0,
           1,
           1,
           1,
           0,
           1,
           1,
-          1,
-          0
+          1
         ],
-        "lost": 11,
+        "lost": 12,
         "lostAway": 7,
-        "lostConf": 6,
-        "lostDiv": 1,
-        "lostHome": 4,
-        "streak": -2,
+        "lostConf": 7,
+        "lostDiv": 2,
+        "lostHome": 5,
+        "streak": -3,
         "won": 20,
         "wonAway": 7,
         "wonConf": 13,
@@ -19491,14 +19391,14 @@
           0,
           0,
           0,
-          1
+          0
         ],
-        "lost": 27,
-        "lostAway": 14,
-        "lostConf": 15,
+        "lost": 28,
+        "lostAway": 15,
+        "lostConf": 16,
         "lostDiv": 3,
         "lostHome": 13,
-        "streak": -9,
+        "streak": -10,
         "won": 5,
         "wonAway": 1,
         "wonConf": 3,
@@ -19507,6 +19407,8 @@
       },
       "MIN": {
         "lastTen": [
+          1,
+          0,
           0,
           1,
           0,
@@ -19514,20 +19416,18 @@
           0,
           1,
           1,
-          0,
-          1,
-          1
+          0
         ],
-        "lost": 11,
-        "lostAway": 3,
-        "lostConf": 8,
+        "lost": 12,
+        "lostAway": 4,
+        "lostConf": 9,
         "lostDiv": 1,
         "lostHome": 8,
-        "streak": -1,
-        "won": 21,
-        "wonAway": 11,
-        "wonConf": 15,
-        "wonDiv": 6,
+        "streak": 1,
+        "won": 22,
+        "wonAway": 12,
+        "wonConf": 16,
+        "wonDiv": 7,
         "wonHome": 10
       },
       "NOL": {
@@ -19538,17 +19438,17 @@
           0,
           0,
           0,
+          0,
+          0,
           1,
-          0,
-          0,
           0
         ],
-        "lost": 24,
-        "lostAway": 9,
+        "lost": 26,
+        "lostAway": 11,
         "lostConf": 19,
         "lostDiv": 4,
         "lostHome": 15,
-        "streak": -6,
+        "streak": -8,
         "won": 8,
         "wonAway": 4,
         "wonConf": 7,
@@ -19557,6 +19457,7 @@
       },
       "NYC": {
         "lastTen": [
+          1,
           0,
           0,
           0,
@@ -19565,7 +19466,6 @@
           1,
           0,
           1,
-          0,
           0
         ],
         "lost": 16,
@@ -19573,24 +19473,24 @@
         "lostConf": 14,
         "lostDiv": 3,
         "lostHome": 8,
-        "streak": -4,
-        "won": 15,
+        "streak": 1,
+        "won": 16,
         "wonAway": 8,
-        "wonConf": 11,
-        "wonDiv": 3,
-        "wonHome": 7
+        "wonConf": 12,
+        "wonDiv": 4,
+        "wonHome": 8
       },
       "OKC": {
         "lastTen": [
           1,
           1,
-          0,
           1,
           0,
           1,
-          1,
-          1,
           0,
+          1,
+          1,
+          1,
           0
         ],
         "lost": 14,
@@ -19598,41 +19498,42 @@
         "lostConf": 7,
         "lostDiv": 3,
         "lostHome": 5,
-        "streak": 2,
-        "won": 17,
-        "wonAway": 9,
-        "wonConf": 11,
+        "streak": 3,
+        "won": 18,
+        "wonAway": 10,
+        "wonConf": 12,
         "wonDiv": 2,
         "wonHome": 8
       },
       "ORL": {
         "lastTen": [
-          0,
-          1,
-          0,
-          1,
-          0,
           1,
           1,
           0,
           1,
-          1
+          0,
+          1,
+          0,
+          1,
+          1,
+          0
         ],
         "lost": 14,
         "lostAway": 5,
         "lostConf": 11,
         "lostDiv": 5,
         "lostHome": 9,
-        "streak": -1,
-        "won": 15,
+        "streak": 2,
+        "won": 17,
         "wonAway": 12,
-        "wonConf": 11,
+        "wonConf": 13,
         "wonDiv": 1,
-        "wonHome": 3
+        "wonHome": 5
       },
       "PHI": {
         "lastTen": [
           1,
+          1,
           0,
           0,
           1,
@@ -19640,7 +19541,6 @@
           0,
           0,
           0,
-          1,
           1
         ],
         "lost": 11,
@@ -19648,57 +19548,57 @@
         "lostConf": 8,
         "lostDiv": 1,
         "lostHome": 6,
-        "streak": 1,
-        "won": 20,
-        "wonAway": 9,
+        "streak": 2,
+        "won": 21,
+        "wonAway": 10,
         "wonConf": 16,
         "wonDiv": 4,
         "wonHome": 11
       },
       "PHO": {
         "lastTen": [
-          0,
-          1,
-          1,
-          1,
-          1,
           1,
           0,
           0,
+          1,
+          1,
+          1,
+          1,
+          1,
           0,
-          1
+          0
         ],
-        "lost": 15,
-        "lostAway": 6,
-        "lostConf": 14,
+        "lost": 16,
+        "lostAway": 7,
+        "lostConf": 15,
         "lostDiv": 3,
         "lostHome": 9,
-        "streak": -1,
-        "won": 15,
+        "streak": 1,
+        "won": 16,
         "wonAway": 8,
-        "wonConf": 10,
-        "wonDiv": 4,
-        "wonHome": 7
+        "wonConf": 11,
+        "wonDiv": 5,
+        "wonHome": 8
       },
       "POR": {
         "lastTen": [
           0,
           0,
-          1,
-          1,
-          0,
-          0,
           0,
           0,
           1,
+          1,
+          0,
+          0,
+          0,
           0
         ],
-        "lost": 13,
-        "lostAway": 7,
+        "lost": 15,
+        "lostAway": 9,
         "lostConf": 9,
         "lostDiv": 4,
         "lostHome": 6,
-        "streak": -2,
+        "streak": -4,
         "won": 17,
         "wonAway": 10,
         "wonConf": 13,
@@ -19711,8 +19611,8 @@
           1,
           1,
           1,
-          0,
           1,
+          0,
           1,
           1,
           1,
@@ -19723,32 +19623,32 @@
         "lostConf": 3,
         "lostDiv": 1,
         "lostHome": 4,
-        "streak": 4,
-        "won": 27,
+        "streak": 5,
+        "won": 28,
         "wonAway": 15,
         "wonConf": 19,
         "wonDiv": 6,
-        "wonHome": 12
+        "wonHome": 13
       },
       "SAC": {
         "lastTen": [
           0,
           0,
           0,
-          1,
-          0,
           0,
           1,
           0,
+          0,
+          1,
           0,
           0
         ],
-        "lost": 25,
+        "lost": 26,
         "lostAway": 11,
-        "lostConf": 21,
+        "lostConf": 22,
         "lostDiv": 6,
-        "lostHome": 14,
-        "streak": -3,
+        "lostHome": 15,
+        "streak": -4,
         "won": 4,
         "wonAway": 2,
         "wonConf": 3,
@@ -19757,51 +19657,51 @@
       },
       "TOR": {
         "lastTen": [
-          0,
-          0,
-          1,
           1,
           0,
           0,
           0,
           1,
           1,
-          0
+          0,
+          0,
+          0,
+          1
         ],
-        "lost": 18,
-        "lostAway": 10,
-        "lostConf": 9,
+        "lost": 19,
+        "lostAway": 11,
+        "lostConf": 10,
         "lostDiv": 4,
         "lostHome": 8,
-        "streak": -2,
-        "won": 12,
+        "streak": 1,
+        "won": 13,
         "wonAway": 5,
         "wonConf": 8,
         "wonDiv": 1,
-        "wonHome": 7
+        "wonHome": 8
       },
       "UTA": {
         "lastTen": [
           1,
           0,
+          1,
+          0,
           0,
           0,
           0,
           0,
           1,
-          1,
-          0,
           1
         ],
-        "lost": 23,
+        "lost": 24,
         "lostAway": 11,
         "lostConf": 18,
         "lostDiv": 6,
-        "lostHome": 12,
+        "lostHome": 13,
         "streak": 1,
-        "won": 8,
-        "wonAway": 5,
-        "wonConf": 6,
+        "won": 9,
+        "wonAway": 6,
+        "wonConf": 7,
         "wonDiv": 0,
         "wonHome": 3
       },
@@ -19812,30 +19712,30 @@
           0,
           1,
           0,
+          1,
           0,
           0,
-          1,
-          1,
-          0
+          0,
+          1
         ],
-        "lost": 20,
-        "lostAway": 11,
-        "lostConf": 17,
+        "lost": 21,
+        "lostAway": 12,
+        "lostConf": 18,
         "lostDiv": 7,
         "lostHome": 9,
         "streak": -1,
-        "won": 11,
+        "won": 12,
         "wonAway": 5,
         "wonConf": 11,
         "wonDiv": 3,
-        "wonHome": 6
+        "wonHome": 7
       }
     }
   },
   "injuries": {
     "banchpa01": [
       {
-        "gamesRemaining": 4,
+        "gamesRemaining": 5,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19843,7 +19743,7 @@
     ],
     "barnesc01": [
       {
-        "gamesRemaining": 2,
+        "gamesRemaining": 4,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19851,7 +19751,7 @@
     ],
     "bealbr01": [
       {
-        "gamesRemaining": 20,
+        "gamesRemaining": 18,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19867,7 +19767,15 @@
     ],
     "bitadgo01": [
       {
-        "gamesRemaining": 99,
+        "gamesRemaining": 97,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "brazitr01": [
+      {
+        "gamesRemaining": 4,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19875,7 +19783,7 @@
     ],
     "brookdi01": [
       {
-        "gamesRemaining": 3,
+        "gamesRemaining": 5,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19883,7 +19791,7 @@
     ],
     "butleji01": [
       {
-        "gamesRemaining": 23,
+        "gamesRemaining": 21,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19897,7 +19805,15 @@
     ],
     "champju01": [
       {
-        "gamesRemaining": 28,
+        "gamesRemaining": 26,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "collijo01": [
+      {
+        "gamesRemaining": 4,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19905,7 +19821,7 @@
     ],
     "cunnica01": [
       {
-        "gamesRemaining": 2,
+        "gamesRemaining": 8,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19935,15 +19851,7 @@
     ],
     "edwaran01": [
       {
-        "gamesRemaining": 15,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "embiijo01": [
-      {
-        "gamesRemaining": 3,
+        "gamesRemaining": 13,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19951,7 +19859,7 @@
     ],
     "foxde01": [
       {
-        "gamesRemaining": 12,
+        "gamesRemaining": 10,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19973,7 +19881,7 @@
     ],
     "greenjo02": [
       {
-        "gamesRemaining": 3,
+        "gamesRemaining": 1,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19981,7 +19889,7 @@
     ],
     "gueyemo02": [
       {
-        "gamesRemaining": 11,
+        "gamesRemaining": 9,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19989,7 +19897,7 @@
     ],
     "halibty01": [
       {
-        "gamesRemaining": 9,
+        "gamesRemaining": 7,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -19997,7 +19905,7 @@
     ],
     "holmgch01": [
       {
-        "gamesRemaining": 14,
+        "gamesRemaining": 8,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20005,7 +19913,7 @@
     ],
     "hukpoar01": [
       {
-        "gamesRemaining": 99,
+        "gamesRemaining": 97,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20041,7 +19949,7 @@
     ],
     "isaacjo01": [
       {
-        "gamesRemaining": 4,
+        "gamesRemaining": 10,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20049,7 +19957,7 @@
     ],
     "jacksgg01": [
       {
-        "gamesRemaining": 41,
+        "gamesRemaining": 39,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20057,7 +19965,7 @@
     ],
     "jacksqu01": [
       {
-        "gamesRemaining": 36,
+        "gamesRemaining": 34,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20073,7 +19981,7 @@
     ],
     "jeromty01": [
       {
-        "gamesRemaining": 10,
+        "gamesRemaining": 8,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20081,7 +19989,7 @@
     ],
     "johnsja05": [
       {
-        "gamesRemaining": 2,
+        "gamesRemaining": 6,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20089,7 +19997,15 @@
     ],
     "johnske04": [
       {
-        "gamesRemaining": 5,
+        "gamesRemaining": 3,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "jonessp01": [
+      {
+        "gamesRemaining": 4,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20097,7 +20013,7 @@
     ],
     "knuepko01": [
       {
-        "gamesRemaining": 7,
+        "gamesRemaining": 5,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20119,7 +20035,15 @@
     ],
     "krejcvi01": [
       {
-        "gamesRemaining": 13,
+        "gamesRemaining": 11,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "kuminjo01": [
+      {
+        "gamesRemaining": 14,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20127,15 +20051,7 @@
     ],
     "leonaka01": [
       {
-        "gamesRemaining": 38,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "lillada01": [
-      {
-        "gamesRemaining": 20,
+        "gamesRemaining": 36,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20143,7 +20059,7 @@
     ],
     "livelde01": [
       {
-        "gamesRemaining": 6,
+        "gamesRemaining": 4,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20151,23 +20067,15 @@
     ],
     "lopezka01": [
       {
-        "gamesRemaining": 10,
+        "gamesRemaining": 8,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
       }
     ],
-    "mathube01": [
+    "mcbrimi01": [
       {
-        "gamesRemaining": 1,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "mccolcj01": [
-      {
-        "gamesRemaining": 3,
+        "gamesRemaining": 7,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20175,7 +20083,7 @@
     ],
     "millejo02": [
       {
-        "gamesRemaining": 46,
+        "gamesRemaining": 19,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20183,7 +20091,7 @@
     ],
     "mitchaj01": [
       {
-        "gamesRemaining": 192,
+        "gamesRemaining": 190,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20191,7 +20099,7 @@
     ],
     "moodymo01": [
       {
-        "gamesRemaining": 11,
+        "gamesRemaining": 14,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20205,7 +20113,7 @@
     ],
     "murrake02": [
       {
-        "gamesRemaining": 3,
+        "gamesRemaining": 1,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20213,7 +20121,7 @@
     ],
     "nelsoiz01": [
       {
-        "gamesRemaining": 31,
+        "gamesRemaining": 29,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20221,7 +20129,7 @@
     ],
     "newelas01": [
       {
-        "gamesRemaining": 51,
+        "gamesRemaining": 49,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20243,7 +20151,7 @@
     ],
     "peatko01": [
       {
-        "gamesRemaining": 3,
+        "gamesRemaining": 5,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20251,7 +20159,7 @@
     ],
     "pendano01": [
       {
-        "gamesRemaining": 6,
+        "gamesRemaining": 10,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20259,7 +20167,7 @@
     ],
     "peterda02": [
       {
-        "gamesRemaining": 2,
+        "gamesRemaining": 3,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20267,7 +20175,7 @@
     ],
     "porzikr01": [
       {
-        "gamesRemaining": 99,
+        "gamesRemaining": 97,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20281,7 +20189,7 @@
     ],
     "princta02": [
       {
-        "gamesRemaining": 6,
+        "gamesRemaining": 4,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20289,7 +20197,7 @@
     ],
     "quainja01": [
       {
-        "gamesRemaining": 35,
+        "gamesRemaining": 33,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20297,7 +20205,7 @@
     ],
     "roziete01": [
       {
-        "gamesRemaining": 7,
+        "gamesRemaining": 5,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20311,7 +20219,7 @@
     ],
     "saundri01": [
       {
-        "gamesRemaining": 30,
+        "gamesRemaining": 28,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20325,7 +20233,7 @@
     ],
     "sharpsh01": [
       {
-        "gamesRemaining": 39,
+        "gamesRemaining": 37,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20339,7 +20247,7 @@
     ],
     "sheppbe01": [
       {
-        "gamesRemaining": 34,
+        "gamesRemaining": 32,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20347,69 +20255,13 @@
     ],
     "simmobe01": [
       {
-        "gamesRemaining": 99,
+        "gamesRemaining": 97,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
       }
     ],
-    "sorbeth01": [
-      {
-        "gamesRemaining": 22,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "tomlina01": [
-      {
-        "gamesRemaining": 10,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "traorno01": [
-      {
-        "gamesRemaining": 20,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "turnemy01": [
-      {
-        "gamesRemaining": 14,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "tysonja01": [
-      {
-        "gamesRemaining": 4,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "veesahe01": [
-      {
-        "gamesRemaining": 99,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "vukcetr01": [
-      {
-        "gamesRemaining": 14,
-        "phase": 1,
-        "season": 2027,
-        "type": "Injured"
-      }
-    ],
-    "wagnefr01": [
+    "smithja04": [
       {
         "gamesRemaining": 3,
         "phase": 1,
@@ -20417,31 +20269,55 @@
         "type": "Injured"
       }
     ],
-    "wallaca01": [
+    "sorbeth01": [
       {
-        "gamesRemaining": 59,
+        "gamesRemaining": 20,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
       }
     ],
-    "washipj01": [
+    "tomlina01": [
       {
-        "gamesRemaining": 1,
+        "gamesRemaining": 8,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
       }
     ],
-    "watkija01": [
+    "traorno01": [
       {
-        "gamesRemaining": 99,
+        "gamesRemaining": 18,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
       }
     ],
-    "wiggiaa01": [
+    "turnemy01": [
+      {
+        "gamesRemaining": 12,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "tysonja01": [
+      {
+        "gamesRemaining": 2,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "veesahe01": [
+      {
+        "gamesRemaining": 97,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "vukcetr01": [
       {
         "gamesRemaining": 5,
         "phase": 1,
@@ -20449,9 +20325,57 @@
         "type": "Injured"
       }
     ],
+    "wagnefr01": [
+      {
+        "gamesRemaining": 6,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "wallaca01": [
+      {
+        "gamesRemaining": 57,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "washipj01": [
+      {
+        "gamesRemaining": 4,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "watkija01": [
+      {
+        "gamesRemaining": 97,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "whiteco01": [
+      {
+        "gamesRemaining": 10,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
+    "wiggiaa01": [
+      {
+        "gamesRemaining": 6,
+        "phase": 1,
+        "season": 2027,
+        "type": "Injured"
+      }
+    ],
     "willija06": [
       {
-        "gamesRemaining": 59,
+        "gamesRemaining": 57,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -20459,7 +20383,7 @@
     ],
     "willima07": [
       {
-        "gamesRemaining": 40,
+        "gamesRemaining": 38,
         "phase": 1,
         "season": 2027,
         "type": "Injured"
@@ -22470,24 +22394,24 @@
       "tp": 48
     },
     {
-      "diq": 32,
-      "dnk": 34,
-      "drb": 47,
-      "endu": 29,
-      "fg": 68,
-      "ft": 61,
+      "diq": 28,
+      "dnk": 30,
+      "drb": 43,
+      "endu": 25,
+      "fg": 64,
+      "ft": 57,
       "fuzz": 0,
       "hgt": 44,
-      "ins": 40,
-      "jmp": 62,
-      "oiq": 42,
-      "pss": 44,
-      "reb": 47,
+      "ins": 36,
+      "jmp": 58,
+      "oiq": 38,
+      "pss": 40,
+      "reb": 43,
       "season": 2027,
       "slug": "bufkiko01",
-      "spd": 59,
-      "stre": 34,
-      "tp": 49
+      "spd": 55,
+      "stre": 30,
+      "tp": 45
     },
     {
       "diq": 35,
@@ -24010,24 +23934,24 @@
       "tp": 37
     },
     {
-      "diq": 39,
-      "dnk": 65,
-      "drb": 62,
-      "endu": 78,
-      "fg": 93,
-      "ft": 66,
+      "diq": 35,
+      "dnk": 61,
+      "drb": 58,
+      "endu": 74,
+      "fg": 89,
+      "ft": 62,
       "fuzz": 0,
       "hgt": 50,
-      "ins": 75,
-      "jmp": 39,
-      "oiq": 81,
-      "pss": 36,
-      "reb": 41,
+      "ins": 71,
+      "jmp": 35,
+      "oiq": 77,
+      "pss": 32,
+      "reb": 37,
       "season": 2027,
       "slug": "derozde01",
-      "spd": 62,
-      "stre": 21,
-      "tp": 32
+      "spd": 58,
+      "stre": 17,
+      "tp": 28
     },
     {
       "diq": 42,
@@ -30950,24 +30874,24 @@
       "tp": 56
     },
     {
-      "diq": 43,
-      "dnk": 55,
-      "drb": 52,
-      "endu": 24,
-      "fg": 43,
-      "ft": 57,
+      "diq": 47,
+      "dnk": 59,
+      "drb": 56,
+      "endu": 28,
+      "fg": 47,
+      "ft": 61,
       "fuzz": 0,
       "hgt": 31,
-      "ins": 32,
-      "jmp": 43,
-      "oiq": 39,
-      "pss": 48,
-      "reb": 44,
+      "ins": 36,
+      "jmp": 47,
+      "oiq": 43,
+      "pss": 52,
+      "reb": 48,
       "season": 2027,
       "slug": "hepbuch01",
-      "spd": 57,
-      "stre": 29,
-      "tp": 26
+      "spd": 61,
+      "stre": 33,
+      "tp": 30
     },
     {
       "diq": 40,
@@ -42990,51 +42914,6 @@
         "start": 2027
       }
     ],
-    "bufkiko01": [
-      {
-        "amounts": [
-          4094280,
-          4299000
-        ],
-        "exp": 2025,
-        "start": 2024
-      },
-      {
-        "amounts": [
-          4503720
-        ],
-        "exp": 2026,
-        "start": 2026
-      },
-      {
-        "amounts": [
-          844607
-        ],
-        "exp": 2026,
-        "start": 2026
-      },
-      {
-        "amounts": [
-          131970
-        ],
-        "exp": 2026,
-        "start": 2026
-      },
-      {
-        "amounts": [
-          131970
-        ],
-        "exp": 2026,
-        "start": 2026
-      },
-      {
-        "amounts": [
-          700000
-        ],
-        "exp": 2027,
-        "start": 2027
-      }
-    ],
     "burribr01": [
       {
         "amounts": [
@@ -46986,6 +46865,22 @@
         ],
         "exp": 2027,
         "start": 2024
+      }
+    ],
+    "hepbuch01": [
+      {
+        "amounts": [
+          600000
+        ],
+        "exp": 2026,
+        "start": 2026
+      },
+      {
+        "amounts": [
+          700000
+        ],
+        "exp": 2027,
+        "start": 2027
       }
     ],
     "herroty01": [
@@ -56398,14 +56293,6 @@
         "season": 2027
       }
     ],
-    "bufkiko01": [
-      {
-        "abbrev": "UTA",
-        "jerseyNumber": "0",
-        "phase": 1,
-        "season": 2027
-      }
-    ],
     "burribr01": [
       {
         "abbrev": "MIL",
@@ -56779,6 +56666,12 @@
         "abbrev": "WAS",
         "jerseyNumber": "23",
         "season": 2027
+      },
+      {
+        "abbrev": "GS",
+        "jerseyNumber": "23",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "davisjd01": [
@@ -56818,6 +56711,11 @@
       {
         "abbrev": "DEN",
         "jerseyNumber": "10",
+        "season": 2027
+      },
+      {
+        "abbrev": -1,
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -57288,6 +57186,12 @@
         "abbrev": "GS",
         "jerseyNumber": "23",
         "season": 2027
+      },
+      {
+        "abbrev": "WAS",
+        "jerseyNumber": "23",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "greenja02": [
@@ -57453,6 +57357,14 @@
       {
         "abbrev": "MEM",
         "jerseyNumber": "22",
+        "season": 2027
+      }
+    ],
+    "hepbuch01": [
+      {
+        "abbrev": "UTA",
+        "jerseyNumber": "24",
+        "phase": 1,
         "season": 2027
       }
     ],
@@ -58471,6 +58383,12 @@
         "abbrev": "GS",
         "jerseyNumber": "4",
         "season": 2027
+      },
+      {
+        "abbrev": "WAS",
+        "jerseyNumber": "4",
+        "phase": 1,
+        "season": 2027
       }
     ],
     "moralal01": [
@@ -58895,6 +58813,12 @@
       {
         "abbrev": "GS",
         "jerseyNumber": "7",
+        "season": 2027
+      },
+      {
+        "abbrev": "WAS",
+        "jerseyNumber": "7",
+        "phase": 1,
         "season": 2027
       }
     ],

@@ -150,6 +150,50 @@ export const simGame = (home: any, away: any, neutralSite = false) => {
 	}).run().team;
 };
 
+// Only this many players can play in a game, and a team needs at least this many
+const MAX_NUM_ACTIVE = 13;
+const MIN_NUM_ACTIVE = 8;
+
+// For real players who missed games. availability is pid -> probability of playing in each game.
+export const pickActivePlayers = (
+	t: any,
+	availability: Map<number, number>,
+) => {
+	let active: any[] = [];
+	for (let attempt = 0; attempt < 20; attempt++) {
+		active = t.player.filter(
+			(p: any) => Math.random() < availability.get(p.id)!,
+		);
+		if (active.length >= MIN_NUM_ACTIVE) {
+			break;
+		}
+	}
+	if (active.length < MIN_NUM_ACTIVE) {
+		active = t.player;
+	}
+	return { ...t, player: active.slice(0, MAX_NUM_ACTIVE) };
+};
+
+// Random matchups, as indexes of the home and away team. Every team plays numGames games, or a few more if there is an odd number of teams.
+export const genMatchups = function* (
+	numTeams: number,
+	numGames: number,
+): Generator<[number, number]> {
+	const indexes = Array.from({ length: numTeams }, (_, i) => i);
+	for (let i = 0; i < numGames; i++) {
+		const order = shuffle(indexes);
+		if (numTeams % 2 === 1) {
+			// Someone has to play twice
+			order.push(randInt(numTeams - 1));
+		}
+		for (let j = 0; j < numTeams; j += 2) {
+			const home = order[j]!;
+			const away = order[j + 1]!;
+			yield [home, away === home ? (home + 1) % numTeams : away];
+		}
+	}
+};
+
 export const genPlayers = async (): Promise<Player[]> => {
 	const teams = zengm.helpers.getTeamsDefault();
 	const players = await zengm.createRandomPlayers({

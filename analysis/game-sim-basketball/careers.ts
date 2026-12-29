@@ -1,5 +1,14 @@
-import { correlation, mean, percent, quantile, sd, sum } from "./metrics.ts";
-import type { LineChart, Section } from "./report.ts";
+import {
+	correlation,
+	getAverageByPick,
+	mean,
+	NUM_PICKS,
+	percent,
+	quantile,
+	sd,
+	sum,
+} from "./metrics.ts";
+import type { Section, SeriesChart } from "./section.ts";
 import type { Career, CareerSeason, History } from "./types.ts";
 
 // Players who play this much in a season are "regulars"
@@ -23,8 +32,6 @@ const NUM_SEASONS_SKIP = 15;
 
 // Career metrics are calculated for this many draft classes at a time, so there is something to compare
 const DRAFTS_PER_GROUP = 5;
-
-const NUM_PICKS = 60;
 
 const CHART_AGES = Array.from({ length: 22 }, (_, i) => 19 + i);
 
@@ -607,8 +614,9 @@ export const getCareerSections = (
 	const getChart = (
 		title: string,
 		getValues: (group: Group) => (number | undefined)[],
-		options: Partial<LineChart> = {},
-	): LineChart => ({
+		options: Partial<SeriesChart> = {},
+	): SeriesChart => ({
+		type: "line",
 		title,
 		x: CHART_AGES,
 		xTitle: "Age",
@@ -636,22 +644,61 @@ export const getCareerSections = (
 			),
 		);
 
-	// Average for each pick. A single pick is too random, especially in the NBA, so include nearby picks.
-	const getValueByPick = (
-		{ careers, numDrafts }: Group,
+	const getPickValueChart = (
+		title: string,
 		getValue: (career: Career) => number,
-	) => {
-		const totals = range(1, NUM_PICKS).map(() => 0);
-		for (const career of careers) {
-			if (career.pick !== undefined && career.pick <= NUM_PICKS) {
-				totals[career.pick - 1]! += getValue(career) / numDrafts;
-			}
-		}
-		return totals.map((_, i) => {
-			const pick = i + 1;
-			const distance = Math.min(Math.floor(pick / 4), NUM_PICKS - pick, 6);
-			return mean(totals.slice(i - distance, i + distance + 1));
-		});
+		options: Partial<SeriesChart> = {},
+	) =>
+		getChart(
+			title,
+			({ careers, numDrafts }) =>
+				getAverageByPick(
+					careers.map((career) => ({
+						pick: career.pick,
+						value: getValue(career),
+					})),
+					numDrafts,
+				),
+			{ x: range(1, NUM_PICKS), xTitle: "Pick", ...options },
+		);
+
+	// No need to wait until careers are over for this, so it can be from recent drafts
+	const rookieDrafts: Range = [
+		nba.lastSeason - NUM_NBA_SEASONS,
+		nba.lastSeason - 1,
+	];
+	const getRookieValues = (history: History, drafts: Range) =>
+		getClasses(history, drafts).map(({ pick, seasons }) => ({
+			pick,
+			value: seasons[0]?.vorp ?? 0,
+		}));
+	const rookieChart: SeriesChart = {
+		type: "line",
+		title: `Rookie season VORP, NBA ${formatRange(rookieDrafts)} drafts`,
+		x: range(1, NUM_PICKS),
+		xTitle: "Pick",
+		digits: 2,
+		lines: [
+			{
+				role: "target",
+				values: getAverageByPick(
+					getRookieValues(nba, rookieDrafts),
+					getNumDrafts(rookieDrafts),
+				),
+			},
+			{
+				role: "now",
+				values: getAverageByPick(
+					histories.flatMap((history) =>
+						getRookieValues(history, [
+							history.firstSeason,
+							history.lastSeason - 1,
+						]),
+					),
+					sum(histories.map((row) => row.lastSeason - row.firstSeason)),
+				),
+			},
+		],
 	};
 
 	const getStillPlaying = ({ careers }: Group, bpm: Range) => {
@@ -694,7 +741,7 @@ export const getCareerSections = (
 		careers,
 		numDrafts,
 		role,
-	}: Group): LineChart["lines"] =>
+	}: Group): SeriesChart["lines"] =>
 		range(1, NUM_INDIVIDUALS).map((i) => {
 			const stars = getRanked(careers, numDrafts, 1, STARS_PER_CLASS);
 			const { name, seasons } =
@@ -754,21 +801,17 @@ export const getCareerSections = (
 			columns: [],
 			rows: [],
 			charts: [
-				getChart(
-					"Average career VORP",
-					(group) => getValueByPick(group, getCareerVorp),
-					{ x: range(1, NUM_PICKS), xTitle: "Pick" },
-				),
-				getChart(
+				rookieChart,
+				getPickValueChart("Career VORP", getCareerVorp),
+				getPickValueChart(
 					"Regulars for 5+ seasons (%)",
-					(group) =>
-						getValueByPick(group, (career) =>
-							getNumRegularSeasons(career) >= 5 ? 100 : 0,
-						),
-					{ x: range(1, NUM_PICKS), xTitle: "Pick", digits: 0 },
+					(career) => (getNumRegularSeasons(career) >= 5 ? 100 : 0),
+					{ digits: 0 },
 				),
 			],
-			notes: ["After #3, this is an average with nearby picks."],
+			notes: [
+				"Averages, including players who never make it. After #3, nearby picks are included too.",
+			],
 		},
 		{
 			title: "Draft",
@@ -791,6 +834,7 @@ export const getCareerSections = (
 					{ digits: 2, sign: true },
 				),
 				{
+					type: "line",
 					title: `Share of minutes (%), NBA ${formatRange(nbaSeasons)}`,
 					x: CHART_AGES,
 					xTitle: "Age",
@@ -840,6 +884,7 @@ export const getCareerSections = (
 			rows: [],
 			charts: [
 				{
+					type: "line",
 					title: "Real players",
 					x: CHART_AGES,
 					xTitle: "Age",
@@ -847,6 +892,7 @@ export const getCareerSections = (
 					lines: getIndividuals(groups[0]!),
 				},
 				{
+					type: "line",
 					title: "Random players",
 					x: CHART_AGES,
 					xTitle: "Age",

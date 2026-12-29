@@ -1,138 +1,14 @@
-export type Column = {
-	title: string;
-
-	// Show the value from the run in --compare too
-	compare?: boolean;
-
-	// How this is used in the chart. "target" is what "now" is compared to, usually the NBA.
-	role?: "now" | "se" | "sd" | "target";
-
-	// Show + for positive numbers, if the row wants that
-	sign?: false;
-};
-
-type Row = {
-	label: string;
-	digits: number;
-	unit?: "%";
-
-	// Show + for positive numbers
-	sign?: boolean;
-	values: (number | undefined)[];
-
-	// Lowest and highest NBA season
-	range?: [number, number];
-};
-
-export type LineChart = {
-	title: string;
-	x: number[];
-	xTitle: string;
-	digits: number;
-
-	// Show + for positive numbers
-	sign?: boolean;
-
-	// "target" is the NBA. If there's a label, then there can be multiple lines with the same role, and they aren't compared with saved runs.
-	lines: {
-		role: "now" | "target";
-		label?: string;
-		values: (number | undefined)[];
-	}[];
-};
-
-export type Section = {
-	title: string;
-	subtitle?: string;
-
-	// Can be empty for sections with only line charts
-	columns: Column[];
-	rows: Row[];
-
-	charts?: LineChart[];
-	notes?: string[];
-
-	// range: compare with the range of NBA seasons (or groups of seasons, then set rangeTitle). Each row has its own scale.
-	// axis: all rows are on the same scale, from 0 or a custom domain
-	// distribution: average and SD of a rating
-	chart?: "range" | "axis" | "distribution";
-	domain?: [number, number];
-	rangeTitle?: string;
-};
-
-export type SavedRun = {
-	// These have to be the same for a fair comparison
-	settings: Record<string, number>;
-
-	// Keys identify a number in the scorecard
-	values: Record<string, number>;
-};
-
-// The upper case title is from when this was printed to the terminal. Changing it would break old saved runs.
-const getKey = (section: Section, label: string, column: Column) => {
-	const title = section.title.toUpperCase();
-	return [
-		section.subtitle ? `${title} (${section.subtitle})` : title,
-		label,
-		column.title,
-	].join("|");
-};
-
-const getLineChartKey = (section: Section, chart: LineChart, x: number) => {
-	return [section.title, chart.title, x].join("|");
-};
-
-export const toSavedRun = (
-	sections: Section[],
-	settings: SavedRun["settings"],
-): SavedRun => {
-	const values: SavedRun["values"] = {};
-	for (const section of sections) {
-		for (const chart of section.charts ?? []) {
-			const line = chart.lines.find(
-				({ label, role }) => role === "now" && label === undefined,
-			);
-			for (const [i, value] of (line?.values ?? []).entries()) {
-				if (value !== undefined && Number.isFinite(value)) {
-					values[getLineChartKey(section, chart, chart.x[i]!)] = Number(
-						value.toFixed(3),
-					);
-				}
-			}
-		}
-
-		for (const row of section.rows) {
-			for (const [i, column] of section.columns.entries()) {
-				const value = row.values[i];
-				if (value !== undefined && Number.isFinite(value)) {
-					values[getKey(section, row.label, column)] = value;
-				}
-			}
-		}
-	}
-	return { settings, values };
-};
-
-const escape = (text: string) => {
-	return text
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;");
-};
-
-const format = (
-	value: number | undefined,
-	row: Pick<Row, "digits" | "sign" | "unit">,
-	column?: Column,
-) => {
-	if (value === undefined || !Number.isFinite(value)) {
-		return "";
-	}
-	const text = value.toFixed(row.digits).replace(/^-(0(\.0+)?)$/, "$1");
-	const sign = row.sign && column?.sign !== false && Number(text) > 0;
-	return `${sign ? "+" : ""}${text.replace("-", "−")}${row.unit ?? ""}`;
-};
+import { CHARTS_CSS, CHARTS_SCRIPT, drawCharts } from "./charts.ts";
+import {
+	escape,
+	format,
+	getKey,
+	type Column,
+	type Row,
+	type SavedRun,
+	type Section,
+	type SectionGroup,
+} from "./section.ts";
 
 const formatRange = (row: Row) => {
 	return row.range
@@ -341,163 +217,13 @@ const drawLegend = (section: Section, before?: SavedRun) => {
 		.join("")}</div>`;
 };
 
-const LINE_CHART_WIDTH = 330;
-const LINE_CHART_HEIGHT = 170;
-const LINE_CHART_PADDING = { top: 8, right: 8, bottom: 20, left: 34 };
-
-const LINE_TITLES = { target: "NBA", old: "Before", now: "Now" };
-
-// About 5 round numbers
-const getTicks = (min: number, max: number) => {
-	const roughStep = (max - min) / 5 || 1;
-	const power = 10 ** Math.floor(Math.log10(roughStep));
-	const step =
-		power *
-		([1, 2, 2.5, 5, 10].find((number) => number * power >= roughStep) ?? 10);
-	const ticks = [];
-	for (let i = Math.ceil(min / step); i <= Math.floor(max / step); i++) {
-		ticks.push(Number((i * step).toPrecision(12)));
-	}
-	return ticks;
-};
-
-const drawLineChart = (
-	section: Section,
-	chart: LineChart,
-	before?: SavedRun,
-) => {
-	const hasLabels = chart.lines.some(({ label }) => label !== undefined);
-	const lines: {
-		role: keyof typeof LINE_TITLES;
-		title: string;
-		values: (number | undefined)[];
-	}[] = chart.lines.map(({ label, role, values }) => ({
-		role,
-		title: label ?? LINE_TITLES[role],
-		values,
-	}));
-	if (before && !hasLabels) {
-		const values = chart.x.map(
-			(x) => before.values[getLineChartKey(section, chart, x)],
-		);
-		if (values.some((value) => value !== undefined)) {
-			// Below the current run
-			lines.splice(1, 0, { role: "old", title: LINE_TITLES.old, values });
-		}
-	}
-
-	const allValues = lines
-		.flatMap(({ values }) => values)
-		.filter((value) => value !== undefined);
-	const min = Math.min(0, ...allValues);
-	const max = Math.max(0, ...allValues);
-	const ticks = getTicks(min, max);
-	const { bottom, left, right, top } = LINE_CHART_PADDING;
-	const round = (value: number) => Number(value.toFixed(1));
-	const scaleX = (x: number) =>
-		round(
-			left +
-				((x - chart.x[0]!) / (chart.x.at(-1)! - chart.x[0]!)) *
-					(LINE_CHART_WIDTH - left - right),
-		);
-	const scaleY = (y: number) =>
-		round(
-			top + ((max - y) / (max - min || 1)) * (LINE_CHART_HEIGHT - top - bottom),
-		);
-
-	const parts = ticks.flatMap((tick) => [
-		`<line class="${tick === 0 ? "zero" : "axis"}" x1="${left}" x2="${LINE_CHART_WIDTH - right}" y1="${scaleY(tick)}" y2="${scaleY(tick)}"/>`,
-		`<text x="${left - 6}" y="${scaleY(tick) + 4}" text-anchor="end">${format(tick, { digits: Number.isInteger(tick) ? 0 : Number.isInteger(tick * 10) ? 1 : 2, sign: chart.sign })}</text>`,
-	]);
-	parts.push(
-		`<text x="${left - 6}" y="${LINE_CHART_HEIGHT - 4}" text-anchor="end">${escape(chart.xTitle)}</text>`,
-	);
-	for (const x of chart.x) {
-		if (x % (chart.x.length > 40 ? 10 : 5) === 0) {
-			parts.push(
-				`<text x="${scaleX(x)}" y="${LINE_CHART_HEIGHT - 4}" text-anchor="middle">${x}</text>`,
-			);
-		}
-	}
-
-	for (const { role, values } of lines) {
-		// New segment after any missing value
-		let path = "";
-		let command = "M";
-		for (const [i, value] of values.entries()) {
-			if (value === undefined || !Number.isFinite(value)) {
-				command = "M";
-			} else {
-				path += `${command}${scaleX(chart.x[i]!)} ${scaleY(value)}`;
-				command = "L";
-			}
-		}
-		parts.push(
-			`<path class="line ${role}${hasLabels ? " thin" : ""}" d="${path}"/>`,
-		);
-	}
-
-	// Everything needed for the tooltip
-	const data = {
-		x: chart.x.map(scaleX),
-		text: chart.x.map((x, i) =>
-			[
-				`${chart.xTitle} ${x}`,
-				...(hasLabels
-					? []
-					: lines.map(
-							({ title, values }) =>
-								`${title}: ${format(values[i], chart) || "?"}`,
-						)),
-			].join("\n"),
-		),
-	};
-
-	const table = hasLabels
-		? ""
-		: `<details><summary>Numbers</summary><div class="scroll"><table>
-<thead><tr><th scope="col">${escape(chart.xTitle)}</th>${lines.map(({ title }) => `<th>${title}</th>`).join("")}</tr></thead>
-<tbody>${chart.x.map((x, i) => `<tr><th scope="row">${x}</th>${lines.map(({ values }) => `<td>${format(values[i], chart)}</td>`).join("")}</tr>`).join("")}</tbody>
-</table></div></details>`;
-
-	return `<figure>
-<figcaption>${escape(chart.title)}</figcaption>
-<svg class="line-chart" viewBox="0 0 ${LINE_CHART_WIDTH} ${LINE_CHART_HEIGHT}" role="img" aria-label="${escape(chart.title)}"${hasLabels ? "" : ` data-tooltip="${escape(JSON.stringify(data))}"`}><rect width="100%" height="100%" fill="transparent"/>${parts.join("")}<line class="crosshair" y1="${top}" y2="${LINE_CHART_HEIGHT - bottom}" visibility="hidden"/></svg>
-${table}
-</figure>`;
-};
-
-const drawLineCharts = (section: Section, before?: SavedRun) => {
-	if (!section.charts) {
-		return "";
-	}
-	const hasLabels = section.charts[0]!.lines.some(
-		({ label }) => label !== undefined,
-	);
-	const roles = hasLabels
-		? []
-		: (["now", ...(before ? ["old"] : []), "target"] as const);
-	return `${
-		roles.length === 0
-			? ""
-			: `<div class="legend">${roles
-					.map(
-						(role) =>
-							`<span><svg width="20" height="16" aria-hidden="true"><path class="line ${role}" d="M0 8L20 8"/></svg>${LINE_TITLES[role as keyof typeof LINE_TITLES]}</span>`,
-					)
-					.join("")}</div>`
-	}<div class="line-charts">${section.charts
-		.map((chart) => drawLineChart(section, chart, before))
-		.join("\n")}</div>`;
-};
-
 const CHANGES = {
 	closer: '<span class="closer">✓ closer</span>',
 	further: '<span class="further">✗ further</span>',
 };
 
-const getId = (section: Section) => {
-	return section.title.toLowerCase().replaceAll(" ", "-");
+const getId = ({ title }: Section | SectionGroup) => {
+	return title.toLowerCase().replaceAll(/[^\da-z]+/g, "-");
 };
 
 const drawSection = (section: Section, before?: SavedRun) => {
@@ -543,8 +269,8 @@ ${rows.join("\n")}
 </table></div>`;
 
 	return `<section id="${getId(section)}">
-<h2>${escape(section.title)}${section.subtitle ? ` <small>${escape(section.subtitle)}</small>` : ""}</h2>
-${drawLineCharts(section, before)}
+<h3>${escape(section.title)}${section.subtitle ? ` <small>${escape(section.subtitle)}</small>` : ""}</h3>
+${drawCharts(section, before)}
 ${drawLegend(section, before)}
 ${rows.length > 0 ? table : ""}
 ${(section.notes ?? []).map((note) => `<p class="note">* ${escape(note)}</p>`).join("\n")}
@@ -596,11 +322,13 @@ const CSS = `
 }
 body { margin: 0; padding: 24px; background: var(--page); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
 h1 { margin: 0; font-size: 22px; }
-h2 { margin: 0 0 8px; font-size: 16px; }
-h2 small { color: var(--muted); font-size: 13px; font-weight: normal; }
+h3 { margin: 0 0 8px; font-size: 16px; }
+h3 small { color: var(--muted); font-size: 13px; font-weight: normal; }
 a { color: var(--now); }
-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 20px; }
-main { columns: 700px; column-gap: 16px; }
+nav { margin: 12px 0 20px; }
+nav div { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.group { margin: 28px 0 12px; font-size: 19px; scroll-margin-top: 16px; }
+.sections { columns: 700px; column-gap: 16px; }
 section { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 16px; margin-bottom: 16px; break-inside: avoid; scroll-margin-top: 16px; }
 .meta, .note, .muted { color: var(--muted); }
 .meta { margin: 4px 0 0; }
@@ -633,62 +361,19 @@ svg { display: block; }
 .change { stroke: var(--muted); stroke-width: 2; }
 .now { fill: var(--now); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
 .old { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
-.line-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-figure { margin: 0; min-width: 0; }
-figcaption { margin-bottom: 4px; font-size: 13px; }
-.line-chart { width: 100%; height: auto; }
-.line-chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; paint-order: normal; }
-.line.now { stroke: var(--now); }
-.line.old { fill: none; stroke-dasharray: 2 4; }
-.line.target { stroke: var(--text); }
-.line.thin { stroke-width: 1.5; opacity: 0.6; }
-.line.thin:hover { stroke-width: 3; opacity: 1; }
-.crosshair { stroke: var(--muted); }
 details { color: var(--muted); font-size: 12px; }
 summary { cursor: pointer; }
-#tooltip { position: fixed; padding: 6px 8px; background: var(--surface); border: 1px solid var(--grid); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 20%); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: pre; }
-`;
-
-// Show the values at the closest x in line charts
-const SCRIPT = `
-const tooltip = document.getElementById("tooltip");
-for (const svg of document.querySelectorAll("[data-tooltip]")) {
-	const { x, text } = JSON.parse(svg.dataset.tooltip);
-	const crosshair = svg.querySelector(".crosshair");
-	svg.addEventListener("pointermove", (event) => {
-		const rect = svg.getBoundingClientRect();
-		const mouseX = ((event.clientX - rect.left) / rect.width) * svg.viewBox.baseVal.width;
-		let i = 0;
-		for (const [j, value] of x.entries()) {
-			if (Math.abs(value - mouseX) < Math.abs(x[i] - mouseX)) {
-				i = j;
-			}
-		}
-		crosshair.setAttribute("x1", x[i]);
-		crosshair.setAttribute("x2", x[i]);
-		crosshair.setAttribute("visibility", "visible");
-		tooltip.textContent = text[i];
-		tooltip.hidden = false;
-		tooltip.style.left = Math.min(event.clientX + 12, innerWidth - tooltip.offsetWidth - 8) + "px";
-		tooltip.style.top = Math.min(event.clientY + 12, innerHeight - tooltip.offsetHeight - 8) + "px";
-	});
-	svg.addEventListener("pointerleave", () => {
-		crosshair.setAttribute("visibility", "hidden");
-		tooltip.hidden = true;
-	});
-}
-`;
+${CHARTS_CSS}`;
 
 export const toHtml = ({
 	before,
 	description,
-	sections,
+	groups,
 	warnings,
 }: {
 	before?: SavedRun;
 	description: string;
-	sections: Section[];
+	groups: SectionGroup[];
 	warnings: string[];
 }) => {
 	return `<!DOCTYPE html>
@@ -703,13 +388,23 @@ export const toHtml = ({
 <h1>Basketball game sim scorecard</h1>
 <p class="meta">${escape(description)}</p>
 ${warnings.map((warning) => `<p class="warning"><b>Warning:</b> ${escape(warning)}</p>`).join("\n")}
-${drawSummary(sections, before)}
-<nav>${sections.map((section) => `<a href="#${getId(section)}">${escape(section.title)}</a>`).join("")}</nav>
+${drawSummary(
+	groups.flatMap(({ sections }) => sections),
+	before,
+)}
+<nav>${groups.map((group) => `<div><b>${escape(group.title)}</b>${group.sections.map((section) => `<a href="#${getId(section)}">${escape(section.title)}</a>`).join("")}</div>`).join("\n")}</nav>
 <main>
-${sections.map((section) => drawSection(section, before)).join("\n")}
+${groups
+	.map(
+		(group) => `<h2 class="group">${escape(group.title)}</h2>
+<div class="sections">
+${group.sections.map((section) => drawSection(section, before)).join("\n")}
+</div>`,
+	)
+	.join("\n")}
 </main>
 <div id="tooltip" hidden></div>
-<script>${SCRIPT}</script>
+<script>${CHARTS_SCRIPT}</script>
 </body>
 </html>
 `;

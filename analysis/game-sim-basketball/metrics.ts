@@ -6,7 +6,6 @@ import {
 	type Player,
 	type PlayerSeason,
 	type PlayoffsResult,
-	type RealResult,
 	type Stats,
 	type TeamSeason,
 } from "./types.ts";
@@ -65,14 +64,19 @@ const possessions = (stats: Stats, opp: Stats) => {
 		1.07 * (a.orb / (a.orb + b.drb)) * (a.fga - a.fg) +
 		a.tov +
 		0.4 * a.fta;
-	return (estimate(stats, opp) + estimate(opp, stats)) / 2;
+	const possessions = (estimate(stats, opp) + estimate(opp, stats)) / 2;
+
+	// The NBA didn't record offensive rebounds before 1974. 3 is the average difference from 1974 to 1983.
+	return Number.isNaN(possessions)
+		? stats.fga + 0.4 * stats.fta + 3 * stats.gp
+		: possessions;
 };
 
 export const getMov = (t: TeamSeason) => {
 	return (t.stats.pts - t.opp.pts) / t.stats.gp;
 };
 
-const getRegulars = (league: LeagueSeason, minMinutes = MIN_MINUTES) => {
+export const getRegulars = (league: LeagueSeason, minMinutes = MIN_MINUTES) => {
 	return league.players.filter((p) => p.stats.min >= minMinutes);
 };
 
@@ -90,7 +94,7 @@ const per36 = (p: PlayerSeason, key: keyof Stats) => {
 	return (36 * p.stats[key]) / p.stats.min;
 };
 
-type Metric = {
+export type Metric = {
 	label: string;
 	digits: number;
 	unit?: "%";
@@ -158,6 +162,17 @@ export const LEAGUE_METRICS: Metric[] = [
 	perGame("STL", "stl"),
 	perGame("BLK", "blk"),
 	perGame("PF", "pf"),
+	{
+		label: "PTS per 100 possessions",
+		digits: 1,
+		get: ({ teams }) => {
+			const stats = totalStats(teams.map((t) => t.stats));
+			return (
+				(100 * stats.pts) /
+				possessions(stats, totalStats(teams.map((t) => t.opp)))
+			);
+		},
+	},
 ];
 
 const percentOfMinutes = (
@@ -218,11 +233,6 @@ export const PLAYER_METRICS: Metric[] = [
 		},
 	},
 	{
-		label: "Highest PTS per game",
-		digits: 1,
-		get: (league) => getPtsPerGame(getTopScorers(league)[0]!),
-	},
-	{
 		label: "10 best scorers, PTS per game",
 		digits: 1,
 		get: (league) => mean(getTopScorers(league).map(getPtsPerGame)),
@@ -276,12 +286,12 @@ export const TEAM_METRICS: Metric[] = [
 	{
 		label: "SD of points scored per 100",
 		digits: 1,
-		get: ({ teams }) => sd(teams.map((t) => getRatings(t).off)),
+		get: ({ teams }) => sd(teams.map((t) => getTeamRatings(t).off)),
 	},
 	{
 		label: "SD of points allowed per 100",
 		digits: 1,
-		get: ({ teams }) => sd(teams.map((t) => getRatings(t).def)),
+		get: ({ teams }) => sd(teams.map((t) => getTeamRatings(t).def)),
 	},
 	{
 		label: "Correlation of team ovr and MOV",
@@ -299,7 +309,8 @@ export const TEAM_METRICS: Metric[] = [
 	},
 ];
 
-const getRatings = (t: TeamSeason) => {
+// Offensive and defensive rating
+export const getTeamRatings = (t: TeamSeason) => {
 	const poss = possessions(t.stats, t.opp);
 	return {
 		off: (100 * t.stats.pts) / poss,
@@ -308,12 +319,12 @@ const getRatings = (t: TeamSeason) => {
 };
 
 // How much players differ from each other in each stat, and how much of that is from height
-type SpreadStat = {
+export type PlayerStat = {
 	label: string;
 	digits: number;
 	get: (p: PlayerSeason) => number | undefined;
 };
-export const SPREAD_STATS: SpreadStat[] = [
+export const PLAYER_STAT_METRICS: PlayerStat[] = [
 	...(
 		[
 			["PTS", "pts"],
@@ -327,7 +338,7 @@ export const SPREAD_STATS: SpreadStat[] = [
 			["BLK", "blk"],
 			["PF", "pf"],
 		] as const
-	).map(([label, key]): SpreadStat => ({
+	).map(([label, key]): PlayerStat => ({
 		label,
 		digits: 2,
 		get: (p) => per36(p, key),
@@ -354,21 +365,115 @@ export const SPREAD_STATS: SpreadStat[] = [
 		get: ({ stats }) =>
 			stats.fta >= 80 ? (100 * stats.ft) / stats.fta : undefined,
 	},
+	{ label: "TS%", digits: 1, get: ({ stats }) => tsp(stats) },
+	{ label: "USG%", digits: 1, get: ({ stats }) => stats.usgp },
+	{ label: "PER", digits: 1, get: ({ stats }) => stats.per },
+	{
+		label: "WS/48",
+		digits: 3,
+		get: ({ stats }) => (48 * stats.ws) / stats.min,
+	},
+	{ label: "BPM", digits: 1, get: ({ stats }) => stats.bpm },
+	{
+		label: "Minutes per game",
+		digits: 1,
+		get: ({ stats }) => stats.min / stats.gp,
+	},
 ];
 
-export const getSpread = (league: LeagueSeason, stat: SpreadStat) => {
-	const players = getRegulars(league).filter((p) => {
+const leaderPerGame = (label: string, key: keyof Stats): PlayerStat => ({
+	label: `${label} per game`,
+	digits: 1,
+	get: ({ stats }) => stats[key] / stats.gp,
+});
+
+// Stats where it's interesting who is the best in the league
+export const LEADER_STATS: PlayerStat[] = [
+	leaderPerGame("PTS", "pts"),
+	{
+		label: "TRB per game",
+		digits: 1,
+		get: ({ stats }) => (stats.orb + stats.drb) / stats.gp,
+	},
+	leaderPerGame("ORB", "orb"),
+	leaderPerGame("AST", "ast"),
+	leaderPerGame("STL", "stl"),
+	leaderPerGame("BLK", "blk"),
+	leaderPerGame("3P", "tp"),
+	leaderPerGame("FTA", "fta"),
+	leaderPerGame("TOV", "tov"),
+	...PLAYER_STAT_METRICS.filter(({ label }) =>
+		[
+			"3P% (150+ attempts)",
+			"FT% (80+ attempts)",
+			"TS%",
+			"USG%",
+			"PER",
+			"WS/48",
+			"BPM",
+			"Minutes per game",
+		].includes(label),
+	),
+	{ label: "WS", digits: 1, get: ({ stats }) => stats.ws },
+	{ label: "VORP", digits: 1, get: ({ stats }) => stats.vorp },
+];
+
+const getKnownValues = (players: PlayerSeason[], stat: PlayerStat) =>
+	players.flatMap((p) => {
 		const value = stat.get(p);
-		return value !== undefined && Number.isFinite(value);
+		return value !== undefined && Number.isFinite(value) ? [{ p, value }] : [];
 	});
-	const values = players.map((p) => stat.get(p)!);
+
+export const getLeader = (league: LeagueSeason, stat: PlayerStat) =>
+	Math.max(
+		...getKnownValues(getRegulars(league), stat).map(({ value }) => value),
+	);
+
+export const getSpread = (league: LeagueSeason, stat: PlayerStat) => {
+	const rows = getKnownValues(getRegulars(league), stat);
+	const values = rows.map(({ value }) => value);
 	return {
 		sd: sd(values),
 		hgt: correlation(
 			values,
-			players.map((p) => p.hgt),
+			rows.map(({ p }) => p.hgt),
 		),
 	};
+};
+
+// How much teams differ from each other in some league average, either for their own stats or for what they allow
+export const getTeamSpread = (
+	league: LeagueSeason,
+	metric: Metric,
+	whose: "own" | "opp",
+) =>
+	sd(
+		league.teams.map((t) =>
+			metric.get({
+				...league,
+				teams: [whose === "own" ? t : { ...t, stats: t.opp, opp: t.stats }],
+			}),
+		),
+	);
+
+export const NUM_PICKS = 60;
+
+// Average value of each draft pick. A single pick is too random, especially in the NBA, so include nearby picks.
+export const getAverageByPick = (
+	players: { pick?: number; value: number }[],
+	numDrafts: number,
+) => {
+	const totals = Array.from({ length: NUM_PICKS }, () => 0);
+	for (const { pick, value } of players) {
+		if (pick !== undefined && pick <= NUM_PICKS) {
+			totals[pick - 1]! += value / numDrafts;
+		}
+	}
+	return totals.map((_, i) => {
+		const pick = i + 1;
+		const distance = Math.min(Math.floor(pick / 4), NUM_PICKS - pick, 6);
+		return mean(totals.slice(i - distance, i + distance + 1));
+	});
 };
 
 // Ages 24 to 30, so differences between aging curves mostly don't matter
@@ -544,7 +649,7 @@ const standardize = (values: number[]) => {
 };
 
 // 1 is the best. Ties get the average rank.
-const getRanks = (values: number[]) => {
+export const getRanks = (values: number[]) => {
 	return values.map((value) => {
 		const better = values.filter((value2) => value2 > value).length;
 		const ties = values.filter((value2) => value2 === value).length;
@@ -552,90 +657,12 @@ const getRanks = (values: number[]) => {
 	});
 };
 
-const getQuality = (players: PlayerSeason[]) => {
-	const bpm = standardize(players.map((p) => p.bpm!));
-	const per = standardize(players.map((p) => p.per!));
-	const ws48 = standardize(players.map((p) => (48 * p.ws!) / p.stats.min));
+// Combines the most common advanced stats
+export const getQuality = (players: PlayerSeason[]) => {
+	const bpm = standardize(players.map((p) => p.stats.bpm));
+	const per = standardize(players.map((p) => p.stats.per));
+	const ws48 = standardize(players.map((p) => p.stats.ws / p.stats.min));
 	return players.map((_, i) => bpm[i]! + per[i]! + ws48[i]!);
-};
-
-const TALL = (100 * (82 - 66)) / 27; // 6'10"
-
-export const getRealMetrics = (nba: NbaResult, results: RealResult[]) => {
-	const teams: {
-		season: number;
-		real: Record<"off" | "def" | "mov", number>;
-		sim: Record<"off" | "def" | "mov", number>;
-	}[] = [];
-	const ranks: Record<"tall" | "other", number[]> = { tall: [], other: [] };
-
-	const relativeRatings = (rows: TeamSeason[]) => {
-		const values = rows.map((t) => ({ ...getRatings(t), mov: getMov(t) }));
-		const average = {
-			off: mean(values.map((row) => row.off)),
-			def: mean(values.map((row) => row.def)),
-			mov: mean(values.map((row) => row.mov)),
-		};
-		return new Map(
-			rows.map((t, i) => [
-				t.id,
-				{
-					off: values[i]!.off - average.off,
-
-					// Positive is good
-					def: average.def - values[i]!.def,
-					mov: values[i]!.mov - average.mov,
-				},
-			]),
-		);
-	};
-
-	for (const result of results) {
-		const league = nba.seasons.find((row) => row.season === result.season)!;
-		const real = relativeRatings(league.teams);
-		for (const [id, sim] of relativeRatings(result.teams)) {
-			if (real.has(id)) {
-				teams.push({ season: result.season, real: real.get(id)!, sim });
-			}
-		}
-
-		const players = getRegulars(league, 1500).filter(
-			(p) => result.ovrs[p.id] !== undefined,
-		);
-		const qualityRanks = getRanks(getQuality(players));
-		const ovrRanks = getRanks(players.map((p) => result.ovrs[p.id]!));
-		for (const [i, p] of players.entries()) {
-			if (qualityRanks[i]! <= 10) {
-				ranks[p.hgt >= TALL ? "tall" : "other"].push(ovrRanks[i]!);
-			}
-		}
-	}
-
-	const getCorrelation = (key: "off" | "def" | "mov") =>
-		correlation(
-			teams.map((t) => t.real[key]),
-			teams.map((t) => t.sim[key]),
-		);
-	const getBest = (key: "off" | "def") => {
-		const best = teams
-			.toSorted((a, b) => b.real[key] - a.real[key])
-			.slice(0, Math.ceil(0.05 * teams.length));
-		return {
-			real: mean(best.map((t) => t.real[key])),
-			sim: mean(best.map((t) => t.sim[key])),
-		};
-	};
-
-	return {
-		numTeams: teams.length,
-		off: getCorrelation("off"),
-		def: getCorrelation("def"),
-		mov: getCorrelation("mov"),
-		bestOff: getBest("off"),
-		bestDef: getBest("def"),
-		rankTall: mean(ranks.tall),
-		rankOther: mean(ranks.other),
-	};
 };
 
 // Compare types of players, using height and stats relative to the rest of the league

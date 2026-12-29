@@ -25,6 +25,7 @@ export { getRosterOrderByPid } from "${src}/worker/core/team/rosterAutoSort.bask
 export { processTeam } from "${src}/worker/core/game/loadTeams.ts";
 export { default as loadData } from "${src}/worker/core/realRosters/loadData.basketball.ts";
 export { default as loadStats } from "${src}/worker/core/realRosters/loadStats.basketball.ts";
+export { advStats } from "${src}/worker/util/advStats.ts";
 export { g, helpers } from "${src}/worker/util/index.ts";
 export { getThreePointImportance } from "${src}/worker/util/getThreePointImportance.ts";
 export { resetCache, resetG } from "${src}/test/helpers.ts";

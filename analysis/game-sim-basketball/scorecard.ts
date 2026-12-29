@@ -4,31 +4,33 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { getCareerSections } from "./careers.ts";
 import {
+	getLeagueSections,
+	getRange,
+	getSeasonsLabel,
+	getStandardError,
+	NOW,
+	STANDARD_ERROR,
+} from "./league.ts";
+import {
 	getMov,
 	getNbaPlayoffChanges,
 	getNbaPlayoffMarginSlope,
 	getNbaSeriesPercent,
 	getPlayoffChanges,
 	getPlayoffMarginSlope,
-	getRatingsDistribution,
-	getRealMetrics,
-	getSpread,
 	getTypeMetrics,
-	LEAGUE_METRICS,
 	mean,
-	PLAYER_METRICS,
 	PLAYOFF_CHANGES,
-	SPREAD_STATS,
-	TEAM_METRICS,
 } from "./metrics.ts";
 import { DEFAULT_NUM_THREADS, type Pool, root, usePool } from "./pool.ts";
+import { getRealSections } from "./real.ts";
+import { toHtml } from "./report.ts";
 import {
-	toHtml,
 	toSavedRun,
-	type Column,
 	type SavedRun,
 	type Section,
-} from "./report.ts";
+	type SectionGroup,
+} from "./section.ts";
 import type {
 	History,
 	LeagueSeason,
@@ -36,7 +38,6 @@ import type {
 	NbaResult,
 	PlayoffsResult,
 	RatingResult,
-	RealResult,
 	SeasonResult,
 	SeriesResult,
 	Task,
@@ -52,6 +53,12 @@ const DEFAULT_SECTIONS = [
 ] as const;
 const SECTIONS = [...DEFAULT_SECTIONS, "careers"] as const;
 type SectionName = (typeof SECTIONS)[number];
+
+// Before this the NBA was too different to compare with playoffs in the game
+const FIRST_SEASON_PLAYOFFS = 1980;
+
+// Twice as many as in a real season, so there's less luck
+const NUM_GAMES_REAL = 164;
 
 // Enough for at least 5 draft classes with complete careers
 const MIN_CAREER_SEASONS = 25;
@@ -94,12 +101,14 @@ const HELP = `Usage: node analysis/game-sim-basketball/scorecard.ts [sections] [
 Writes the results to data-scorecard.html
 
 Sections (default is all of them except careers, because that's slower):
-  league    League averages, and distributions of players, teams, and ratings
+  league    Averages and distributions of all stats and ratings in random players
+            leagues
   types     How many types of real players show up in random players leagues
   playoffs  What changes in the playoffs, and how often the better team wins
   ratings   Value of +10 in each rating
   lineups   Unbalanced lineups, like all PG or all C
-  real      Real teams and stars since 1980
+  real      Every real season since 1947: best players, historical teams, and how
+            similar stats are to real life
   careers   Career arcs, draft value, and teams over time, from playing many
             seasons of the actual game. Takes about 10 minutes
   all       All of them, including careers
@@ -113,8 +122,8 @@ Options:
   --career-leagues <n>  Number of leagues in the careers section (default 4)
   --seasons <n>     Number of seasons in the careers section (default 50)
   --seed <n>        Use different random players (default 1)
-  --threads <n>     Each one uses about 400 MB of memory in the real section, and
-                    1 GB in careers (default is based on your CPU, up to 8)`;
+  --threads <n>     Each one uses about 1 GB of memory in the careers section
+                    (default is based on your CPU, up to 8)`;
 
 const parseOptions = () => {
 	const { positionals, values } = parseArgs({
@@ -196,20 +205,11 @@ const getSavedPath = (name: string) => {
 
 const HTML_PATH = path.join(import.meta.dirname, "data-scorecard.html");
 
-const NOW: Column = { title: "Now", compare: true, role: "now" };
-const STANDARD_ERROR: Column = { title: "±", role: "se", sign: false };
-
-const getStandardError = (values: number[]) => {
-	const average = mean(values);
-	const variance =
-		values.reduce((sum, value) => sum + (value - average) ** 2, 0) /
-		(values.length - 1);
-	return Math.sqrt(variance / values.length);
-};
-
-const getRange = (values: number[]): [number, number] => {
-	return [Math.min(...values), Math.max(...values)];
-};
+const filterSeasons = (nba: NbaResult, firstSeason: number): NbaResult => ({
+	...nba,
+	seasons: nba.seasons.filter(({ season }) => season >= firstSeason),
+	series: nba.series.filter(({ season }) => season >= firstSeason),
+});
 
 const getMargin = (results: MarginResult[]) => {
 	const total = { sum: 0, sumSquares: 0, n: 0 };
@@ -223,117 +223,6 @@ const getMargin = (results: MarginResult[]) => {
 		margin,
 		se: Math.sqrt((total.sumSquares / total.n - margin ** 2) / total.n),
 	};
-};
-
-const getSeasonsLabel = (seasons: { season: number }[]) => {
-	return `NBA ${seasons[0]!.season}-${String(seasons.at(-1)!.season).slice(2)}`;
-};
-
-const leagueSections = (
-	nba: LeagueSeason[],
-	results: SeasonResult[],
-): Section[] => {
-	const leagues = results.map((result) => result.league);
-	const players = results.flatMap((result) => result.players);
-	const columns: Column[] = [
-		NOW,
-		STANDARD_ERROR,
-		{ title: getSeasonsLabel(nba), role: "target" },
-	];
-
-	const toRow = ({
-		digits,
-		get,
-		label,
-		real = true,
-		unit,
-	}: {
-		digits: number;
-		get: (league: LeagueSeason) => number;
-		label: string;
-		real?: boolean;
-		unit?: "%";
-	}) => {
-		const values = leagues.map(get);
-		const nbaValues = real ? nba.map(get) : undefined;
-		return {
-			label,
-			digits,
-			unit,
-			values: [
-				mean(values),
-				getStandardError(values),
-				nbaValues && mean(nbaValues),
-			],
-			range: nbaValues && getRange(nbaValues),
-		};
-	};
-
-	return [
-		{
-			title: "League averages",
-			subtitle: "per game",
-			chart: "range",
-			columns,
-			rows: LEAGUE_METRICS.map(toRow),
-		},
-		{
-			title: "Players",
-			chart: "range",
-			columns,
-			rows: PLAYER_METRICS.map(toRow),
-		},
-		{
-			title: "Teams",
-			chart: "range",
-			columns,
-			rows: TEAM_METRICS.map((metric) =>
-				toRow({ ...metric, real: !metric.label.includes("team ovr") }),
-			),
-		},
-		{
-			title: "How much players differ",
-			subtitle: "SD, per 36 minutes",
-			chart: "range",
-			columns,
-			rows: SPREAD_STATS.map((stat) =>
-				toRow({ ...stat, get: (league) => getSpread(league, stat).sd }),
-			),
-		},
-		{
-			title: "Correlation with height",
-			subtitle: "per 36 minutes",
-			chart: "range",
-			columns,
-			rows: SPREAD_STATS.map((stat) =>
-				toRow({
-					...stat,
-					digits: 2,
-					get: (league) => getSpread(league, stat).hgt,
-				}),
-			),
-		},
-		{
-			title: "Ratings",
-			subtitle: "ages 24 to 30, on a team",
-			chart: "distribution",
-			domain: [0, 100],
-			columns: [
-				{ title: "Average", compare: true, role: "now" },
-				{ title: "SD", compare: true, role: "sd" },
-				{ title: "80+ (%)", compare: true },
-				{ title: "90+ (%)" },
-			],
-			rows: [...RATINGS, "ovr"].map((rating) => {
-				const row = getRatingsDistribution(players, rating);
-				return {
-					label: rating,
-					digits: 1,
-					values: [row.mean, row.sd, row.over80, row.over90],
-				};
-			}),
-		},
-	];
 };
 
 const typesSection = (
@@ -467,43 +356,6 @@ const lineupsSection = (results: MarginResult[][]): Section => ({
 	}),
 });
 
-const realSection = (nba: NbaResult, results: RealResult[]): Section => {
-	const row = getRealMetrics(nba, results);
-	return {
-		title: "Real teams and stars",
-		subtitle: `${getSeasonsLabel(results)}, ${row.numTeams} teams`,
-		columns: [NOW, { title: "Real" }],
-		rows: [
-			{ label: "Correlation with real offense", digits: 2, values: [row.off] },
-			{ label: "Correlation with real defense", digits: 2, values: [row.def] },
-			{ label: "Correlation with real MOV", digits: 2, values: [row.mov] },
-			{
-				label: "Best 5% of offenses, points per 100 above average",
-				digits: 1,
-				sign: true,
-				values: [row.bestOff.sim, row.bestOff.real],
-			},
-			{
-				label: "Best 5% of defenses, points per 100 above average",
-				digits: 1,
-				sign: true,
-				values: [row.bestDef.sim, row.bestDef.real],
-			},
-			{
-				label: `Average ovr rank of real top 10 players, 6'10" and up`,
-				digits: 1,
-				values: [row.rankTall],
-			},
-			{
-				label: `Average ovr rank of real top 10 players, under 6'10"`,
-				digits: 1,
-				values: [row.rankOther],
-			},
-		],
-		notes: ["Real top 10 is by the average of BPM, PER, and WS/48."],
-	};
-};
-
 const options = parseOptions();
 if (options.help) {
 	console.log(HELP);
@@ -546,8 +398,6 @@ const main = async (pool: Pool) => {
 	const scale = (number: number) => {
 		return Math.max(1, Math.round(options.scale * number));
 	};
-	const sections: Section[] = [];
-
 	const nba = await run<NbaResult>({ type: "nba" });
 
 	// Start with the slowest ones
@@ -632,21 +482,25 @@ const main = async (pool: Pool) => {
 			)
 		: [];
 	const real = has("real")
-		? nba.seasons.map(({ season }) =>
-				run<RealResult>({
+		? nba.seasons.map((league) =>
+				run<LeagueSeason>({
 					type: "real",
-					seed: seed + season,
-					season,
-					rounds: scale(3),
+					seed: seed + league.season,
+					league,
+					settings: nba.settings[league.season]!,
+					numGames: scale(NUM_GAMES_REAL),
 				}),
 			)
 		: [];
 
+	const randomSections: Section[] = [];
 	if (has("league")) {
-		sections.push(...leagueSections(nba.seasons.slice(-5), seasons));
+		randomSections.push(
+			...getLeagueSections(RATINGS, nba.seasons.slice(-5), seasons),
+		);
 	}
 	if (has("types")) {
-		sections.push(
+		randomSections.push(
 			typesSection(
 				nba.seasons.filter(({ season }) => season >= 2015),
 				leagues,
@@ -654,37 +508,52 @@ const main = async (pool: Pool) => {
 		);
 	}
 	if (has("playoffs")) {
-		sections.push(
+		randomSections.push(
 			playoffsSection(
-				nba,
+				filterSeasons(nba, FIRST_SEASON_PLAYOFFS),
 				await Promise.all(playoffs),
 				await Promise.all(series),
 			),
 		);
 	}
 	if (has("ratings")) {
-		sections.push(
+		randomSections.push(
 			ratingsSection(await Promise.all(ratings.map((row) => Promise.all(row)))),
 		);
 	}
 	if (has("lineups")) {
-		sections.push(
+		randomSections.push(
 			lineupsSection(await Promise.all(lineups.map((row) => Promise.all(row)))),
 		);
 	}
-	if (has("real")) {
-		sections.push(realSection(nba, await Promise.all(real)));
-	}
 
-	if (nbaCareers) {
-		sections.push(
-			...getCareerSections(await nbaCareers, await Promise.all(careers)),
-		);
-	}
+	const groups: SectionGroup[] = [
+		{ title: "Random players leagues", sections: randomSections },
+		{
+			title: "Real players",
+			sections: has("real")
+				? getRealSections(nba, await Promise.all(real))
+				: [],
+		},
+		{
+			title: "Many seasons of random players leagues",
+			sections: nbaCareers
+				? getCareerSections(await nbaCareers, await Promise.all(careers))
+				: [],
+		},
+	].filter(({ sections }) => sections.length > 0);
 
 	if (options.save !== undefined) {
 		const savedPath = getSavedPath(options.save);
-		await writeFile(savedPath, JSON.stringify(toSavedRun(sections, settings)));
+		await writeFile(
+			savedPath,
+			JSON.stringify(
+				toSavedRun(
+					groups.flatMap(({ sections }) => sections),
+					settings,
+				),
+			),
+		);
 		console.log(`Saved to ${path.relative(root, savedPath)}`);
 	}
 
@@ -709,10 +578,7 @@ const main = async (pool: Pool) => {
 			? []
 			: [`compared with "${options.compare}"`]),
 	].join(" · ");
-	await writeFile(
-		HTML_PATH,
-		toHtml({ before, description, sections, warnings }),
-	);
+	await writeFile(HTML_PATH, toHtml({ before, description, groups, warnings }));
 	console.log(`Done in ${seconds} seconds\n${pathToFileURL(HTML_PATH).href}`);
 };
 

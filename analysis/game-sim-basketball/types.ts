@@ -17,11 +17,18 @@ export const PLAYER_STATS = [
 	"pts",
 ] as const;
 
+// NaN for stats that the NBA didn't record yet
 export type Stats = Record<(typeof PLAYER_STATS)[number], number>;
 
 export const emptyStats = () => {
 	return Object.fromEntries(PLAYER_STATS.map((key) => [key, 0])) as Stats;
 };
+
+export const ADVANCED_STATS = ["per", "ws", "bpm", "vorp", "usgp"] as const;
+
+export type AdvancedStats = Record<(typeof ADVANCED_STATS)[number], number>;
+
+export type Ratings = Record<string, number>;
 
 // Used for both real and random players, so all the metrics can be calculated the same way for both
 export type PlayerSeason = {
@@ -33,12 +40,16 @@ export type PlayerSeason = {
 	hgt: number;
 	age: number;
 	rookie: boolean;
-	stats: Stats;
+	stats: Stats & AdvancedStats;
 
-	// Real players only
-	per?: number;
-	ws?: number;
-	bpm?: number;
+	// Same as id in TeamSeason. If he played for multiple teams, this is the one he played the most for.
+	team: string;
+
+	// Including ovr. Only real players who never got any ratings don't have this.
+	ratings?: Ratings;
+
+	// Overall draft pick. Real players only
+	pick?: number;
 };
 
 export type TeamSeason = {
@@ -55,8 +66,6 @@ export type LeagueSeason = {
 	players: PlayerSeason[];
 	teams: TeamSeason[];
 };
-
-export type Ratings = Record<string, number>;
 
 // Just the parts of a player object that are needed to sim games. This has to work with postMessage.
 export type Player = {
@@ -107,7 +116,13 @@ export type Task =
 			numTeams: number;
 			numGames: number;
 	  }
-	| { type: "real"; seed: number; season: number; rounds: number }
+	| {
+			type: "real";
+			seed: number;
+			league: LeagueSeason;
+			settings: Record<string, unknown>;
+			numGames: number;
+	  }
 	| {
 			type: "ovr";
 			seed: number;
@@ -130,7 +145,7 @@ export type Task =
 	  };
 
 export type NbaResult = {
-	// Only completed seasons, 1980 and later
+	// Only completed seasons
 	seasons: LeagueSeason[];
 	playoffTeams: Record<number, TeamSeason[]>;
 	series: {
@@ -138,6 +153,12 @@ export type NbaResult = {
 		ids: [string, string];
 		won: [number, number];
 	}[];
+
+	// season -> id of the player
+	mvps: Record<number, string>;
+
+	// season -> settings of real players leagues that affect game sim
+	settings: Record<number, Record<string, unknown>>;
 };
 
 export type SeasonResult = {
@@ -162,12 +183,6 @@ export type RatingResult = MarginResult & {
 	// Sum of the changes in predicted margin according to player and team ovr
 	expected: number;
 	numTeams: number;
-};
-
-export type RealResult = {
-	season: number;
-	teams: TeamSeason[];
-	ovrs: Record<string, number>;
 };
 
 export type CareerSeason = {

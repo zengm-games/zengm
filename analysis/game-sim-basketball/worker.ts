@@ -1,4 +1,5 @@
 import { parentPort } from "node:worker_threads";
+import { getAdvancedStats } from "./advancedStats.ts";
 import {
 	emptyStats,
 	PLAYER_STATS,
@@ -10,10 +11,10 @@ import {
 	type NbaResult,
 	type OvrResult,
 	type Player,
+	type PlayerSeason,
 	type PlayoffsResult,
 	type RatingResult,
 	type Ratings,
-	type RealResult,
 	type SeasonResult,
 	type SeriesResult,
 	type Stats,
@@ -23,10 +24,12 @@ import {
 	type TendenciesResult,
 } from "./types.ts";
 import {
+	genMatchups,
 	genPlayers,
 	groupBy,
 	makeTeam,
 	makeTeams,
+	pickActivePlayers,
 	randInt,
 	resetLeague,
 	seedRandom,
@@ -39,7 +42,6 @@ import {
 const { g, PHASE, player } = zengm;
 
 const NUM_PLAYERS_PER_TEAM = 13;
-const FIRST_REAL_SEASON = 1980;
 
 const addStats = (total: any, stats: any) => {
 	for (const key of PLAYER_STATS) {
@@ -51,10 +53,14 @@ const addStats = (total: any, stats: any) => {
 	}
 };
 
-const pickStats = (row: any, getKey = (key: string) => key) => {
+// Without the 3 point line there are no 3 pointers. Any other missing stat was not recorded.
+const getNbaStat = (value: number | undefined, key: string) =>
+	value ?? (key === "tp" || key === "tpa" ? 0 : Number.NaN);
+
+const pickNbaStats = (row: any, getKey = (key: string) => key) => {
 	const stats = emptyStats();
 	for (const key of PLAYER_STATS) {
-		stats[key] = row[getKey(key)] ?? 0;
+		stats[key] = getNbaStat(row[getKey(key)], key);
 	}
 	return stats;
 };
@@ -89,6 +95,40 @@ class StatsTracker {
 	getTeams(): TeamSeason[] {
 		return Array.from(this.teams, ([id, row]) => ({ id: String(id), ...row }));
 	}
+
+	// Use fewer or more games, without changing any averages
+	scaleGames(getScale: (tid: number) => number, players: Player[]) {
+		const scaleStats = (stats: Stats, scale: number) => {
+			for (const key of PLAYER_STATS) {
+				stats[key] *= scale;
+			}
+		};
+		for (const [tid, { opp, stats }] of this.teams) {
+			scaleStats(stats, getScale(tid));
+			scaleStats(opp, getScale(tid));
+		}
+		for (const { pid, tid } of players) {
+			const stats = this.players.get(pid);
+			if (stats) {
+				scaleStats(stats, getScale(tid));
+			}
+		}
+	}
+
+	// pid -> stats, only for players who played
+	async getAdvancedStats(players: Player[]) {
+		return getAdvancedStats(
+			players
+				.filter(({ pid }) => this.players.has(pid))
+				.map(({ pid, pos, tid }) => ({
+					pid,
+					pos,
+					tid,
+					stats: this.players.get(pid)!,
+				})),
+			Array.from(this.teams, ([tid, row]) => ({ tid, ...row })),
+		);
+	}
 }
 
 const season = async ({
@@ -102,16 +142,14 @@ const season = async ({
 
 	const tracker = new StatsTracker();
 	const won: Record<string, number> = {};
-	for (let i = 0; i < numGames; i++) {
-		const order = shuffle(teams);
-		for (let j = 0; j + 1 < order.length; j += 2) {
-			const result = simGame(order[j], order[j + 1]);
-			tracker.add(result);
-			const winner = getMargin(result) > 0 ? result[0] : result[1];
-			won[winner.id] = (won[winner.id] ?? 0) + 1;
-		}
+	for (const [home, away] of genMatchups(teams.length, numGames)) {
+		const result = simGame(teams[home], teams[away]);
+		tracker.add(result);
+		const winner = getMargin(result) > 0 ? result[0] : result[1];
+		won[winner.id] = (won[winner.id] ?? 0) + 1;
 	}
 
+	const advancedStats = await tracker.getAdvancedStats(players);
 	const ovrs = new Map(teams.map((t) => [String(t.id), t.ovr]));
 	const league: LeagueSeason = {
 		season: g.get("season"),
@@ -123,7 +161,9 @@ const season = async ({
 				hgt: p.ratings.hgt!,
 				age: p.age,
 				rookie: p.rookie,
-				stats: tracker.players.get(p.pid)!,
+				team: String(p.tid),
+				ratings: p.ratings,
+				stats: { ...tracker.players.get(p.pid)!, ...advancedStats.get(p.pid)! },
 			})),
 		teams: tracker.getTeams().map((t) => ({ ...t, ovr: ovrs.get(t.id) })),
 	};
@@ -410,7 +450,54 @@ const getChampion = (data: any, season: number): string | undefined => {
 	return finals?.abbrevs[i];
 };
 
+const isMvp = (award: any) =>
+	award.shortName === "MVP" && (award.rank ?? 1) === 1;
+
+const affectsGameSim = (key: string) =>
+	key === "foulsUntilBonus" ||
+	key === "pace" ||
+	key === "threePointers" ||
+	key.endsWith("Factor");
+
+const getRealSettings = async (season: number) => {
+	const { gameAttributes } = await zengm.realRosters.getLeague({
+		type: "real",
+		season,
+
+		// Other phases are not supported for past seasons
+		phase: PHASE.PRESEASON,
+		randomDebuts: false,
+		randomDebutsKeepCurrent: false,
+		realDraftRatings: "rookie",
+		realStats: "none",
+		includePlayers: false,
+	});
+	return Object.fromEntries(
+		Object.entries(gameAttributes).filter(([key]) => affectsGameSim(key)),
+	);
+};
+
+const getOverallPick = (data: any) => {
+	const firstRoundLengths: Record<string, number> = {};
+	for (const [season, picks] of Object.entries<any[]>(data.draftPicks)) {
+		firstRoundLengths[season] = picks.filter((dp) => dp.round === 1).length;
+	}
+
+	return (bio: any): number | undefined => {
+		if (bio.draftRound === 1) {
+			return bio.draftPick;
+		}
+		if (bio.draftRound === 2) {
+			return firstRoundLengths[bio.draftYear]! + bio.draftPick;
+		}
+	};
+};
+
+// Before 1965, the NBA didn't record team minutes. A game is a bit longer than 48 minutes on average, because of overtime.
+const MINUTES_PER_GAME = 5 * 48.4;
+
 const nba = async (): Promise<NbaResult> => {
+	await resetLeague();
 	const data = await zengm.loadData();
 	const { stats, teamStats } = await zengm.loadStats();
 
@@ -418,28 +505,34 @@ const nba = async (): Promise<NbaResult> => {
 		season: number,
 		seasonType: "playoffs" | "regularSeason",
 	): TeamSeason[] => {
-		return Object.entries<any>(teamStats[season])
-			.filter(([, row]) => row[seasonType])
-			.map(([id, row]) => ({
-				id,
-				stats: pickStats(row[seasonType]),
-				opp: {
-					...pickStats(
-						row[seasonType],
-						(key) => `opp${zengm.helpers.upperCaseFirstLetter(key)}`,
-					),
-					gp: row[seasonType].gp,
-					min: row[seasonType].min,
-				},
-			}));
+		return (
+			Object.entries<any>(teamStats[season])
+				// Teams that only played in the play-in tournament have an empty playoffs row
+				.filter(([, row]) => row[seasonType]?.gp > 0)
+				.map(([id, teamRow]) => {
+					const row = teamRow[seasonType];
+					const games = {
+						gp: row.gp,
+						min: row.min ?? MINUTES_PER_GAME * row.gp,
+					};
+					return {
+						id,
+						stats: { ...pickNbaStats(row), ...games },
+						opp: {
+							...pickNbaStats(
+								row,
+								(key) => `opp${zengm.helpers.upperCaseFirstLetter(key)}`,
+							),
+							...games,
+						},
+					};
+				})
+		);
 	};
 
 	const doneSeasons = Object.keys(teamStats)
 		.map(Number)
-		.filter(
-			(season) =>
-				season >= FIRST_REAL_SEASON && getChampion(data, season) !== undefined,
-		);
+		.filter((season) => getChampion(data, season) !== undefined);
 	const seasons = new Map(
 		doneSeasons.map((season): [number, LeagueSeason] => [
 			season,
@@ -447,6 +540,26 @@ const nba = async (): Promise<NbaResult> => {
 		]),
 	);
 
+	const getKey = (slug: string, season: number) => `${slug}|${season}`;
+	const allRatings = new Map<string, Ratings>();
+	const settings: NbaResult["settings"] = {};
+	const ratingsBySeason = groupBy<any>(data.ratings, (row) => row.season);
+	for (const season of doneSeasons) {
+		settings[season] = await getRealSettings(season);
+
+		// ovr depends on how important 3 pointers were
+		setGameAttributes(settings[season]);
+		for (const row of ratingsBySeason.get(season) ?? []) {
+			const ratings: Ratings = {};
+			for (const key of zengm.RATINGS) {
+				ratings[key] = row[key];
+			}
+			ratings.ovr = player.ovr(ratings);
+			allRatings.set(getKey(row.slug, season), ratings);
+		}
+	}
+
+	const getPick = getOverallPick(data);
 	for (const [slug, allRows] of Object.entries<any[]>(stats)) {
 		const bio = data.bios[slug];
 		const rows = allRows.filter((row) => !row.playoffs);
@@ -461,7 +574,7 @@ const nba = async (): Promise<NbaResult> => {
 			const total = emptyStats();
 			for (const row of teamRows) {
 				for (const key of PLAYER_STATS) {
-					total[key] += row[key] ?? 0;
+					total[key] += getNbaStat(row[key], key);
 				}
 			}
 			if (!league || total.min === 0) {
@@ -474,19 +587,31 @@ const nba = async (): Promise<NbaResult> => {
 					total.min
 				);
 			};
+			const sum = (getValue: (row: any) => number) =>
+				teamRows.reduce((total, row) => total + getValue(row), 0);
 			league.players.push({
 				id: slug,
 				name: bio.name,
 				hgt: zengm.heightToRating(bio.height),
 				age: league.season - bio.bornYear,
 				rookie: league.season === rookieSeason,
-				stats: total,
-				per: average((row) => row.per ?? 0),
-				bpm: average((row) => (row.obpm ?? 0) + (row.dbpm ?? 0)),
-				ws: teamRows.reduce(
-					(sum, row) => sum + (row.ows ?? 0) + (row.dws ?? 0),
-					0,
-				),
+
+				// Minutes were not recorded before 1952
+				team: teamRows.toSorted((a, b) => (b.min ?? b.gp) - (a.min ?? a.gp))[0]
+					.abbrev,
+
+				ratings: allRatings.get(getKey(slug, league.season)),
+				pick: getPick(bio),
+				stats: {
+					...total,
+					per: average((row) => row.per ?? Number.NaN),
+					ws: sum((row) => (row.ows ?? Number.NaN) + (row.dws ?? Number.NaN)),
+					bpm: average(
+						(row) => (row.obpm ?? Number.NaN) + (row.dbpm ?? Number.NaN),
+					),
+					vorp: sum((row) => row.vorp ?? Number.NaN),
+					usgp: average((row) => row.usgp ?? Number.NaN),
+				},
 			});
 		}
 	}
@@ -503,99 +628,81 @@ const nba = async (): Promise<NbaResult> => {
 				won: matchup.wons,
 			})),
 		),
+		mvps: Object.fromEntries(
+			Object.entries<any[]>(data.awards).flatMap(([slug, awards]) =>
+				awards.filter(isMvp).map((award) => [award.season, slug]),
+			),
+		),
+		settings,
 	};
 };
 
-// Sim a real season, using the ratings in real players leagues. Players are on the team they played the most for.
+// Sim a real season, using the ratings in real players leagues. Players are on the team they played the most for, and they miss as many games as in real life.
 const real = async ({
-	rounds,
-	season,
-}: {
-	rounds: number;
-	season: number;
-}): Promise<RealResult> => {
+	league,
+	numGames,
+	settings,
+}: Extract<Task, { type: "real" }>): Promise<LeagueSeason> => {
 	await resetLeague();
-	const data = await zengm.loadData();
-	const { stats } = await zengm.loadStats();
-	const { gameAttributes } = await zengm.realRosters.getLeague({
-		type: "real",
-		season,
+	setGameAttributes({ ...settings, season: league.season });
 
-		// Other phases are not supported for past seasons
-		phase: PHASE.PRESEASON,
-		randomDebuts: false,
-		randomDebutsKeepCurrent: false,
-		realDraftRatings: "rookie",
-		realStats: "none",
-		includePlayers: false,
-	});
-	for (const [key, value] of Object.entries(gameAttributes)) {
-		if (key.endsWith("Factor") || key === "pace" || key === "threePointers") {
-			g.setWithoutSavingToDB(key, value);
+	const tids = new Map(league.teams.map((t, i) => [t.id, i]));
+	const realGames = league.teams.map((t) => t.stats.gp);
+
+	// Not everybody has ratings, and in 1955 there was a team that folded
+	const realPlayers = new Map<number, PlayerSeason>();
+	const players: Player[] = [];
+	for (const [pid, p] of league.players.entries()) {
+		const tid = tids.get(p.team);
+		if (p.ratings && tid !== undefined) {
+			realPlayers.set(pid, p);
+			players.push({
+				pid,
+				tid,
+				name: p.name,
+				height: 0,
+				age: p.age,
+				rookie: p.rookie,
+				ratings: p.ratings,
+				pos: player.pos(p.ratings),
+			});
 		}
 	}
-	g.setWithoutSavingToDB("season", season);
 
-	const abbrevs: string[] = [];
-	const players: (Player & { min: number })[] = [];
-	const ovrs: Record<string, number> = {};
-	for (const row of data.ratings) {
-		if (row.season !== season || !stats[row.slug] || ovrs[row.slug]) {
-			continue;
-		}
-		const statsRows = stats[row.slug].filter(
-			(statsRow: any) => statsRow.season === season && !statsRow.playoffs,
-		);
-		if (statsRows.length === 0) {
-			continue;
-		}
-		const { abbrev } = statsRows.toSorted((a: any, b: any) => b.min - a.min)[0];
-		if (!abbrevs.includes(abbrev)) {
-			abbrevs.push(abbrev);
-		}
-
-		const ratings: Ratings = {};
-		for (const key of zengm.RATINGS) {
-			ratings[key] = row[key];
-		}
-		ratings.ovr = player.ovr(ratings);
-		ratings.pot = ratings.ovr!;
-		ovrs[row.slug] = ratings.ovr!;
-		players.push({
-			pid: players.length,
-			tid: abbrevs.indexOf(abbrev),
-			name: row.slug,
-			height: data.bios[row.slug].height,
-			age: season - data.bios[row.slug].bornYear,
-			rookie: false,
-			ratings,
-			pos: player.pos(ratings),
-			min: statsRows.reduce((sum: number, row: any) => sum + row.min, 0),
-		});
-	}
-
-	const rosters = groupBy(players, (p) => p.tid);
-	const teams = await makeTeams(
-		[...rosters.values()].flatMap((roster) =>
-			roster.toSorted((a, b) => b.min - a.min).slice(0, NUM_PLAYERS_PER_TEAM),
-		),
+	const teams = new Map(
+		(await makeTeams(players)).map((t): [number, any] => [t.id, t]),
+	);
+	const availability = new Map(
+		players.map(({ pid, tid }) => [
+			pid,
+			realPlayers.get(pid)!.stats.gp / realGames[tid]!,
+		]),
 	);
 
 	const tracker = new StatsTracker();
-	for (let round = 0; round < rounds; round++) {
-		for (const [i, t] of teams.entries()) {
-			for (const t2 of teams.slice(i + 1)) {
-				tracker.add(simGame(t, t2, true));
-			}
-		}
+	for (const matchup of genMatchups(teams.size, numGames)) {
+		const [home, away] = matchup.map((tid) =>
+			pickActivePlayers(teams.get(tid), availability),
+		);
+		tracker.add(simGame(home, away, true));
 	}
 
+	// Same number of games as the real season, so totals can be compared
+	const simGames = new Map(
+		Array.from(tracker.teams, ([tid, { stats }]) => [tid, stats.gp]),
+	);
+	tracker.scaleGames((tid) => realGames[tid]! / simGames.get(tid)!, players);
+
+	const advancedStats = await tracker.getAdvancedStats(players);
 	return {
-		season,
+		season: league.season,
+		players: Array.from(advancedStats, ([pid, row]) => ({
+			...realPlayers.get(pid)!,
+			stats: { ...tracker.players.get(pid)!, ...row },
+		})),
 		teams: tracker
 			.getTeams()
-			.map((t) => ({ ...t, id: abbrevs[Number(t.id)]! })),
-		ovrs,
+			.map((t) => ({ ...t, id: league.teams[Number(t.id)]!.id })),
 	};
 };
 
@@ -648,9 +755,6 @@ const addMissingPicks = (
 	}
 };
 
-const isMvp = (award: any) =>
-	award.shortName === "MVP" && (award.rank ?? 1) === 1;
-
 const nbaCareers = async (): Promise<History> => {
 	const data = await zengm.loadData();
 	const { stats, teamStats } = await zengm.loadStats();
@@ -684,11 +788,7 @@ const nbaCareers = async (): Promise<History> => {
 		scales[season] = Math.max(1, 82 / maxGp);
 	}
 
-	const firstRoundLengths: Record<string, number> = {};
-	for (const [season, picks] of Object.entries<any[]>(data.draftPicks)) {
-		firstRoundLengths[season] = picks.filter((dp) => dp.round === 1).length;
-	}
-
+	const getPick = getOverallPick(data);
 	const careers: Career[] = [];
 	const mvps: History["mvps"] = [];
 	for (const [slug, bio] of Object.entries<any>(data.bios)) {
@@ -701,12 +801,7 @@ const nbaCareers = async (): Promise<History> => {
 		if (allSeasons.length === 0 || allSeasons[0]!.season < firstSeason) {
 			continue;
 		}
-		const pick =
-			bio.draftRound === 1
-				? bio.draftPick
-				: bio.draftRound === 2
-					? firstRoundLengths[bio.draftYear]! + bio.draftPick
-					: undefined;
+		const pick = getPick(bio);
 		careers.push({
 			name: bio.name,
 

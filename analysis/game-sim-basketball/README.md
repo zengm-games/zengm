@@ -2,7 +2,11 @@ Sims basketball games without the UI, and compares the results with the NBA. Run
 
     node analysis/game-sim-basketball/scorecard.ts
 
-The results are in `data-scorecard.html`. Open it in your browser, and refresh it after running this again.
+The results are in `data-scorecard.html`. Open it in your browser, and refresh it after running this again. It takes about 6 minutes with 6 threads, and there are three parts:
+
+- **Random players leagues**: averages and distributions of all league, team, and player stats, histograms of ratings, types of players, playoffs, the value of each rating, and unbalanced lineups
+- **Real players**: every season since 1947, simmed with the ratings from real players leagues. It has the top 50 player seasons by ovr, the best offenses, defenses, and teams, how ovr compares to BPM, and how similar stats are to real life
+- **Many seasons of random players leagues**: career arcs, rookie season and career VORP for each draft pick, and teams over time. This is not included by default, see below
 
 To see what a change did:
 
@@ -14,7 +18,7 @@ For career arcs, draft value, and what happens to teams over time:
 
     node analysis/game-sim-basketball/scorecard.ts careers
 
-That plays 4 random players leagues for 50 seasons each, with drafts, contracts, trades, and injuries. With 5 or more CPU cores, it takes about 10 minutes and 4 GB of memory, so it's not included by default. Use `all` for that and everything else. `--save` and `--compare` work here too, including for the charts.
+That plays 4 random players leagues for 50 seasons each, with drafts, contracts, trades, and injuries. With 5 or more CPU cores, it takes about 20 minutes and 4 GB of memory, so it's not included by default. Use `all` for that and everything else. `--save` and `--compare` work here too, including for the charts.
 
 It runs the actual code in src, so there is nothing to build. Use `--help` to see all the options. Some useful ones:
 
@@ -58,25 +62,31 @@ PER only counts a little on purpose. At the same ovr, players with a higher PER 
 - "±" is one standard error. Ignore differences smaller than about 2 of those.
 - When comparing with the NBA, each row of the chart has its own scale, so that the range of NBA seasons is always in the same place. If the dot is in the gray band, it's good.
 - "Closer" and "further" are only shown for changes that are bigger than 2 standard errors, and not if both runs are in the NBA range.
-- NBA numbers are calculated from the files in `data`, with the same code as the sim numbers.
+- NBA numbers are calculated from the files in `data`, with the same code as the sim numbers. Advanced stats like BPM are from Basketball Reference for the NBA, and from the game's own `advStats` for the sim.
+- A blank NBA number means that stat wasn't recorded back then.
 - Except in the careers sections, there are no injuries, and random players leagues are always newly generated.
 - In the careers sections, NBA numbers are from players drafted from 1989 to 2008, so their careers are basically over, or from the last 20 seasons. Some numbers are for 5 drafts or 10 seasons at a time, and then the NBA range is too.
 - Careers are random, so even with 4 leagues the lines in the charts are a bit bumpy. For the NBA they are even more bumpy, like there are only 20 #1 picks.
+- In the real section, players are on the team they played the most for, and they miss as many games as in real life. Real results include luck, so the best real teams should look a bit worse in the game.
+- Each real season is simmed for 164 games per team. The luck that's left has an SD of 0.6 for the BPM of a regular, and 1.1 for the MOV of a team.
 - In the real section, ratings are made by `src/3-model/ratings` in bbgm-rosters. After changing game sim or ovr they have to be made again, otherwise real players are still rated for the old sim.
 
 ## Files
 
 - `scorecard.ts`: starts everything, and decides what goes in the results
+- `league.ts`, `real.ts`, `careers.ts`: the sections for each of the three parts. A few small ones are in `scorecard.ts`
+- `metrics.ts`: calculations that are used in multiple sections
+- `section.ts`: what a section is made of, and the data for saved runs
+- `report.ts`: makes the HTML
+- `charts.ts`: draws the big charts
 - `ovr.ts`: finds the ovr formulas
 - `tendencies.ts`: finds the settings for each NBA season
 - `value.ts`: finds how much ovr, pot, age, and PER matter for player value
 - `pool.ts`: starts the threads
 - `bundle.ts`: bundles the code from src
 - `worker.ts`: sims games, in multiple threads
+- `advancedStats.ts`: BPM, PER, and other advanced stats for simmed games
 - `simTeams.ts`: makes teams and sims games between them. This and `pool.ts` are also used in bbgm-rosters, to make ratings for real players (see `src/3-model/ratings` there)
-- `metrics.ts`: calculates all the numbers, except...
-- `careers.ts`: the careers sections
-- `report.ts`: makes the HTML, and the data for saved runs
 
 ## Not done yet
 

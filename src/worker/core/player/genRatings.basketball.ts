@@ -5,7 +5,26 @@ import genRatingLuck, {
 	type RatingKeyNotHgt,
 } from "./genRatingLuck.basketball.ts";
 import type { PlayerRatings } from "../../../common/types.basketball.ts";
-import { heightDist, randInt, realGauss } from "../../../common/random.ts";
+import { randInt, realGauss, truncGauss } from "../../../common/random.ts";
+
+/**
+ * Height of a draft prospect, in inches. With this, players in random players leagues are like the NBA in 2022-26, which has fewer very short and very tall players than before.
+ *
+ * A normal distribution has the right number of players from about 6'0" to 7'1", but almost nobody like Muggsy Bogues or Yao Ming. So some players are from a much wider one.
+ */
+const genHeight = () => {
+	const AVERAGE = 78.4;
+	const SPREAD = 2.65;
+	const WIDE_SPREAD = 4.7;
+	const WIDE_FRACTION = 0.1;
+
+	// 5'3" and 7'9", because anything beyond that would look like a bug
+	const MIN = 63;
+	const MAX = 93;
+
+	const spread = Math.random() < WIDE_FRACTION ? WIDE_SPREAD : SPREAD;
+	return truncGauss(AVERAGE, spread, MIN, MAX);
+};
 
 /**
  * For each rating of a 19 year old draft prospect:
@@ -62,8 +81,7 @@ const genRatings = (
 	heightInInches: number;
 	ratings: PlayerRatings;
 } => {
-	// realHeight is drawn from a custom probability distribution and then offset by a fraction of an inch either way
-	let heightInInches = heightDist() + Math.random() - 0.5; // Fraction of an inch
+	let heightInInches = genHeight();
 
 	const wingspanAdjust = heightInInches + randInt(-1, 1); // hgt 0-100 corresponds to height 5'6" to 7'9" (Anything taller or shorter than the extremes will just get 100/0)
 

@@ -87,6 +87,9 @@ export type Player = {
 
 export type PlayoffTeam = { regular: [number, number]; playoffs: number };
 
+// How many games do players miss? "real" is what happened to each player in real life, which is needed to compare players and teams with real life. "game" is how it usually goes in the game, which is needed to see what league averages users will get. That's not the same, because healthy NBA players miss a lot of games these days.
+export type Absences = "real" | "game";
+
 export type Task =
 	| { type: "nba" }
 	| { type: "nbaCareers" }
@@ -120,6 +123,7 @@ export type Task =
 			type: "real";
 			seed: number;
 			league: LeagueSeason;
+			absences: Absences;
 			settings: Record<string, unknown>;
 			numGames: number;
 	  }
@@ -140,8 +144,13 @@ export type Task =
 	| {
 			type: "tendencies";
 			seed: number;
-			numGames: number;
 			settings: Record<string, unknown>;
+
+			// For each team
+			numGames: number;
+
+			// Real players. The default is random ones.
+			league?: LeagueSeason;
 	  };
 
 export type NbaResult = {

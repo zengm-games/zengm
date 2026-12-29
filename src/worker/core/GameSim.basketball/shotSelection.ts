@@ -114,7 +114,7 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		defense: 0.43,
 		defenseInteriorFraction: 0.9,
 		defenseAverage: 0.602,
-		block: 0.295,
+		block: 0.312,
 	},
 	lowPost: {
 		pts: 2,
@@ -129,7 +129,7 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		defense: 0.52,
 		defenseInteriorFraction: 0.75,
 		defenseAverage: 0.595,
-		block: 0.275,
+		block: 0.291,
 	},
 	midRange: {
 		pts: 2,
@@ -144,7 +144,7 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		defense: 0.3,
 		defenseInteriorFraction: 0.25,
 		defenseAverage: 0.575,
-		block: 0.093,
+		block: 0.098,
 	},
 	threePointer: {
 		pts: 3,
@@ -159,7 +159,7 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 		defense: 0.15,
 		defenseInteriorFraction: 0,
 		defenseAverage: 0.564,
-		block: 0.028,
+		block: 0.0296,
 	},
 };
 
@@ -262,7 +262,7 @@ export const getProbFt = (compositeRating: CompositeRatings) =>
 	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
 
 // Raising it to a power makes the best players at drawing fouls stand out, like in the NBA. A lot of the efficiency of high scorers comes from free throws.
-const FOUL_FACTOR = 0.69;
+const FOUL_FACTOR = 0.67;
 const FOUL_POWER = 2.8;
 
 export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>

@@ -7,10 +7,10 @@ import { interpolate } from "../../../common/interpolate.ts";
  */
 const AGES = [20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 32, 34, 36];
 const CURRENT = [
-	0.58, 0.6, 0.63, 0.73, 0.87, 0.885, 0.925, 0.965, 0.95, 0.935, 0.915, 0.895,
+	0.58, 0.62, 0.65, 0.74, 0.85, 0.885, 0.925, 0.965, 0.95, 0.935, 0.92, 0.89,
 	0.87,
 ];
-const POTENTIAL = [0.42, 0.4, 0.37, 0.27, 0.13, 0.1, 0.05, 0, 0, 0, 0, 0, 0];
+const POTENTIAL = [0.42, 0.38, 0.35, 0.26, 0.15, 0.1, 0.05, 0, 0, 0, 0, 0, 0];
 
 export const valueCombineOvrPotBasketball = (
 	current: number,

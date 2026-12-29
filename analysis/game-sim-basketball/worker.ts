@@ -3,6 +3,7 @@ import { getAdvancedStats } from "./advancedStats.ts";
 import {
 	emptyStats,
 	PLAYER_STATS,
+	type Absences,
 	type Career,
 	type CareerSeason,
 	type History,
@@ -42,6 +43,9 @@ import {
 const { g, PHASE, player } = zengm;
 
 const NUM_PLAYERS_PER_TEAM = 13;
+
+// Probability of a player not being injured, with default settings. This is from regulars in the careers sections of the scorecard.
+const GAME_AVAILABILITY = 0.9;
 
 const addStats = (total: any, stats: any) => {
 	for (const key of PLAYER_STATS) {
@@ -637,17 +641,11 @@ const nba = async (): Promise<NbaResult> => {
 	};
 };
 
-// Sim a real season, using the ratings in real players leagues. Players are on the team they played the most for, and they miss as many games as in real life.
-const real = async ({
-	league,
-	numGames,
-	settings,
-}: Extract<Task, { type: "real" }>): Promise<LeagueSeason> => {
-	await resetLeague();
-	setGameAttributes({ ...settings, season: league.season });
+// Teams with the real players from this season, using the ratings in real players leagues. Players are on the team they played the most for.
+const makeRealTeams = async (league: LeagueSeason, absences: Absences) => {
+	setGameAttributes({ season: league.season });
 
 	const tids = new Map(league.teams.map((t, i) => [t.id, i]));
-	const realGames = league.teams.map((t) => t.stats.gp);
 
 	// Not everybody has ratings, and in 1955 there was a team that folded
 	const realPlayers = new Map<number, PlayerSeason>();
@@ -675,23 +673,49 @@ const real = async ({
 	const availability = new Map(
 		players.map(({ pid, tid }) => [
 			pid,
-			realPlayers.get(pid)!.stats.gp / realGames[tid]!,
+			absences === "game"
+				? GAME_AVAILABILITY
+				: realPlayers.get(pid)!.stats.gp / league.teams[tid]!.stats.gp,
 		]),
 	);
 
+	return {
+		players,
+		realPlayers,
+		numTeams: teams.size,
+
+		// This is for one game, because different players are available in every game
+		getTeam: (tid: number) => pickActivePlayers(teams.get(tid), availability),
+	};
+};
+
+// Sim a real season
+const real = async ({
+	absences,
+	league,
+	numGames,
+	settings,
+}: Extract<Task, { type: "real" }>): Promise<LeagueSeason> => {
+	await resetLeague();
+	setGameAttributes(settings);
+	const { getTeam, numTeams, players, realPlayers } = await makeRealTeams(
+		league,
+		absences,
+	);
+
 	const tracker = new StatsTracker();
-	for (const matchup of genMatchups(teams.size, numGames)) {
-		const [home, away] = matchup.map((tid) =>
-			pickActivePlayers(teams.get(tid), availability),
-		);
-		tracker.add(simGame(home, away, true));
+	for (const [home, away] of genMatchups(numTeams, numGames)) {
+		tracker.add(simGame(getTeam(home), getTeam(away), true));
 	}
 
 	// Same number of games as the real season, so totals can be compared
 	const simGames = new Map(
 		Array.from(tracker.teams, ([tid, { stats }]) => [tid, stats.gp]),
 	);
-	tracker.scaleGames((tid) => realGames[tid]! / simGames.get(tid)!, players);
+	tracker.scaleGames(
+		(tid) => league.teams[tid]!.stats.gp / simGames.get(tid)!,
+		players,
+	);
 
 	const advancedStats = await tracker.getAdvancedStats(players);
 	return {
@@ -1031,24 +1055,36 @@ const ovr = async ({
 	};
 };
 
+const makeRandomTeams = async () => {
+	const players = await genPlayers();
+	const teams = await makeTeams(players);
+	const availability = new Map(
+		players.map(({ pid }) => [pid, GAME_AVAILABILITY]),
+	);
+	return {
+		numTeams: teams.length,
+		getTeam: (i: number) => pickActivePlayers(teams[i], availability),
+	};
+};
+
 // League averages with different settings, for tendencies.ts
 const tendencies = async ({
+	league,
 	numGames,
 	settings,
-}: {
-	numGames: number;
-	settings: Record<string, unknown>;
-}): Promise<TendenciesResult> => {
+}: Extract<Task, { type: "tendencies" }>): Promise<TendenciesResult> => {
 	await resetLeague();
 	setGameAttributes(settings);
-	const teams = await makeTeams(await genPlayers());
+
+	const { getTeam, numTeams } = league
+		? await makeRealTeams(league, "game")
+		: await makeRandomTeams();
 
 	const total: Record<string, number> = Object.fromEntries(
 		TENDENCIES_STATS.map((key) => [key, 0]),
 	);
-	for (let i = 0; i < numGames; i++) {
-		const [home, away] = shuffle(teams);
-		for (const t of simGame(home, away)) {
+	for (const [home, away] of genMatchups(numTeams, numGames)) {
+		for (const t of simGame(getTeam(home), getTeam(away))) {
 			for (const key of TENDENCIES_STATS) {
 				total[key]! += key === "gp" ? 1 : t.stat[key];
 			}

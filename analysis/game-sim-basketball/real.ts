@@ -579,6 +579,7 @@ const getSeasonsSection = (
 	})),
 	notes: [
 		"The NBA line starts when the stat was first recorded. Before 1974 the number of possessions is estimated.",
+		"Everywhere else in this part, players miss as many games as in real life. But here they miss about 10%, like in the game, because this is about what users will see.",
 	],
 });
 
@@ -680,9 +681,14 @@ const getRookiesSection = (
 	};
 };
 
+/**
+ * @param sims Every season, when players miss as many games as in real life.
+ * @param averageSims Same, but when they miss as many games as they usually do in the game. For league averages.
+ */
 export const getRealSections = (
 	nba: NbaResult,
 	sims: LeagueSeason[],
+	averageSims: LeagueSeason[],
 ): Section[] => {
 	const pairs = nba.seasons.map((real, i) => [real, sims[i]!] as const);
 	const teams = pairs.flatMap(([real, sim]) => getTeamRows(real, sim));
@@ -724,6 +730,6 @@ export const getRealSections = (
 		),
 		getRookiesSection(players, nba.seasons),
 		getTalentSection(players, nba.seasons),
-		getSeasonsSection(nba.seasons, sims),
+		getSeasonsSection(nba.seasons, averageSims),
 	];
 };

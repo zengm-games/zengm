@@ -766,7 +766,7 @@ class GameSim extends GameSimBase {
 	}
 
 	probNonShootingFoul() {
-		let probability = 0.08;
+		let probability = 0.079;
 		const defensiveLead =
 			this.team[this.d].stat.pts - this.team[this.o].stat.pts;
 
@@ -2040,12 +2040,12 @@ class GameSim extends GameSimBase {
 		} else {
 			blocked = false;
 
-			// 0.46 is the fouling composite rating of an average team
+			// 0.45 is the fouling composite rating of an average team
 			let foulFactor =
 				getShootingFoulFactor(p.compositeRating) *
 				this.intensity.foulRate *
 				g.get("foulRateFactor") *
-				(this.team[this.d].compositeRating.fouling / 0.46);
+				(this.team[this.d].compositeRating.fouling / 0.45);
 
 			if (this.allStarGame) {
 				foulFactor *= 0.4;

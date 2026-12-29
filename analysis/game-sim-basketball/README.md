@@ -39,12 +39,16 @@ The weight of `tp` in player ovr gets multiplied by the 3 point tendency setting
 ## Tendencies
 
     node analysis/game-sim-basketball/tendencies.ts
+    node analysis/game-sim-basketball/tendencies.ts --real
 
-This finds the tendency settings for every NBA season, by changing them until random players leagues have the same averages as the NBA. It writes them to `src/ui/views/Settings/gameSimPresets.ts` and `../bbgm-rosters/manual/play-style-adjustments.csv`. Then run the scripts in bbgm-rosters to update real players leagues. It takes about 5 minutes with 8 CPU cores.
+This finds the tendency settings for every NBA season, by changing them until the league averages are the same as in the NBA. There are two versions, because the same settings don't work for both. For example, players in the 1950s were 2 inches shorter than random players, so they get fewer blocks and free throws. Each one takes about 5 minutes with 8 CPU cores.
+
+- The first command is for random players leagues. It writes `src/ui/views/Settings/gameSimPresets.ts`, which users can pick from in the settings.
+- `--real` is for real players leagues. It sims each season with its real players, who miss about as many games as they do in the game, and writes `../bbgm-rosters/manual/play-style-adjustments.csv`. Then run the scripts in bbgm-rosters to update the files in the `data` folder.
 
 - Run it again for all seasons after any change that affects league averages. First check in the scorecard that the default settings are still like recent NBA seasons.
-- After a new season ends, run it for just that season, like `tendencies.ts 2027`. Before that, add how many mid-range shots there were to `MID_RANGE_PERCENT`.
-- With real players, averages are only right if their ratings are on the same scale as random players in every season.
+- After a new season ends, run both for just that season, like `tendencies.ts 2027`. Before that, add how many mid-range shots there were to `MID_RANGE_PERCENT`.
+- `--real` uses the real player ratings from the `data` folder, so run it again when those change.
 - Shot locations are only available since 1998, so before that it assumes teams took as many mid-range shots as in 1998-2007.
 - The NBA didn't count turnovers before 1971, or steals, blocks, and offensive rebounds before 1974. For those it uses the settings from the first 3 seasons that have them.
 - Free throws are matched, but not fouls. From 1973 to 1985 there were about 2-4.5 more fouls per game in the NBA.
@@ -67,7 +71,7 @@ PER only counts a little on purpose. At the same ovr, players with a higher PER 
 - Except in the careers sections, there are no injuries, and random players leagues are always newly generated.
 - In the careers sections, NBA numbers are from players drafted from 1989 to 2008, so their careers are basically over, or from the last 20 seasons. Some numbers are for 5 drafts or 10 seasons at a time, and then the NBA range is too.
 - Careers are random, so even with 4 leagues the lines in the charts are a bit bumpy. For the NBA they are even more bumpy, like there are only 20 #1 picks.
-- In the real section, players are on the team they played the most for, and they miss as many games as in real life. Real results include luck, so the best real teams should look a bit worse in the game.
+- In the real section, players are on the team they played the most for, and they miss as many games as in real life (except for league averages, where it's as many as in the game). Real results include luck, so the best real teams should look a bit worse in the game.
 - Each real season is simmed for 164 games per team. The luck that's left has an SD of 0.6 for the BPM of a regular, and 1.1 for the MOV of a team.
 - In the real section, ratings are made by `src/3-model/ratings` in bbgm-rosters. After changing game sim or ovr they have to be made again, otherwise real players are still rated for the old sim.
 
@@ -81,6 +85,7 @@ PER only counts a little on purpose. At the same ovr, players with a higher PER 
 - `charts.ts`: draws the big charts
 - `ovr.ts`: finds the ovr formulas
 - `tendencies.ts`: finds the settings for each NBA season
+- `tendencyFiles.ts`: reads and writes the files with those settings
 - `value.ts`: finds how much ovr, pot, age, and PER matter for player value
 - `pool.ts`: starts the threads
 - `bundle.ts`: bundles the code from src

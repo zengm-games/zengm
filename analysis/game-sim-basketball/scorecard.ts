@@ -32,6 +32,7 @@ import {
 	type SectionGroup,
 } from "./section.ts";
 import type {
+	Absences,
 	History,
 	LeagueSeason,
 	MarginResult,
@@ -59,6 +60,9 @@ const FIRST_SEASON_PLAYOFFS = 1980;
 
 // Twice as many as in a real season, so there's less luck
 const NUM_GAMES_REAL = 164;
+
+// League averages have a lot less luck than players and teams
+const NUM_GAMES_REAL_AVERAGES = 40;
 
 // Enough for at least 5 draft classes with complete careers
 const MIN_CAREER_SEASONS = 25;
@@ -481,17 +485,21 @@ const main = async (pool: Pool) => {
 				),
 			)
 		: [];
-	const real = has("real")
-		? nba.seasons.map((league) =>
-				run<LeagueSeason>({
-					type: "real",
-					seed: seed + league.season,
-					league,
-					settings: nba.settings[league.season]!,
-					numGames: scale(NUM_GAMES_REAL),
-				}),
-			)
-		: [];
+	const simRealSeasons = (absences: Absences, numGames: number) =>
+		has("real")
+			? nba.seasons.map((league) =>
+					run<LeagueSeason>({
+						type: "real",
+						seed: seed + league.season,
+						league,
+						absences,
+						settings: nba.settings[league.season]!,
+						numGames: scale(numGames),
+					}),
+				)
+			: [];
+	const real = simRealSeasons("real", NUM_GAMES_REAL);
+	const realAverages = simRealSeasons("game", NUM_GAMES_REAL_AVERAGES);
 
 	const randomSections: Section[] = [];
 	if (has("league")) {
@@ -532,7 +540,11 @@ const main = async (pool: Pool) => {
 		{
 			title: "Real players",
 			sections: has("real")
-				? getRealSections(nba, await Promise.all(real))
+				? getRealSections(
+						nba,
+						await Promise.all(real),
+						await Promise.all(realAverages),
+					)
 				: [],
 		},
 		{

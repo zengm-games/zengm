@@ -38,13 +38,13 @@ for (let i = 0; i < N; i++) {
 console.log(`const VALUE_BY_PICK = ${JSON.stringify(sums.map(sum => helpers.localeParseFloat(sum.toFixed(1))).slice(0, 60))};\nconst VALUE_UNDRAFTED = ${sums[63].toFixed(1)};`);
 */
 const VALUE_BY_PICK = [
-	64, 60.6, 58.7, 57.3, 56.2, 55.3, 54.5, 53.8, 53.1, 52.5, 52, 51.5, 51, 50.6,
-	50.1, 49.7, 49.3, 48.9, 48.6, 48.2, 47.8, 47.5, 47.2, 46.8, 46.5, 46.2, 45.9,
-	45.6, 45.3, 45, 44.7, 44.4, 44.1, 43.9, 43.6, 43.3, 43, 42.7, 42.5, 42.2,
-	41.9, 41.6, 41.3, 41, 40.7, 40.4, 40.1, 39.8, 39.5, 39.2, 38.9, 38.5, 38.2,
-	37.8, 37.5, 37.1, 36.7, 36.3, 35.8, 35.4,
+	63.9, 60.5, 58.7, 57.3, 56.1, 55.2, 54.4, 53.7, 53.1, 52.5, 52, 51.5, 51,
+	50.6, 50.1, 49.7, 49.3, 48.9, 48.6, 48.2, 47.9, 47.5, 47.2, 46.9, 46.5, 46.2,
+	45.9, 45.6, 45.3, 45, 44.7, 44.5, 44.2, 43.9, 43.6, 43.3, 43, 42.8, 42.5,
+	42.2, 41.9, 41.6, 41.3, 41.1, 40.8, 40.5, 40.2, 39.9, 39.6, 39.3, 38.9, 38.6,
+	38.2, 37.9, 37.5, 37.2, 36.7, 36.3, 35.9, 35.4,
 ];
-const VALUE_UNDRAFTED = 33;
+const VALUE_UNDRAFTED = 33.1;
 
 /*
 Like VALUE_BY_PICK, but pooling many draft classes together, so the top end includes players better than the best player in a typical draft class. Each row is [fraction of draft prospects who are better, value]. Run this script in the worker console in a random players league (30 teams) to get the data:
@@ -60,44 +60,44 @@ quantiles = [0.0001, 0.0002, 0.0003, 0.0005, 0.0007, 0.001, 0.0015, 0.002, 0.003
 console.log(`const VALUE_BY_QUANTILE = ${JSON.stringify(quantiles.map(q => [q, helpers.localeParseFloat(values[Math.round(q * values.length) - 1].toFixed(1))]))};`);
 */
 const VALUE_BY_QUANTILE: [number, number][] = [
-	[0.0001, 77.2],
-	[0.0002, 74.2],
-	[0.0003, 73.2],
+	[0.0001, 76.7],
+	[0.0002, 75.1],
+	[0.0003, 73.9],
 	[0.0005, 72.2],
 	[0.0007, 71.2],
 	[0.001, 70.2],
 	[0.0015, 69.2],
 	[0.002, 68.2],
 	[0.003, 67.2],
-	[0.005, 65.9],
+	[0.005, 65.7],
 	[0.007, 64.8],
-	[0.01, 63.3],
-	[0.02, 61.2],
-	[0.03, 59.3],
-	[0.05, 57.3],
-	[0.07, 55.9],
-	[0.1, 54.2],
-	[0.15, 52.1],
+	[0.01, 63.5],
+	[0.02, 61.1],
+	[0.03, 59.5],
+	[0.05, 57.2],
+	[0.07, 55.8],
+	[0.1, 54.1],
+	[0.15, 51.9],
 	[0.2, 50.2],
 	[0.25, 48.9],
-	[0.3, 47.7],
+	[0.3, 47.8],
 	[0.35, 46.6],
-	[0.4, 45.3],
-	[0.45, 44.3],
-	[0.5, 43.3],
-	[0.55, 42.3],
-	[0.6, 41.3],
-	[0.65, 40.2],
+	[0.4, 45.6],
+	[0.45, 44.5],
+	[0.5, 43.5],
+	[0.55, 42.6],
+	[0.6, 41.6],
+	[0.65, 40.6],
 	[0.7, 39.2],
 	[0.75, 38.1],
-	[0.8, 36.9],
-	[0.85, 35.2],
-	[0.9, 33.2],
-	[0.93, 31.9],
-	[0.95, 30.1],
-	[0.97, 27.9],
-	[0.98, 26.9],
-	[0.99, 23.9],
+	[0.8, 36.8],
+	[0.85, 35.6],
+	[0.9, 33.6],
+	[0.93, 31.8],
+	[0.95, 30.6],
+	[0.97, 28.6],
+	[0.98, 26.8],
+	[0.99, 24.6],
 ];
 
 /*
@@ -112,7 +112,7 @@ const average = Math.sumPrecise(ovrs) / ovrs.length;
 const sd = Math.sqrt(Math.sumPrecise(ovrs.map(ovr => (ovr - average) ** 2)) / ovrs.length);
 console.log(`const PROSPECT_OVR = { average: ${average.toFixed(1)}, sd: ${sd.toFixed(1)} };`);
 */
-const PROSPECT_OVR = { average: 39.2, sd: 8 };
+const PROSPECT_OVR = { average: 39.3, sd: 8 };
 
 // For the "career" setting, only seasons with ovr above this count towards a player's career value, so that hanging around the end of the bench for a long time doesn't count for much. About a fifth of real player seasons are below this, and most real free agents are too.
 const REPLACEMENT_OVR = 43;

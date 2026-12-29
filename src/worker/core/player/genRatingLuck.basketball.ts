@@ -20,13 +20,18 @@ export const ratingKeysNotHgt: RatingKeyNotHgt[] = groups.flat();
  *
  * @param overall Correlation of ratings in different groups, 0 to 1.
  * @param group Correlation of ratings in the same group, 0 to 1. Must be at least as high as overall.
+ * @param overallNumber The random number that all ratings share. If it's not from a normal distribution, it still needs an average of 0 and a standard deviation of 1.
  */
-const genRatingLuck = (overall: number, group: number) => {
+const genRatingLuck = (
+	overall: number,
+	group: number,
+	overallNumber: number = realGauss(),
+) => {
 	const overallWeight = Math.sqrt(overall);
 	const groupWeight = Math.sqrt(group - overall);
 	const ratingWeight = Math.sqrt(1 - group);
 
-	const overallLuck = overallWeight * realGauss();
+	const overallLuck = overallWeight * overallNumber;
 
 	const output = {} as Record<RatingKeyNotHgt, number>;
 	for (const keys of groups) {

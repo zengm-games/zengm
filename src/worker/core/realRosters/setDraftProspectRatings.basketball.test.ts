@@ -6,6 +6,7 @@ import type {
 } from "../../../common/types.ts";
 import { getAverageProgsBetween } from "../player/averageProgs.basketball.ts";
 import { ratingKeysNotHgt } from "../player/genRatingLuck.basketball.ts";
+import { getRawOvr } from "../player/ovr.basketball.ts";
 import getLeague from "./getLeague.ts";
 import loadDataBasketball from "./loadData.basketball.ts";
 
@@ -40,7 +41,7 @@ const getPlayer = async (
 const withoutSeason = ({ season, ...ratings }: { season?: number }) => ratings;
 
 describe("draft prospect ratings", () => {
-	test("rookie season, minus the average progs for one year", async () => {
+	test("rookie season, minus average progs and some luck", async () => {
 		const { bios, ratings } = await loadDataBasketball();
 		const rookie = ratings.find((row) => row.slug === lebron)!;
 		const age = rookie.season - bios[lebron]!.bornYear;
@@ -48,13 +49,51 @@ describe("draft prospect ratings", () => {
 		const p = await getPlayer(lebron, {});
 		assert.strictEqual(p.draft.year, 2003);
 		assert.strictEqual(p.ratings[0].hgt, rookie.hgt);
-		for (const key of ratingKeysNotHgt) {
-			assert.strictEqual(
+
+		// He was a lot better than most rookies, so some of that was probably luck. It's the same for every rating, except for rounding.
+		const luck = ratingKeysNotHgt.map(
+			(key) =>
+				rookie[key] +
+				getAverageProgsBetween(key, age, age - 1) -
 				p.ratings[0][key],
-				Math.round(rookie[key] + getAverageProgsBetween(key, age, age - 1)),
-				key,
-			);
-		}
+		);
+		assert(Math.min(...luck) > 0);
+		assert(Math.max(...luck) < 3);
+		assert(Math.max(...luck) - Math.min(...luck) <= 1);
+	});
+
+	test("prospects are closer to each other than rookies", async () => {
+		const { bios, ratings } = await loadDataBasketball();
+		const firstSeasons = new Map(
+			ratings.toReversed().map((row) => [row.slug, row]),
+		);
+		const players = (await getPlayers({})).filter(
+			(p) =>
+				p.draft.year === 2003 &&
+				firstSeasons.get(p.srID!)?.season === p.draft.year + 1,
+		);
+
+		const getOvrs = (p: (typeof players)[number]) => {
+			const rookie = firstSeasons.get(p.srID!)!;
+			const age = rookie.season - bios[p.srID!]!.bornYear;
+			const withoutProgs = { ...rookie };
+			for (const key of ratingKeysNotHgt) {
+				withoutProgs[key] += getAverageProgsBetween(key, age, age - 1);
+			}
+			return {
+				before: getRawOvr(withoutProgs),
+				after: getRawOvr(p.ratings[0]),
+			};
+		};
+		const spread = (values: number[]) =>
+			Math.max(...values) - Math.min(...values);
+
+		const ovrs = players.map(getOvrs);
+		assert(ovrs.length > 30);
+		assert(
+			spread(ovrs.map((row) => row.after)) <
+				spread(ovrs.map((row) => row.before)) - 1,
+		);
 	});
 
 	test("already from the draft for upcoming prospects, so no change", async () => {

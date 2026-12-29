@@ -21,7 +21,8 @@ let changeDistributions: Record<
 > = {};
 let prevTpFactor = 1;
 
-const getOvrChangeDistribution = (age: number) => {
+// How much does ovr change when a player turns this age? See getChangeDistribution.
+export const getOvrChangeDistribution = (age: number) => {
 	const tpFactor = getThreePointImportance();
 	if (tpFactor !== prevTpFactor) {
 		weights.tp = tpFactor * OVR_WEIGHTS.tp.weight;

@@ -23,14 +23,21 @@ const maxDeclareLuck = bySport({
 	hockey: 50,
 });
 
-// For default values of draftAges, output is defaultFractionPerYear
+// Up to this many years between the youngest and oldest prospects, use defaultFractionPerYear
+const maxDefaultAgeGap = bySport({
+	baseball: 3,
+	basketball: 4,
+	football: 3,
+	hockey: 3,
+});
+
+// For default values of draftAges, output is defaultFractionPerYear, except in baseball
 const getFractionPerYear = (ageGap: number) => {
 	if (ageGap === 0) {
 		return 1;
 	}
 
-	// For small number of years, just do default - this handles the defaults for all sports currently
-	if (ageGap <= 3) {
+	if (ageGap <= maxDefaultAgeGap) {
 		return defaultFractionPerYear;
 	}
 

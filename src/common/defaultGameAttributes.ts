@@ -550,7 +550,7 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 	],
 	draftLotteryCustomNumPicks: 4,
 	numDraftRounds: 2,
-	draftAges: [19, 22],
+	draftAges: [19, 23],
 	defaultStadiumCapacity: DEFAULT_STADIUM_CAPACITY,
 	playersRefuseToNegotiate: true,
 	allStarGame: 0.7,

@@ -13,8 +13,10 @@ import player from "../player/index.ts";
 import { getAverageProgsBetween } from "../player/averageProgs.basketball.ts";
 import { ratingKeysNotHgt } from "../player/genRatingLuck.basketball.ts";
 import genRatings from "../player/genRatings.basketball.ts";
-import ovr from "../player/ovr.basketball.ts";
-import potBasketball from "../player/pot.basketball.ts";
+import ovr, { getRawOvr } from "../player/ovr.basketball.ts";
+import potBasketball, {
+	getOvrChangeDistribution,
+} from "../player/pot.basketball.ts";
 import type { Basketball } from "./loadData.basketball.ts";
 
 /*
@@ -36,11 +38,11 @@ for (let i = 0; i < N; i++) {
 console.log(`const VALUE_BY_PICK = ${JSON.stringify(sums.map(sum => helpers.localeParseFloat(sum.toFixed(1))).slice(0, 60))};\nconst VALUE_UNDRAFTED = ${sums[63].toFixed(1)};`);
 */
 const VALUE_BY_PICK = [
-	65.9, 63, 61.3, 60, 59.1, 58.3, 57.5, 56.9, 56.3, 55.8, 55.3, 54.8, 54.3,
-	53.9, 53.5, 53.1, 52.7, 52.4, 52, 51.7, 51.3, 51, 50.6, 50.3, 50, 49.7, 49.4,
-	49.1, 48.8, 48.5, 48.2, 47.9, 47.6, 47.3, 47, 46.7, 46.4, 46.1, 45.8, 45.5,
-	45.2, 44.9, 44.5, 44.2, 43.9, 43.6, 43.3, 42.9, 42.6, 42.2, 41.8, 41.5, 41.1,
-	40.7, 40.3, 39.8, 39.4, 38.9, 38.4, 37.8,
+	67.9, 64.2, 62.2, 60.8, 59.7, 58.7, 57.9, 57.2, 56.5, 55.9, 55.4, 54.9, 54.4,
+	53.9, 53.5, 53.1, 52.7, 52.3, 51.9, 51.5, 51.2, 50.9, 50.5, 50.2, 49.9, 49.5,
+	49.2, 48.9, 48.6, 48.3, 48, 47.7, 47.4, 47.1, 46.8, 46.5, 46.2, 45.9, 45.6,
+	45.3, 45, 44.7, 44.3, 44, 43.7, 43.4, 43.1, 42.7, 42.4, 42, 41.7, 41.3, 40.9,
+	40.5, 40.1, 39.7, 39.3, 38.8, 38.3, 37.8,
 ];
 const VALUE_UNDRAFTED = 35.2;
 
@@ -58,45 +60,59 @@ quantiles = [0.0001, 0.0002, 0.0003, 0.0005, 0.0007, 0.001, 0.0015, 0.002, 0.003
 console.log(`const VALUE_BY_QUANTILE = ${JSON.stringify(quantiles.map(q => [q, helpers.localeParseFloat(values[Math.round(q * values.length) - 1].toFixed(1))]))};`);
 */
 const VALUE_BY_QUANTILE: [number, number][] = [
-	[0.0001, 76.4],
-	[0.0002, 75],
-	[0.0003, 74],
-	[0.0005, 72.8],
-	[0.0007, 72.2],
-	[0.001, 71.4],
-	[0.0015, 70.4],
-	[0.002, 69.8],
-	[0.003, 68.8],
-	[0.005, 67.4],
-	[0.007, 66.4],
-	[0.01, 65.4],
-	[0.02, 63.4],
-	[0.03, 62],
-	[0.05, 60.4],
-	[0.07, 58.8],
+	[0.0001, 82.4],
+	[0.0002, 80],
+	[0.0003, 79],
+	[0.0005, 77.4],
+	[0.0007, 76.4],
+	[0.001, 75.4],
+	[0.0015, 73.8],
+	[0.002, 72.8],
+	[0.003, 71.4],
+	[0.005, 69.4],
+	[0.007, 68.4],
+	[0.01, 67.4],
+	[0.02, 64.4],
+	[0.03, 63],
+	[0.05, 60.9],
+	[0.07, 59.4],
 	[0.1, 57.4],
 	[0.15, 55.4],
-	[0.2, 53.4],
+	[0.2, 53.9],
 	[0.25, 52.4],
-	[0.3, 51.4],
-	[0.35, 50],
-	[0.4, 49],
-	[0.45, 48],
-	[0.5, 47],
-	[0.55, 45.8],
+	[0.3, 51.1],
+	[0.35, 49.9],
+	[0.4, 48.9],
+	[0.45, 47.8],
+	[0.5, 46.8],
+	[0.55, 45.4],
 	[0.6, 44.4],
-	[0.65, 43.4],
-	[0.7, 42.4],
-	[0.75, 41],
+	[0.65, 43.3],
+	[0.7, 42.2],
+	[0.75, 40.9],
 	[0.8, 39.4],
-	[0.85, 38],
-	[0.9, 35.4],
-	[0.93, 33.8],
-	[0.95, 32.4],
-	[0.97, 30],
-	[0.98, 28.4],
-	[0.99, 26],
+	[0.85, 37.9],
+	[0.9, 35.8],
+	[0.93, 33.9],
+	[0.95, 32.3],
+	[0.97, 29.9],
+	[0.98, 28.9],
+	[0.99, 25.9],
 ];
+
+/*
+Average and standard deviation of the ovr of random draft prospects.
+
+let ovrs = [];
+for (let i = 0; i < 1000; i++) {
+	const players = await draft.genPlayersWithoutSaving(g.get("season"), 1, []);
+	ovrs.push(...players.map(p => p.ratings.at(-1).ovr));
+}
+const average = Math.sumPrecise(ovrs) / ovrs.length;
+const sd = Math.sqrt(Math.sumPrecise(ovrs.map(ovr => (ovr - average) ** 2)) / ovrs.length);
+console.log(`const PROSPECT_OVR = { average: ${average.toFixed(1)}, sd: ${sd.toFixed(1)} };`);
+*/
+const PROSPECT_OVR = { average: 39.2, sd: 8 };
 
 // For the "career" setting, only seasons with ovr above this count towards a player's career value, so that hanging around the end of the bench for a long time doesn't count for much. About a fifth of real player seasons are below this, and most real free agents are too.
 const REPLACEMENT_OVR = 43;
@@ -392,7 +408,37 @@ const getWeights = (realDraftRatings: RealDraftRatingsSetting) => {
 	return weights;
 };
 
-// Real ratings start with a player's first season in the league, which is after he already had some progs since the draft. So subtract the average progs for those ages.
+// Change all ratings except hgt by the same amount. This doesn't round or limit them.
+const shiftRatings = (ratings: Record<RatingKey, number>, amount: number) => {
+	const output = { ...ratings };
+	for (const key of ratingKeysNotHgt) {
+		output[key] += amount;
+	}
+	return output;
+};
+
+/**
+ * How much of a player's ovr is probably from good (or bad) luck in his progs since the draft?
+ *
+ * A very good rookie was probably already a good prospect, and probably also got some luck after the draft. The more luck matters compared to how different prospects are, the more of it was luck.
+ */
+const getExpectedLuck = (
+	ovrWithoutAverageProgs: number,
+	ratingsAge: number,
+	draftAge: number,
+) => {
+	let luckVariance = 0;
+	for (let age = draftAge + 1; age <= ratingsAge; age++) {
+		luckVariance += getOvrChangeDistribution(age).variance;
+	}
+
+	return (
+		(luckVariance / (luckVariance + PROSPECT_OVR.sd ** 2)) *
+		(ovrWithoutAverageProgs - PROSPECT_OVR.average)
+	);
+};
+
+// Real ratings start with a player's first season in the league, which is after he already had some progs since the draft. So subtract the average progs for those ages, and the luck he probably had. Without the luck part, real draft classes would be too good, because they'd get new luck in this league on top of what they already had in real life.
 const undoProgs = (
 	ratings: Record<RatingKey, number>,
 	ratingsAge: number,
@@ -403,12 +449,22 @@ const undoProgs = (
 		return;
 	}
 
+	const withoutAverageProgs = { ...ratings };
 	for (const key of ratingKeysNotHgt) {
-		ratings[key] = player.limitRating(
-			Math.round(
-				ratings[key] + getAverageProgsBetween(key, ratingsAge, draftAge),
-			),
+		withoutAverageProgs[key] += getAverageProgsBetween(
+			key,
+			ratingsAge,
+			draftAge,
 		);
+	}
+
+	const rawOvr = getRawOvr(withoutAverageProgs);
+	const ovrPerPoint = getRawOvr(shiftRatings(withoutAverageProgs, 1)) - rawOvr;
+	const luck = getExpectedLuck(rawOvr, ratingsAge, draftAge);
+
+	const atDraft = shiftRatings(withoutAverageProgs, -luck / ovrPerPoint);
+	for (const key of ratingKeysNotHgt) {
+		ratings[key] = player.limitRating(Math.round(atDraft[key]));
 	}
 };
 

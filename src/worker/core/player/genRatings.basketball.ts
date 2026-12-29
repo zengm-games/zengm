@@ -39,6 +39,20 @@ const RATING_INFO: Record<
 const OVERALL_CORRELATION = 0.15;
 const GROUP_CORRELATION = 0.45;
 
+/**
+ * How talented a prospect is overall. Like realGauss, the average is 0 and the standard deviation is 1, but there's a longer tail at the top. So most prospects are close to each other, and sometimes there's a special one who will probably be a star, like in real draft classes.
+ */
+const genTalent = () => {
+	// Exponential distributions have an average and standard deviation of 1. With fewer of them, the tail is longer.
+	const NUM_EXPONENTIALS = 4;
+
+	let sum = 0;
+	for (let i = 0; i < NUM_EXPONENTIALS; i++) {
+		sum -= Math.log(1 - Math.random());
+	}
+	return (sum - NUM_EXPONENTIALS) / Math.sqrt(NUM_EXPONENTIALS);
+};
+
 const genRatings = (
 	season: number,
 	scoutingLevel: number,
@@ -56,7 +70,11 @@ const genRatings = (
 	const hgt = hgtOverride ?? heightToRating(wingspanAdjust);
 	heightInInches = Math.round(heightInInches);
 
-	const luck = genRatingLuck(OVERALL_CORRELATION, GROUP_CORRELATION);
+	const luck = genRatingLuck(
+		OVERALL_CORRELATION,
+		GROUP_CORRELATION,
+		genTalent(),
+	);
 	const insideLuck = realGauss();
 
 	const getRating = (key: RatingKeyNotHgt) => {

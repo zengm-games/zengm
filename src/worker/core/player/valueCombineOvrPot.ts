@@ -1,8 +1,14 @@
+import { valueCombineOvrPotBasketball } from "./valueCombineOvrPot.basketball.ts";
+
 const valueCombineOvrPot = (
 	current: number,
 	potential: number,
 	age: number,
 ) => {
+	if (__SPORT === "basketball") {
+		return valueCombineOvrPotBasketball(current, potential, age);
+	}
+
 	// Coefficients influenced by analysis from nicidob:
 	// "I built my little statistical OVR measure. Then grouped by age. And got the average sOVR for the following 4 player years. Then just did a regression tree from [pot, ovr] (if both exist) to see how to get that sOVR"
 	if (age <= 19) {

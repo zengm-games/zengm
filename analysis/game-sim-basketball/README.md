@@ -45,6 +45,14 @@ This finds the tendency settings for every NBA season, by changing them until ra
 - The NBA didn't count turnovers before 1971, or steals, blocks, and offensive rebounds before 1974. For those it uses the settings from the first 3 seasons that have them.
 - Free throws are matched, but not fouls. From 1973 to 1985 there were about 2-4.5 more fouls per game in the NBA.
 
+## Player value
+
+    node analysis/game-sim-basketball/value.ts
+
+This plays 6 random players leagues for 30 seasons each, to find out what players are worth over the next 4 seasons, depending on their ovr, pot, and age. It prints the numbers to put in `src/worker/core/player/valueCombineOvrPot.basketball.ts` and `src/worker/core/player/adjustOvrForStats.basketball.ts`. It takes about 8 minutes with 6 threads. Run it again after any change to progs, draft prospects, or ovr. Then also update the tables in `src/worker/core/realRosters/setDraftProspectRatings.ts`, see the comments there.
+
+PER only counts a little on purpose. At the same ovr, players with a higher PER don't help a new team win more.
+
 ## How to read the scorecard
 
 - "±" is one standard error. Ignore differences smaller than about 2 of those.
@@ -61,6 +69,7 @@ This finds the tendency settings for every NBA season, by changing them until ra
 - `scorecard.ts`: starts everything, and decides what goes in the results
 - `ovr.ts`: finds the ovr formulas
 - `tendencies.ts`: finds the settings for each NBA season
+- `value.ts`: finds how much ovr, pot, age, and PER matter for player value
 - `pool.ts`: starts the threads
 - `bundle.ts`: bundles the code from src
 - `worker.ts`: sims games, in multiple threads

@@ -622,6 +622,7 @@ const toCareerSeasons = (
 			team: getTeam(teamRows.toSorted((a, b) => b.min - a.min)[0]),
 			gp: scale * sum((row) => row.gp),
 			min: scale * min,
+			per: sum((row) => (row.per ?? 0) * row.min) / min,
 			bpm: sum((row) => ((row.obpm ?? 0) + (row.dbpm ?? 0)) * row.min) / min,
 			vorp: scale * sum((row) => row.vorp ?? 0),
 		});

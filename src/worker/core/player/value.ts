@@ -1,3 +1,4 @@
+import { adjustOvrForStatsBasketball } from "./adjustOvrForStats.basketball.ts";
 import fuzzRating from "./fuzzRating.ts";
 import { g } from "../../util/index.ts";
 import type { PlayerWithoutKey } from "../../../common/types.ts";
@@ -11,8 +12,7 @@ import { last } from "../../../common/utils.ts";
  * is similar in scale to the overall and potential ratings of players (0-100), but it is based
  * on stats in addition to ratings. The main components are:
  *
- * 1. Recent stats: Avg of last 2 seasons' PER if min > 2000. Otherwise, scale by min / 2000 and
- *     use ratings to estimate the rest.
+ * 1. Current ability: Mostly ovr. In basketball, recent stats count a little too.
  * 2. Potential for improvement (or risk for decline): Based on age and potential rating.
  *
  * @memberOf core.player
@@ -79,51 +79,9 @@ const value = (
 		pot = pot - options.ovrMean + defaultOvrMean;
 	}
 
-	// From linear regression OVR ~ PER
-	const slope = 1.531;
-	const intercept = 31.693;
-
-	// 1. Account for stats (and current ratings if not enough stats)
-	const ps = p.stats.filter((playerStats) => !playerStats.playoffs);
-	let current = ovr;
-
-	// No stats at all? Just look at ratings more, then.
-	const ps1 = ps.at(-1); // Most recent stats
-	if (__SPORT === "basketball" && ps1) {
-		// PER may be undefined for exhibition game players from old historical seasons. See ps2 check below too. Missing min is treated as no minutes played
-		const per1 = ps1.per;
-		const min1 = ps1.min ?? 0;
-		if (per1 !== undefined) {
-			if (ps.length === 1 || min1 >= 2000) {
-				// Only one year of stats
-				current = intercept + slope * per1;
-
-				if (min1 < 2000) {
-					current = (current * min1) / 2000 + ovr * (1 - min1 / 2000);
-				}
-			} else {
-				// Two most recent seasons
-				const ps2 = ps.at(-2)!;
-				const per2 = ps2.per;
-				const min2 = ps2.min ?? 0;
-
-				if (per2 !== undefined) {
-					if (min1 + min2 > 0) {
-						current =
-							intercept + (slope * (per1 * min1 + per2 * min2)) / (min1 + min2);
-
-						if (min1 + min2 < 2000) {
-							current =
-								(current * (min1 + min2)) / 2000 +
-								ovr * (1 - (min1 + min2) / 2000);
-						}
-					}
-				}
-			}
-
-			current = 0.8 * ovr + 0.2 * current; // Include some part of the ratings
-		}
-	}
+	// 1. Account for stats
+	let current =
+		__SPORT === "basketball" ? adjustOvrForStatsBasketball(ovr, p.stats) : ovr;
 
 	// 2. Potential
 	let potential = pot;

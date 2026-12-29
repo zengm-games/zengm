@@ -180,6 +180,7 @@ export type CareerSeason = {
 	// For NBA seasons with fewer than 82 games, everything here is scaled up to 82
 	gp: number;
 	min: number;
+	per: number;
 	bpm: number;
 	vorp: number;
 };

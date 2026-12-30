@@ -140,16 +140,12 @@ const DailySchedule = ({
 									});
 
 									let playersUpcoming: [any, any] | undefined;
-									if (topPlayers.type === "byGid") {
-										playersUpcoming = topPlayers.playersByGid[game.gid];
-									} else {
-										const x0 = topPlayers.playersByTid[game.teams[0].tid];
-										const x1 = topPlayers.playersByTid[game.teams[1].tid];
+									const x0 = topPlayers.playersByTid[game.teams[0].tid];
+									const x1 = topPlayers.playersByTid[game.teams[1].tid];
 
-										// Undefined for ASG
-										if (x0 && x1) {
-											playersUpcoming = [x0[0], x1[0]];
-										}
+									// Undefined for ASG
+									if (x0 && x1) {
+										playersUpcoming = [x0[0], x1[0]];
 									}
 
 									return (

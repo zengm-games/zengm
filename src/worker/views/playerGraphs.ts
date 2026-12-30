@@ -5,13 +5,12 @@ import {
 	RATINGS,
 } from "../../common/constants.ts";
 import { idb } from "../db/index.ts";
-import { g, helpers } from "../util/index.ts";
+import { g } from "../util/index.ts";
 import type {
 	UpdateEvents,
 	ViewInput,
 	PlayerStatType,
 } from "../../common/types.ts";
-import { POS_NUMBERS } from "../../common/constants.baseball.ts";
 import { maxBy } from "../../common/utils.ts";
 import {
 	getStats,
@@ -112,39 +111,6 @@ const getPlayerStats = async (
 			if (p.ratings) {
 				p.ratings = maxBy(p.ratings, (row) => row.ovr);
 			}
-		}
-	}
-
-	// HACKY! Sum up fielding stats, rather than by position
-	if (isSport("baseball") && statTypePlus === "fielding") {
-		for (const p of players) {
-			// Ignore DH games played, so that filtering on GP in the Player Graphs UI does something reasonable. Otherwise DHs with 0 fielding stats appear in all the fielding graphs.
-			const dhIndex = POS_NUMBERS.DH - 1;
-			p.stats.gp = 0;
-			for (let i = 0; i < p.stats.gpF.length; i++) {
-				if (i !== dhIndex && p.stats.gpF[i] !== undefined) {
-					p.stats.gp += p.stats.gpF[i];
-				}
-			}
-
-			// Sum up stats
-			for (const stat of statKeys) {
-				if (Array.isArray(p.stats[stat])) {
-					let sum = 0;
-					for (const value of p.stats[stat]) {
-						if (value !== undefined) {
-							sum += value;
-						}
-					}
-					p.stats[stat] = sum;
-				}
-			}
-
-			// Fix Fld%
-			p.stats.fldp = helpers.ratio(
-				(p.stats.po ?? 0) + (p.stats.a ?? 0),
-				(p.stats.po ?? 0) + (p.stats.a ?? 0) + (p.stats.e ?? 0),
-			);
 		}
 	}
 

@@ -1,10 +1,6 @@
-import { bySport } from "../../../common/sportFunctions.ts";
 import playThroughInjuriesFactor from "../../../common/playThroughInjuriesFactor.ts";
 import type { PlayerInjury } from "../../../common/types.ts";
-import ovrBaseball from "./ovr.baseball.ts";
 import ovrBasketball from "./ovr.basketball.ts";
-import ovrFootball from "./ovr.football.ts";
-import ovrHockey from "./ovr.hockey.ts";
 
 // pos is used for position-specific rankings
 // wholeRoster=true is used for computing team value of the whole roster, like for determining who to draft or sign
@@ -61,12 +57,7 @@ const ovr = (
 		players2 = players;
 	}
 
-	return bySport<(players: any, options: any) => number>({
-		baseball: ovrBaseball,
-		basketball: ovrBasketball,
-		football: ovrFootball,
-		hockey: ovrHockey,
-	})(players2, options);
+	return ovrBasketball(players2, options);
 };
 
 export default ovr;

@@ -65,7 +65,7 @@ declare global {
 	}
 
 	const __NODE_ENV: "development" | "production" | "test";
-	const __SPORT: "basketball" | "football" | "baseball" | "hockey";
+	const __SPORT: "basketball";
 }
 
 type ViewsKeys = keyof typeof views;
@@ -1680,13 +1680,7 @@ type TeamSeasonPlus = Omit<TeamSeason, "lastTen"> & {
 };
 export type TeamSeasonAttr = keyof TeamSeasonPlus;
 
-import type {
-	TeamStatAttr as TeamStatAttrBaseball,
-	TeamStatAttrByPos as TeamStatAttrByPosBaseball,
-} from "./types.baseball.ts";
 import type { TeamStatAttr as TeamStatAttrBasketball } from "./types.basketball.ts";
-import type { TeamStatAttr as TeamStatAttrFootball } from "./types.football.ts";
-import type { TeamStatAttr as TeamStatAttrHockey } from "./types.hockey.ts";
 import type { TIEBREAKERS } from "./constants.ts";
 import type { DropdownOption } from "../ui/hooks/useDropdownOptions.tsx";
 import type { LookingForState } from "../ui/views/TradingBlock/useLookingForState.ts";
@@ -1699,14 +1693,10 @@ import type { gameAttributesSyncedToUi } from "./gameAttributesSyncedToUi.ts";
 import type { UndoLog } from "../worker/util/UndoLog.ts";
 import type { LeagueUrlParts } from "../ui/router/types.ts";
 
-type TeamStatsPlus = Record<TeamStatAttrBaseball, number> &
-	Record<TeamStatAttrByPosBaseball, number[]> &
-	Record<TeamStatAttrBasketball, number> &
-	Record<TeamStatAttrFootball, number> &
-	Record<TeamStatAttrHockey, number> & {
-		season: number;
-		playoffs: boolean;
-	};
+type TeamStatsPlus = Record<TeamStatAttrBasketball, number> & {
+	season: number;
+	playoffs: boolean;
+};
 export type TeamStatAttr = keyof TeamStatsPlus;
 
 export type TeamFiltered<

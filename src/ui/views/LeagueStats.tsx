@@ -5,8 +5,6 @@ import useTitleBar from "../hooks/useTitleBar.tsx";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
-import { isSport } from "../../common/sportFunctions.ts";
-import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 
 export const formatMaybeInteger = (x: number) =>
 	Number.isInteger(x) ? String(x) : x.toFixed(1);
@@ -92,18 +90,6 @@ const LeagueStats = ({
 		cols.at(-5)!.title = "%";
 	}
 
-	if (
-		isSport("baseball") &&
-		(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-	) {
-		seasons = expandFieldingStats({
-			rows: seasons,
-			stats,
-			allPositions: true,
-			statsProperty: "stats",
-		});
-	}
-
 	const rows = seasons.map((s) => {
 		const otherStatColumns = ["won", "lost"];
 		if (otl) {
@@ -169,11 +155,7 @@ const LeagueStats = ({
 		}
 
 		return {
-			key:
-				isSport("baseball") &&
-				(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-					? `${s.season}-${(s.stats as any).pos}`
-					: s.season,
+			key: s.season,
 			data: Object.values(data),
 		};
 	});

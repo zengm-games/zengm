@@ -17,10 +17,7 @@ export const copyFiles = async (
 	}
 
 	const prefixesToIgnore = [
-		"baseball",
 		"basketball",
-		"football",
-		"hockey",
 
 		// Handled by buildCss
 		"css",

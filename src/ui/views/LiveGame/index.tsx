@@ -18,8 +18,6 @@ import { toWorker } from "../../util/toWorker.ts";
 import type { View } from "../../../common/types.ts";
 import { bySport, isSport } from "../../../common/sportFunctions.ts";
 import useLocalStorageState from "use-local-storage-state";
-import { DEFAULT_SPORT_STATE as DEFAULT_SPORT_STATE_BASEBALL } from "../../util/processLiveGameEvents.baseball.tsx";
-import { DEFAULT_SPORT_STATE as DEFAULT_SPORT_STATE_FOOTBALL } from "../../util/processLiveGameEvents.football.tsx";
 import { processLiveGameEvents } from "../../util/processLiveGameEvents.ts";
 import {
 	initialPaceFromSchedule,
@@ -125,12 +123,7 @@ const getSeconds = (time: string | undefined) => {
 	return min * 60 + sec;
 };
 
-const DEFAULT_SPORT_STATE = bySport<any>({
-	baseball: DEFAULT_SPORT_STATE_BASEBALL,
-	basketball: undefined,
-	football: DEFAULT_SPORT_STATE_FOOTBALL,
-	hockey: undefined,
-});
+const DEFAULT_SPORT_STATE: any = undefined;
 
 type PlayByPlayEntryInfo = {
 	key: number;
@@ -785,10 +778,10 @@ export const LiveGame = (props: View<"liveGame">) => {
 								keyboardShortcut: "t",
 								onClick: () => {
 									const sportStateBaseball =
-										sportState.current as typeof DEFAULT_SPORT_STATE_BASEBALL;
+										sportState.current as any;
 									const initialBases = sportStateBaseball.bases ?? [];
 									const initialBaserunners = new Set(
-										initialBases.filter((pid) => pid !== undefined),
+										initialBases.filter((pid: any) => pid !== undefined),
 									);
 
 									const initialHR =
@@ -802,14 +795,14 @@ export const LiveGame = (props: View<"liveGame">) => {
 
 										// Any new baserunner -> stop
 										const baserunners = (sportStateBaseball.bases ?? []).filter(
-											(pid) => pid !== undefined,
+											(pid: any) => pid !== undefined,
 										);
 										if (baserunners.length === 0) {
 											// Handle case where it's a new inning and the same guy gets on base
 											initialBaserunners.clear();
 										}
 										if (
-											baserunners.some((pid) => !initialBaserunners.has(pid))
+											baserunners.some((pid: any) => !initialBaserunners.has(pid))
 										) {
 											break;
 										}

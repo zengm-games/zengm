@@ -1,10 +1,7 @@
 import { PHASE } from "../../../common/constants.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers, logEvent } from "../../util/index.ts";
-import checkStatisticalFeatBaseball from "./checkStatisticalFeat.baseball.ts";
 import checkStatisticalFeatBasketball from "./checkStatisticalFeat.basketball.ts";
-import checkStatisticalFeatFootball from "./checkStatisticalFeat.football.ts";
-import checkStatisticalFeatHockey from "./checkStatisticalFeat.hockey.ts";
 import type {
 	Conditions,
 	GamePlayer,
@@ -12,14 +9,7 @@ import type {
 } from "../../../common/types.ts";
 import getWinner from "../../../common/getWinner.ts";
 import formatScoreWithShootout from "../../../common/formatScoreWithShootout.ts";
-import { bySport } from "../../../common/sportFunctions.ts";
-
-const checkPlayer = bySport({
-	baseball: checkStatisticalFeatBaseball,
-	basketball: checkStatisticalFeatBasketball,
-	football: checkStatisticalFeatFootball,
-	hockey: checkStatisticalFeatHockey,
-});
+const checkPlayer = checkStatisticalFeatBasketball;
 
 const checkStatisticalFeat = (
 	pid: number,

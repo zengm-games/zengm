@@ -1,8 +1,9 @@
-# Basketball GM, Football GM, ZenGM Baseball, and ZenGM Hockey
+# Basketball GM
 
-Single-player sports simulation games. Make trades, set rosters, draft players,
-and try to build the next dynasty, all from within your web browser. The games
-are implemented entirely in client-side JavaScript, backed by IndexedDB.
+Single-player basketball simulation game. Make trades, set rosters, draft
+players, and try to build the next dynasty, all from within your web browser.
+The game is implemented entirely in client-side JavaScript, backed by
+IndexedDB.
 
 Copyright (C) ZenGM, LLC. All rights reserved.
 
@@ -15,10 +16,7 @@ Development: <https://github.com/zengm-games/zengm>
 Discussion:
 
 - [Discord](https://zengm.com/discord/)
-- Reddit: [Basketball GM](https://www.reddit.com/r/BasketballGM/),
-  [Football GM](https://www.reddit.com/r/Football_GM/),
-  [ZenGM Baseball](https://www.reddit.com/r/ZenGMBaseball/),
-  [ZenGM Hockey](https://www.reddit.com/r/ZenGMHockey/)
+- Reddit: [Basketball GM](https://www.reddit.com/r/BasketballGM/)
 
 ## Who is this for?
 
@@ -57,11 +55,6 @@ and start the dev server, which watches the source code for changes:
 The `dev` script will tell you a URL to open in your browser to view the game,
 <http://localhost:3000> unless that port is already in use.
 
-By default this builds the basketball version of the game. For other sports, set
-the `SPORT` environment variable to `football`, `baseball`, or `hockey`, like:
-
-    SPORT=football node --run dev
-
 ## Other dev info
 
 ### Tests
@@ -76,8 +69,6 @@ Coverage is not great. They can be run from the command line with:
 
     node --run test
 
-Like the dev command, you can stick `SPORT=football ` or whatever in front of
-this command to run it for a non-basketball sport.
 
 ### Git workflow
 

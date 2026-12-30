@@ -86,23 +86,8 @@ const updateTeams = async (inputs: unknown, updateEvents: UpdateEvents) => {
 		updateEvents.includes("playerMovement") ||
 		updateEvents.includes("newPhase")
 	) {
-		const stats = bySport({
-			baseball: ["pts", "oppPts", "ops", "era"] as const,
-			basketball: ["pts", "oppPts", "trb", "ast"] as const,
-			football: [
-				"ptsPerGame",
-				"oppPtsPerGame",
-				"pssYdsPerGame",
-				"rusYdsPerGame",
-			] as const,
-			hockey: ["g", "oppG"] as const,
-		});
-		const statNames = bySport({
-			baseball: ["Runs", "Allowed", "OPS", "ERA"],
-			basketball: ["Points", "Allowed", "Rebounds", "Assists"],
-			football: ["Points", "Allowed", "PssYds", "RusYds"],
-			hockey: ["Goals", "Allowed"],
-		});
+		const stats = ["pts", "oppPts", "trb", "ast"] as const;
+		const statNames = ["Points", "Allowed", "Rebounds", "Assists"];
 		const teams = await idb.getCopies.teamsPlus(
 			{
 				attrs: ["tid"],
@@ -185,10 +170,7 @@ const updateTeams = async (inputs: unknown, updateEvents: UpdateEvents) => {
 					if (entry) {
 						entry.rank = j + 1;
 
-						if (
-							stat.startsWith("opp") ||
-							(isSport("baseball") && stat === "era")
-						) {
+						if (stat.startsWith("opp")) {
 							entry.rank = teams.length + 1 - entry.rank;
 						}
 					}

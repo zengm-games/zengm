@@ -153,12 +153,8 @@ const Schedule = ({
 											season: game.season,
 											teams: game.teams,
 										}}
-										playersUpcoming={
-											topPlayers.type === "byTid"
-												? topPlayers.playersByTid[otherTid]
-												: topPlayers.playersByGid[game.gid]
-										}
-										playersUpcomingAbbrev={topPlayers.type === "byTid"}
+										playersUpcoming={topPlayers.playersByTid[otherTid]}
+										playersUpcomingAbbrev={true}
 										actions={actions}
 									/>
 									<ForceWin

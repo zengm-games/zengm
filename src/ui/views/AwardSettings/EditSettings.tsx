@@ -14,7 +14,6 @@ import type {
 	AwardSettingTeam,
 } from "../../../common/types.ts";
 import { Dropdown, DropdownButton } from "react-bootstrap";
-import { POS_NUMBERS } from "../../../common/constants.baseball.ts";
 
 const SUPPORT_OPOY_STUFF = isSport("football");
 const OPOY_FORMULA_NAME = "OPOY (including QB)";
@@ -346,7 +345,7 @@ export const EditSettings = ({
 		};
 
 	const positions = bySport({
-		baseball: Object.keys(POS_NUMBERS),
+		baseball: POSITIONS,
 		basketball: POSITIONS,
 		football: POSITIONS,
 		hockey: POSITIONS,

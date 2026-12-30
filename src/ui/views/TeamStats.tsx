@@ -7,7 +7,6 @@ import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
 import type { View } from "../../common/types.ts";
 import { isSport } from "../../common/sportFunctions.ts";
 import { formatMaybeInteger } from "./LeagueStats.tsx";
-import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { gradientStyleFactory } from "../util/gradientStyleFactory.ts";
 import { prefixStatOpp } from "../util/prefixStatOpp.ts";
@@ -169,18 +168,6 @@ const TeamStats = ({
 		return data;
 	};
 
-	if (
-		isSport("baseball") &&
-		(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-	) {
-		teams = expandFieldingStats({
-			rows: teams,
-			stats,
-			allPositions: true,
-			statsProperty: "stats",
-		});
-	}
-
 	const rows = teams.map((t) => {
 		const data = makeRowObject(t.stats, t.seasonAttrs);
 
@@ -210,11 +197,7 @@ const TeamStats = ({
 		}
 
 		return {
-			key:
-				isSport("baseball") &&
-				(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-					? `${t.tid}-${(t.stats as any).pos}`
-					: t.tid,
+			key: t.tid,
 			data: [
 				null,
 				wrappedTeamLogoAndName(
@@ -230,20 +213,15 @@ const TeamStats = ({
 		};
 	});
 
-	const footer =
-		averages &&
-		!(
-			isSport("baseball") &&
-			(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-		)
-			? {
-					data: [
-						null,
-						"Avg",
-						...Object.values(makeRowObject(averages as any, averages as any)),
-					],
-				}
-			: undefined;
+	const footer = averages
+		? {
+				data: [
+					null,
+					"Avg",
+					...Object.values(makeRowObject(averages as any, averages as any)),
+				],
+			}
+		: undefined;
 
 	return (
 		<>

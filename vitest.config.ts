@@ -8,9 +8,6 @@ import type { ProjectConfig } from "vitest/node";
 import { playwright } from "@vitest/browser-playwright";
 import { sportFunctions } from "./tools/lib/rolldownPlugins/sportFunctions.ts";
 
-const footballTests = ["**/*.football/*.test.ts", "**/*.football.test.ts"];
-const baseballTests = ["**/*.baseball/*.test.ts", "**/*.baseball.test.ts"];
-
 const makeProject = (
 	sport: Sport,
 	environment: "node" | "browser",
@@ -75,39 +72,11 @@ export default defineConfig({
 			makeProject("basketball", "node", {
 				name: "basketball",
 				include: ["**/*.test.ts"],
-				exclude: [
-					...configDefaults.exclude,
-					...footballTests,
-					...baseballTests,
-					"zengm2d/**",
-				],
-			}),
-			makeProject("football", "node", {
-				name: "football",
-				include: footballTests,
-			}),
-			makeProject("baseball", "node", {
-				name: "baseball",
-				include: baseballTests,
+				exclude: [...configDefaults.exclude, "zengm2d/**"],
 			}),
 			makeProject("basketball", "browser", {
 				name: "browser-basketball",
 				include: ["**/*.test.browser.ts"],
-				benchmark,
-			}),
-			makeProject("football", "browser", {
-				name: "browser-football",
-				include: [],
-				benchmark,
-			}),
-			makeProject("baseball", "browser", {
-				name: "browser-baseball",
-				include: [],
-				benchmark,
-			}),
-			makeProject("hockey", "browser", {
-				name: "browser-hockey",
-				include: [],
 				benchmark,
 			}),
 		],

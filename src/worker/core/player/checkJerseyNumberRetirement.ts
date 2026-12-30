@@ -1,40 +1,25 @@
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
 import type { Player, PlayerStats, Team } from "../../../common/types.ts";
 import { maxBy, orderBy } from "../../../common/utils.ts";
 import { idb } from "../../db/index.ts";
 import { g, local, logEvent, helpers } from "../../util/index.ts";
-import { getThreshold } from "./madeHof.football.ts";
 
 // Higher in basketball, because real player leagues have a lot
-const MAX_RETIRED_JERSEY_NUMBERS_PER_AI_TEAM = isSport("basketball") ? 30 : 12;
+const MAX_RETIRED_JERSEY_NUMBERS_PER_AI_TEAM = 30;
 
 export const getValueStatsRow = (ps: any) => {
-	const value = bySport({
-		baseball: ps.war,
-		basketball: (() => {
-			let value = 0;
-			if (typeof ps.dws === "number") {
-				value += ps.dws;
-			}
+	let value = 0;
+	if (typeof ps.dws === "number") {
+		value += ps.dws;
+	}
 
-			if (typeof ps.ows === "number") {
-				value += ps.ows;
-			}
+	if (typeof ps.ows === "number") {
+		value += ps.ows;
+	}
 
-			if (typeof ps.ewa === "number") {
-				value += ps.ewa;
-			}
-
-			value /= 2;
-			return value;
-		})(),
-		football: ps.av,
-		hockey: (() => {
-			const g = ps.evG + ps.ppG + ps.shG;
-			const a = ps.evA + ps.ppA + ps.shA;
-			return (g + a) / 25 + ps.ops + ps.dps + 0.6 * ps.gps;
-		})(),
-	});
+	if (typeof ps.ewa === "number") {
+		value += ps.ewa;
+	}
+	value /= 2;
 
 	if (Number.isNaN(value)) {
 		// Could happen in a custom league file with missing stats
@@ -66,12 +51,7 @@ export const getBestPos = (
 	const posByEWA: Record<string, number> = {};
 	for (const ps of p.stats) {
 		if (ps.tid === tid || tid === undefined) {
-			const ewa = bySport({
-				baseball: ps.war,
-				basketball: ps.ewa,
-				football: ps.av,
-				hockey: ps.ps,
-			});
+			const ewa = ps.ewa;
 			const pos = posBySeason[ps.season];
 			if (pos !== undefined) {
 				//console.log(ps.pos, ps)
@@ -102,28 +82,7 @@ export const getScore = (p: Player, tid: number) => {
 		}
 	}
 
-	const threshold = bySport({
-		baseball: 40,
-		basketball: 80,
-		football: (() => {
-			const mostCommonPosition = getBestPos(p, tid);
-
-			let threshold = getThreshold(mostCommonPosition);
-			if (threshold > 80) {
-				threshold = 80;
-			}
-			if (mostCommonPosition === "WR" || mostCommonPosition === "TE") {
-				threshold -= 12;
-			} else if (mostCommonPosition === "LB") {
-				threshold -= 5;
-			} else if (mostCommonPosition === "CB") {
-				threshold += 4;
-			}
-
-			return threshold;
-		})(),
-		hockey: 80,
-	});
+	const threshold = 80;
 
 	const score =
 		value /

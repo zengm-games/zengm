@@ -4,7 +4,6 @@ import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
 import { isSport } from "../../../common/sportFunctions.ts";
 import { highlightLeaderText, MaybeBold, SeasonLink } from "./common.tsx";
-import { expandFieldingStats } from "../../util/expandFieldingStats.baseball.ts";
 import { formatStatGameHigh } from "../PlayerStats.tsx";
 import { SeasonIcons } from "../../components/SeasonIcons.tsx";
 import HideableSection from "../../components/HideableSection.tsx";
@@ -75,7 +74,7 @@ export const StatsTable = ({
 		setPlayoffs(true);
 	}
 
-	let playerStats = p.stats.filter((ps) => ps.playoffs === playoffs);
+	const playerStats = p.stats.filter((ps) => ps.playoffs === playoffs);
 
 	const rangeFooter = useRangeFooter(p.pid, playerStats);
 
@@ -117,29 +116,8 @@ export const StatsTable = ({
 		cols.at(-1)!.title = "%";
 	}
 
-	const isBaseballFielding = isSport("baseball") && name === "Fielding";
-
 	let footer: FooterRow[];
-	if (isBaseballFielding) {
-		playerStats = expandFieldingStats({
-			rows: playerStats,
-			stats,
-		});
-
-		footer = expandFieldingStats({
-			rows: [careerStats],
-			stats,
-			addDummyPosIndex: true,
-		}).map((object, i) => ({
-			data: [
-				i === 0 ? "Career" : null,
-				null,
-				null,
-				...stats.map((stat) => formatStatGameHigh(object, stat)),
-				null,
-			],
-		}));
-	} else {
+	{
 		footer = [
 			{
 				data: [
@@ -329,7 +307,7 @@ export const StatsTable = ({
 	}
 
 	const showSelectSeasonRangeButton =
-		rangeFooter.state.type === "closed" && !isBaseballFielding;
+		rangeFooter.state.type === "closed";
 
 	return (
 		<HideableSection

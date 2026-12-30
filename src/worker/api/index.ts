@@ -108,7 +108,6 @@ import playMenu from "./playMenu.ts";
 import toolsMenu from "./toolsMenu.ts";
 import eightyTwoZeroDraft from "./eightyTwoZeroDraft.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
-import statsBaseball from "../core/team/stats.baseball.ts";
 import { extraRatings } from "../views/playerRatings.ts";
 import {
 	groupByUnique,
@@ -154,7 +153,7 @@ import type { NewLeagueSettings } from "../views/newLeague.ts";
 import { getNumPlayersTradedAwayNormalizedAll } from "../core/player/getNumPlayersTradedAwayNormalized.ts";
 import { getAdjustedTicketPrice } from "../../common/getAdjustedTicketPrice.ts";
 import { gameAttributesArrayToObject } from "../../common/gameAttributesArrayToObject.ts";
-import { bySport, isSport } from "../../common/sportFunctions.ts";
+import { bySport } from "../../common/sportFunctions.ts";
 import { generateContractOptions } from "../core/contractNegotiation/generateContractOptions.ts";
 import getRealTeamPlayerData from "../core/league/create/getRealTeamPlayerData.ts";
 import * as z from "zod";
@@ -1427,26 +1426,7 @@ const exportPlayerAveragesCsv = async (season: number | "all") => {
 	for (const table of Object.values(PLAYER_STATS_TABLES)) {
 		if (table) {
 			stats.push(
-				...table.stats.filter((stat) => {
-					if (stat.endsWith("Max")) {
-						return false;
-					}
-
-					if (isSport("baseball")) {
-						if (stat === "pos") {
-							return false;
-						}
-
-						if (
-							statsBaseball.byPos &&
-							statsBaseball.byPos.includes(stat as any)
-						) {
-							return false;
-						}
-					}
-
-					return true;
-				}),
+				...table.stats.filter((stat) => !stat.endsWith("Max")),
 			);
 		}
 	}

@@ -2,28 +2,18 @@ import { type Sport } from "./getSport.ts";
 
 export const bySport = <T>(
 	sport: Sport,
-	object:
-		| {
-				baseball: T;
-				basketball: T;
-				football: T;
-				hockey: T;
-				default?: T;
-		  }
-		| {
-				baseball?: T;
-				basketball?: T;
-				football?: T;
-				hockey?: T;
-				default: T;
-		  },
+	object: {
+		basketball?: T;
+		default?: T;
+		[key: string]: T | undefined;
+	},
 ): T => {
-	if (Object.hasOwn(object, sport)) {
-		return (object as any)[sport];
+	if (Object.hasOwn(object, sport) && object[sport] !== undefined) {
+		return object[sport] as T;
 	}
 
 	if (Object.hasOwn(object, "default")) {
-		return (object as any).default;
+		return object.default as T;
 	}
 
 	throw new Error("No value for sport and no default");

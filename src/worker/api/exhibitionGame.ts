@@ -423,11 +423,9 @@ export const simExhibitionGame = async (
 		}),
 	)) as [any, any];
 
-	const dh = gameAttributes.dh === "all";
-
 	for (const t of teamsProcessed) {
 		if (t.depth !== undefined) {
-			t.depth = team.getDepthPlayers(t.depth, t.player, dh);
+			t.depth = team.getDepthPlayers(t.depth, t.player);
 		}
 	}
 
@@ -443,7 +441,6 @@ export const simExhibitionGame = async (
 		neutralSite,
 		allStarGame: false,
 		baseInjuryRate: g.get("injuryRate"),
-		dh,
 	}).run();
 
 	// Hacky way to skip playoff database access in gameSimToBoxScore

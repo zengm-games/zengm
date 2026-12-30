@@ -1,10 +1,4 @@
-import { bySport } from "../../../common/sportFunctions.ts";
 import { POSITION_COUNTS } from "../../../common/constants.ts";
-import {
-	NUM_STARTING_PITCHERS,
-	POS_NUMBERS_INVERSE,
-} from "../../../common/constants.baseball.ts";
-import { getDepthDefense, getDepthPitchers } from "./genDepth.baseball.ts";
 
 const DEFAULT_OVR = 0;
 
@@ -32,68 +26,8 @@ const ovrByPosFactory =
 			wholeRoster?: boolean;
 		},
 	) => {
-		let baseballInfo:
-			| {
-					depthPitchers: number[];
-					startingPositionPlayers: number[];
-			  }
-			| undefined;
-		if (
-			bySport({
-				baseball: true,
-				basketball: false,
-				football: false,
-				hockey: false,
-			}) &&
-			players.length > 0
-		) {
-			// Use depth chart starters for position - important in baseball where subs are rare and cross position players are common
-
-			// Since this might be a hypothetical team (like in a trade evaluation), auto sort first, and then use that depth chart to assign starters
-			const depthDefense = getDepthDefense(players as any, true);
-			const depthPitchers = getDepthPitchers(players as any);
-
-			const startingPositionPlayers = depthDefense.slice(0, 9);
-
-			baseballInfo = {
-				depthPitchers,
-				startingPositionPlayers,
-			};
-		}
-
 		const playerInfo = players.map((p) => {
-			let pos;
-			if (
-				bySport({
-					baseball: true,
-					basketball: false,
-					football: false,
-					hockey: false,
-				}) &&
-				baseballInfo
-			) {
-				// First check position players
-				const index = baseballInfo.startingPositionPlayers.indexOf(
-					p.pid as any,
-				);
-				const posIndex = index + 2; // 0 is catcher
-				if (posIndex >= 2) {
-					pos = (POS_NUMBERS_INVERSE as any)[posIndex];
-				} else {
-					// Second check pitchers
-					const index = baseballInfo.depthPitchers.indexOf(p.pid as any);
-					if (index < NUM_STARTING_PITCHERS) {
-						pos = "SP";
-					} else if (pos === "SP" || pos === "RP") {
-						// Any non-pitcher in a pitcher slot is assumed to be better placed on as a position player
-						pos = "RP";
-					} else {
-						pos = p.ratings.pos;
-					}
-				}
-			} else {
-				pos = p.ratings.pos;
-			}
+			const pos = p.ratings.pos;
 
 			if (wholeRoster) {
 				return {

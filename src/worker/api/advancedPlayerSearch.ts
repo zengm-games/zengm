@@ -9,11 +9,9 @@ import { normalizeIntl } from "../../common/normalizeIntl.ts";
 import { idb } from "../db/index.ts";
 import { g } from "../util/index.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
-import { buffOvrDH } from "../views/depth.ts";
 import { iterateActivePlayersSeasonRange } from "../views/rosterContinuity.ts";
 import type { SeasonType } from "./processInputs.ts";
 import { actualPhase } from "../util/actualPhase.ts";
-import { isSport } from "../../common/sportFunctions.ts";
 
 const getPlayers = async (
 	season: number | undefined,
@@ -81,12 +79,6 @@ const getPlayers = async (
 		}
 	} else if (tid !== undefined && seasonRange === undefined) {
 		players = players.filter((p) => p.stats.tid === tid);
-	}
-
-	if (isSport("baseball")) {
-		for (const p of players) {
-			buffOvrDH(p);
-		}
 	}
 
 	return players;

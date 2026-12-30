@@ -7,7 +7,6 @@ import type { View } from "../../common/types.ts";
 import { isSport } from "../../common/sportFunctions.ts";
 import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { PlusMinus } from "../components/PlusMinus.tsx";
 import { useLocal } from "../util/local.ts";
@@ -136,14 +135,6 @@ const PlayerStats = ({
 		statsProperty = "stats";
 	}
 
-	if (isSport("baseball") && statType === "fielding") {
-		players = expandFieldingStats({
-			rows: players,
-			stats,
-			statsProperty,
-		});
-	}
-
 	const rows: DataTableRow[] = players.map((p) => {
 		// HACKS to show right stats, info
 		let actualAbbrev;
@@ -164,9 +155,7 @@ const PlayerStats = ({
 		);
 
 		let key;
-		if (isSport("baseball") && statType === "fielding") {
-			key = `${p.pid}-${p.stats.season}-${p.stats.pos}`;
-		} else if (season === "all") {
+		if (season === "all") {
 			key = `${p.pid}-${p.stats.season}`;
 		} else {
 			key = p.pid;

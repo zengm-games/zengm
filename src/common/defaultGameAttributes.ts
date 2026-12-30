@@ -5,6 +5,7 @@ import {
 	DEFAULT_STADIUM_CAPACITY,
 } from "./constants.ts";
 import { registerGlobal } from "./registerGlobal.ts";
+import { DEFAULT_TENDENCIES } from "./defaultTendencies.basketball.ts";
 import { bySport } from "./sportFunctions.ts";
 import {
 	type AwardSettingIndividual,
@@ -901,7 +902,9 @@ export const baseballOverrides: Partial<GameAttributesLeagueWithHistory> =
 			}
 		: {};
 
-if (__SPORT === "football") {
+if (__SPORT === "basketball") {
+	Object.assign(defaultGameAttributes, DEFAULT_TENDENCIES);
+} else if (__SPORT === "football") {
 	Object.assign(defaultGameAttributes, footballOverrides);
 } else if (__SPORT === "hockey") {
 	Object.assign(defaultGameAttributes, hockeyOverrides);

@@ -14,6 +14,7 @@ import {
 	sd,
 	type Metric,
 } from "./metrics.ts";
+import { getLeadersSection, NUM_RECENT_SEASONS } from "./league.ts";
 import type { Section, SeriesChart } from "./section.ts";
 import type {
 	LeagueSeason,
@@ -707,6 +708,11 @@ export const getRealSections = (
 	const erasBpm = getEras(FIRST_SEASON_BPM, lastSeason);
 
 	return [
+		getLeadersSection(
+			"Best in the league with real players",
+			sims.slice(-NUM_RECENT_SEASONS),
+			nba.seasons.slice(-NUM_RECENT_SEASONS),
+		),
 		getBestSeasonsSection(players),
 		getBestPlayersSection(players),
 		getBpmSection(players, nba.mvps, erasBpm),

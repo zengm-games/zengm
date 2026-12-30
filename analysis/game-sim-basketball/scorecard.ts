@@ -11,6 +11,7 @@ import {
 	getSeasonsLabel,
 	getStandardError,
 	NOW,
+	NUM_RECENT_SEASONS,
 	STANDARD_ERROR,
 } from "./league.ts";
 import {
@@ -528,7 +529,11 @@ const main = async (pool: Pool, commit?: string) => {
 	const randomSections: Section[] = [];
 	if (has("league")) {
 		randomSections.push(
-			...getLeagueSections(RATINGS, nba.seasons.slice(-5), seasons),
+			...getLeagueSections(
+				RATINGS,
+				nba.seasons.slice(-NUM_RECENT_SEASONS),
+				seasons,
+			),
 		);
 	}
 	if (has("types")) {

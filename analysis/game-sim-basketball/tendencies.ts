@@ -7,6 +7,7 @@ import {
 	FIRST_SEASON_THREE_POINTERS,
 	hasThreePointers,
 	presetsFile,
+	readDefaultTendenciesSeason,
 	realPlayersFile,
 	type Settings,
 	type TendencyFile,
@@ -28,10 +29,12 @@ are written to ${presetsFile.path}
 With --real, it's for real players leagues, with the players from that season.
 Those results are written to ${realPlayersFile.path}
 
+The newest season only works with --real, because those are also the default
+settings for random players leagues.
+
 Run this after changing anything in the game sim, progs, or player generation
-that affects league averages. First make sure that the default settings are
-still similar to recent NBA seasons (see scorecard.ts), and then run this. Also
-run it with --real after changing the ratings of real players.
+that affects league averages. Also run it with --real after changing the
+ratings of real players.
 
 Seasons can be like 2027 or 1980-1989. The default is all of them. If it's not
 all of them, then the other seasons stay the same.
@@ -302,6 +305,7 @@ const parseSeasons = (nbaSeasons: number[]) => {
 // Who plays in these leagues, and where to put the results
 type League = {
 	file: TendencyFile;
+	lastSeason: number;
 	simulate: (
 		season: number,
 		settings: Record<string, unknown>,
@@ -314,8 +318,9 @@ const getSeed = (step: number, i: number) =>
 
 const scaleUp = (value: number) => Math.ceil(value * Number(args.scale));
 
-const randomPlayersLeague = (pool: Pool): League => ({
+const randomPlayersLeague = (pool: Pool, defaultSeason: number): League => ({
 	file: presetsFile,
+	lastSeason: defaultSeason - 1,
 	simulate: (_season, settings, step) =>
 		Promise.all(
 			Array.from({ length: scaleUp(RANDOM_LEAGUES) }, (_, i) =>
@@ -340,6 +345,7 @@ const realPlayersLeague = async (pool: Pool): Promise<League> => {
 	);
 	return {
 		file: realPlayersFile,
+		lastSeason: Infinity,
 		simulate: async (season, settings, step) => [
 			await pool.run<TendenciesResult>({
 				type: "tendencies",
@@ -354,14 +360,16 @@ const realPlayersLeague = async (pool: Pool): Promise<League> => {
 
 const main = async (pool: Pool) => {
 	const nba = await loadNba();
-	const seasons = parseSeasons(
-		[...nba.keys()].filter((season) => season >= FIRST_SEASON),
-	).toSorted((a, b) => b - a);
 
 	const league = args.real
 		? await realPlayersLeague(pool)
-		: randomPlayersLeague(pool);
-	const { file } = league;
+		: randomPlayersLeague(pool, await readDefaultTendenciesSeason());
+	const { file, lastSeason } = league;
+	const seasons = parseSeasons(
+		[...nba.keys()].filter(
+			(season) => season >= FIRST_SEASON && season <= lastSeason,
+		),
+	).toSorted((a, b) => b - a);
 	if (!(await file.exists())) {
 		throw new Error(`${file.path} was not found`);
 	}

@@ -15,6 +15,9 @@ import {
 import type { Column, Section, SeriesChart } from "./section.ts";
 import type { LeagueSeason, Ratings, SeasonResult } from "./types.ts";
 
+// Default settings should be like these
+export const NUM_RECENT_SEASONS = 5;
+
 // In random players leagues, teams have 13 to 15 players
 const ROSTER_SIZE = 15;
 
@@ -125,26 +128,17 @@ const getRatingsSections = (
 	];
 };
 
-// Random players leagues, compared with recent NBA seasons
-export const getLeagueSections = (
-	ratingKeys: string[],
-	nba: LeagueSeason[],
-	results: SeasonResult[],
-): Section[] => {
-	const leagues = results.map((result) => result.league);
+type LeagueMetric = Metric & { real?: boolean };
+
+// Compare the average of some simmed leagues with the average of some NBA seasons
+const createComparison = (leagues: LeagueSeason[], nba: LeagueSeason[]) => {
 	const columns: Column[] = [
 		NOW,
 		STANDARD_ERROR,
 		{ title: getSeasonsLabel(nba), role: "target" },
 	];
 
-	const toRow = ({
-		digits,
-		get,
-		label,
-		real = true,
-		unit,
-	}: Metric & { real?: boolean }) => {
+	const toRow = ({ digits, get, label, real = true, unit }: LeagueMetric) => {
 		const values = leagues.map(get);
 		const nbaValues = real ? nba.map(get) : undefined;
 		return {
@@ -159,10 +153,10 @@ export const getLeagueSections = (
 			range: nbaValues && getRange(nbaValues),
 		};
 	};
-	const toSection = (
+	return (
 		title: string,
 		subtitle: string | undefined,
-		metrics: Parameters<typeof toRow>[0][],
+		metrics: LeagueMetric[],
 	): Section => ({
 		title,
 		subtitle,
@@ -170,18 +164,35 @@ export const getLeagueSections = (
 		columns,
 		rows: metrics.map(toRow),
 	});
+};
+
+export const getLeadersSection = (
+	title: string,
+	leagues: LeagueSeason[],
+	nba: LeagueSeason[],
+) =>
+	createComparison(leagues, nba)(
+		title,
+		"players with 1000+ minutes",
+		LEADER_STATS.map((stat) => ({
+			...stat,
+			get: (league) => getLeader(league, stat),
+		})),
+	);
+
+// Random players leagues, compared with recent NBA seasons
+export const getLeagueSections = (
+	ratingKeys: string[],
+	nba: LeagueSeason[],
+	results: SeasonResult[],
+): Section[] => {
+	const leagues = results.map((result) => result.league);
+	const toSection = createComparison(leagues, nba);
 
 	return [
 		toSection("League averages", "per game", LEAGUE_METRICS),
 		toSection("Players", undefined, PLAYER_METRICS),
-		toSection(
-			"Best in the league",
-			"players with 1000+ minutes",
-			LEADER_STATS.map((stat) => ({
-				...stat,
-				get: (league) => getLeader(league, stat),
-			})),
-		),
+		getLeadersSection("Best in the league", leagues, nba),
 		toSection(
 			"How much players differ",
 			"SD, per 36 minutes",

@@ -5,7 +5,7 @@ Sims basketball games without the UI, and compares the results with the NBA. Run
 The results are in `data-scorecard.html`. Open it in your browser, and refresh it after running this again. It takes about 6 minutes with 6 threads, and there are three parts:
 
 - **Random players leagues**: averages and distributions of all league, team, and player stats, histograms of ratings, types of players, playoffs, the value of each rating, and unbalanced lineups
-- **Real players**: every season since 1947, simmed with the ratings from real players leagues. It has the top 50 player seasons by ovr, the best offenses, defenses, and teams, how ovr compares to BPM, and how similar stats are to real life
+- **Real players**: every season since 1947, simmed with the ratings from real players leagues. It has the league leaders of recent seasons, the top 50 player seasons by ovr, the best offenses, defenses, and teams, how ovr compares to BPM, and how similar stats are to real life
 - **Many seasons of random players leagues**: career arcs, rookie season and career VORP for each draft pick, and teams over time. This is not included by default, see below
 
 To see what a change did:
@@ -44,16 +44,17 @@ The weight of `tp` in player ovr gets multiplied by the 3 point tendency setting
 
 ## Tendencies
 
-    node analysis/game-sim-basketball/tendencies.ts
     node analysis/game-sim-basketball/tendencies.ts --real
+    node analysis/game-sim-basketball/tendencies.ts
 
 This finds the tendency settings for every NBA season, by changing them until the league averages are the same as in the NBA. There are two versions, because the same settings don't work for both. For example, players in the 1950s were 2 inches shorter than random players, so they get fewer blocks and free throws. Each one takes about 5 minutes with 8 CPU cores.
 
-- The first command is for random players leagues. It writes `src/ui/views/Settings/gameSimPresets.ts`, which users can pick from in the settings.
 - `--real` is for real players leagues. It sims each season with its real players, who miss about as many games as they do in the game, and writes `../bbgm-rosters/manual/play-style-adjustments.csv`. Then run the scripts in bbgm-rosters to update the files in the `data` folder.
+- `--real` also writes the settings of the newest season to `src/common/defaultTendencies.basketball.ts`. Those are the default settings, so a new random players league plays like a real players league from the current season.
+- The second command is for random players leagues in older seasons. It writes `src/ui/views/Settings/gameSimPresets.ts`, which users can pick from in the settings.
 
-- Run it again for all seasons after any change that affects league averages. First check in the scorecard that the default settings are still like recent NBA seasons.
-- After a new season ends, run both for just that season, like `tendencies.ts 2027`. Before that, add how many mid-range shots there were to `MID_RANGE_PERCENT`.
+- Run it again for all seasons after any change that affects league averages.
+- After a new season ends, like 2027, add how many mid-range shots there were to `MID_RANGE_PERCENT`. Then run `tendencies.ts --real 2027`, and `tendencies.ts 2026` because that season isn't the newest one anymore.
 - `--real` uses the real player ratings from the `data` folder, so run it again when those change.
 - Shot locations are only available since 1998, so before that it assumes teams took as many mid-range shots as in 1998-2007.
 - The NBA didn't count turnovers before 1971, or steals, blocks, and offensive rebounds before 1974. For those it uses the settings from the first 3 seasons that have them.

@@ -2,8 +2,9 @@ import {
 	escape,
 	format,
 	getChartKey,
+	OTHER_RUN_TITLES,
 	type Chart,
-	type SavedRun,
+	type OtherRun,
 	type ScatterChart,
 	type Section,
 	type SeriesChart,
@@ -17,8 +18,10 @@ const SCATTER_HEIGHT = 300;
 const PADDING = { top: 8, right: 12, bottom: 20, left: 34 };
 const SCATTER_PADDING = { ...PADDING, bottom: 34 };
 
-const ROLE_TITLES = { target: "NBA", old: "Before", now: "Now" };
+// In the order they're shown in tooltips and tables
+const ROLE_TITLES = { target: "NBA", ...OTHER_RUN_TITLES, now: "Now" };
 type Role = keyof typeof ROLE_TITLES;
+const ROLES = Object.keys(ROLE_TITLES) as Role[];
 
 type Range = [number, number];
 
@@ -149,7 +152,7 @@ const drawHistogram = (
 const drawSeriesChart = (
 	section: Section,
 	chart: SeriesChart,
-	before?: SavedRun,
+	otherRuns: OtherRun[],
 ) => {
 	const hasLabels = chart.lines.some(({ label }) => label !== undefined);
 	const lines: Series[] = chart.lines.map(({ label, role, values }) => ({
@@ -157,14 +160,18 @@ const drawSeriesChart = (
 		title: label ?? ROLE_TITLES[role],
 		values,
 	}));
-	if (before && !hasLabels) {
-		const values = chart.x.map(
-			(x) => before.values[getChartKey(section, chart, x)],
-		);
-		if (values.some((value) => value !== undefined)) {
-			// Below the current run
-			lines.splice(1, 0, { role: "old", title: ROLE_TITLES.old, values });
+	if (!hasLabels) {
+		for (const { id, run } of otherRuns) {
+			const values = chart.x.map(
+				(x) => run.values[getChartKey(section, chart, x)],
+			);
+			if (values.some((value) => value !== undefined)) {
+				lines.push({ role: id, title: ROLE_TITLES[id], values });
+			}
 		}
+
+		// The current run is last, so nothing covers it
+		lines.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 	}
 
 	const isHistogram = chart.type === "histogram";
@@ -285,12 +292,12 @@ ${drawSvg({ height: SCATTER_HEIGHT, parts, title: chart.title, tooltip: { x, y, 
 </figure>`;
 };
 
-const drawLegend = (charts: SeriesChart[], before?: SavedRun) => {
+const drawLegend = (charts: SeriesChart[], otherRuns: OtherRun[]) => {
 	const hasLabels = charts[0]!.lines.some(({ label }) => label !== undefined);
 	if (hasLabels) {
 		return "";
 	}
-	const roles: Role[] = ["now", ...(before ? ["old" as const] : [])];
+	const roles: Role[] = ["now", ...otherRuns.map(({ id }) => id)];
 	if (charts.some(({ lines }) => lines.some(({ role }) => role === "target"))) {
 		roles.push("target");
 	}
@@ -310,18 +317,18 @@ const drawLegend = (charts: SeriesChart[], before?: SavedRun) => {
 const isSeries = (chart: Chart): chart is SeriesChart =>
 	chart.type !== "scatter";
 
-export const drawCharts = (section: Section, before?: SavedRun) => {
+export const drawCharts = (section: Section, otherRuns: OtherRun[]) => {
 	const charts = section.charts ?? [];
 	if (charts.length === 0) {
 		return "";
 	}
 	const seriesCharts = charts.filter(isSeries);
 	return `${
-		seriesCharts.length > 0 ? drawLegend(seriesCharts, before) : ""
+		seriesCharts.length > 0 ? drawLegend(seriesCharts, otherRuns) : ""
 	}<div class="big-charts">${charts
 		.map((chart) =>
 			isSeries(chart)
-				? drawSeriesChart(section, chart, before)
+				? drawSeriesChart(section, chart, otherRuns)
 				: drawScatterChart(chart),
 		)
 		.join("\n")}</div>`;
@@ -336,6 +343,7 @@ figcaption { margin-bottom: 4px; font-size: 13px; }
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; paint-order: normal; }
 .line.now { stroke: var(--now); }
 .line.old { fill: none; stroke-dasharray: 2 4; }
+.line.master { fill: none; stroke: var(--master); stroke-dasharray: 7 4; }
 .line.target { stroke: var(--text); }
 .line.thin { stroke-width: 1.5; opacity: 0.6; }
 .line.thin:hover { stroke-width: 3; opacity: 1; }

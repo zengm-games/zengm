@@ -92,7 +92,7 @@ const getRatingsSections = (
 			})),
 			columns: [
 				{ title: "Random players", compare: true, role: "now" },
-				{ title: "Real players", role: "target" },
+				{ title: "Real players", compare: true, role: "target" },
 			],
 			rows: [50, 60, 70, 75, 80].map(getCountRow),
 			notes: [
@@ -108,7 +108,7 @@ const getRatingsSections = (
 				{ title: "Average", compare: true, role: "now" },
 				{ title: "SD", compare: true, role: "sd" },
 				{ title: "80+ (%)", compare: true },
-				{ title: "90+ (%)" },
+				{ title: "90+ (%)", compare: true },
 			],
 			rows: allKeys.map((rating) => {
 				const row = getRatingsDistribution(

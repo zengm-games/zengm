@@ -3,7 +3,10 @@ import {
 	escape,
 	format,
 	getKey,
+	getRunsWithSection,
+	OTHER_RUN_TITLES,
 	type Column,
+	type OtherRun,
 	type Row,
 	type SavedRun,
 	type Section,
@@ -17,7 +20,7 @@ const formatRange = (row: Row) => {
 };
 
 // Everything the chart and summary need to know about a row
-const getInfo = (section: Section, row: Row, before?: SavedRun) => {
+const getInfo = (section: Section, row: Row, otherRuns: OtherRun[]) => {
 	const get = (role: Column["role"], run?: SavedRun) => {
 		const i = section.columns.findIndex((column) => column.role === role);
 		if (i >= 0) {
@@ -30,8 +33,6 @@ const getInfo = (section: Section, row: Row, before?: SavedRun) => {
 	const now = get("now");
 	const target = get("target");
 	const se = get("se");
-	const old = before ? get("now", before) : undefined;
-	const oldSe = before ? get("se", before) : undefined;
 
 	const isInRange = (value: number | undefined) =>
 		row.range !== undefined &&
@@ -39,29 +40,41 @@ const getInfo = (section: Section, row: Row, before?: SavedRun) => {
 		value >= row.range[0] &&
 		value <= row.range[1];
 
-	// Did it get closer to the NBA by more than you'd expect from luck?
-	let change: "closer" | "further" | undefined;
-	if (
-		section.chart === "range" &&
-		now !== undefined &&
-		old !== undefined &&
-		target !== undefined &&
-		se !== undefined &&
-		oldSe !== undefined &&
-		!(isInRange(now) && isInRange(old))
-	) {
-		const improvement = Math.abs(old - target) - Math.abs(now - target);
-		if (Math.abs(improvement) > 2 * Math.hypot(se, oldSe)) {
-			change = improvement > 0 ? "closer" : "further";
+	// Is the current run closer to the NBA than another one, by more than you'd expect from luck?
+	const getChange = (
+		other: number | undefined,
+		otherSe: number | undefined,
+	) => {
+		if (
+			section.chart === "range" &&
+			now !== undefined &&
+			other !== undefined &&
+			target !== undefined &&
+			se !== undefined &&
+			otherSe !== undefined &&
+			!(isInRange(now) && isInRange(other))
+		) {
+			const improvement = Math.abs(other - target) - Math.abs(now - target);
+			if (Math.abs(improvement) > 2 * Math.hypot(se, otherSe)) {
+				return improvement > 0 ? ("closer" as const) : ("further" as const);
+			}
 		}
-	}
+	};
 
 	return {
-		change,
 		inRange: isInRange(now),
 		now,
-		old,
-		oldInRange: isInRange(old),
+
+		// Same order as otherRuns
+		others: otherRuns.map(({ id, run }) => {
+			const value = get("now", run);
+			return {
+				change: getChange(value, get("se", run)),
+				id,
+				inRange: isInRange(value),
+				value,
+			};
+		}),
 		sd: get("sd"),
 		se,
 		target,
@@ -76,8 +89,19 @@ const CHART_WIDTH = 160;
 const CHART_HEIGHT = 24;
 const CHART_PADDING = 8;
 
-const drawChart = (section: Section, row: Row, before?: SavedRun) => {
-	const { now, old, sd, se, target } = getInfo(section, row, before);
+// Different shapes, so it doesn't only depend on the color
+const drawCircle = (className: string) => (x: number, y: number) =>
+	`<circle class="${className}" cx="${x}" cy="${y}" r="4.5"/>`;
+const MARKS: Record<"now" | OtherRun["id"], (x: number, y: number) => string> =
+	{
+		now: drawCircle("now"),
+		old: drawCircle("old"),
+		master: (x, y) =>
+			`<path class="master" d="M${x} ${y - 6}l6 6l-6 6l-6 -6z"/>`,
+	};
+
+const drawChart = (section: Section, row: Row, otherRuns: OtherRun[]) => {
+	const { now, others, sd, se, target } = getInfo(section, row, otherRuns);
 	if (now === undefined || (section.chart === "range" && !row.range)) {
 		return "";
 	}
@@ -91,10 +115,12 @@ const drawChart = (section: Section, row: Row, before?: SavedRun) => {
 		domain = section.domain;
 	} else {
 		const values = section.rows.flatMap((other) => {
-			const info = getInfo(section, other, before);
-			return [info.now, info.old, info.target].filter(
-				(value) => value !== undefined,
-			);
+			const info = getInfo(section, other, otherRuns);
+			return [
+				info.now,
+				info.target,
+				...info.others.map(({ value }) => value),
+			].filter((value) => value !== undefined);
 		});
 		domain = [Math.min(0, ...values), Math.max(0, ...values)];
 	}
@@ -114,7 +140,7 @@ const drawChart = (section: Section, row: Row, before?: SavedRun) => {
 		`<line class="${className}" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/>`;
 	const drawTick = (value: number, className: string) =>
 		`<line class="${className}" x1="${scale(value)}" x2="${scale(value)}" y1="${y - 7}" y2="${y + 7}"/>`;
-	const drawMark = (value: number, className: string) => {
+	const drawMark = (value: number, className: "now" | OtherRun["id"]) => {
 		const x = scale(value);
 
 		// Arrow for values that don't fit
@@ -124,7 +150,7 @@ const drawChart = (section: Section, row: Row, before?: SavedRun) => {
 		if (value > domain[1]) {
 			return `<path class="${className}" d="M${x + 6} ${y}l-9 -5.5v11z"/>`;
 		}
-		return `<circle class="${className}" cx="${x}" cy="${y}" r="4.5"/>`;
+		return MARKS[className](x, y);
 	};
 
 	const parts = [drawLine(CHART_PADDING, CHART_WIDTH - CHART_PADDING, "axis")];
@@ -144,20 +170,25 @@ const drawChart = (section: Section, row: Row, before?: SavedRun) => {
 	if (se !== undefined && section.chart === "axis") {
 		parts.push(drawLine(scale(now - 2 * se), scale(now + 2 * se), "se"));
 	}
-	if (old !== undefined) {
-		parts.push(
-			drawLine(scale(old), scale(now), "change"),
-			drawMark(old, "old"),
-		);
-	}
-	parts.push(drawMark(now, "now"));
+	const knownOthers = others.flatMap(({ id, value }) =>
+		value === undefined ? [] : [{ id, value }],
+	);
+	parts.push(
+		...knownOthers.map(({ value }) =>
+			drawLine(scale(value), scale(now), "change"),
+		),
+		...knownOthers.map(({ id, value }) => drawMark(value, id)),
+		drawMark(now, "now"),
+	);
 
 	const targetColumn = section.columns.find(
 		(column) => column.role === "target",
 	);
 	const title = [
 		row.label,
-		old === undefined ? undefined : `Before: ${format(old, row)}`,
+		...knownOthers.map(
+			({ id, value }) => `${OTHER_RUN_TITLES[id]}: ${format(value, row)}`,
+		),
 		`Now: ${format(now, row)}`,
 		target === undefined
 			? undefined
@@ -169,15 +200,16 @@ const drawChart = (section: Section, row: Row, before?: SavedRun) => {
 };
 
 const LEGEND_MARKS = {
-	now: '<circle class="now" cx="8" cy="8" r="4.5"/>',
-	old: '<circle class="old" cx="8" cy="8" r="4.5"/>',
+	now: MARKS.now(8, 8),
+	old: MARKS.old(8, 8),
+	master: MARKS.master(8, 8),
 	target: '<line class="target" x1="8" x2="8" y1="1" y2="15"/>',
 	band: '<rect class="band" x="1" y="1" width="14" height="14" rx="2"/>',
 	sd: '<rect class="sd" x="1" y="1" width="14" height="14" rx="2"/>',
 	se: '<line class="se" x1="0" x2="16" y1="8" y2="8"/>',
 };
 
-const drawLegend = (section: Section, before?: SavedRun) => {
+const drawLegend = (section: Section, otherRuns: OtherRun[]) => {
 	if (!section.chart) {
 		return "";
 	}
@@ -190,8 +222,8 @@ const drawLegend = (section: Section, before?: SavedRun) => {
 	const items: [keyof typeof LEGEND_MARKS, string][] = [
 		["now", isDistribution ? "Average" : "Now"],
 	];
-	if (before) {
-		items.push(["old", "Before"]);
+	for (const { id } of otherRuns) {
+		items.push([id, OTHER_RUN_TITLES[id]]);
 	}
 	if (target) {
 		items.push([
@@ -226,43 +258,92 @@ const getId = ({ title }: Section | SectionGroup) => {
 	return title.toLowerCase().replaceAll(/[^\da-z]+/g, "-");
 };
 
-const drawSection = (section: Section, before?: SavedRun) => {
+const drawHeader = (section: Section, otherRuns: OtherRun[]) => {
 	const isRange = section.chart === "range";
-	const showChange = isRange && before !== undefined;
+	const otherTitles = otherRuns.map(({ id }) => OTHER_RUN_TITLES[id]);
 
-	const header = [
-		"<th></th>",
-		...section.columns.flatMap((column) => [
-			...(before && column.compare ? ["<th>Before</th>"] : []),
-			`<th${column.title.length > 8 ? ' class="wrap"' : ""}>${escapeLabel(column.title)}</th>`,
-		]),
-		...(isRange ? ["<th>NBA range</th>"] : []),
-		...(section.chart ? ["<th></th>"] : []),
-		...(showChange ? ["<th></th>"] : []),
+	// If more than one column is compared, then it needs another row to show which one the other runs belong to
+	const grouped =
+		otherRuns.length > 0 &&
+		section.columns.filter((column) => column.compare).length > 1;
+	const rowSpan = grouped ? ' rowspan="2"' : "";
+
+	const top = [
+		`<th${rowSpan}></th>`,
+		...section.columns.flatMap((column) => {
+			const title = escapeLabel(column.title);
+			if (grouped && column.compare) {
+				return [
+					`<th class="column-group" colspan="${otherRuns.length + 1}">${title}</th>`,
+				];
+			}
+			return [
+				...(column.compare
+					? otherTitles.map((otherTitle) => `<th>${otherTitle}</th>`)
+					: []),
+				`<th${rowSpan}${column.title.length > 8 ? ' class="wrap"' : ""}>${title}</th>`,
+			];
+		}),
+		...(isRange ? [`<th${rowSpan}>NBA range</th>`] : []),
+		...(section.chart ? [`<th${rowSpan}></th>`] : []),
+		...(isRange
+			? otherTitles.map(
+					(title) =>
+						`<th${rowSpan} class="status">vs ${title.toLowerCase()}</th>`,
+				)
+			: []),
 	];
+	const bottom = grouped
+		? section.columns
+				.filter((column) => column.compare)
+				.flatMap(() => [...otherTitles, "Now"])
+				.map((title) => `<th>${title}</th>`)
+		: [];
+
+	return [top, bottom]
+		.filter((cells) => cells.length > 0)
+		.map((cells) => `<tr>${cells.join("")}</tr>`)
+		.join("\n");
+};
+
+const drawSection = (section: Section, allOtherRuns: OtherRun[]) => {
+	const otherRuns = getRunsWithSection(section, allOtherRuns);
+	const isRange = section.chart === "range";
 
 	const rows = section.rows.map((row) => {
 		const cells = section.columns.flatMap((column, i) => {
-			const old = before?.values[getKey(section, row.label, column)];
+			const key = getKey(section, row.label, column);
 			return [
-				...(before && column.compare
-					? [`<td class="muted">${format(old, row, column)}</td>`]
+				...(column.compare
+					? otherRuns.map(
+							({ run }) =>
+								`<td class="muted">${format(run.values[key], row, column)}</td>`,
+						)
 					: []),
 				`<td class="${column.role === "now" ? "main" : column.compare ? "" : "muted"}">${format(row.values[i], row, column)}</td>`,
 			];
 		});
-		const { change } = getInfo(section, row, before);
+		const { others } = getInfo(section, row, otherRuns);
 		return `<tr><th scope="row">${escapeLabel(row.label)}</th>${cells.join("")}${
 			isRange ? `<td class="muted range">${formatRange(row)}</td>` : ""
 		}${
 			section.chart
-				? `<td class="chart">${drawChart(section, row, before)}</td>`
+				? `<td class="chart">${drawChart(section, row, otherRuns)}</td>`
 				: ""
-		}${showChange ? `<td class="status">${change ? CHANGES[change] : ""}</td>` : ""}</tr>`;
+		}${
+			isRange
+				? others
+						.map(
+							({ change }) =>
+								`<td class="status">${change ? CHANGES[change] : ""}</td>`,
+						)
+						.join("")
+				: ""
+		}</tr>`;
 	});
 
 	const table = `<div class="scroll"><table>
-<thead><tr>${header.join("")}</tr></thead>
+<thead>${drawHeader(section, otherRuns)}</thead>
 <tbody>
 ${rows.join("\n")}
 </tbody>
@@ -270,40 +351,57 @@ ${rows.join("\n")}
 
 	return `<section id="${getId(section)}">
 <h3>${escape(section.title)}${section.subtitle ? ` <small>${escape(section.subtitle)}</small>` : ""}</h3>
-${drawCharts(section, before)}
-${drawLegend(section, before)}
+${drawCharts(section, otherRuns)}
+${drawLegend(section, otherRuns)}
 ${rows.length > 0 ? table : ""}
 ${(section.notes ?? []).map((note) => `<p class="note">* ${escape(note)}</p>`).join("\n")}
 </section>`;
 };
 
-const drawSummary = (sections: Section[], before?: SavedRun) => {
+const SUMMARY_NAMES: Record<OtherRun["id"], string> = {
+	master: "on master",
+	old: "before",
+};
+
+const upperCaseFirstLetter = (text: string) =>
+	`${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+const drawSummary = (sections: Section[], otherRuns: OtherRun[]) => {
 	const infos = sections
 		.filter((section) => section.chart === "range")
 		.flatMap((section) =>
 			section.rows
 				.filter((row) => row.range)
-				.map((row) => getInfo(section, row, before)),
+				.map((row) => getInfo(section, row, otherRuns)),
 		);
 	if (infos.length === 0) {
 		return "";
 	}
 
 	const numInRange = infos.filter((info) => info.inRange).length;
-	const parts = [
+	const lines = [
 		`<b>${numInRange} of ${infos.length}</b> numbers are in the range of recent NBA seasons`,
 	];
-	if (before) {
-		const numOldInRange = infos.filter((info) => info.oldInRange).length;
+	for (const [i, { id }] of otherRuns.entries()) {
+		// Only the numbers that both runs have
+		const rows = infos
+			.map((info) => ({ inRange: info.inRange, other: info.others[i]! }))
+			.filter(({ other }) => other.value !== undefined);
+		if (rows.length === 0) {
+			continue;
+		}
 		const count = (change: "closer" | "further") =>
-			infos.filter((info) => info.change === change).length;
-		parts[0] += ` (${numOldInRange} before)`;
-		parts.push(
-			`<span class="closer">✓ ${count("closer")} closer</span> to the NBA than before`,
-			`<span class="further">✗ ${count("further")} further</span>`,
+			rows.filter(({ other }) => other.change === change).length;
+		const name = SUMMARY_NAMES[id];
+		const now =
+			rows.length === infos.length
+				? ""
+				: `, now ${rows.filter((row) => row.inRange).length} of those`;
+		lines.push(
+			`${upperCaseFirstLetter(name)} it was ${rows.filter(({ other }) => other.inRange).length} of ${rows.length}${now}. <span class="closer">✓ ${count("closer")} are closer</span> to the NBA than ${name}, and <span class="further">✗ ${count("further")} are further</span>`,
 		);
 	}
-	return `<p class="summary">${parts.map((part) => `<span>${part}</span>`).join("")}</p>`;
+	return `<p class="summary">${lines.map((line) => `<span>${line}</span>`).join("")}</p>`;
 };
 
 const CSS = `
@@ -316,6 +414,7 @@ const CSS = `
 	--grid: light-dark(#e7e7e7, #303030);
 	--band: light-dark(#dcdcdc, #424242);
 	--now: light-dark(#257de0, #338ced);
+	--master: light-dark(#f47230, #e76624);
 	--sd: light-dark(#cce3fd, #0e3d7e);
 	--closer: light-dark(#006c10, #0aac23);
 	--further: light-dark(#dc3c3d, #eb6263);
@@ -334,7 +433,7 @@ section { background: var(--surface); border: 1px solid var(--grid); border-radi
 .meta { margin: 4px 0 0; }
 .note { margin: 8px 0 0; font-size: 13px; }
 .warning { margin: 12px 0 0; }
-.summary { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; font-size: 16px; }
+.summary { display: flex; flex-direction: column; gap: 4px; margin: 16px 0 0; font-size: 16px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .scroll { overflow-x: auto; }
@@ -348,6 +447,7 @@ tbody tr:hover { background: var(--page); }
 .main { font-weight: 600; }
 .range { font-size: 12px; }
 .chart { padding: 0 4px; width: ${CHART_WIDTH}px; }
+.column-group { padding-left: 24px; }
 .status { min-width: 60px; padding-right: 0; text-align: left; font-size: 13px; }
 .closer { color: var(--closer); }
 .further { color: var(--further); }
@@ -361,19 +461,20 @@ svg { display: block; }
 .change { stroke: var(--muted); stroke-width: 2; }
 .now { fill: var(--now); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
 .old { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+.master { fill: var(--master); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
 details { color: var(--muted); font-size: 12px; }
 summary { cursor: pointer; }
 ${CHARTS_CSS}`;
 
 export const toHtml = ({
-	before,
 	description,
 	groups,
+	otherRuns,
 	warnings,
 }: {
-	before?: SavedRun;
 	description: string;
 	groups: SectionGroup[];
+	otherRuns: OtherRun[];
 	warnings: string[];
 }) => {
 	return `<!DOCTYPE html>
@@ -390,7 +491,7 @@ export const toHtml = ({
 ${warnings.map((warning) => `<p class="warning"><b>Warning:</b> ${escape(warning)}</p>`).join("\n")}
 ${drawSummary(
 	groups.flatMap(({ sections }) => sections),
-	before,
+	otherRuns,
 )}
 <nav>${groups.map((group) => `<div><b>${escape(group.title)}</b>${group.sections.map((section) => `<a href="#${getId(section)}">${escape(section.title)}</a>`).join("")}</div>`).join("\n")}</nav>
 <main>
@@ -398,7 +499,7 @@ ${groups
 	.map(
 		(group) => `<h2 class="group">${escape(group.title)}</h2>
 <div class="sections">
-${group.sections.map((section) => drawSection(section, before)).join("\n")}
+${group.sections.map((section) => drawSection(section, otherRuns)).join("\n")}
 </div>`,
 	)
 	.join("\n")}

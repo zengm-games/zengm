@@ -74,6 +74,9 @@ export type Section = {
 	columns: Column[];
 	rows: Row[];
 
+	// Not shown, but saved, so other runs can be compared with them. This is for lists where every run has different rows, like the best players.
+	savedRows?: Row[];
+
 	charts?: Chart[];
 	notes?: string[];
 
@@ -93,6 +96,17 @@ export type SavedRun = {
 
 	// Keys identify a number in the scorecard
 	values: Record<string, number>;
+
+	// Only if it was a run of another branch
+	commit?: string;
+};
+
+// What to show next to the current run
+export type OtherRun = { id: "master" | "old"; run: SavedRun };
+
+export const OTHER_RUN_TITLES: Record<OtherRun["id"], string> = {
+	master: "Master",
+	old: "Before",
 };
 
 // The upper case title is from when this was printed to the terminal. Changing it would break old saved runs.
@@ -113,9 +127,26 @@ export const getChartKey = (
 	return [section.title, chart.title, x].join("|");
 };
 
+const isInRun = (section: Section, run: SavedRun) =>
+	section.rows.some((row) =>
+		section.columns.some(
+			(column) => getKey(section, row.label, column) in run.values,
+		),
+	) ||
+	(section.charts ?? []).some(
+		(chart) =>
+			chart.type !== "scatter" &&
+			chart.x.some((x) => getChartKey(section, chart, x) in run.values),
+	);
+
+// Saved runs don't always have all sections
+export const getRunsWithSection = (section: Section, runs: OtherRun[]) =>
+	runs.filter(({ run }) => isInRun(section, run));
+
 export const toSavedRun = (
 	sections: Section[],
 	settings: SavedRun["settings"],
+	commit?: string,
 ): SavedRun => {
 	const values: SavedRun["values"] = {};
 	for (const section of sections) {
@@ -137,7 +168,7 @@ export const toSavedRun = (
 			}
 		}
 
-		for (const row of section.rows) {
+		for (const row of [...section.rows, ...(section.savedRows ?? [])]) {
 			for (const [i, column] of section.columns.entries()) {
 				const value = row.values[i];
 				if (value !== undefined && Number.isFinite(value)) {
@@ -146,7 +177,7 @@ export const toSavedRun = (
 			}
 		}
 	}
-	return { settings, values };
+	return { settings, values, commit };
 };
 
 export const escape = (text: string) => {

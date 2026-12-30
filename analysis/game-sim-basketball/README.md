@@ -14,6 +14,12 @@ To see what a change did:
     (change some code)
     node analysis/game-sim-basketball/scorecard.ts --compare before
 
+Everything is also compared with the master branch, if there is a saved run of it. Make that once, and again after master changes:
+
+    node analysis/game-sim-basketball/scorecard.ts all --branch master
+
+That uses the source code and data files from master, including its real player ratings. It doesn't touch your files, because it gets them from git and puts them in a temporary folder. `--branch` works for any other branch or commit too, and then you can show it with `--compare`. Use the default settings like `--leagues`, or the same ones as in your other runs.
+
 For career arcs, draft value, and what happens to teams over time:
 
     node analysis/game-sim-basketball/scorecard.ts careers
@@ -67,6 +73,8 @@ PER only counts a little on purpose. At the same ovr, players with a higher PER 
 - When comparing with the NBA, each row of the chart has its own scale, so that the range of NBA seasons is always in the same place. If the dot is in the gray band, it's good.
 - "Closer" and "further" are only shown for changes that are bigger than 2 standard errors, and not if both runs are in the NBA range.
 - NBA numbers are calculated from the files in `data`, with the same code as the sim numbers. Advanced stats like BPM are from Basketball Reference for the NBA, and from the game's own `advStats` for the sim.
+- "Master" and "Before" are the same numbers from saved runs. Lists like the best players and teams are the ones from the current run, so a blank number means that player wasn't in the top 2000 there.
+- Advanced stats are always calculated with the current `advStats.basketball.ts`, also for `--branch`. Master's version has a bug that makes the BPM of high usage guards too high, which would make players look more different than they are.
 - A blank NBA number means that stat wasn't recorded back then.
 - Except in the careers sections, there are no injuries, and random players leagues are always newly generated.
 - In the careers sections, NBA numbers are from players drafted from 1989 to 2008, so their careers are basically over, or from the last 20 seasons. Some numbers are for 5 drafts or 10 seasons at a time, and then the NBA range is too.
@@ -89,6 +97,7 @@ PER only counts a little on purpose. At the same ovr, players with a higher PER 
 - `value.ts`: finds how much ovr, pot, age, and PER matter for player value
 - `pool.ts`: starts the threads
 - `bundle.ts`: bundles the code from src
+- `branch.ts`: gets the code and data of another git branch
 - `worker.ts`: sims games, in multiple threads
 - `advancedStats.ts`: BPM, PER, and other advanced stats for simmed games
 - `simTeams.ts`: makes teams and sims games between them. This and `pool.ts` are also used in bbgm-rosters, to make ratings for real players (see `src/3-model/ratings` there)

@@ -132,13 +132,20 @@ const showProgress = (done: number, total: number) => {
 export const usePool = async <WorkerTask extends { type: string } = Task>(
 	numThreads: number,
 	callback: (pool: Pool<WorkerTask>) => Promise<void>,
-	workerUrl = DEFAULT_WORKER_URL,
+	{
+		sourceRoot = root,
+		workerUrl = DEFAULT_WORKER_URL,
+	}: {
+		// Where to find the source code to run. The default is this repo.
+		sourceRoot?: string;
+		workerUrl?: URL;
+	} = {},
 ) => {
 	const dir = await mkdtemp(path.join(tmpdir(), "game-sim-basketball-"));
 	let pool: Pool<WorkerTask> | undefined;
 	try {
 		pool = new Pool(
-			await bundle(root, dir),
+			await bundle(sourceRoot, dir, { isOtherBranch: sourceRoot !== root }),
 			workerUrl,
 			numThreads,
 			showProgress,

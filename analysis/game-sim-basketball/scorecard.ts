@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { useBranch } from "./branch.ts";
 import { getCareerSections } from "./careers.ts";
 import {
 	getLeagueSections,
@@ -27,6 +29,7 @@ import { getRealSections } from "./real.ts";
 import { toHtml } from "./report.ts";
 import {
 	toSavedRun,
+	type OtherRun,
 	type SavedRun,
 	type Section,
 	type SectionGroup,
@@ -43,6 +46,9 @@ import type {
 	SeriesResult,
 	Task,
 } from "./types.ts";
+
+// Every scorecard is compared with the saved run of this branch, if there is one
+const MASTER = "master";
 
 const DEFAULT_SECTIONS = [
 	"league",
@@ -102,7 +108,8 @@ const LINEUPS = [
 
 const HELP = `Usage: node analysis/game-sim-basketball/scorecard.ts [sections] [options]
 
-Writes the results to data-scorecard.html
+Writes the results to data-scorecard.html. If there is a saved run of the master
+branch, everything is compared with that.
 
 Sections (default is all of them except careers, because that's slower):
   league    Averages and distributions of all stats and ratings in random players
@@ -120,6 +127,9 @@ Sections (default is all of them except careers, because that's slower):
 Options:
   --save <name>     Save the results
   --compare <name>  Show the results of a saved run next to this one
+  --branch <name>   Use the source code and data of another git branch or commit,
+                    and only save the results, with the name of the branch. Do
+                    this for master before the first time you run the scorecard
   --leagues <n>     Number of random players leagues (default 12)
   --scale <n>       Multiply the number of games in the other sections, like 0.2
                     for a quick look or 4 for less noise (default 1)
@@ -133,6 +143,7 @@ const parseOptions = () => {
 	const { positionals, values } = parseArgs({
 		allowPositionals: true,
 		options: {
+			branch: { type: "string" },
 			"career-leagues": { type: "string", default: "4" },
 			compare: { type: "string" },
 			help: { type: "boolean" },
@@ -188,11 +199,14 @@ const parseOptions = () => {
 	}
 
 	return {
+		branch: values.branch,
 		careerLeagues: parseNumber("career-leagues"),
 		compare: values.compare,
 		help: values.help,
 		leagues: parseNumber("leagues"),
-		save: values.save,
+
+		// Branches can have names like abc/def
+		save: values.save ?? values.branch?.replaceAll(/[^\w.-]+/g, "-"),
 		scale: parseNumber("scale"),
 		seasons,
 		sections:
@@ -366,10 +380,22 @@ if (options.help) {
 	process.exit(0);
 }
 
-const before: SavedRun | undefined =
-	options.compare === undefined
-		? undefined
-		: JSON.parse(await readFile(getSavedPath(options.compare), "utf8"));
+const readSavedRun = async (name: string): Promise<SavedRun> =>
+	JSON.parse(await readFile(getSavedPath(name), "utf8"));
+
+const otherRuns: OtherRun[] = [];
+if (options.branch === undefined) {
+	if (existsSync(getSavedPath(MASTER))) {
+		otherRuns.push({ id: "master", run: await readSavedRun(MASTER) });
+	} else {
+		console.log(
+			`There is no saved run of master to compare with. To make one: node analysis/game-sim-basketball/scorecard.ts all --branch ${MASTER}`,
+		);
+	}
+	if (options.compare !== undefined && options.compare !== MASTER) {
+		otherRuns.push({ id: "old", run: await readSavedRun(options.compare) });
+	}
+}
 
 const settings: SavedRun["settings"] = {
 	leagues: options.leagues,
@@ -380,23 +406,21 @@ const settings: SavedRun["settings"] = {
 		: {}),
 };
 const warnings: string[] = [];
-if (before) {
+for (const { id, run } of otherRuns) {
 	for (const [key, value] of Object.entries(settings)) {
-		const oldValue = before.settings[key];
-		if (oldValue !== undefined && oldValue !== value) {
+		const otherValue = run.settings[key];
+		if (otherValue !== undefined && otherValue !== value) {
 			warnings.push(
-				`the saved run used --${key} ${oldValue}, so some differences could be from that`,
+				`the saved run "${id === "master" ? MASTER : options.compare}" used --${key} ${otherValue}, so some differences could be from that`,
 			);
 		}
 	}
 }
 
-// The code loads some files relative to the root of the repo
-process.chdir(root);
-
 const startTime = performance.now();
 
-const main = async (pool: Pool) => {
+// commit is only for a run of another branch
+const main = async (pool: Pool, commit?: string) => {
 	const run = <T>(task: Task) => pool.run<T>(task);
 	const has = (section: SectionName) => options.sections.has(section);
 	const scale = (number: number) => {
@@ -563,6 +587,7 @@ const main = async (pool: Pool) => {
 				toSavedRun(
 					groups.flatMap(({ sections }) => sections),
 					settings,
+					commit,
 				),
 			),
 		);
@@ -570,6 +595,13 @@ const main = async (pool: Pool) => {
 	}
 
 	const seconds = Math.round((performance.now() - startTime) / 1000);
+	if (commit !== undefined) {
+		console.log(
+			`Done with ${options.branch} (${commit}) in ${seconds} seconds`,
+		);
+		return;
+	}
+
 	const description = [
 		new Date().toLocaleString("en-US", {
 			dateStyle: "medium",
@@ -586,12 +618,26 @@ const main = async (pool: Pool) => {
 		`scale ${options.scale}`,
 		`seed ${options.seed}`,
 		`${seconds} seconds`,
-		...(options.compare === undefined
-			? []
-			: [`compared with "${options.compare}"`]),
+		...otherRuns.map(({ id, run }) =>
+			id === "master"
+				? `compared with master${run.commit ? ` (${run.commit})` : ""}`
+				: `compared with "${options.compare}"`,
+		),
 	].join(" · ");
-	await writeFile(HTML_PATH, toHtml({ before, description, groups, warnings }));
+	await writeFile(
+		HTML_PATH,
+		toHtml({ description, groups, otherRuns, warnings }),
+	);
 	console.log(`Done in ${seconds} seconds\n${pathToFileURL(HTML_PATH).href}`);
 };
 
-await usePool(options.threads, main);
+const run = async (sourceRoot: string, commit?: string) => {
+	// The code loads some files relative to the root of the repo
+	process.chdir(sourceRoot);
+	await usePool(options.threads, (pool) => main(pool, commit), { sourceRoot });
+	process.chdir(root);
+};
+
+await (options.branch === undefined
+	? run(root)
+	: useBranch(options.branch, run));

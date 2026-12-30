@@ -1092,9 +1092,9 @@ const getStabilitySection = (histories: History[]): Section => {
 		title: "Stability",
 		subtitle: "do leagues change over time?",
 		columns: [
-			{ title: "First third of seasons" },
-			{ title: "Middle third" },
-			{ title: "Last third" },
+			{ title: "First third of seasons", compare: true },
+			{ title: "Middle third", compare: true },
+			{ title: "Last third", compare: true },
 		],
 		rows: rows.map(([label, digits, get]) => ({
 			label,

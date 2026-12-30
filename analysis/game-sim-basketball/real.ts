@@ -29,6 +29,9 @@ const NUM_BEST_PLAYERS = 30;
 const NUM_BEST_TEAMS = 20;
 const NUM_MISSES = 10;
 
+// Only this many of the best players and seasons are saved for comparisons with other runs, because most of the others won't be on any list
+const NUM_SAVED = 2000;
+
 // Someone's peak is the average of this many seasons
 const PEAK_SEASONS = 5;
 
@@ -102,7 +105,7 @@ const getEras = (firstSeason: number, lastSeason: number): Era[] =>
 // First column is all seasons, and then one for each era
 const getEraColumns = (eras: Era[]): Section["columns"] => [
 	{ title: "All", compare: true },
-	...eras.map(({ title }) => ({ title })),
+	...eras.map(({ title }) => ({ title, compare: true })),
 ];
 const getEraValues = <T extends { season: number }>(
 	rows: T[],
@@ -267,7 +270,7 @@ const getBestTeamsSections = (rows: TeamRow[]): Section[] =>
 		chart: "axis",
 		columns: [
 			...TEAM_COLUMNS,
-			{ title: "Rank in the game", digits: 0, sign: false },
+			{ title: "Rank in the game", compare: true, digits: 0, sign: false },
 		],
 		rows: rows
 			.toSorted((a, b) => b.real[key] - a.real[key])
@@ -285,19 +288,21 @@ const getMissesSection = (rows: TeamRow[]): Section => {
 	const sorted = rows.toSorted(
 		(a, b) => b.sim.mov - b.real.mov - (a.sim.mov - a.real.mov),
 	);
+	const toRow = (row: TeamRow) => ({
+		label: row.label,
+		digits: 1,
+		sign: true,
+		values: [row.sim.mov, row.real.mov],
+	});
 	return {
 		title: "Teams with the biggest misses",
 		subtitle: "MOV",
 		chart: "axis",
 		columns: TEAM_COLUMNS,
 		rows: [...sorted.slice(0, NUM_MISSES), ...sorted.slice(-NUM_MISSES)].map(
-			(row) => ({
-				label: row.label,
-				digits: 1,
-				sign: true,
-				values: [row.sim.mov, row.real.mov],
-			}),
+			toRow,
 		),
+		savedRows: sorted.slice(NUM_MISSES, -NUM_MISSES).map(toRow),
 		notes: [
 			`The first ${NUM_MISSES} are too good in the game, and the last ${NUM_MISSES} are too bad.`,
 		],
@@ -313,19 +318,10 @@ const getPlayerLabel = ({ real, season }: PlayerRow) =>
 const getFullSeasons = (rows: PlayerRow[]) =>
 	rows.filter((row) => row.gamesFraction >= 0.5);
 
-const getBestSeasonsSection = (rows: PlayerRow[]): Section => ({
-	title: `Top ${NUM_BEST_SEASONS} real player seasons`,
-	subtitle: "by ovr",
-	columns: [
-		{ title: "ovr", compare: true, digits: 0 },
-		{ title: "Real BPM" },
-		{ title: "Real BPM rank", ...RANK_COLUMN },
-		{ title: "BPM in the game" },
-		{ title: "Age", ...RANK_COLUMN },
-	],
-	rows: getFullSeasons(rows)
+const getBestSeasonsSection = (allRows: PlayerRow[]): Section => {
+	const rows = getFullSeasons(allRows)
 		.toSorted((a, b) => b.ovr - a.ovr || b.sim.stats.bpm - a.sim.stats.bpm)
-		.slice(0, NUM_BEST_SEASONS)
+		.slice(0, NUM_SAVED)
 		.map((row) => ({
 			label: getPlayerLabel(row),
 			digits: 1,
@@ -336,11 +332,24 @@ const getBestSeasonsSection = (rows: PlayerRow[]): Section => ({
 				row.sim.stats.bpm,
 				row.real.age,
 			],
-		})),
-	notes: [
-		`Players who missed more than half of the season are not included. The rank is among players with ${MIN_MINUTES}+ minutes that season. BPM starts in ${FIRST_SEASON_BPM}.`,
-	],
-});
+		}));
+	return {
+		title: `Top ${NUM_BEST_SEASONS} real player seasons`,
+		subtitle: "by ovr",
+		columns: [
+			{ title: "ovr", compare: true, digits: 0 },
+			{ title: "Real BPM" },
+			{ title: "Real BPM rank", ...RANK_COLUMN },
+			{ title: "BPM in the game", compare: true },
+			{ title: "Age", ...RANK_COLUMN },
+		],
+		rows: rows.slice(0, NUM_BEST_SEASONS),
+		savedRows: rows.slice(NUM_BEST_SEASONS),
+		notes: [
+			`Players who missed more than half of the season are not included. The rank is among players with ${MIN_MINUTES}+ minutes that season. BPM starts in ${FIRST_SEASON_BPM}.`,
+		],
+	};
+};
 
 const getBestPlayersSection = (rows: PlayerRow[]): Section => {
 	const players = Map.groupBy(getFullSeasons(rows), (row) => row.real.id);
@@ -352,27 +361,26 @@ const getBestPlayersSection = (rows: PlayerRow[]): Section => {
 				.slice(0, PEAK_SEASONS);
 			return {
 				label: best[0]!.real.name,
-				ovr: mean(best.map((row) => row.ovr)),
-				realBpm: mean(best.map((row) => row.real.stats.bpm)),
-				simBpm: mean(best.map((row) => row.sim.stats.bpm)),
+				digits: 1,
+				values: [
+					mean(best.map((row) => row.ovr)),
+					mean(best.map((row) => row.real.stats.bpm)),
+					mean(best.map((row) => row.sim.stats.bpm)),
+				],
 			};
-		});
+		})
+		.toSorted((a, b) => b.values[0]! - a.values[0]!)
+		.slice(0, NUM_SAVED);
 	return {
 		title: `Top ${NUM_BEST_PLAYERS} real players`,
 		subtitle: `average of each player's best ${PEAK_SEASONS} seasons by ovr`,
 		columns: [
 			{ title: "ovr", compare: true },
-			{ title: "Real BPM" },
-			{ title: "BPM in the game" },
+			{ title: "Real BPM", compare: true },
+			{ title: "BPM in the game", compare: true },
 		],
-		rows: peaks
-			.toSorted((a, b) => b.ovr - a.ovr)
-			.slice(0, NUM_BEST_PLAYERS)
-			.map(({ label, ovr, realBpm, simBpm }) => ({
-				label,
-				digits: 1,
-				values: [ovr, realBpm, simBpm],
-			})),
+		rows: peaks.slice(0, NUM_BEST_PLAYERS),
+		savedRows: peaks.slice(NUM_BEST_PLAYERS),
 	};
 };
 

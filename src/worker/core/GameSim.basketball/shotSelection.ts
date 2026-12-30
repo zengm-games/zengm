@@ -47,11 +47,21 @@ const USAGE_FACTOR = 0.48;
 // How much do players stick to the types of shots they're good at? Higher means more specialists, such as shooters who only take 3s.
 const SPECIALIZATION = 1.5;
 
+// When teams rarely shoot 3s, mostly the best shooters take them. When everybody shoots 3s, that includes a lot of average shooters. This is how much more SPECIALIZATION matters for 3s when they are extremely rare, compared to default settings.
+const RARE_THREES_SPECIALIZATION = 1.5;
+
+// [points] Value of a 3 for a player who shoots about as many as you'd expect from the settings, even when 3s are rare. Better shooters take more, and everybody else takes fewer. It has to be a good shooter, because they take most of the 3s. Otherwise teams would take more 3s than the settings say.
+const RARE_THREES_VALUE = 1.3;
+
 // How much does shotSelection (oiq) affect which types of shots a player takes? High shotSelection sticks to the shots he's good at.
 const SHOT_SELECTION_TYPE = 1.5;
 
 // How much more do good scorers shoot than bad scorers? This is from the value of their shots, so 3 point shooting only matters in leagues where teams take a lot of 3s.
 const SCORER_VOLUME = 0.9;
+
+// The defense can focus on one great scorer, so there's a limit to how much he can shoot. This is the highest possible sum of a player's shot weights. For an average starter it's about 8, so with average teammates, nobody takes more than about half of his team's shots. The highest ever in the NBA is around 40%. With a higher power, players who are not close to the limit are less affected by it.
+const VOLUME_MAX = 29;
+const VOLUME_LIMIT_POWER = 4;
 
 // How much does shotSelection (oiq) affect how much a player shoots? With high shotSelection, good scorers shoot more and bad scorers shoot less. With low shotSelection, there is less difference between them.
 const SHOT_SELECTION_VOLUME = 1.1;
@@ -71,6 +81,9 @@ const THREE_POINTER_RELUCTANT_CUTOFF = 0.42;
 
 type ShotTypeInfo = {
 	pts: number;
+
+	// About this many shots are this type with default settings
+	averageFraction: number;
 
 	// Probability of making the shot is probMake + probMakeSkill * composite rating, before accounting for defense
 	probMake: number;
@@ -103,6 +116,7 @@ type ShotTypeInfo = {
 export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	atRim: {
 		pts: 2,
+		averageFraction: 0.24,
 		probMake: 0.379,
 		probMakeSkill: 1.1,
 		probAndOne: 0.25,
@@ -118,6 +132,7 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	lowPost: {
 		pts: 2,
+		averageFraction: 0.22,
 		probMake: 0.389,
 		probMakeSkill: 0.68,
 		probAndOne: 0.15,
@@ -133,6 +148,7 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	midRange: {
 		pts: 2,
+		averageFraction: 0.15,
 		probMake: 0.234,
 		probMakeSkill: 0.65,
 		probAndOne: 0.05,
@@ -148,7 +164,8 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	},
 	threePointer: {
 		pts: 3,
-		probMake: 0.283,
+		averageFraction: 0.39,
+		probMake: 0.277,
 		probMakeSkill: 0.39,
 		probAndOne: 0.01,
 		probMissAndFoul: 0.02,
@@ -236,14 +253,8 @@ export const getProbMakeNoDefense = (
 	const info = SHOT_TYPE_INFO[type];
 
 	if (type === "threePointer") {
-		let rating = compositeRating.shootingThreePointer!;
-		let penalty = 0;
-		if (rating > 0.55) {
-			// Diminishing returns, scale 0.55-1.0 to 0.55-0.85
-			rating = 0.55 + (rating - 0.55) * (0.3 / 0.45);
-		} else if (rating < THREE_POINTER_RELUCTANT_CUTOFF) {
-			penalty = 0.35 * (THREE_POINTER_RELUCTANT_CUTOFF - rating);
-		}
+		const rating = compositeRating.shootingThreePointer!;
+		const penalty = 0.35 * Math.max(0, THREE_POINTER_RELUCTANT_CUTOFF - rating);
 
 		return info.probMake + info.probMakeSkill * rating - penalty;
 	}
@@ -261,12 +272,21 @@ export const getProbMakeNoDefense = (
 export const getProbFt = (compositeRating: CompositeRatings) =>
 	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
 
-// Raising it to a power makes the best players at drawing fouls stand out, like in the NBA. A lot of the efficiency of high scorers comes from free throws.
-const FOUL_FACTOR = 0.67;
-const FOUL_POWER = 2.8;
+// The best players at drawing fouls really stand out, like in the NBA. A lot of the efficiency of high scorers comes from free throws. But there is a limit, because even the best ones can't get fouled on every shot. Without that, a player with great ratings would shoot 30 free throws per game. Stars like Giannis Antetokounmpo are around 0.65, so the limit only matters for players who are even better.
+const FOUL_FACTOR_MAX = 1.94;
+const FOUL_SKILL = 10;
+const FOUL_MIDPOINT = 0.567;
 
+/**
+ * How often is this player fouled when shooting? This gets multiplied by the probabilities in SHOT_TYPE_INFO.
+ */
 export const getShootingFoulFactor = (compositeRating: CompositeRatings) =>
-	FOUL_FACTOR * (compositeRating.drawingFouls! / 0.5) ** FOUL_POWER;
+	FOUL_FACTOR_MAX *
+	helpers.sigmoid(compositeRating.drawingFouls!, FOUL_SKILL, FOUL_MIDPOINT);
+
+const limitVolume = (volume: number) =>
+	volume /
+	(1 + (volume / VOLUME_MAX) ** VOLUME_LIMIT_POWER) ** (1 / VOLUME_LIMIT_POWER);
 
 /**
  * Relative weights for each of SHOT_SELECTION_TYPES. This only depends on the player and the league settings, not on his teammates or the defense.
@@ -316,6 +336,10 @@ export const getShotWeights = (
 	const midRangePreference =
 		MID_RANGE_PREFERENCE * (compositeRating.shootingMidRange! - 0.5);
 
+	const rareThreesFactor =
+		RARE_THREES_SPECIALIZATION *
+		Math.max(0, 1 - typeFactors[SHOT_SELECTION_TYPES.indexOf("threePointer")]!);
+
 	// This determines which types of shots the player takes. The preferences are only used here, so they don't affect how much he shoots.
 	const typeWeights = skillValues.map((value, i) => {
 		const type = SHOT_SELECTION_TYPES[i]!;
@@ -327,12 +351,16 @@ export const getShotWeights = (
 				: type === "midRange"
 					? midRangePreference
 					: 0);
+		const rarePreference =
+			type === "threePointer"
+				? rareThreesFactor * (preference - RARE_THREES_VALUE)
+				: 0;
 		return (
 			typeFactors[i]! *
 			Math.exp(
 				(availability +
 					averageValue +
-					typeFactor * (preference - averageValue)) /
+					typeFactor * (preference - averageValue + rarePreference)) /
 					SHOT_NOISE,
 			)
 		);
@@ -358,7 +386,8 @@ export const getShotWeights = (
 		volumeFactor * (totalValue - AVERAGE_TOTAL_VALUE) +
 		USAGE_FACTOR * Math.log(Math.max(compositeRating.usage!, 0.001));
 
-	const factor = Math.exp(appeal / SHOT_NOISE) / helpers.sum(typeWeights);
+	const volume = limitVolume(Math.exp(appeal / SHOT_NOISE));
+	const factor = volume / helpers.sum(typeWeights);
 	return typeWeights.map((typeWeight) => typeWeight * factor);
 };
 
@@ -403,20 +432,30 @@ export const getPassingHelp = (sortedPassing: number[], passing: number) => {
 	);
 };
 
-// Good passers get most of the assists, and so do players who shoot a lot, because they have the ball a lot
-const ASSIST_PASSING_POWER = 4;
-const ASSIST_SHOOTING_POWER = 1;
+// Who gets the assist? Everybody gets some from simple passes. Besides that, each point of passing multiplies how many a player gets by the same amount, no matter how good he already is. These are fit to how NBA players' assists are distributed.
+const SIMPLE_PASSES = 0.4;
+const PASSING_SKILL = 10;
 
 /**
  * Relative probability of getting the assist when a teammate scores.
  *
  * @param passing Passing composite rating.
- * @param playerWeight Sum of all shot weights for this player.
+ * @param playerWeight Sum of all shot weights for this player. Players who shoot a lot have the ball a lot, so they also get more assists.
  */
 export const getPasserWeight = (passing: number, playerWeight: number) =>
-	// In case everybody has a passing rating of 0
-	Number.EPSILON +
-	passing ** ASSIST_PASSING_POWER * playerWeight ** ASSIST_SHOOTING_POWER;
+	(SIMPLE_PASSES + Math.exp(PASSING_SKILL * (passing - 0.5))) * playerWeight;
+
+/**
+ * What fraction of a player's shots are this type, compared to other players in his league? This is on the scale of default settings, so it can be a bit lower than 0. If the settings make everybody take more of this type of shot, that shouldn't also make those shots harder.
+ *
+ * @param fraction What fraction of this player's shots are this type?
+ * @param typeFactor For this type of shot, from getTypeFactors.
+ */
+export const getRelativeTypeFraction = (
+	fraction: number,
+	type: ShotSelectionType,
+	typeFactor: number,
+) => fraction + SHOT_TYPE_INFO[type].averageFraction * (1 - typeFactor);
 
 /**
  * How open is the player taking this shot, in points per shot? 0 is about average.
@@ -428,13 +467,13 @@ export const getOpenness = ({
 	type,
 	typeFraction,
 }: {
-	// What fraction of this player's shots are mid-range?
+	// From getRelativeTypeFraction, for mid-range shots
 	midRangeFraction: number;
 	numPlayersOnCourt: number;
 	// What fraction of his team's shots does this player take, when he's on the court?
 	playerFraction: number;
 	type: ShotSelectionType;
-	// What fraction of this player's shots are this type?
+	// From getRelativeTypeFraction, for this type of shot
 	typeFraction: number;
 }) => {
 	// The more a player shoots, the less open he is
@@ -447,7 +486,7 @@ export const getOpenness = ({
 	const typeOpenness =
 		type === "midRange"
 			? 0
-			: Math.min(-Math.log(typeFraction * SHOT_SELECTION_TYPES.length), 0);
+			: -Math.log(Math.max(typeFraction * SHOT_SELECTION_TYPES.length, 1));
 
 	const midRangeFallback =
 		type === "midRange"

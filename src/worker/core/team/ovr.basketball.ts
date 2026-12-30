@@ -19,9 +19,9 @@ const getNumPlayersOnCourt = () =>
 // From analysis/game-sim-basketball/ovr.ts
 const getCoefficients = (playoffs: boolean) => {
 	if (playoffs) {
-		return { a: 0.3143, b: -0.128, k: 106.67 };
+		return { a: 0.3063, b: -0.116, k: 108.26 };
 	}
-	return { a: 0.2739, b: -0.092, k: 104.78 };
+	return { a: 0.2623, b: -0.076, k: 106.35 };
 };
 
 const TYPICAL_STARTER_OVR = 50;

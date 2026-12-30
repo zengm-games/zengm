@@ -29,6 +29,7 @@ import {
 	getPassingHelp,
 	getProbAssisted,
 	getProbMakeNoDefense,
+	getRelativeTypeFraction,
 	getShootingFoulFactor,
 	getPasserWeight,
 	getShotDefense,
@@ -40,6 +41,7 @@ import {
 	SHOT_TYPE_INFO,
 	type ShotSelectionType,
 } from "./shotSelection.ts";
+import { getRebounderWeight } from "./rebounding.ts";
 import { getTurnoverWeights } from "./turnovers.ts";
 import {
 	getRankedAverage,
@@ -1860,10 +1862,12 @@ class GameSim extends GameSimBase {
 		const typeIndex = index % numTypes;
 		const type = SHOT_SELECTION_TYPES[typeIndex]!;
 
-		// What fraction of this player's shots are a certain type? This is relative to how common that type of shot is in the league, because the settings for how often teams take 3s and mid-range shots should not also affect shooting percentages.
 		const getTypeFraction = (i: number) =>
-			weights[playerIndex * numTypes + i]! /
-			(this.typeFactors[i]! * playerWeights[playerIndex]!);
+			getRelativeTypeFraction(
+				weights[playerIndex * numTypes + i]! / playerWeights[playerIndex]!,
+				SHOT_SELECTION_TYPES[i]!,
+				this.typeFactors[i]!,
+			);
 
 		const openness = getOpenness({
 			midRangeFraction: getTypeFraction(
@@ -2840,7 +2844,7 @@ class GameSim extends GameSimBase {
 					(0.8 + this.team[this.o].compositeRating.rebounding)) >
 			Math.random()
 		) {
-			p = this.pickPlayer("rebounding", this.d, 3);
+			p = this.pickRebounder(this.d, "drb");
 			this.recordStat(this.d, p, "drb");
 			this.playByPlay.logEvent({
 				type: "drb",
@@ -2851,7 +2855,7 @@ class GameSim extends GameSimBase {
 			return "drb" as const;
 		}
 
-		this.lastOrbPlayer = this.pickPlayer("rebounding", this.o, 5);
+		this.lastOrbPlayer = this.pickRebounder(this.o, "orb");
 		p = this.lastOrbPlayer;
 		this.recordStat(this.o, p, "orb");
 		this.playByPlay.logEvent({
@@ -2861,6 +2865,19 @@ class GameSim extends GameSimBase {
 			clock: this.t,
 		});
 		return "orb" as const;
+	}
+
+	pickRebounder(t: TeamNum, type: "orb" | "drb") {
+		const playersOnCourt = this.playersOnCourt[t];
+		return choice(
+			playersOnCourt,
+			playersOnCourt.map((p) =>
+				getRebounderWeight(
+					p.compositeRating.rebounding * this.fatigue(p.energy),
+					type,
+				),
+			),
+		);
 	}
 
 	/**

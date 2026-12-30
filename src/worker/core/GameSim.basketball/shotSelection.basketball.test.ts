@@ -1,8 +1,12 @@
 import { assert, describe, test } from "vitest";
 import {
+	getPasserWeight,
+	getRelativeTypeFraction,
+	getShootingFoulFactor,
 	getShotWeights,
 	getTypeFactors,
 	SHOT_SELECTION_TYPES,
+	SHOT_TYPE_INFO,
 } from "./shotSelection.ts";
 
 const DEFAULTS = {
@@ -147,5 +151,83 @@ describe("getShotWeights", () => {
 		};
 		assert(getIncrease(1) > 1.05);
 		assert.approximately(getIncrease(0), 1, 0.01);
+	});
+
+	test("even a perfect scorer doesn't take more than about half of his team's shots", () => {
+		const perfect = getShots({
+			dribbling: 1,
+			drawingFouls: 1,
+			shootingAtRim: 1,
+			shootingFT: 1,
+			shootingLowPost: 1,
+			shootingMidRange: 1,
+			shootingThreePointer: 1,
+			shotSelection: 1,
+			usage: 1,
+		});
+		const fraction = perfect.total / (perfect.total + 4 * average.total);
+		assert(fraction > 0.4);
+		assert(fraction < 0.55);
+	});
+
+	test("when teams rarely shoot 3s, good shooters take more of them", () => {
+		// How many more 3s does a good shooter take than a bad one?
+		const getDifference = (threePointTendencyFactor: number) => {
+			const typeFactors = getTypeFactors({
+				...DEFAULTS,
+				threePointTendencyFactor,
+			});
+			const [good, bad] = [0.8, 0.45].map(
+				(shootingThreePointer) =>
+					getShots({ shootingThreePointer }, typeFactors).fractions
+						.threePointer!,
+			);
+			return good! / bad!;
+		};
+		assert(getDifference(0.3) > getDifference(1));
+		assert(getDifference(1) > 1);
+	});
+});
+
+describe("getShootingFoulFactor", () => {
+	test("no player gets fouled on every miss", () => {
+		const foulFactor = getShootingFoulFactor({ drawingFouls: 1 });
+		for (const { probMissAndFoul } of Object.values(SHOT_TYPE_INFO)) {
+			assert(foulFactor * probMissAndFoul < 0.8);
+		}
+	});
+});
+
+describe("getRelativeTypeFraction", () => {
+	test("for an average player, settings don't matter", () => {
+		for (const threePointTendencyFactor of [0, 0.3, 1, 2]) {
+			const settings = { ...DEFAULTS, threePointTendencyFactor };
+			const typeFactors = getTypeFactors(settings);
+			const fractions = getFractions(settings);
+			for (const [i, type] of SHOT_SELECTION_TYPES.entries()) {
+				assert.approximately(
+					getRelativeTypeFraction(fractions[type]!, type, typeFactors[i]!),
+					DEFAULT_FRACTIONS[type],
+					0.01,
+				);
+			}
+		}
+	});
+});
+
+describe("getPasserWeight", () => {
+	const getIncrease = (passing: number) =>
+		getPasserWeight(passing + 0.1, 1) / getPasserWeight(passing, 1);
+
+	test("the best passers still get a lot more assists by improving", () => {
+		assert(getIncrease(0.8) > getIncrease(0.5));
+	});
+
+	test("bad passers still get some assists", () => {
+		assert(getPasserWeight(0, 1) / getPasserWeight(0.5, 1) > 0.2);
+	});
+
+	test("players who shoot a lot get more assists", () => {
+		assert(getPasserWeight(0.5, 2) > getPasserWeight(0.5, 1));
 	});
 });

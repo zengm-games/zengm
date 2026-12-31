@@ -48,13 +48,14 @@ test("getNbaTeam identifie les vraies equipes et leur parquet", () => {
 
 	const clippers = getNbaTeam({ region: "Los Angeles", name: "Clippers" });
 	assert.strictEqual(clippers?.courtUrl, "/img/courts/lac.webp");
-	// Une equipe fictive de la meme ville n'herite pas du parquet NBA.
+	// Une equipe fictive d'une ville avec plusieurs franchises n'herite pas d'un parquet NBA.
 	assert.strictEqual(
 		getNbaTeam({ region: "Los Angeles", name: "Lowriders" }),
 		undefined,
 	);
+	// Une equipe fictive d'une ville avec une seule franchise retombe sur le parquet de cette ville.
 	assert.strictEqual(
-		getNbaTeam({ region: "Atlanta", name: "Gold Club" }),
-		undefined,
+		getNbaTeam({ region: "Atlanta", name: "Gold Club" })?.courtUrl,
+		"/img/courts/atl.webp",
 	);
 });

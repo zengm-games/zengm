@@ -1,5 +1,5 @@
 import { helpers } from "./helpers.ts";
-import type { PlayerStats, PlayerStatType } from "./types.ts";
+import type { PlayerStatsToProcess, PlayerStatType } from "./types.ts";
 
 export type StatSumsExtra = Record<
 	string,
@@ -38,7 +38,7 @@ const straightThrough = new Set([
 
 type StatFunction = {
 	process: (
-		ps: PlayerStats,
+		ps: PlayerStatsToProcess,
 		bornYear: number | undefined,
 	) => number | undefined;
 	scale: boolean;
@@ -144,7 +144,7 @@ export const statFunctions = {
 } satisfies Record<string, StatFunction>;
 
 export const processStats = (
-	ps: PlayerStats,
+	ps: PlayerStatsToProcess,
 	stats: Iterable<string>,
 	statType: PlayerStatType = "totals",
 	bornYear?: number,
@@ -153,7 +153,7 @@ export const processStats = (
 ) => {
 	const row: any = {};
 
-	// This is how we identify if we should fill in a missing value with 0 - don't want to do it for "null" historical data where there is a partial record! 2 rather than 0 to account for jerseyNumber and yearsWithTeam. Would be better to explicitly note somewhere what type of row this is - real stats row with stats, individual stats row with no stats (maybe just jerseyNumber or yearsWithTeam added from playersPlus), or completely empty row to fill in career stats
+	// This is how we identify if we should fill in a missing value with 0 - don't want to do it for "null" historical data where there is a partial record! 2 rather than 0 to account for jerseyNumber and yearsWithTeam. Would be better to explicitly note somewhere what type of row this is - real stats row with stats, individual stats row with no stats (maybe just jerseyNumber or yearsWithTeam added from player.formatAll), or completely empty row to fill in career stats
 	const fillWithZeros = Object.keys(ps).length <= 2 && keepWithNoStats;
 
 	const statFunctions2 = statFunctions as Record<string, StatFunction>;

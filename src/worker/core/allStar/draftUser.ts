@@ -1,5 +1,6 @@
 import { idb } from "../../db/index.ts";
 import { g } from "../../util/index.ts";
+import { getNextDraftTeamIndex } from "./getNextDraftTeamIndex.ts";
 
 const draftUser = async (pid: number): Promise<boolean> => {
 	const allStars = await idb.cache.allStars.get(g.get("season"));
@@ -12,7 +13,7 @@ const draftUser = async (pid: number): Promise<boolean> => {
 		throw new Error("Player not found");
 	}
 
-	const teamInd = allStars.teams[0].length > allStars.teams[1].length ? 1 : 0;
+	const teamInd = getNextDraftTeamIndex(allStars.teams);
 	allStars.teams[teamInd].push(pick);
 	allStars.remaining = allStars.remaining.filter((p) => p.pid !== pick.pid);
 

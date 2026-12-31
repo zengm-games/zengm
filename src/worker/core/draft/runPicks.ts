@@ -1,68 +1,17 @@
-import { DRAFT_BY_TEAM_OVR, PHASE, PLAYER } from "../../../common/constants.ts";
+import {
+	PHASE,
+	PLAYER,
+	ROSTER_FIT_BY_POSITION,
+} from "../../../common/constants.ts";
 import afterPicks from "./afterPicks.ts";
+import { canBeDrafted } from "./canBeDrafted.ts";
 import getOrder from "./getOrder.ts";
-import selectPlayer from "./selectPlayer.ts";
+import { selectPlayer } from "./selectPlayer.ts";
 import { idb } from "../../db/index.ts";
 import { g, local, lock } from "../../util/index.ts";
-import type {
-	Conditions,
-	Player,
-	PlayerWithoutKey,
-} from "../../../common/types.ts";
-import { player, team } from "../index.ts";
-import { last } from "../../../common/utils.ts";
+import type { Conditions, Player } from "../../../common/types.ts";
 import { choice } from "../../../common/random.ts";
-
-export const getTeamOvrDiffs = (
-	teamPlayers: PlayerWithoutKey[],
-	players: PlayerWithoutKey[],
-) => {
-	if (!DRAFT_BY_TEAM_OVR) {
-		return [];
-	}
-
-	const teamPlayers2 = teamPlayers.map((p) => {
-		const ratings = last(p.ratings);
-		return {
-			pid: p.pid,
-			injury: p.injury,
-			value: p.value,
-			ratings: {
-				ovr: player.fuzzRating(ratings.ovr, ratings.fuzz),
-				ovrs: player.fuzzOvrs(ratings.ovrs, ratings.fuzz),
-				pos: ratings.pos,
-			},
-		};
-	});
-
-	const baseline = team.ovr(teamPlayers2, {
-		wholeRoster: true,
-	});
-
-	return players.map((p) => {
-		const ratings = last(p.ratings);
-		const newOvr = team.ovr(
-			[
-				...teamPlayers2,
-				{
-					pid: p.pid,
-					injury: p.injury,
-					value: p.value,
-					ratings: {
-						ovr: player.fuzzRating(ratings.ovr, ratings.fuzz),
-						ovrs: player.fuzzOvrs(ratings.ovrs, ratings.fuzz),
-						pos: ratings.pos,
-					},
-				},
-			],
-			{
-				wholeRoster: true,
-			},
-		);
-
-		return newOvr - baseline;
-	});
-};
+import { getTeamOvrDiffs, loadReplacementValues } from "../team/rosterFit.ts";
 
 /**
  * Simulate draft picks until it's the user's turn or the draft is over.
@@ -88,107 +37,110 @@ const runPicks = async (
 		return [];
 	}
 
-	await lock.set("drafting", true);
 	const pids: number[] = [];
-	let draftPicks = await getOrder();
+	let draftPicks: Awaited<ReturnType<typeof getOrder>> = [];
 
-	const expansionDraft = g.get("expansionDraft");
+	await lock.set("drafting", true);
+	try {
+		draftPicks = await getOrder();
 
-	let playersAll: Player[];
-	if (g.get("phase") === PHASE.FANTASY_DRAFT) {
-		playersAll = await idb.cache.players.indexGetAll(
-			"playersByTid",
-			PLAYER.UNDRAFTED,
-		);
-	} else if (expansionDraft.phase === "draft") {
-		playersAll = (
-			await idb.cache.players.indexGetAll("playersByTid", [0, Infinity])
-		).filter((p) => expansionDraft.availablePids.includes(p.pid));
-	} else {
-		playersAll = (
-			await idb.cache.players.indexGetAll("playersByDraftYearRetiredYear", [
-				[g.get("season")],
-				[g.get("season"), Infinity],
-			])
-		).filter((p) => p.tid === PLAYER.UNDRAFTED);
-	}
-	playersAll.sort((a, b) => b.value - a.value);
+		const expansionDraft = g.get("expansionDraft");
 
-	// Called after either the draft is over or it's the user's pick
-	const afterDoneAuto = async () => {
-		await lock.set("drafting", false);
+		let playersAll: Player[];
+		if (g.get("phase") === PHASE.FANTASY_DRAFT) {
+			playersAll = await idb.cache.players.indexGetAll(
+				"playersByTid",
+				PLAYER.UNDRAFTED,
+			);
+		} else if (expansionDraft.phase === "draft") {
+			playersAll = (
+				await idb.cache.players.indexGetAll("playersByTid", [0, Infinity])
+			).filter(canBeDrafted);
+		} else {
+			playersAll = (
+				await idb.cache.players.indexGetAll("playersByDraftYearRetiredYear", [
+					[g.get("season")],
+					[g.get("season"), Infinity],
+				])
+			).filter(canBeDrafted);
+		}
+		playersAll.sort((a, b) => b.value - a.value);
 
-		// Is draft over?
-		await afterPicks(draftPicks.length === 0, conditions);
-		return pids;
-	};
+		// Drafted players join the pool replacement level comes from, but that only moves it a little, so it's computed once for the whole draft
+		const replacementValues = ROSTER_FIT_BY_POSITION
+			? await loadReplacementValues()
+			: undefined;
 
-	// This will actually draft "untilUserOrEnd"
-	const autoSelectPlayer = async (): Promise<number[]> => {
-		if (draftPicks[0]) {
-			const expansionDraft2 = g.get("expansionDraft"); // Get again, might have changed
-			if (
-				expansionDraft2.phase === "draft" &&
-				expansionDraft2.numPerTeam !== undefined
-			) {
-				// Keep logic in sync with draft.ts
-				const tidsOverLimit: number[] = [];
-				for (const [tidString, numPerTeam] of Object.entries(
-					expansionDraft2.numPerTeamDrafted,
-				)) {
-					if (numPerTeam >= expansionDraft2.numPerTeam) {
-						const tid = Number.parseInt(tidString);
-						tidsOverLimit.push(tid);
+		// This will actually draft "untilUserOrEnd"
+		const autoSelectPlayer = async (): Promise<void> => {
+			if (draftPicks[0]) {
+				const expansionDraft2 = g.get("expansionDraft"); // Get again, might have changed
+				if (
+					expansionDraft2.phase === "draft" &&
+					expansionDraft2.numPerTeam !== undefined
+				) {
+					// Keep logic in sync with draft.ts
+					const tidsOverLimit: number[] = [];
+					for (const [tidString, numPerTeam] of Object.entries(
+						expansionDraft2.numPerTeamDrafted,
+					)) {
+						if (numPerTeam >= expansionDraft2.numPerTeam) {
+							const tid = Number.parseInt(tidString);
+							tidsOverLimit.push(tid);
+						}
+					}
+					if (tidsOverLimit.length > 0) {
+						playersAll = playersAll.filter(
+							(p) => !tidsOverLimit.includes(p.tid),
+						);
 					}
 				}
-				if (tidsOverLimit.length > 0) {
-					playersAll = playersAll.filter((p) => !tidsOverLimit.includes(p.tid));
-				}
-			}
 
-			// If there are no players, delete the rest of the picks and draft is done
-			if (playersAll.length === 0) {
-				for (const dp of draftPicks) {
-					await idb.cache.draftPicks.delete(dp.dpid);
-				}
-				draftPicks = await getOrder();
-				return afterDoneAuto();
-			}
-
-			const dp = draftPicks[0];
-
-			const singleUserPickInSpectatorMode =
-				g.get("spectator") && action.type === "onePick";
-			const pauseForUserPick =
-				g.get("userTids").includes(dp.tid) &&
-				!local.autoPlayUntil &&
-				!singleUserPickInSpectatorMode &&
-				action.type !== "untilEnd" &&
-				action.type !== "untilPick";
-
-			const pauseForDpid =
-				action.type === "untilPick" && dp.dpid === action.dpid;
-
-			if (pauseForUserPick || pauseForDpid) {
-				return afterDoneAuto();
-			}
-
-			draftPicks.shift();
-
-			const teamPlayers = await idb.cache.players.indexGetAll(
-				"playersByTid",
-				dp.tid,
-			);
-			const teamOvrDiffs = await getTeamOvrDiffs(teamPlayers, playersAll);
-
-			const score = (p: Player, i: number) => {
-				if (DRAFT_BY_TEAM_OVR) {
-					return (teamOvrDiffs[i]! + 0.05 * p.value) ** 40;
+				// If there are no players, delete the rest of the picks and draft is done
+				if (playersAll.length === 0) {
+					for (const dp of draftPicks) {
+						await idb.cache.draftPicks.delete(dp.dpid);
+					}
+					draftPicks = await getOrder();
+					return;
 				}
 
-				return p.value ** 69;
-			};
-			/*let sum = 0;
+				const dp = draftPicks[0];
+
+				const singleUserPickInSpectatorMode =
+					g.get("spectator") && action.type === "onePick";
+				const pauseForUserPick =
+					g.get("userTids").includes(dp.tid) &&
+					!local.autoPlayUntil &&
+					!singleUserPickInSpectatorMode &&
+					action.type !== "untilEnd" &&
+					action.type !== "untilPick";
+
+				const pauseForDpid =
+					action.type === "untilPick" && dp.dpid === action.dpid;
+
+				if (pauseForUserPick || pauseForDpid) {
+					return;
+				}
+
+				draftPicks.shift();
+
+				const teamPlayers = await idb.cache.players.indexGetAll(
+					"playersByTid",
+					dp.tid,
+				);
+				let score: (p: Player, i: number) => number;
+				if (replacementValues) {
+					const teamOvrDiffs = getTeamOvrDiffs(
+						teamPlayers,
+						playersAll,
+						replacementValues,
+					);
+					score = (p, i) => (teamOvrDiffs[i]! + 0.05 * p.value) ** 40;
+				} else {
+					score = (p) => p.value ** 69;
+				}
+				/*let sum = 0;
 			for (const p of playersAll) {
 				sum += score(p);
 			}
@@ -198,22 +150,27 @@ const runPicks = async (
 			}
 			console.log(sum);*/
 
-			const selection = choice(playersAll, score);
+				const selection = choice(playersAll, score);
 
-			const pid = selection.pid;
-			await selectPlayer(dp, pid);
-			pids.push(pid);
-			playersAll = playersAll.filter((p) => p !== selection); // Delete from the list of undrafted players
+				const pid = selection.pid;
+				await selectPlayer(dp, pid);
+				pids.push(pid);
+				playersAll = playersAll.filter((p) => p !== selection); // Delete from the list of undrafted players
 
-			if (action.type !== "onePick") {
-				return autoSelectPlayer();
+				if (action.type !== "onePick") {
+					return autoSelectPlayer();
+				}
 			}
-		}
+		};
 
-		return afterDoneAuto();
-	};
+		await autoSelectPlayer();
+	} finally {
+		await lock.set("drafting", false);
+	}
 
-	return autoSelectPlayer();
+	// Called after either the draft is over or it's the user's pick
+	await afterPicks(draftPicks.length === 0, conditions);
+	return pids;
 };
 
 export default runPicks;

@@ -139,7 +139,7 @@ const ratingsFormulas: Record<Exclude<RatingKey, "hgt">, RatingFormula> = {
 	},
 	dnk: {
 		ageModifier: (age: number) => {
-			// Like shootingForumla, except for old players
+			// Like shootingFormula, except for old players
 			if (age <= 27) {
 				return 0;
 			}
@@ -167,6 +167,9 @@ const ratingsFormulas: Record<Exclude<RatingKey, "hgt">, RatingFormula> = {
 		changeLimits: () => [-2, 5],
 	},
 };
+
+// Cached for performance, since developSeason is called a lot in monteCarloPot
+const ratingsFormulasEntries = helpers.entries(ratingsFormulas);
 
 const calcBaseChange = (age: number, coachingLevel: number): number => {
 	let val: number;
@@ -225,9 +228,9 @@ const developSeason = (
 
 	const baseChange = calcBaseChange(age, coachingLevel);
 
-	for (const key of helpers.keys(ratingsFormulas)) {
-		const ageModifier = ratingsFormulas[key].ageModifier(age);
-		const changeLimits = ratingsFormulas[key].changeLimits(age);
+	for (const [key, formula] of ratingsFormulasEntries) {
+		const ageModifier = formula.ageModifier(age);
+		const changeLimits = formula.changeLimits(age);
 
 		ratings[key] = limitRating(
 			ratings[key] +

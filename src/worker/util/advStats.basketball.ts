@@ -1,11 +1,11 @@
 import { PHASE } from "../../common/constants.ts";
-import { idb } from "../db/index.ts";
 import g from "./g.ts";
 import type { TeamFiltered } from "../../common/types.ts";
 import { advStatsSave, getPlayers } from "./advStatsCommon.ts";
 import { groupByUnique, last } from "../../common/utils.ts";
 import helpers from "./helpers.ts";
 import { defaultGameAttributes } from "../../common/defaultGameAttributes.ts";
+import { team } from "../core/index.ts";
 
 type Team = TeamFiltered<
 	["tid"],
@@ -76,7 +76,7 @@ const calculateOnOff = (players: any[], teamsByTid: Record<string, Team>) => {
 	};
 };
 
-const prls = {
+const prls: Record<string, number> = {
 	PG: 11,
 	G: 10.75,
 	SG: 10.5,
@@ -95,8 +95,6 @@ export const getEWA = (
 	gameLengthFactor: number,
 ) => {
 	// Fallback should never happen unless someone manually enters the wrong position, which can happen in custom roster files
-	// https://github.com/microsoft/TypeScript/issues/21732
-	// @ts-expect-error
 	const prl = prls[pos] ?? 10.75;
 
 	const va = (min * (per - prl)) / 67 / gameLengthFactor;
@@ -117,6 +115,7 @@ const calculatePER = (
 	const aPER: number[] = [];
 	const mins: number[] = [];
 	league.aPER = 0;
+	let totalMin = 0;
 
 	const factor =
 		2 / 3 - (0.5 * (league.ast / league.fg)) / (2 * (league.fg / league.ft));
@@ -157,11 +156,13 @@ const calculatePER = (
 		}
 
 		aPER[i] = paceAdj[t.tid]! * uPER;
-		league.aPER += aPER[i]! * p.stats.min;
+		league.aPER += aPER[i] * p.stats.min;
+		totalMin += p.stats.min;
 		mins[i] = p.stats.min; // Save for EWA calculation
 	}
 
-	league.aPER /= league.gp * 5 * helpers.effectiveGameLength();
+	// Normalize by the minutes of the players included here, not by total league minutes from team stats, because players only count their stats row for their current team. Those can cover far fewer minutes than the team stats, like after shuffling rosters in a league with real stats for the current season, where everyone starts a new stats row.
+	league.aPER = totalMin > 0 ? league.aPER / totalMin : 0;
 	const PER = aPER.map((num) => num * (15 / league.aPER));
 
 	// Estimated Wins Added http://insider.espn.go.com/nba/hollinger/statistics
@@ -220,6 +221,8 @@ const calculateBPM = (
 			tmRate: number;
 			ofRate: number;
 			ptsTSA: number;
+			// Minutes of the players included here, which can be much less than the team's minutes, because players only count their stats row for their current team. Totals summed over included players are compared to this, not to the team's minutes.
+			includedMin: number;
 			teamThresh: number;
 			trim1t: number;
 			trim1c: number;
@@ -252,6 +255,7 @@ const calculateBPM = (
 			tmRate: adj_team_rate,
 			ofRate: adj_off_rate,
 			ptsTSA: t.stats.pts / (t.stats.fga + 0.44 * t.stats.fta),
+			includedMin: 0,
 			teamThresh: 0,
 			trim1t: 0,
 			trim1c: 0,
@@ -266,6 +270,7 @@ const calculateBPM = (
 
 	const playerPoss: number[] = [];
 	const playerMin: number[] = [];
+	const playerMinIncluded: number[] = [];
 
 	const playerPos: number[] = [];
 	const playerRole: number[] = [];
@@ -288,6 +293,7 @@ const calculateBPM = (
 		const poss = 1e-6 + (ps.min * t.stats.pace) / 48;
 		const thresh_pts = tsa * (pts_tsa - (team_pts_tsa - 0.33));
 		teamAverages[p.tid]!.teamThresh += thresh_pts;
+		teamAverages[p.tid]!.includedMin += ps.min;
 		playerPoss[i] = poss;
 		adjPts[i] = adj_pts;
 		threshPts[i] = thresh_pts;
@@ -320,7 +326,10 @@ const calculateBPM = (
 		const pfp = t.stats.pf > 0 ? ps.pf / t.stats.pf / minp : 0;
 		const astp = t.stats.ast > 0 ? ps.ast / t.stats.ast / minp : 0;
 		const blkp = t.stats.blk > 0 ? ps.blk / t.stats.blk / minp : 0;
-		const thsp = threshPts[i]! / teamAverages[p.tid]!.teamThresh / minp;
+		const includedMin = teamAverages[p.tid]!.includedMin;
+		const minpIncluded =
+			includedMin > 0 ? (ps.min + 1e-9) / (includedMin / numPlayersOnCourt) : 0;
+		const thsp = threshPts[i]! / teamAverages[p.tid]!.teamThresh / minpIncluded;
 
 		const est_pos1 =
 			2.13 +
@@ -335,6 +344,7 @@ const calculateBPM = (
 		teamAverages[p.tid]!.trim1c += 1;
 		playerPos[i] = min_adj1;
 		playerMin[i] = minp;
+		playerMinIncluded[i] = minpIncluded;
 
 		const orole = 6 - 6.642 * astp - 8.544 * thsp;
 		const orole_min1 = (orole * ps.min + 4 * 50) / (50 + ps.min);
@@ -405,7 +415,7 @@ const calculateBPM = (
 		const orb100 = (ps.orb / poss) * 100;
 		const drb100 = (ps.drb / poss) * 100;
 		const trb100 = (ps.trb / poss) * 100;
-		const minp = playerMin[i]!;
+		const minpIncluded = playerMinIncluded[i]!;
 
 		const coeffsBPM: number[] = [];
 		const coeffsORBPM: number[] = [];
@@ -463,8 +473,8 @@ const calculateBPM = (
 		BPM[i] = rawBPM;
 		OBPM[i] = rawOBPM;
 
-		teamAverages[p.tid]!.teamBPM += rawBPM * minp;
-		teamAverages[p.tid]!.teamOBPM += rawOBPM * minp;
+		teamAverages[p.tid]!.teamBPM += rawBPM * minpIncluded;
+		teamAverages[p.tid]!.teamOBPM += rawOBPM * minpIncluded;
 	}
 
 	for (const t of teams) {
@@ -745,7 +755,7 @@ const calculateRatings = (
 };
 
 /**
- * Calcualte the advanced stats for each active player and write them to the database.
+ * Calculate the advanced stats for each active player and write them to the database.
  *
  * Currently this is just PER.
  *
@@ -780,51 +790,47 @@ const advStats = async () => {
 	// For DRtg: blk, drb, drtg, min, oppFga, oppFg, oppFta, oppFt, oppOrb, oppPts, oppTov, stl, poss
 	// For Ortg: min, pts, ft, fg, fga, fta, ast, oppDrb, orb, tp, tov, poss
 
-	const teams = await idb.getCopies.teamsPlus(
-		{
-			attrs: ["tid"],
-			stats: [
-				"gp",
-				"ft",
-				"pf",
-				"ast",
-				"fg",
-				"pts",
-				"fga",
-				"orb",
-				"tov",
-				"fta",
-				"trb",
-				"oppPts",
-				"pace",
-				"min",
-				"oppFga",
-				"oppTpa",
-				"drb",
-				"oppOrb",
-				"oppDrb",
-				"oppFta",
-				"oppFg",
-				"oppTov",
-				"oppTrb",
-				"blk",
-				"drtg",
-				"ortg",
-				"oppFg",
-				"oppFt",
-				"stl",
-				"tp",
-				"poss",
-			],
-			season: g.get("season"),
-			playoffs,
-			regularSeason: !playoffs,
-			statType: "totals",
-			addDummySeason: true,
-			active: true,
-		},
-		"noCopyCache",
-	);
+	const teams = await team.getFormattedAll({
+		attrs: ["tid"],
+		stats: [
+			"gp",
+			"ft",
+			"pf",
+			"ast",
+			"fg",
+			"pts",
+			"fga",
+			"orb",
+			"tov",
+			"fta",
+			"trb",
+			"oppPts",
+			"pace",
+			"min",
+			"oppFga",
+			"oppTpa",
+			"drb",
+			"oppOrb",
+			"oppDrb",
+			"oppFta",
+			"oppFg",
+			"oppTov",
+			"oppTrb",
+			"blk",
+			"drtg",
+			"ortg",
+			"oppFt",
+			"stl",
+			"tp",
+			"poss",
+		],
+		season: g.get("season"),
+		playoffs,
+		regularSeason: !playoffs,
+		statType: "totals",
+		addDummySeason: true,
+		active: true,
+	});
 
 	// Total league stats (not per game averages)
 	// For PER: gp, ft, pf, ast, fg, pts, fga, orb, tov, fta, trb

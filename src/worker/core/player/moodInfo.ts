@@ -6,8 +6,9 @@ import {
 import { g, helpers } from "../../util/index.ts";
 import { idb } from "../../db/index.ts";
 import moodComponents from "./moodComponents.ts";
-import type { Player } from "../../../common/types.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { getContractSummaryOrThrow } from "../contract/index.ts";
+import type { FlatContractInfo, Player } from "../../../common/types.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 import { last } from "../../../common/utils.ts";
 import { uniformSeed } from "../../../common/random.ts";
 
@@ -21,11 +22,15 @@ const moodInfo = async (
 	p: Player,
 	tid: number,
 	overrides: {
-		contractAmount?: number;
+		// Contract to apply mood to, if it's not what he's asking for now or his current contract, like a projection of his next contract
+		contract?: Pick<FlatContractInfo, "amount" | "rookie">;
 	} = {},
 ) => {
 	const components = await moodComponents(p, tid);
 	let probWilling = 0;
+
+	// What he's asking for, or his current contract if he's not asking for anything
+	const contract = getContractSummaryOrThrow(p);
 
 	const phase = g.get("phase");
 	const season = g.get("season");
@@ -38,7 +43,7 @@ const moodInfo = async (
 
 	let firstSeasonAfterExpansionOverride = false;
 	if (
-		(p.contract.exp === season &&
+		(contract.exp === season &&
 			phase >= PHASE.PLAYOFFS &&
 			phase <= PHASE.RESIGN_PLAYERS) ||
 		(phase === PHASE.RESIGN_PLAYERS && p.tid === PLAYER.FREE_AGENT)
@@ -98,12 +103,11 @@ const moodInfo = async (
 		sumAndStuff -= 3;
 	}
 
-	let contractAmount = overrides.contractAmount ?? p.contract.amount;
+	const contractToEvaluate = overrides.contract ?? contract;
+	let contractAmount = contractToEvaluate.amount;
 
-	// Up to 50% penalty for bad mood, except if this is a rookie contract
-	const autoRookieContract =
-		components.rookieContract > 0 && g.get("draftPickAutoContract");
-	if (!autoRookieContract && contractAmount > g.get("minContract")) {
+	// Up to 50% penalty for bad mood, except if this is a rookie contract, which AI teams sign at his contract demand, so the user should too
+	if (!contractToEvaluate.rookie && contractAmount > g.get("minContract")) {
 		contractAmount *= helpers.bound(1 + (0.5 * -sumComponents) / 10, 1, 1.5);
 	}
 
@@ -137,7 +141,7 @@ const moodInfo = async (
 			OVR_RESCALE_OFFSET +
 			(p.stats.at(-1)?.min ?? 0);
 
-		if (isSport("baseball")) {
+		if (__SPORT === "baseball") {
 			// Since min is 0 in baseball
 			seed += (p.stats.at(-1)?.pa ?? 0) + (p.stats.at(-1)?.outs ?? 0);
 		}

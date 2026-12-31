@@ -1,15 +1,13 @@
 import { bySport } from "../../common/sportFunctions.ts";
-import { trade } from "../core/index.ts";
+import { player, team, trade } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import { g, helpers } from "../util/index.ts";
-import type {
-	TradeSummary,
-	TradeTeams,
-	UpdateEvents,
-} from "../../common/types.ts";
+import type { TradeSummary, TradeTeams } from "../../common/types.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
-import { orderBy } from "../../common/utils.ts";
+import { groupByUnique, orderBy } from "../../common/utils.ts";
+import isUntradable from "../core/trade/isUntradable.ts";
 import { ValueChangeCalculator } from "../core/team/ValueChangeCalculator.ts";
+import { defineView } from "../util/defineView.ts";
 
 const getSummaryTeam = (summary: TradeSummary, i: 0 | 1) => {
 	return {
@@ -23,6 +21,14 @@ const getSummaryTeam = (summary: TradeSummary, i: 0 | 1) => {
 		other: i === 0 ? (1 as const) : (0 as const), // Index of other team
 	};
 };
+
+// Stats shown for players in trades
+export const TRADE_STATS = bySport({
+	baseball: ["gp", "keyStats", "war"],
+	basketball: ["gp", "min", "pts", "trb", "ast", "per"],
+	football: ["gp", "keyStats", "av"],
+	hockey: ["gp", "keyStats", "ops", "dps", "ps"],
+} as const);
 
 // This relies on vars being populated, so it can't be called in parallel with updateTrade
 export const getSummary = async (teams: TradeTeams) => {
@@ -73,191 +79,269 @@ const validateTeams = async () => {
 		}
 	}
 
+	const validatedTeams = await trade.updatePlayers(teams);
+
 	// This is just for debugging
 	void new ValueChangeCalculator()
 		.evaluate({
-			tid: teams[1].tid,
-			pidsAdd: teams[0].pids,
-			pidsRemove: teams[1].pids,
-			dpidsAdd: teams[0].dpids,
-			dpidsRemove: teams[1].dpids,
+			tid: validatedTeams[1].tid,
+			pidsAdd: validatedTeams[0].pids,
+			pidsRemove: validatedTeams[1].pids,
+			dpidsAdd: validatedTeams[0].dpids,
+			dpidsRemove: validatedTeams[1].dpids,
 			tradingPartnerTid: g.get("userTid"),
 		})
 		.then((dv) => {
 			console.log(dv);
 		});
 
-	return trade.updatePlayers(teams);
+	return validatedTeams;
 };
 
-const updateTrade = async (inputs: unknown, updateEvents: UpdateEvents) => {
-	const teams = await validateTeams();
-	const userRosterAll = await idb.cache.players.indexGetAll(
-		"playersByTid",
-		g.get("userTid"),
-	);
-	const userPicks = await idb.getCopies.draftPicks(
-		{
-			tid: g.get("userTid"),
-		},
-		"noCopyCache",
-	);
-	const attrs = [
-		"pid",
-		"firstName",
-		"lastName",
-		"age",
-		"contract",
-		"draft",
-		"injury",
-		"watch",
-		"untradable",
-		"jerseyNumber",
-	];
-	const ratings = ["ovr", "pot", "skills", "pos"];
-	const stats = bySport({
-		baseball: ["gp", "keyStats", "war"],
-		basketball: ["gp", "min", "pts", "trb", "ast", "per"],
-		football: ["gp", "keyStats", "av"],
-		hockey: ["gp", "keyStats", "ops", "dps", "ps"],
-	});
-	const userRoster = addFirstNameShort(
-		await idb.getCopies.playersPlus(userRosterAll, {
-			attrs,
-			ratings,
-			stats,
-			season: g.get("season"),
-			tid: g.get("userTid"),
-			showNoStats: true,
-			showRookies: true,
-			fuzz: true,
-		}),
-	);
-
-	for (const p of userRoster) {
-		p.included = teams[0].pids.includes(p.pid);
-		p.excluded = teams[0].pidsExcluded.includes(p.pid);
+export const augmentOffers = async (offers: TradeTeams[]) => {
+	if (offers.length === 0) {
+		return [];
 	}
 
-	const userPicks2 = await Promise.all(
-		userPicks.map(async (dp) => {
+	const teams = await team.getFormattedAll({
+		attrs: ["strategy", "tid"],
+		seasonAttrs: ["won", "lost", "tied", "otl"],
+		season: g.get("season"),
+		addDummySeason: true,
+	});
+	const teamsByTid = groupByUnique(teams, "tid");
+
+	// Take the pids and dpids in each offer and get the info needed to display the offer
+	return Promise.all(
+		offers.map(async (offerRaw) => {
+			const tid = offerRaw[1].tid;
+			const t = teamsByTid[tid];
+			if (!t) {
+				throw new Error("No team found");
+			}
+
+			const formatPicks = async (tid: number, dpids: number[]) => {
+				let picks = await idb.merged.draftPicks.getAll({ tid });
+				picks = picks.filter((dp) => dpids.includes(dp.dpid));
+
+				return await Promise.all(
+					picks.map(async (dp) => {
+						return {
+							...dp,
+							desc: await helpers.pickDesc(dp, "short"),
+						};
+					}),
+				);
+			};
+
+			const formatPlayers = async (tid: number, pids: number[]) => {
+				let playersAll = await idb.cache.players.indexGetAll(
+					"playersByTid",
+					tid,
+				);
+				playersAll = playersAll.filter(
+					(p) => pids.includes(p.pid) && !isUntradable(p).untradable,
+				);
+				return addFirstNameShort(
+					await player.formatAll(playersAll, {
+						attrs: [
+							"pid",
+							"firstName",
+							"lastName",
+							"age",
+							"contract",
+							"injury",
+							"jerseyNumber",
+							"draft",
+						],
+						ratings: ["ovr", "pot", "skills", "pos"],
+						stats: TRADE_STATS,
+						season: g.get("season"),
+						tid,
+						showNoStats: true,
+						showRookies: true,
+						fuzz: true,
+					}),
+				);
+			};
+
+			const payroll = await team.getPayroll(tid);
 			return {
-				...dp,
-				desc: await helpers.pickDesc(dp, "short"),
-				included: teams[0].dpids.includes(dp.dpid),
-				excluded: teams[0].dpidsExcluded.includes(dp.dpid),
+				tid,
+				strategy: t.strategy,
+				won: t.seasonAttrs.won,
+				lost: t.seasonAttrs.lost,
+				tied: t.seasonAttrs.tied,
+				otl: t.seasonAttrs.otl,
+				pids: offerRaw[1].pids,
+				dpids: offerRaw[1].dpids,
+				pidsUser: offerRaw[0].pids,
+				dpidsUser: offerRaw[0].dpids,
+				payroll,
+				picks: await formatPicks(tid, offerRaw[1].dpids),
+				players: await formatPlayers(tid, offerRaw[1].pids),
+				picksUser: await formatPicks(g.get("userTid"), offerRaw[0].dpids),
+				playersUser: await formatPlayers(g.get("userTid"), offerRaw[0].pids),
+				summary: await getSummary(offerRaw),
 			};
 		}),
 	);
+};
 
-	const otherTid = teams[1].tid;
-	const otherRosterAll = await idb.cache.players.indexGetAll(
-		"playersByTid",
-		otherTid,
-	);
-	const otherPicks = await idb.getCopies.draftPicks(
-		{
-			tid: otherTid,
-		},
-		"noCopyCache",
-	);
-	const t = await idb.getCopy.teamsPlus(
-		{
+export default defineView({
+	id: "trade",
+	load: async ({ updateEvents }) => {
+		const teams = await validateTeams();
+		const userRosterAll = await idb.cache.players.indexGetAll(
+			"playersByTid",
+			g.get("userTid"),
+		);
+		const userPicks = await idb.merged.draftPicks.getAll({
+			tid: g.get("userTid"),
+		});
+		const attrs = [
+			"pid",
+			"firstName",
+			"lastName",
+			"age",
+			"contract",
+			"draft",
+			"injury",
+			"watch",
+			"untradable",
+			"jerseyNumber",
+		] as const;
+		const ratings = ["ovr", "pot", "skills", "pos"] as const;
+		const stats = TRADE_STATS;
+		const userRoster = addFirstNameShort(
+			await player.formatAll(userRosterAll, {
+				attrs,
+				ratings,
+				stats,
+				season: g.get("season"),
+				tid: g.get("userTid"),
+				showNoStats: true,
+				showRookies: true,
+				fuzz: true,
+			}),
+		);
+
+		const userRosterWithIncluded = userRoster.map((p) => ({
+			...p,
+			included: teams[0].pids.includes(p.pid),
+			excluded: teams[0].pidsExcluded.includes(p.pid),
+		}));
+
+		const userPicks2 = await Promise.all(
+			userPicks.map(async (dp) => {
+				return {
+					...dp,
+					desc: await helpers.pickDesc(dp, "short"),
+					included: teams[0].dpids.includes(dp.dpid),
+					excluded: teams[0].dpidsExcluded.includes(dp.dpid),
+				};
+			}),
+		);
+
+		const otherTid = teams[1].tid;
+		const otherRosterAll = await idb.cache.players.indexGetAll(
+			"playersByTid",
+			otherTid,
+		);
+		const otherPicks = await idb.merged.draftPicks.getAll({ tid: otherTid });
+		const t = await team.getFormatted({
 			tid: otherTid,
 			season: g.get("season"),
 			attrs: ["strategy"],
 			seasonAttrs: ["won", "lost", "tied", "otl"],
 			addDummySeason: true,
-		},
-		"noCopyCache",
-	);
+		});
 
-	if (t === undefined) {
-		// https://stackoverflow.com/a/59923262/786644
-		const returnValue = {
-			errorMessage: `Invalid team ID "${otherTid}".`,
-		};
-		return returnValue;
-	}
-
-	const otherRoster = addFirstNameShort(
-		await idb.getCopies.playersPlus(otherRosterAll, {
-			attrs,
-			ratings,
-			stats,
-			season: g.get("season"),
-			tid: otherTid,
-			showNoStats: true,
-			showRookies: true,
-			fuzz: true,
-		}),
-	);
-
-	for (const p of otherRoster) {
-		p.included = teams[1].pids.includes(p.pid);
-		p.excluded = teams[1].pidsExcluded.includes(p.pid);
-	}
-
-	const otherPicks2 = await Promise.all(
-		otherPicks.map(async (dp) => {
-			return {
-				...dp,
-				desc: await helpers.pickDesc(dp, "short"),
-				included: teams[1].dpids.includes(dp.dpid),
-				excluded: teams[1].dpidsExcluded.includes(dp.dpid),
+		if (t === undefined) {
+			// https://stackoverflow.com/a/59923262/786644
+			const returnValue = {
+				errorMessage: `Invalid team ID "${otherTid}".`,
 			};
-		}),
-	);
+			return returnValue;
+		}
 
-	const summary = await getSummary(teams); // Always run this, for multi team mode
+		const otherRoster = addFirstNameShort(
+			await player.formatAll(otherRosterAll, {
+				attrs,
+				ratings,
+				stats,
+				season: g.get("season"),
+				tid: otherTid,
+				showNoStats: true,
+				showRookies: true,
+				fuzz: true,
+			}),
+		);
 
-	let teams2: {
-		name: string;
-		region: string;
-		tid: number;
-	}[] = (await idb.cache.teams.getAll())
-		.filter((t) => !t.disabled && t.tid !== g.get("userTid"))
-		.map((t) => ({
-			name: t.name,
-			region: t.region,
-			tid: t.tid,
+		const otherRosterWithIncluded = otherRoster.map((p) => ({
+			...p,
+			included: teams[1].pids.includes(p.pid),
+			excluded: teams[1].pidsExcluded.includes(p.pid),
 		}));
 
-	teams2 = orderBy(teams2, ["region", "name", "tid"]);
+		const otherPicks2 = await Promise.all(
+			otherPicks.map(async (dp) => {
+				return {
+					...dp,
+					desc: await helpers.pickDesc(dp, "short"),
+					included: teams[1].dpids.includes(dp.dpid),
+					excluded: teams[1].dpidsExcluded.includes(dp.dpid),
+				};
+			}),
+		);
 
-	const userTeamName = `${
-		g.get("teamInfoCache")[g.get("userTid")]?.region
-	} ${g.get("teamInfoCache")[g.get("userTid")]?.name}`;
+		const summary = await getSummary(teams); // Always run this, for multi team mode
 
-	return {
-		userDpids: teams[0].dpids,
-		userDpidsExcluded: teams[0].dpidsExcluded,
-		userPicks: userPicks2,
-		userPids: teams[0].pids,
-		userPidsExcluded: teams[0].pidsExcluded,
-		userRoster,
-		otherDpids: teams[1].dpids,
-		otherDpidsExcluded: teams[1].dpidsExcluded,
-		otherPicks: otherPicks2,
-		otherPids: teams[1].pids,
-		otherPidsExcluded: teams[1].pidsExcluded,
-		otherRoster,
-		otherTid,
-		stats,
-		strategy: t.strategy,
-		summary,
-		won: t.seasonAttrs.won,
-		lost: t.seasonAttrs.lost,
-		teams: teams2,
-		tied: t.seasonAttrs.tied,
-		otl: t.seasonAttrs.otl,
-		userTeamName,
-		otherTeamsWantToHire: g.get("otherTeamsWantToHire"),
-		forceTrade: false,
-		numDraftRounds: g.get("numDraftRounds"),
-		multiTeamMode: g.get("userTids").length > 1,
-		resetMessage: updateEvents.includes("undoTrade"),
-	};
-};
+		let teams2: {
+			name: string;
+			region: string;
+			tid: number;
+		}[] = (await idb.cache.teams.getAll())
+			.filter((t) => !t.disabled && t.tid !== g.get("userTid"))
+			.map((t) => ({
+				name: t.name,
+				region: t.region,
+				tid: t.tid,
+			}));
 
-export default updateTrade;
+		teams2 = orderBy(teams2, ["region", "name", "tid"]);
+
+		const userTeamName = `${
+			g.get("teamInfoCache")[g.get("userTid")]?.region
+		} ${g.get("teamInfoCache")[g.get("userTid")]?.name}`;
+
+		return {
+			userDpids: teams[0].dpids,
+			userDpidsExcluded: teams[0].dpidsExcluded,
+			userPicks: userPicks2,
+			userPids: teams[0].pids,
+			userPidsExcluded: teams[0].pidsExcluded,
+			userRoster: userRosterWithIncluded,
+			otherDpids: teams[1].dpids,
+			otherDpidsExcluded: teams[1].dpidsExcluded,
+			otherPicks: otherPicks2,
+			otherPids: teams[1].pids,
+			otherPidsExcluded: teams[1].pidsExcluded,
+			otherRoster: otherRosterWithIncluded,
+			otherTid,
+			stats,
+			strategy: t.strategy,
+			summary,
+			won: t.seasonAttrs.won,
+			lost: t.seasonAttrs.lost,
+			teams: teams2,
+			tied: t.seasonAttrs.tied,
+			otl: t.seasonAttrs.otl,
+			userTeamName,
+			forceTrade: false,
+			numDraftRounds: g.get("numDraftRounds"),
+			multiTeamMode: g.get("userTids").length > 1,
+			resetMessage: updateEvents.has("undoTrade"),
+		};
+	},
+});

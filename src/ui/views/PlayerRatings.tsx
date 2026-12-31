@@ -1,7 +1,7 @@
 import { DataTable } from "../components/DataTable/index.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
-import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { POSITIONS, PLAYER } from "../../common/constants.ts";
 import type { View } from "../../common/types.ts";
@@ -15,24 +15,41 @@ import { bySport } from "../../common/sportFunctions.ts";
 import { useLocal } from "../util/local.ts";
 
 const PlayerRatings = ({
-	abbrev,
 	players,
 	ratings,
 	season,
+	team,
 }: View<"playerRatings">) => {
 	useTitleBar({
 		title: "Player Ratings",
 		jumpTo: true,
 		jumpToSeason: season,
-		dropdownView: "player_ratings",
-		dropdownFields: { teamsAndAllWatchPlayoffs: abbrev, seasons: season },
+		dropdown: {
+			fields: [
+				{
+					key: "team",
+					options: {
+						type: "teams",
+						all: true,
+						remainingPlayoffTeams: true,
+						watch: true,
+					},
+					value: team,
+				},
+				{
+					key: "season",
+					options: { type: "seasons", all: true, peak: true },
+					value: season,
+				},
+			],
+			view: "playerRatings",
+		},
 	});
 
-	const {
-		challengeNoRatings,
-		season: currentSeason,
-		userTid,
-	} = useLocal(["challengeNoRatings", "season", "userTid"]);
+	const { challengeNoRatings, userTid } = useLocal([
+		"challengeNoRatings",
+		"userTid",
+	]);
 
 	const ovrsPotsColNames: string[] = [];
 	if (
@@ -50,10 +67,13 @@ const PlayerRatings = ({
 		}
 	}
 
+	const showSeasonCol = typeof season !== "number";
+
 	const cols = getCols([
 		"Name",
 		"Pos",
 		"Team",
+		...(showSeasonCol ? ["Season"] : []),
 		"Age",
 		"Contract",
 		"Exp",
@@ -63,10 +83,10 @@ const PlayerRatings = ({
 		...ovrsPotsColNames,
 	]);
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		const showRatings = !challengeNoRatings || p.tid === PLAYER.RETIRED;
 
-		const ovrsPotsRatings: string[] = [];
+		const ovrsPotsRatings: (number | null)[] = [];
 		if (
 			bySport({
 				baseball: true,
@@ -75,26 +95,27 @@ const PlayerRatings = ({
 				hockey: true,
 			})
 		) {
-			for (const pos of POSITIONS) {
-				for (const type of ["ovrs", "pots"]) {
+			// In these sports, POSITIONS are the keys of ovrs/pots
+			for (const pos of POSITIONS as (keyof typeof p.ratings.ovrs)[]) {
+				for (const type of ["ovrs", "pots"] as const) {
 					ovrsPotsRatings.push(showRatings ? p.ratings[type][pos] : null);
 				}
 			}
 		}
 
 		return {
-			key: p.pid,
+			key: `${p.pid}-${p.season}`,
 			metadata: {
 				type: "player",
 				pid: p.pid,
-				season,
+				season: p.season,
 				playoffs: "regularSeason",
 			},
 			data: [
 				wrappedPlayerNameLabels({
 					pid: p.pid,
 					injury: p.injury,
-					season,
+					season: p.season,
 					skills: p.ratings.skills,
 					jerseyNumber: p.stats.jerseyNumber,
 					defaultWatch: p.watch,
@@ -102,22 +123,19 @@ const PlayerRatings = ({
 					firstNameShort: p.firstNameShort,
 					lastName: p.lastName,
 					awards: p.awards,
-					awardsSeason: season,
+					awardsSeason: p.season,
 				}),
 				p.ratings.pos,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.stats.abbrev}_${p.stats.tid}`,
-						season,
-					])}
-				>
-					{p.stats.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.stats.tid,
+					abbrev: p.stats.abbrev,
+					season: p.season,
+				}),
+				...(showSeasonCol ? [p.season] : []),
 				p.age,
 				p.contract.amount > 0 ? wrappedContractAmount(p) : null,
-				p.contract.amount > 0 && season === currentSeason
-					? wrappedContractExp(p)
+				p.contract.amount > 0
+					? wrappedContractExp(p, { season: p.season })
 					: null,
 				showRatings ? p.ratings.ovr : null,
 				showRatings ? p.ratings.pot : null,
@@ -133,7 +151,11 @@ const PlayerRatings = ({
 
 	return (
 		<>
-			<MoreLinks type="playerRatings" page="player_ratings" season={season} />
+			<MoreLinks
+				type="playerRatings"
+				page="player_ratings"
+				season={typeof season === "number" ? season : undefined}
+			/>
 
 			{challengeNoRatings ? (
 				<p className="alert alert-danger d-inline-block">
@@ -151,7 +173,7 @@ const PlayerRatings = ({
 
 			<DataTable
 				cols={cols}
-				defaultSort={[6, "desc"]}
+				defaultSort={[showSeasonCol ? 7 : 6, "desc"]}
 				defaultStickyCols={window.mobile ? 0 : 1}
 				name="PlayerRatings"
 				pagination

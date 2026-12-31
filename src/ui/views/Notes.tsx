@@ -1,27 +1,38 @@
 import { helpers } from "../util/helpers.ts";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { toWorker } from "../util/toWorker.ts";
 import { getCols } from "../../common/getCols.ts";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { View } from "../../common/types.ts";
-import { useState } from "react";
-import Note from "./Player/Note.tsx";
+import { wrappedNote } from "./Player/Note.tsx";
 import { getDraftPicksColsAndRows } from "./DraftPicks.tsx";
 import { getWatchListColsAndRows } from "./WatchList.tsx";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { useLocal } from "../util/local.ts";
+import { useAction } from "../util/useAction.ts";
 import { showUndoNotification } from "../components/UndoNotification.tsx";
+import { wrappedLink } from "../components/wrappedLink.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const Notes = (props: View<"notes">) => {
-	const [clearing, setClearing] = useState(false);
+	const { busy: clearing, run } = useAction();
 
 	useTitleBar({
 		title: "Notes",
-		dropdownView: "notes",
-		dropdownFields: {
-			notesType: props.type,
+		dropdown: {
+			fields: [
+				{
+					key: "type",
+					label: "Note type",
+					options: dropdownOptions.notesType,
+					value: props.type,
+				},
+			],
+			view: "notes",
 		},
 	});
 	const {
@@ -73,18 +84,20 @@ const Notes = (props: View<"notes">) => {
 
 		for (const row of rows) {
 			row.data.push(
-				<button
-					className="btn btn-danger"
-					onClick={async () => {
-						await toWorker("main", "setNote", {
-							type: "draftPick",
-							dpid: row.key as any,
-							editedNote: "",
-						});
-					}}
-				>
-					Delete
-				</button>,
+				wrappedActionCell(
+					<button
+						className="btn btn-danger"
+						onClick={async () => {
+							await toWorker("main", "setNote", {
+								type: "draftPick",
+								dpid: row.key as any,
+								editedNote: "",
+							});
+						}}
+					>
+						Delete
+					</button>,
+				),
 			);
 		}
 	} else if (props.type === "game") {
@@ -118,70 +131,59 @@ const Notes = (props: View<"notes">) => {
 				key: game.gid,
 				data: [
 					game.season,
-					game.playoffs ? <span className="glyphicon glyphicon-ok" /> : null,
+					game.playoffs
+						? {
+								value: <span className="glyphicon glyphicon-ok" />,
+								searchValue: 1,
+								sortValue: 1,
+							}
+						: null,
 					{
-						value: (
-							<a
-								href={helpers.leagueUrl([
-									"roster",
-									`${game.home.abbrev}_${game.home.tid}`,
-									game.season,
-								])}
-							>
-								{game.home.abbrev}
-							</a>
-						),
+						...wrappedTeamAbbrevLink({
+							tid: game.home.tid,
+							abbrev: game.home.abbrev,
+							season: game.season,
+						}),
 						classNames: game.winner === 0 ? "table-success" : undefined,
 					},
 					{
-						value: (
-							<a
-								href={helpers.leagueUrl([
-									"roster",
-									`${game.away.abbrev}_${game.away.tid}`,
-									game.season,
-								])}
-							>
-								{game.away.abbrev}
-							</a>
-						),
+						...wrappedTeamAbbrevLink({
+							tid: game.away.tid,
+							abbrev: game.away.abbrev,
+							season: game.season,
+						}),
 						classNames: game.winner === 1 ? "table-success" : undefined,
 					},
-					<a
-						href={helpers.leagueUrl([
+					wrappedLink(
+						helpers.leagueUrl([
 							"game_log",
 							`${game.home.abbrev}_${game.home.tid}`,
 							game.season,
 							game.gid,
-						])}
-					>
-						{game.score}
-					</a>,
-					{
-						value: (
-							<Note
-								note={game.note}
-								info={{
+						]),
+						game.score,
+					),
+					wrappedNote({
+						note: game.note,
+						info: {
+							type: "game",
+							gid: game.gid,
+						},
+					}),
+					wrappedActionCell(
+						<button
+							className="btn btn-danger"
+							onClick={async () => {
+								await toWorker("main", "setNote", {
 									type: "game",
 									gid: game.gid,
-								}}
-							/>
-						),
-						searchValue: game.note,
-						sortValue: game.note,
-					},
-					<button
-						className="btn btn-danger"
-						onClick={async () => {
-							await toWorker("main", "setNote", {
-								type: "game",
-								gid: game.gid,
-								editedNote: "",
-							});
-						}}
-					>
-						Delete
-					</button>,
+									editedNote: "",
+								});
+							}}
+						>
+							Delete
+						</button>,
+					),
 				],
 			};
 		});
@@ -216,18 +218,20 @@ const Notes = (props: View<"notes">) => {
 
 		for (const row of rows) {
 			row.data.push(
-				<button
-					className="btn btn-danger"
-					onClick={async () => {
-						await toWorker("main", "setNote", {
-							type: "player",
-							pid: row.key as any,
-							editedNote: "",
-						});
-					}}
-				>
-					Delete
-				</button>,
+				wrappedActionCell(
+					<button
+						className="btn btn-danger"
+						onClick={async () => {
+							await toWorker("main", "setNote", {
+								type: "player",
+								pid: row.key as any,
+								editedNote: "",
+							});
+						}}
+					>
+						Delete
+					</button>,
+				),
 			);
 		}
 	} else if (props.type === "teamSeason") {
@@ -281,7 +285,7 @@ const Notes = (props: View<"notes">) => {
 					t.won,
 					t.lost,
 					...(otl ? [t.otl] : []),
-					...(ties ? [t.tid] : []),
+					...(ties ? [t.tied] : []),
 					...(usePts
 						? [Math.round(t.pts), helpers.roundWinp(t.ptsPct)]
 						: [helpers.roundWinp(t.winp)]),
@@ -299,33 +303,29 @@ const Notes = (props: View<"notes">) => {
 						sortValue: t.playoffRoundsWon,
 						searchValue: t.roundsWonText,
 					},
-					{
-						value: (
-							<Note
-								note={t.note}
-								info={{
+					wrappedNote({
+						note: t.note,
+						info: {
+							type: "teamSeason",
+							tid: t.tid,
+							season: t.season,
+						},
+					}),
+					wrappedActionCell(
+						<button
+							className="btn btn-danger"
+							onClick={async () => {
+								await toWorker("main", "setNote", {
 									type: "teamSeason",
 									tid: t.tid,
 									season: t.season,
-								}}
-							/>
-						),
-						searchValue: t.note,
-						sortValue: t.note,
-					},
-					<button
-						className="btn btn-danger"
-						onClick={async () => {
-							await toWorker("main", "setNote", {
-								type: "teamSeason",
-								tid: t.tid,
-								season: t.season,
-								editedNote: "",
-							});
-						}}
-					>
-						Delete
-					</button>,
+									editedNote: "",
+								});
+							}}
+						>
+							Delete
+						</button>,
+					),
 				],
 				classNames: {
 					"table-info": t.tid === userTid,
@@ -355,16 +355,20 @@ const Notes = (props: View<"notes">) => {
 				<>
 					<ActionButton
 						className="mb-3"
-						onClick={async () => {
-							setClearing(true);
-							const undoKey = await toWorker("main", "clearNotes", props.type);
-							setClearing(false);
+						onClick={() =>
+							run(async () => {
+								const undoKey = await toWorker(
+									"main",
+									"clearNotes",
+									props.type,
+								);
 
-							showUndoNotification({
-								undoKey,
-								title: `Cleared ${typeName} notes`,
-							});
-						}}
+								showUndoNotification({
+									undoKey,
+									title: `Cleared ${typeName} notes`,
+								});
+							})
+						}
 						processing={clearing}
 						variant="danger"
 					>

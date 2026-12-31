@@ -1,5 +1,7 @@
 import type { PLAYER } from "../../../common/constants.ts";
 import type { Phase, ScheduledEventWithoutKey } from "../../../common/types.ts";
+import { makePastAndCurrentLoader } from "./makePastAndCurrentLoader.ts";
+import { mergeData } from "./mergePastAndCurrent.basketball.ts";
 
 export type Ratings = {
 	slug: string;
@@ -23,6 +25,26 @@ export type Ratings = {
 	retiredUntil?: number;
 };
 
+export type BasketballTeamSeason = {
+	won: number;
+	lost: number;
+	wonHome: number;
+	lostHome: number;
+	wonAway: number;
+	lostAway: number;
+	wonDiv: number;
+	lostDiv: number;
+	wonConf: number;
+	lostConf: number;
+
+	// Only for completed seasons
+	avgAge?: number;
+
+	// Only for the in-progress season
+	lastTen?: (0 | 1)[];
+	streak?: number;
+};
+
 export type Basketball = {
 	awards: Record<
 		string,
@@ -39,15 +61,23 @@ export type Basketball = {
 			  }
 		)[]
 	>;
-	teams: {
-		slug: string;
-		season: number;
-		abbrev: string | (typeof PLAYER)["RETIRED"]; // RETIRED is for players who retired/died while active
-		jerseyNumber?: string;
+	teams: Record<
+		string,
+		{
+			season: number;
 
-		// Currently, phase is only set for players in the alexnoob rosters who move between phases in the same year. So currently I have those for PRESEASON and DRAFT_LOTTERY, meaning it can't identify players who joined a team during the season but before the playoffs. Well, handles the 2021 Horford trade at least.
-		phase?: number;
-	}[];
+			// FREE_AGENT is for players who were on a team earlier in the season but then were released. RETIRED is for players who retired/died while active.
+			abbrev:
+				| string
+				| (typeof PLAYER)["FREE_AGENT"]
+				| (typeof PLAYER)["RETIRED"];
+
+			jerseyNumber?: string;
+
+			// When the player joined this team. Currently, phase is only set for players in the alexnoob rosters who move between phases in the same year. undefined means he was on the team in the preseason, or (in older seasons) that we don't know when he joined. For past seasons there is nothing between PRESEASON and DRAFT_LOTTERY, meaning it can't identify players who joined a team during the season but before the playoffs. Use getTeamsRow to handle this.
+			phase?: number;
+		}[]
+	>;
 	bios: Record<
 		string,
 		{
@@ -71,12 +101,14 @@ export type Basketball = {
 		slug: string;
 		slug2: string;
 	}[];
-	salaries: {
-		slug: string;
-		start: number;
-		exp: number;
-		amounts: number[];
-	}[];
+	salaries: Record<
+		string,
+		{
+			start: number;
+			exp: number;
+			amounts: number[];
+		}[]
+	>;
 	injuries: Record<
 		string,
 		{
@@ -112,26 +144,25 @@ export type Basketball = {
 		}[]
 	>;
 	freeAgents: any[];
-	teamSeasons: Record<
-		number,
-		Record<
-			string,
-			{
-				abbrev: string;
-				won: number;
-				lost: number;
-				wonHome: number;
-				lostHome: number;
-				wonAway: number;
-				lostAway: number;
-				wonDiv: number;
-				lostDiv: number;
-				wonConf: number;
-				lostConf: number;
-				avgAge: number;
-			}
-		>
-	>;
+	teamSeasons: Record<number, Record<string, BasketballTeamSeason>>;
+
+	// Only defined while a real regular season is being played. That season is not in teamSeasons until the regular season is over.
+	inProgressSeason?: {
+		season: number;
+
+		// First day with games left to play, like "2026-12-17". A league started now starts before the games on this date.
+		date: string;
+
+		// Records so far
+		teamSeasons: Record<string, BasketballTeamSeason>;
+
+		// Games that have not been played yet
+		schedule: {
+			day: number;
+			homeAbbrev: string;
+			awayAbbrev: string;
+		}[];
+	};
 	playoffSeries: Record<
 		number,
 		{
@@ -160,17 +191,10 @@ export type Basketball = {
 	>;
 };
 
-let cachedJSON: Basketball;
-const loadData = async () => {
-	if (cachedJSON) {
-		return cachedJSON;
-	}
-	const response = await fetch("/gen/real-player-data.json");
-	if (!response.ok) {
-		throw new Error(`HTTP error ${response.status}`);
-	}
-	cachedJSON = await response.json();
-	return cachedJSON;
-};
+const loadData = makePastAndCurrentLoader({
+	pastUrl: __JSON_URLS.realPlayerDataPast,
+	currentUrl: __JSON_URLS.realPlayerDataCurrent,
+	merge: mergeData,
+});
 
 export default loadData;

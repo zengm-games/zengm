@@ -12,6 +12,41 @@
 		<link rel="icon" href="/ico/icon.svg" />
 		<link rel="apple-touch-icon" href="/ico/apple-touch-icon.png" />
 
+		<style>
+			.logo-spinner {
+				/* Each spinner sets --logo-spinner-size itself. */
+				--logo-spinner-frames: LOGO_SPINNER_FRAMES;
+				--logo-spinner-duration: LOGO_SPINNER_DURATION;
+				display: inline-block;
+				overflow: hidden;
+				vertical-align: middle;
+				width: var(--logo-spinner-size);
+				height: var(--logo-spinner-size);
+			}
+			.logo-spinner img {
+				display: block;
+				max-width: none;
+				width: calc(var(--logo-spinner-size) * var(--logo-spinner-frames));
+				height: var(--logo-spinner-size);
+				animation: logo-spinner var(--logo-spinner-duration)
+					steps(var(--logo-spinner-frames)) infinite;
+			}
+			.logo-spinner-paused img {
+				animation-play-state: paused;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.logo-spinner img {
+					/* Stay on the first frame */
+					animation: none;
+				}
+			}
+			@keyframes logo-spinner {
+				to {
+					transform: translateX(-100%);
+				}
+			}
+		</style>
+
 		<meta
 			name="description"
 			content="A single-player SPORT simulation game. Make trades, set rosters, draft players, and try to build the next dynasty."
@@ -23,7 +58,8 @@
 			window.bbgmVersion = "VERSION_NUMBER";
 			window.useSharedWorker = typeof SharedWorker !== "undefined";
 
-			window.mobile = window.screen.width < 768 || window.screen.height < 768;
+			// screen dimensions are in CSS pixels, so desktop display scaling shrinks them (1920x1080 at 150% is 1280x720). Phones are at most ~440 on their short side, so 600 separates them from scaled desktops.
+			window.mobile = Math.min(window.screen.width, window.screen.height) < 600;
 
 			function loadCSS(filename) {
 				var el = document.createElement("link");
@@ -33,8 +69,6 @@
 				return el;
 			}
 			function getTheme() {
-				var dark = "dark-CSS_HASH_DARK";
-				var light = "light-CSS_HASH_LIGHT";
 				try {
 					var local = localStorage.getItem("theme");
 					if (local !== null) {
@@ -103,10 +137,22 @@
 			) {
 				window.releaseStage = "development";
 			}
-
-			window.bugsnagKey = "BUGSNAG_API_KEY";
 		</script>
-		BANNER_ADS_CODE
+		<link rel="preconnect" href="https://a.pub.network/" crossorigin />
+		<link rel="preconnect" href="https://d.pub.network/" crossorigin />
+		<link rel="preconnect" href="https://c.amazon-adsystem.com" crossorigin />
+		<link rel="preconnect" href="https://s.amazon-adsystem.com" crossorigin />
+		<link rel="preconnect" href="https://btloader.com/" crossorigin />
+		<link rel="preconnect" href="https://api.btloader.com/" crossorigin />
+		<script>
+			// The actual ad code is loaded by src/ui/util/adScripts/loadAdScripts.ts after we know the user is not a Gold subscriber, but other code queues calls here before that.
+			window.freestar = window.freestar || {};
+			window.freestar.hitTime = Date.now();
+			window.freestar.queue = window.freestar.queue || [];
+			window.freestar.config = window.freestar.config || {};
+			window.freestar.debug = location.search.indexOf("fsdebug") !== -1;
+			window.freestar.config.enabled_slots = [];
+		</script>
 	</head>
 
 	<body class="h-100" style="padding-top: 52px">
@@ -114,15 +160,13 @@
 			<div style="margin: 0 15px">
 				<div style="max-width: 360px; margin: 0 auto">
 					<div style="text-align: center; margin: 48px 0 100px 0">
-						<img
+						<span
 							id="loading-icon"
-							src="/ico/icon.svg"
-							width="48"
-							height="48"
-							class="spin"
-							style="animation-play-state: runnung"
-							alt=""
-						/>
+							class="logo-spinner"
+							style="--logo-spinner-size: 48px"
+						>
+							<img alt="" src="/ico/spinner.svg" />
+						</span>
 					</div>
 
 					<p>GAME_NAME vVERSION_NUMBER</p>
@@ -132,6 +176,11 @@
 							<b>Error!</b> JavaScript is disabled in your browser. Please
 							enable JavaScript to play GAME_NAME.
 						</p>
+						<style>
+							.logo-spinner img {
+								animation: none;
+							}
+						</style>
 					</noscript>
 					<div id="startup-ui"></div>
 					<div id="startup-worker"></div>
@@ -203,15 +252,9 @@
 					return false;
 				}
 
-				// Chrome <85
-				if (!String.prototype.replaceAll) {
+				// Chrome <93, Firefox <92, Safari <15.4
+				if (!Object.hasOwn) {
 					return false;
-				}
-
-				// Safari <15.4
-				if (typeof BroadcastChannel === "undefined") {
-					// Actually it still works down to Safari 14.1 currently, just no longer "officially" supported so might as well not explicitly check here. Eventually when actually using worker modules, uncomment this
-					//return false;
 				}
 
 				return true;
@@ -257,15 +300,16 @@
 							"<p><b>Error!</b> Cannot store data.</p><p>If you have disabled cookies in your browser, you must enable them to play GAME_NAME.</p>";
 					} else {
 						errorMsg =
-							'<p><b>Error!</b> Your browser is not modern enough to run GAME_NAME. Current supported browsers include:</p><ul class="list-unstyled mb-0"><li>Chrome 85+</li><li>Firefox 115+</li><li>Safari 15.4+</li></ul>';
+							'<p><b>Error!</b> Your browser is not modern enough to run GAME_NAME. Current supported browsers include:</p><ul class="list-unstyled mb-0"><li>Chrome 93+</li><li>Firefox 115+</li><li>Safari 15.4+</li></ul>';
 					}
 
 					var startupError = document.getElementById("startup-error");
 					startupError.innerHTML = errorMsg;
 					startupError.style.display = "block";
 
-					document.getElementById("loading-icon").style.animationPlayState =
-						"paused";
+					document
+						.getElementById("loading-icon")
+						.classList.add("logo-spinner-paused");
 
 					clearTimeout(timeoutID);
 				} else {

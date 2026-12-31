@@ -7,15 +7,19 @@ import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
-import { RatingWithChange } from "../components/RatingWithChange.tsx";
-import { StatWithChange } from "../components/StatWithChange.tsx";
+import {
+	ratingWithChangeCol,
+	wrappedRatingWithChange,
+} from "../components/RatingWithChange.tsx";
+import { wrappedStatWithChange } from "../components/StatWithChange.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { useLocal } from "../util/local.ts";
 import { getCol } from "../../common/getCol.ts";
 import { Fragment, type ReactNode } from "react";
-import { isSport } from "../../common/sportFunctions.ts";
 import { formatPlayerAwardName } from "../../common/awards.ts";
 import clsx from "clsx";
 import type { getAwardCandidates } from "../../worker/core/awards/getAwardCandidates.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const MARGIN = 14;
 
@@ -69,7 +73,7 @@ const getRows = ({
 } & Pick<View<"awardRaces">, "season" | "teams">) => {
 	const { mip, rookie, players, stats } = award;
 
-	const rows: DataTableRow[] = players.map((p, j) => {
+	const rows: DataTableRow<"player">[] = players.map((p, j) => {
 		const ps = p.currentStats;
 		const pr = p.ratings.findLast((row) => row.season === season);
 
@@ -106,11 +110,7 @@ const getRows = ({
 			}),
 			p.pos,
 			p.age,
-			<>
-				<a href={helpers.leagueUrl(["roster", `${abbrev}_${tid}`, season])}>
-					{abbrev}
-				</a>
-			</>,
+			wrappedTeamAbbrevLink({ tid, abbrev, season }),
 			recordOrPick,
 		];
 
@@ -118,9 +118,7 @@ const getRows = ({
 
 		if (mip) {
 			data.push(
-				pr && showRatings ? (
-					<RatingWithChange change={pr.dovr}>{pr.ovr}</RatingWithChange>
-				) : null,
+				pr && showRatings ? wrappedRatingWithChange(pr.ovr, pr.dovr) : null,
 			);
 
 			const ps2 = p.stats.findLast((row) => {
@@ -128,13 +126,13 @@ const getRows = ({
 					return false;
 				}
 
-				if (award.statRange === undefined && ps.playoffs !== false) {
+				if (award.statRange === undefined && row.playoffs !== false) {
 					return false;
 				}
-				if (award.statRange === "playoffs" && ps.playoffs !== true) {
+				if (award.statRange === "playoffs" && row.playoffs !== true) {
 					return false;
 				}
-				if (award.statRange === "combined" && ps.playoffs !== "combined") {
+				if (award.statRange === "combined" && row.playoffs !== "combined") {
 					return false;
 				}
 
@@ -158,20 +156,18 @@ const getRows = ({
 						return helpers.roundStat(ps[stat], stat);
 					}
 
-					return (
-						<StatWithChange change={ps[stat] - ps2[stat]} stat={stat}>
-							{ps[stat]}
-						</StatWithChange>
-					);
+					return wrappedStatWithChange(ps[stat], ps[stat] - ps2[stat], stat);
 				}),
-				<a
-					href={helpers.leagueUrl([
-						"compare_players",
-						`${p.pid}-${season - 1}-${comparePlayersRange},${p.pid}-${season}-${comparePlayersRange}`,
-					])}
-				>
-					Compare
-				</a>,
+				wrappedActionCell(
+					<a
+						href={helpers.leagueUrl([
+							"compare_players",
+							`${p.pid}-${season - 1}-${comparePlayersRange},${p.pid}-${season}-${comparePlayersRange}`,
+						])}
+					>
+						Compare
+					</a>,
+				),
 			);
 		} else {
 			data.push(pr && showRatings ? pr.ovr : null);
@@ -240,20 +236,25 @@ export const AwardRaceTable = ({
 	const { mip, rookie, stats } = award;
 
 	const asterisk =
-		isSport("football") &&
+		__SPORT === "football" &&
 		award.numTeams === undefined &&
 		award.opoyFormula !== undefined;
 
-	const cols = getCols([
-		"#",
-		"Name",
-		"Pos",
-		"Age",
-		"Team",
-		rookie ? "Pick" : "Record",
-		"Ovr",
-		...stats.map((stat) => `stat:${stat}`),
-	]);
+	const cols = getCols(
+		[
+			"#",
+			"Name",
+			"Pos",
+			"Age",
+			"Team",
+			rookie ? "Pick" : "Record",
+			"Ovr",
+			...stats.map((stat) => `stat:${stat}`),
+		],
+		{
+			Ovr: ratingWithChangeCol,
+		},
+	);
 	if (mip) {
 		cols.push(getCol("Compare"));
 	}
@@ -283,9 +284,10 @@ export const AwardRaceTable = ({
 				<DataTable
 					classNameWrapper="mb-1"
 					cols={cols}
+					controls="menu"
 					defaultSort={[0, "asc"]}
 					defaultStickyCols={window.mobile ? 0 : 2}
-					hideAllControls
+					fluid={!mip}
 					name={`AwardRaces${getAwardKey(award)}`}
 					rows={rows}
 					title={title}
@@ -316,9 +318,9 @@ const AwardRaces = ({
 		title: "Award Races",
 		jumpTo: true,
 		jumpToSeason: season,
-		dropdownView: "award_races",
-		dropdownFields: {
-			seasons: season,
+		dropdown: {
+			fields: [{ key: "season", options: { type: "seasons" }, value: season }],
+			view: "awardRaces",
 		},
 	});
 

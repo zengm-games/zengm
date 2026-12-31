@@ -1,7 +1,11 @@
 import clsx from "clsx";
 import { use, type MouseEvent } from "react";
 import useClickable from "../../hooks/useClickable.tsx";
-import type { DataTableRow, DataTableRowMetadata } from "./index.tsx";
+import type {
+	DataTableRow,
+	MetadataType,
+	DataTableRowMetadata,
+} from "./index.tsx";
 import {
 	SortableHandle,
 	SortableTableContext,
@@ -9,7 +13,7 @@ import {
 } from "./sortableRows.tsx";
 import { DataTableContext } from "./contexts.ts";
 
-type MyRow = Omit<DataTableRow, "data"> & {
+type MyRow = Omit<DataTableRow<MetadataType>, "data"> & {
 	data: any[];
 };
 
@@ -62,6 +66,7 @@ const Row = ({
 }) => {
 	const {
 		clickable,
+		colAlignClasses,
 		highlightCols,
 		isFiltered,
 		showBulkSelectCheckboxes,
@@ -129,18 +134,16 @@ const Row = ({
 
 				const props: any = {};
 
-				const highlightCol = highlightCols.includes(i);
-				if (value?.classNames) {
-					props.className = clsx(
-						value.classNames,
-						highlightCol ? "sorting_highlight" : undefined,
-					);
-				} else if (highlightCol) {
-					props.className = "sorting_highlight";
-				}
+				// A cell spanning to the end of the row is a message rather than a value in this column, so it doesn't use the column's alignment
+				props.className = clsx(
+					value?.classNames,
+					value?.colSpanToEnd ? undefined : colAlignClasses[i],
+					highlightCols.includes(i) ? "sorting_highlight" : undefined,
+				);
 
 				if (value?.colSpanToEnd) {
 					props.colSpan = row.data.length - i;
+					// eslint-disable-next-line react-hooks/immutability -- https://github.com/react/react/issues/31569
 					seenColSpanToEnd = true;
 				}
 				if (value?.style) {

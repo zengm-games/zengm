@@ -2,7 +2,7 @@ import type { ByConf } from "../../../common/types.ts";
 import { idb } from "../../db/index.ts";
 import { g } from "../../util/index.ts";
 import { getNumPlayoffByes } from "./getNumPlayoffByes.ts";
-import getPlayoffsByConf from "./getPlayoffsByConf.ts";
+import { getPlayoffsByConf } from "./getPlayoffsByConf.ts";
 
 export const getNumPlayoffTeamsRaw = ({
 	numRounds,
@@ -39,10 +39,11 @@ const getNumPlayoffTeams = async (season: number) => {
 		byConf,
 	});
 
-	const playoffSeries = await idb.getCopy.playoffSeries(
-		{ season },
-		"noCopyCache",
-	);
+	// A future season has no playoff series yet
+	const playoffSeries =
+		season > g.get("season")
+			? undefined
+			: await idb.merged.playoffSeries.get(season);
 	const playIn = playoffSeries ? !!playoffSeries.playIns : g.get("playIn");
 
 	return getNumPlayoffTeamsRaw({

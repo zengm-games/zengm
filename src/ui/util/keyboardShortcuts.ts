@@ -167,7 +167,7 @@ export const keyboardShortcuts = {
 	},
 	commandPallete: {
 		open: {
-			name: "Open command pallete",
+			name: "Open command palette",
 			customizable: true,
 			shortcut: {
 				altKey: false,
@@ -256,11 +256,14 @@ export const useKeyboardShortcuts = <T extends KeyboardShortcutCategories>({
 				return;
 			}
 
-			// Disable if we are typing in a text field
+			// Disable if we are typing in a text field or using a select. Ctrl and Cmd combinations don't type text, so they still work, like ctrl+k to open the command palette.
 			const element = event.target;
 			if (
 				disableWhileEditing &&
+				!event.ctrlKey &&
+				!event.metaKey &&
 				(element instanceof HTMLInputElement ||
+					element instanceof HTMLSelectElement ||
 					element instanceof HTMLTextAreaElement ||
 					(element instanceof HTMLElement && element.isContentEditable))
 			) {
@@ -290,7 +293,7 @@ export const useKeyboardShortcuts = <T extends KeyboardShortcutCategories>({
 					eventKey === shortcut.key
 				) {
 					event.preventDefault();
-					callback(action as any);
+					callback(action);
 					break;
 				}
 			}

@@ -1,3 +1,5 @@
+import { helpers } from "../util/helpers.ts";
+
 export const PlusMinus = ({
 	children,
 	decimalPlaces = 1,
@@ -9,29 +11,26 @@ export const PlusMinus = ({
 		return null;
 	}
 
-	const formattedNumber = children.toLocaleString("en-US", {
-		maximumFractionDigits: decimalPlaces,
-		minimumFractionDigits: decimalPlaces,
-	});
+	const formattedNumber = helpers.plusMinus(children, decimalPlaces);
 
-	return (
-		<>
-			{children !== 0 ? (
-				<span
-					className={
-						children < 0
-							? "tw:text-red-600 tw:dark:text-red-400"
-							: children > 0
-								? "tw:text-green-600 tw:dark:text-green-400"
-								: undefined
-					}
-				>
-					{children > 0 ? "+" : null}
-					{formattedNumber}
-				</span>
-			) : (
-				(0).toFixed(decimalPlaces)
-			)}
-		</>
-	);
+	// Color based on the displayed sign, so a number that rounds to 0 is not colored
+	let className;
+	if (formattedNumber.startsWith("+")) {
+		className = "tw:text-green-600 tw:dark:text-green-400";
+	} else if (formattedNumber.startsWith("-")) {
+		className = "tw:text-red-600 tw:dark:text-red-400";
+	}
+
+	return <span className={className}>{formattedNumber}</span>;
+};
+
+export const wrappedPlusMinus = (
+	value: number | undefined,
+	decimalPlaces?: number,
+) => {
+	return {
+		value: <PlusMinus decimalPlaces={decimalPlaces}>{value}</PlusMinus>,
+		searchValue: value,
+		sortValue: value,
+	};
 };

@@ -9,6 +9,7 @@ import allowForceTie from "../../common/allowForceTie.ts";
 import { ForceWin } from "../components/ForceWin.tsx";
 import { ScoreBox } from "../components/ScoreBox/index.tsx";
 import { SavedLiveGameBanner } from "./LiveGame/SavedLiveGameBanner.tsx";
+import { isTradeDeadline } from "../../common/specialGames.ts";
 
 const DailySchedule = ({
 	cid,
@@ -26,11 +27,19 @@ const DailySchedule = ({
 }: View<"dailySchedule">) => {
 	useTitleBar({
 		title: DAILY_SCHEDULE,
-		dropdownView: "daily_schedule",
-		dropdownFields: { seasons: season, days: day, cids: cid ?? "all" },
-		dropdownCustomOptions: {
-			cids,
-			days,
+		dropdown: {
+			fields: [
+				{ key: "season", options: { type: "seasons" }, value: season },
+				{
+					key: "day",
+					label: "Day",
+					options: days,
+					value: day,
+					buttons: "forward",
+				},
+				{ key: "cid", label: "Conference", options: cids, value: cid ?? "all" },
+			],
+			view: "dailySchedule",
 		},
 	});
 
@@ -63,8 +72,7 @@ const DailySchedule = ({
 
 	const tradeDeadline =
 		upcoming.length === 1 &&
-		upcoming[0]!.teams[0].tid === -3 &&
-		upcoming[0]!.teams[1].tid === -3;
+		isTradeDeadline(upcoming[0]!.teams[0].tid, upcoming[0]!.teams[1].tid);
 
 	let noGamesMessage;
 	if (days.length === 0) {

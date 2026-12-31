@@ -95,7 +95,7 @@ const makeExportStream = async (
 	const tab = compressed ? "" : " ".repeat(NUM_SPACES_IN_TAB);
 	const newline = compressed ? "" : "\n";
 
-	const jsonStringify = (object: any, indentationLevels: number) => {
+	const jsonStringify = (object: unknown, indentationLevels: number) => {
 		if (compressed) {
 			return JSON.stringify(object);
 		}
@@ -113,7 +113,7 @@ const makeExportStream = async (
 	const writeRootObject = (
 		controller: ReadableStreamController<string>,
 		name: string,
-		object: any,
+		object: unknown,
 	) =>
 		controller.enqueue(
 			// @ts-expect-error Typescript 4.9 bug I think
@@ -156,13 +156,13 @@ const makeExportStream = async (
 					}
 				}
 
-				await controller.enqueue(
+				controller.enqueue(
 					`{${newline}${tab}"version":${space}${LEAGUE_DATABASE_VERSION}`,
 				);
 
 				// If name is specified, include it in meta object. Currently this is only used when importing leagues, to set the name
 				if (name) {
-					await writeRootObject(controller, "meta", { name });
+					writeRootObject(controller, "meta", { name });
 				}
 			},
 
@@ -195,6 +195,7 @@ const makeExportStream = async (
 				if (onProcessingStore && store !== prevStore) {
 					onProcessingStore(store);
 				}
+				prevStore = store;
 
 				// Define this up here so it is undefined for gameAttributes, triggering the "go to next store" logic at the bottom
 				let cursor:
@@ -230,11 +231,7 @@ const makeExportStream = async (
 
 					const gameAttributesObject = gameAttributesArrayToObject(rows);
 
-					await writeRootObject(
-						controller,
-						"gameAttributes",
-						gameAttributesObject,
-					);
+					writeRootObject(controller, "gameAttributes", gameAttributesObject);
 
 					incrementNumRecordsSeen();
 				} else {
@@ -348,7 +345,7 @@ const makeExportStream = async (
 
 					if (storeIndex >= stores.length) {
 						// Done whole export!
-						await controller.enqueue(`${newline}}${newline}`);
+						controller.enqueue(`${newline}}${newline}`);
 
 						done();
 					}

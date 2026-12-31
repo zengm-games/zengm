@@ -37,28 +37,36 @@ const AwardsRecords = ({
 	awardType,
 	awardTypeOptions,
 	awardsRecords,
-	playerCount,
 }: View<"awardsRecords">) => {
 	useTitleBar({
 		title: "Awards Records",
-		dropdownView: "awards_records",
-		dropdownFields: {
-			awardType,
-		},
-		dropdownCustomOptions: {
-			awardType: awardTypeOptions,
+		dropdown: {
+			fields: [
+				{
+					key: "awardType",
+					label: "Award type",
+					options: awardTypeOptions,
+					value: awardType,
+				},
+			],
+			view: "awardsRecords",
 		},
 	});
 	const cols = getCols(
 		["Name", "Count", "Year", "Last", "Pick", "Retired", "HOF"],
 		{
 			Year: {
+				align: "left",
 				searchType: "string",
+			},
+			// Checkmark rather than year, like HOF
+			Retired: {
+				align: "left",
 			},
 		},
 	);
 
-	const rows: DataTableRow[] = awardsRecords.map((a) => {
+	const rows: DataTableRow<"player">[] = awardsRecords.map((a) => {
 		const yearsGrouped = Object.groupBy(a.years, (row) => row.team) as YearInfo;
 
 		return {
@@ -84,11 +92,17 @@ const AwardsRecords = ({
 					sortValue: Math.min(...a.years.map((year) => year.season)),
 				},
 				a.lastYear,
-				a.draft.round > 0 ? (
-					<a
-						href={helpers.leagueUrl(["draft_history", a.draft.year])}
-					>{`${a.draft.round}-${a.draft.pick}`}</a>
-				) : null,
+				a.draft.round > 0
+					? {
+							value: (
+								<a href={helpers.leagueUrl(["draft_history", a.draft.year])}>
+									{a.draft.round}-{a.draft.pick}
+								</a>
+							),
+							searchValue: `${a.draft.round}-${a.draft.pick}`,
+							sortValue: `${a.draft.round}-${a.draft.pick}`,
+						}
+					: null,
 				wrappedCheckmarkOrCross({ success: a.retired }),
 				wrappedCheckmarkOrCross({ success: a.hof }),
 			],

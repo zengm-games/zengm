@@ -1,7 +1,9 @@
 import type { View } from "../../../common/types.ts";
 import useTitleBar from "../../hooks/useTitleBar.tsx";
+import useRememberedGraphParams from "../../hooks/useRememberedGraphParams.ts";
 import { StatGraph, type TooltipData } from "../PlayerGraphs/ScatterPlot.tsx";
 import useDropdownOptions, {
+	dropdownOptions,
 	type DropdownOption,
 } from "../../hooks/useDropdownOptions.tsx";
 import { realtimeUpdate } from "../../util/realtimeUpdate.ts";
@@ -11,7 +13,7 @@ import { getCols } from "../../../common/getCols.ts";
 import { groupByUnique } from "../../../common/utils.ts";
 import type { Col } from "../../components/DataTable/index.tsx";
 import clsx from "clsx";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 
 const suffixes = {
 	Home: "Home",
@@ -219,18 +221,22 @@ const GraphCreation = <Team extends ViewProps["teamsX"][number]>({
 }) => {
 	const teamsYByTid = groupByUnique<any>(teams[1], "tid");
 
-	const data: TooltipData[] = [];
+	const data: TooltipData<Team>[] = [];
 	for (const t of teams[0]) {
 		const t2 = teamsYByTid[t.tid];
 		if (!t2) {
 			continue;
 		}
 
-		data.push({
-			x: getStatFromTeam(t, stat[0], statType[0]),
-			y: getStatFromTeam(t2, stat[1], statType[1]),
-			row: t,
-		});
+		const x = getStatFromTeam(t, stat[0], statType[0]);
+		const y = getStatFromTeam(t2, stat[1], statType[1]);
+
+		// Skip missing values, like stats from before they were tracked
+		if (x === undefined || y === undefined) {
+			continue;
+		}
+
+		data.push({ x, y, row: t });
 	}
 
 	if (data.length === 0) {
@@ -285,7 +291,7 @@ type AxisState = {
 const OptionDropdown = ({ value }: { value: DropdownOption }) => {
 	return (
 		<option value={value.key}>
-			{Array.isArray(value.value) ? value.value.at(-1)!.text : value.value}
+			{Array.isArray(value.label) ? value.label.at(-1)!.text : value.label}
 		</option>
 	);
 };
@@ -303,7 +309,7 @@ type UpdateUrlParam = {
 };
 
 const actuallyAddSuffix = (text: string) => {
-	if (isSport("basketball") && text.includes("Feats")) {
+	if (__SPORT === "basketball" && text.includes("Feats")) {
 		return text;
 	}
 
@@ -311,13 +317,13 @@ const actuallyAddSuffix = (text: string) => {
 };
 
 const addStatsSuffix = (option: DropdownOption) => {
-	const value = option.value;
+	const label = option.label;
 
-	let newValue: typeof value;
-	if (typeof value === "string") {
-		newValue = actuallyAddSuffix(value);
+	let newLabel: typeof label;
+	if (typeof label === "string") {
+		newLabel = actuallyAddSuffix(label);
 	} else {
-		newValue = value.map((row) => {
+		newLabel = label.map((row) => {
 			return {
 				...row,
 				text: actuallyAddSuffix(row.text),
@@ -327,7 +333,7 @@ const addStatsSuffix = (option: DropdownOption) => {
 
 	return {
 		...option,
-		value: newValue,
+		label: newLabel,
 	};
 };
 
@@ -342,7 +348,7 @@ const PickStat = ({
 	className?: string;
 	label: "x" | "y";
 	state: AxisState;
-	updateUrl: (state: UpdateUrlParam) => void;
+	updateUrl: (state: UpdateUrlParam) => Promise<void>;
 	seasons: [number, number];
 	stats: string[];
 }) => {
@@ -353,19 +359,21 @@ const PickStat = ({
 	) as (Col & {
 		stat: string;
 	})[];
-	for (const [i, row] of statsXEnriched.entries()) {
-		row.stat = stats[i]!;
+	for (const [row, stat] of Iterator.zip([statsXEnriched, stats], {
+		mode: "strict",
+	})) {
+		row.stat = stat;
 	}
 
-	const dropdownSeasons = useDropdownOptions("seasons");
+	const dropdownSeasons = useDropdownOptions({ type: "seasons" });
 	const statTypes = [
-		// Keep in sync with statTypes in TeamGraphs.ts
-		...useDropdownOptions("teamOpponentAdvanced").map(addStatsSuffix),
-		{ key: "standings", value: "Standings" },
-		{ key: "powerRankings", value: "Power Rankings" },
-		{ key: "finances", value: "Finances" },
+		// Keep in sync with statTypes in teamGraphs.ts
+		...dropdownOptions.teamOpponentAdvanced.map(addStatsSuffix),
+		{ key: "standings", label: "Standings" },
+		{ key: "powerRankings", label: "Power Rankings" },
+		{ key: "finances", label: "Finances" },
 	];
-	const playoffs = useDropdownOptions("playoffs");
+	const playoffs = dropdownOptions.playoffs;
 
 	const xyCapital = label === "x" ? "X" : "Y";
 
@@ -458,7 +466,7 @@ const PickStat = ({
 						if (
 							state.statType === "standings" ||
 							state.statType === "finances" ||
-							(!isSport("basketball") && state.statType === "powerRankings")
+							(__SPORT !== "basketball" && state.statType === "powerRankings")
 						) {
 							// No playoff version of these stats
 							return false;
@@ -509,7 +517,6 @@ const TeamGraphs = ({
 }: ViewProps) => {
 	useTitleBar({
 		title: "Team Graphs",
-		dropdownView: "team_graphs",
 	});
 
 	const updateUrl = async (toUpdate: UpdateUrlParam) => {
@@ -528,10 +535,20 @@ const TeamGraphs = ({
 		await realtimeUpdate([], url, undefined, true);
 	};
 
-	if (location.pathname.endsWith("/team_graphs")) {
-		// Set initial URL, for ctrl+r and reloading
-		updateUrl({});
-	}
+	// Season is not remembered, so it defaults to the current season
+	useRememberedGraphParams({
+		page: "teamGraphs",
+		current: {
+			statTypeX,
+			statTypeY,
+			playoffsX,
+			playoffsY,
+			statX,
+			statY,
+		},
+		isBareUrl: location.pathname.endsWith("/team_graphs"),
+		updateUrl: () => updateUrl({}),
+	});
 
 	const seasons: [number, number] = [seasonX, seasonY];
 

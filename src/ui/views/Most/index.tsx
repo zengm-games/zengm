@@ -3,9 +3,10 @@ import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
 import { DataTable } from "../../components/DataTable/index.tsx";
 import type { View } from "../../../common/types.ts";
-import { frivolitiesMenu } from "../Frivolities.tsx";
+import { frivolitiesMenu } from "../../util/frivolities.ts";
 import GOATFormula from "./GOATFormula.tsx";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../../components/wrappedCurrency.ts";
 import { SafeHtml } from "../../components/SafeHtml.tsx";
@@ -72,7 +73,7 @@ const Most = ({
 		...stats.map((stat) => `stat:${stat}`),
 	]);
 
-	const rows: DataTableRow[] = players.map((p, i) => {
+	const rows: DataTableRow<"player">[] = players.map((p, i) => {
 		const showRatings = !challengeNoRatings || p.retiredYear !== Infinity;
 
 		const draftPick =
@@ -125,16 +126,11 @@ const Most = ({
 						return helpers.roundStat(value, stat);
 					}
 					if (x.colName === "Team") {
-						return (
-							<a
-								href={helpers.leagueUrl([
-									"team_history",
-									`${value.abbrev}_${value.tid}`,
-								])}
-							>
-								{value.abbrev}
-							</a>
-						);
+						return wrappedTeamAbbrevLink({
+							tid: value.tid,
+							abbrev: value.abbrev,
+							page: "team_history",
+						});
 					}
 					if (x.colName === "Ovr" && !showRatings) {
 						return null;
@@ -147,17 +143,13 @@ const Most = ({
 				draftPick,
 				showRatings ? p.peakOvr : null,
 				p.bestStats.season,
-				hasBestStats ? (
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${p.bestStats.abbrev}_${p.bestStats.tid}`,
-							p.bestStats.season,
-						])}
-					>
-						{p.bestStats.abbrev}
-					</a>
-				) : null,
+				hasBestStats
+					? wrappedTeamAbbrevLink({
+							tid: p.bestStats.tid,
+							abbrev: p.bestStats.abbrev,
+							season: p.bestStats.season,
+						})
+					: null,
 				...stats.map((stat) =>
 					hasBestStats ? helpers.roundStat(p.bestStats[stat], stat) : null,
 				),

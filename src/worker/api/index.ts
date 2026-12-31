@@ -1,17 +1,27 @@
 import { csvFormat, csvFormatRows } from "d3-dsv";
+import type {
+	Contract,
+	FlatContractInfo,
+	PlayerStatAttr,
+} from "../../common/types.ts";
 import {
 	GAME_ACRONYM,
 	PHASE,
+	PHASES_WHERE_TEAMS_CAN_BE_DISABLED,
 	PHASE_TEXT,
 	PLAYER,
 	PLAYER_STATS_TABLES,
 	RATINGS,
 	DEFAULT_JERSEY,
 	POSITIONS,
-	GRACE_PERIOD,
 	LEAGUE_DATABASE_VERSION,
 	REAL_PLAYERS_INFO,
+	getPlayerStatsTableStats,
+	DEFAULT_REAL_DRAFT_RATINGS,
+	DEFAULT_GAME_PREDICTION,
 } from "../../common/constants.ts";
+import { canReleasePlayers } from "../../common/transactionPhases.ts";
+import { isGoldActive } from "../../common/isGoldActive.ts";
 import actions from "./actions.ts";
 import * as awardSettings from "./awardSettings.ts";
 import leagueFileUpload, {
@@ -19,7 +29,6 @@ import leagueFileUpload, {
 	emitProgressStream,
 	parseJSON,
 } from "./leagueFileUpload.ts";
-import processInputs from "./processInputs.ts";
 import {
 	normalizeTeamTactics,
 	type TeamTactics,
@@ -44,15 +53,19 @@ import layaBridge, {
 	type LayaLogResult,
 	type LayaLogSnapshot,
 } from "../core/gm/layaBridge.ts";
+import { getActiveSeasonSelector } from "../db/merged/players.ts";
 import {
 	achievement,
 	g,
 	helpers,
 	local,
 	lock,
+	sim,
 	updatePlayMenu,
 	updateStatus,
+	ignoreHostClosedError,
 	toUI,
+	toUIWithoutWaiting,
 	updatePhase,
 	logEvent,
 } from "../util/index.ts";
@@ -61,10 +74,11 @@ import {
 	type Conditions,
 	type Env,
 	type GameAttributesLeague,
+	type GamePrediction,
 	type Local,
-	type LockName,
 	type Player,
 	type PlayerWithoutKey,
+	type UpdateEvent,
 	type UpdateEvents,
 	type TradeTeams,
 	type MinimalPlayerRatings,
@@ -90,7 +104,7 @@ import {
 import { getScore } from "../core/player/checkJerseyNumberRetirement.ts";
 import type { NewLeagueTeam } from "../../ui/views/NewLeague/types.ts";
 import { PointsFormulaEvaluator } from "../core/team/evaluatePointsFormula.ts";
-import type { Settings } from "../views/settings.ts";
+import type { NewLeagueSettings, Settings } from "../views/settings.ts";
 import {
 	getActualAttendance,
 	getAutoTicketPriceByTid,
@@ -101,17 +115,22 @@ import getRandomTeams from "./getRandomTeams.ts";
 import { withState } from "../core/player/name.ts";
 import { initDefaults, loadNames } from "../util/loadNames.ts";
 import type { PlayerRatings } from "../../common/types.basketball.ts";
-import createStreamFromLeagueObject from "../core/league/create/createStreamFromLeagueObject.ts";
 import type { IDBPIndex, IDBPObjectStore } from "@dumbmatter/idb";
 import {
 	upgradeGamesVersion65,
 	type LeagueDB,
 	type LeagueDBStoreNames,
 } from "../db/connectLeague.ts";
-import playMenu from "./playMenu.ts";
+import playMenu, { getUntilFreeAgencyWarning } from "./playMenu.ts";
 import toolsMenu from "./toolsMenu.ts";
 import eightyTwoZeroDraft from "./eightyTwoZeroDraft.ts";
-import addFirstNameShort from "../util/addFirstNameShort.ts";
+import {
+	addScheduledEventsUndo,
+	deleteScheduledEvent,
+	getPlayersForScheduledEvents,
+	normalizeScheduledEventsAfterChange,
+	upsertScheduledEvent,
+} from "./scheduledEvents.ts";
 import { extraRatings } from "../views/playerRatings.ts";
 import {
 	groupByUnique,
@@ -119,7 +138,7 @@ import {
 	maxBy,
 	omit,
 	orderBy,
-	range,
+	assertDefined,
 } from "../../common/utils.ts";
 import {
 	finalizePlayersRelativesList,
@@ -128,14 +147,12 @@ import {
 import { TOO_MANY_TEAMS_TOO_SLOW } from "../core/season/getInitialNumGamesConfDivSettings.ts";
 import { advancedPlayerSearch } from "./advancedPlayerSearch.ts";
 import * as exhibitionGame from "./exhibitionGame.ts";
-import { getSummary } from "../views/trade.ts";
 import { statTypes } from "../views/playerGraphs.ts";
 import {
 	getStats as teamGetStats,
 	statTypes as teamStatTypes,
 } from "../views/teamGraphs.ts";
 import { DEFAULT_LEVEL } from "../../common/budgetLevels.ts";
-import isUntradable from "../core/trade/isUntradable.ts";
 import getWinner from "../../common/getWinner.ts";
 import formatScoreWithShootout from "../../common/formatScoreWithShootout.ts";
 import { getStats } from "../../common/advancedPlayerSearch.ts";
@@ -145,6 +162,7 @@ import { getPlayer } from "../views/player.ts";
 import type { NoteInfo } from "../../ui/views/Player/Note.tsx";
 import { beforeLeague, beforeNonLeague } from "../util/beforeView.ts";
 import loadData from "../core/realRosters/loadData.basketball.ts";
+import loadStatsBasketball from "../core/realRosters/loadStats.basketball.ts";
 import formatPlayerFactory from "../core/realRosters/formatPlayerFactory.ts";
 import { applyRealPlayerPhotos } from "../core/league/processPlayerNewLeague.ts";
 import { actualPhase } from "../util/actualPhase.ts";
@@ -153,20 +171,35 @@ import { getCols } from "../../common/getCols.ts";
 import { formatScheduleForEditor } from "../views/scheduleEditor.ts";
 import type { KeyboardShortcutsLocal } from "../../ui/util/keyboardShortcuts.ts";
 import { getNumPlayoffTeamsRaw } from "../core/season/getNumPlayoffTeams.ts";
-import type { NewLeagueSettings } from "../views/newLeague.ts";
 import { getNumPlayersTradedAwayNormalizedAll } from "../core/player/getNumPlayersTradedAwayNormalized.ts";
 import { getAdjustedTicketPrice } from "../../common/getAdjustedTicketPrice.ts";
 import { gameAttributesArrayToObject } from "../../common/gameAttributesArrayToObject.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import { generateContractOptions } from "../core/contractNegotiation/generateContractOptions.ts";
+import { convertLegacyContracts } from "../core/contract/convertLegacyContracts.ts";
+import { randomizeContracts as randomizeContractsCore } from "../core/contract/randomizeContracts.ts";
+import {
+	addContract,
+	createContract,
+	getContractSummaryOrThrow,
+	endContract,
+	isReleasedContractOwed,
+	updateOwedByTids,
+	type ContractInput,
+	fillContractDefaults,
+} from "../core/contract/index.ts";
+import { getCurrentContract } from "../../common/contracts.ts";
+import { getContractStartSeason } from "../util/getContractStartSeason.ts";
 import getRealTeamPlayerData from "../core/league/create/getRealTeamPlayerData.ts";
 import * as z from "zod";
 import { defaultTragicDeaths } from "../util/defaultTragicDeaths.ts";
 import { defaultInjuries } from "../util/defaultInjuries.ts";
+import { defaultJerseyNumbers } from "../core/player/defaultJerseyNumbers.ts";
 import { checkNaNs } from "../util/checkNaNs.ts";
 import { checkChanges } from "../util/checkChanges.ts";
 import { checkAccount } from "../util/checkAccount.ts";
 import { generateFace } from "../util/face.ts";
+import { getPlayoffsByConfFromSettings } from "../core/season/getPlayoffsByConf.ts";
 import { choice } from "../../common/random.ts";
 import { getNewLeagueLid } from "../util/getNewLeagueLid.ts";
 import { env } from "../util/env.ts";
@@ -180,6 +213,15 @@ import {
 	updatePlayerAwards,
 } from "../core/awards/awardsByPlayer.ts";
 import { registerGlobal } from "../../common/registerGlobal.ts";
+import { getTeamInfoCache } from "../core/team/getTeamInfoCache.ts";
+import { getMetaAttribute, putMetaAttribute } from "../db/metaAttributes.ts";
+import {
+	ALL_STAR_GAME_TIDS,
+	isAllStarGame,
+	isTradeDeadline,
+} from "../../common/specialGames.ts";
+import { augmentOffers } from "../views/trade.ts";
+import { setAutoSave } from "../core/league/setAutoSave.ts";
 
 const acceptContractNegotiation = async ({
 	pid,
@@ -242,8 +284,8 @@ const addTeam = async () => {
 		did: t.did,
 		disabled: t.disabled,
 		jersey: t.jersey ?? DEFAULT_JERSEY,
-		pop: t.pop!, // See comment in types.ts about upgrade
-		stadiumCapacity: t.stadiumCapacity!, // See comment in types.ts about upgrade
+		pop: t.pop, // See comment in types.ts about upgrade
+		stadiumCapacity: t.stadiumCapacity, // See comment in types.ts about upgrade
 		colors: t.colors,
 	};
 };
@@ -385,7 +427,7 @@ const allStarGameNow = async () => {
 
 	// Does ASG exist in schedule? If so, delete it.
 	schedule = schedule.filter(
-		(game) => game.awayTid !== -2 || game.homeTid !== -1,
+		(game) => !isAllStarGame(game.homeTid, game.awayTid),
 	);
 
 	// Add 1 to each day, so we can fit in ASG
@@ -395,8 +437,8 @@ const allStarGameNow = async () => {
 
 	// Add new ASG to front of schedule, and adjust days
 	schedule.unshift({
-		awayTid: -2,
-		homeTid: -1,
+		homeTid: ALL_STAR_GAME_TIDS[0],
+		awayTid: ALL_STAR_GAME_TIDS[1],
 		day: schedule[0] ? schedule[0].day - 1 : 0,
 	});
 
@@ -478,6 +520,38 @@ const cancelContractNegotiation = async (pid: number) => {
 const checkAccount2 = (param: unknown, conditions: Conditions) =>
 	checkAccount(conditions);
 
+const changeProgs = async ({
+	pid,
+	type,
+}: {
+	pid: number;
+	type: "reroll" | "clear";
+}) => {
+	const p = await idb.cache.players.get(pid);
+	if (!p) {
+		throw new Error("Invalid pid");
+	}
+
+	await player.changeProgs(p, type);
+	await idb.cache.players.put(p);
+
+	await toUI("realtimeUpdate", [["playerMovement"]]);
+	await recomputeLocalUITeamOvrs();
+};
+
+// Returns the number of players changed
+const changeProgsBulk = async (
+	options: Parameters<typeof player.changeProgsBulk>[0],
+) => {
+	const players = await player.changeProgsBulk(options);
+	await idb.cache.players.putAll(players);
+
+	await toUI("realtimeUpdate", [["playerMovement"]]);
+	await recomputeLocalUITeamOvrs();
+
+	return players.length;
+};
+
 const checkParticipationAchievement = async (
 	force: boolean,
 	conditions: Conditions,
@@ -500,7 +574,7 @@ const clearInjuries = async (pids: number[] | "all") => {
 	const players = (
 		pids === "all"
 			? await idb.cache.players.getAll()
-			: await idb.getCopies.players({ pids }, "noCopyCache")
+			: await idb.merged.players.getAll({ pids })
 	).filter((p) => p.injury.gamesRemaining > 0);
 
 	for (const p of players) {
@@ -534,12 +608,9 @@ const noteUpdateEvents: Record<NoteInfo["type"], UpdateEvents> = {
 
 const clearNotes = async (type: NoteInfo["type"]) => {
 	const storeName = `${type}s` as const;
-	const rows = await idb.getCopies[storeName](
-		{
-			note: true,
-		},
-		"noCopyCache",
-	);
+	const rows = await idb.merged[storeName].getAll({
+		note: true,
+	});
 
 	const primaryKeyField = (
 		{
@@ -567,11 +638,11 @@ const clearNotes = async (type: NoteInfo["type"]) => {
 			if (storeName === "draftPicks") {
 				row = await idb.cache[storeName].get(key);
 			} else if (storeName === "games") {
-				row = await idb.getCopy.games({ gid: key });
+				row = await idb.merged.games.get(key);
 			} else if (storeName === "players") {
-				row = await idb.getCopy.players({ pid: key });
+				row = await idb.merged.players.get(key);
 			} else {
-				row = await idb.getCopy.teamSeasons({ rid: key });
+				row = await idb.merged.teamSeasons.get(key);
 			}
 			if (row) {
 				row.note = note;
@@ -595,12 +666,7 @@ const getUpdateWatch = (players: Player[]) => {
 };
 
 const clearWatchList = async (type: "all" | number) => {
-	const players = await idb.getCopies.players(
-		{
-			watch: true,
-		},
-		"noCopyCache",
-	);
+	const players = await idb.merged.players.getAll({ watch: true });
 
 	const toUndo = new Map<number, number>();
 
@@ -618,12 +684,9 @@ const clearWatchList = async (type: "all" | number) => {
 	]);
 
 	return local.undoLog.add(async () => {
-		const players = await idb.getCopies.players(
-			{
-				pids: Array.from(toUndo.keys()),
-			},
-			"noCopyCache",
-		);
+		const players = await idb.merged.players.getAll({
+			pids: Array.from(toUndo.keys()),
+		});
 
 		for (const p of players) {
 			const watch = toUndo.get(p.pid);
@@ -640,11 +703,6 @@ const clearWatchList = async (type: "all" | number) => {
 
 		return true;
 	}, ["leagueChange"]);
-};
-
-const countNegotiations = async () => {
-	const negotiations = await idb.cache.negotiations.getAll();
-	return negotiations.length;
 };
 
 const createLeague = async (
@@ -697,7 +755,7 @@ const createLeague = async (
 	]) as Set<LeagueDBStoreNames>;
 
 	const setLeagueCreationStatus = (status: string) => {
-		toUI(
+		toUIWithoutWaiting(
 			"updateLocal",
 			[
 				{
@@ -713,119 +771,121 @@ const createLeague = async (
 
 	setLeagueCreationStatus("Initializing...");
 
-	let actualTid = tid;
-	let stream: ReadableStream | undefined;
-	if (getLeagueOptions) {
-		const realLeague = await realRosters.getLeague(getLeagueOptions);
+	try {
+		let actualTid = tid;
+		let leagueData: ReadableStream | Record<string, unknown>;
+		if (getLeagueOptions) {
+			const realLeague = await realRosters.getLeague(getLeagueOptions);
 
-		if (getLeagueOptions.type === "real") {
-			if (getLeagueOptions.realStats === "all") {
-				keys.add("awards");
-				keys.add("playoffSeries");
+			if (getLeagueOptions.type === "real") {
+				if (getLeagueOptions.realStats === "all") {
+					keys.add("awards");
+					keys.add("playoffSeries");
+				}
+
+				if (getLeagueOptions.phase === PHASE.REGULAR_SEASON) {
+					keys.add("schedule");
+				}
+
+				if (getLeagueOptions.phase >= PHASE.PLAYOFFS) {
+					keys.add("awards");
+					keys.add("draftLotteryResults");
+					keys.add("draftPicks");
+					keys.add("playoffSeries");
+				}
 			}
 
-			if (getLeagueOptions.phase >= PHASE.PLAYOFFS) {
-				keys.add("awards");
-				keys.add("draftLotteryResults");
-				keys.add("draftPicks");
-				keys.add("playoffSeries");
+			// Since inactive teams are included if realStats=="all", need to translate tid and overwrite fromFile.teams
+			if (
+				getLeagueOptions.type === "real" &&
+				getLeagueOptions.realStats === "all"
+			) {
+				const srID = fromFile.teams![tid].srID;
+				actualTid = realLeague.teams.findIndex((t) => t.srID === srID);
+				if (!srID || actualTid < 0) {
+					throw new Error("Error finding tid");
+				}
 			}
-		}
 
-		// Since inactive teams are included if realStats=="all", need to translate tid and overwrite fromFile.teams
-		if (
-			getLeagueOptions.type === "real" &&
-			getLeagueOptions.realStats === "all"
-		) {
-			const srID = fromFile.teams![tid].srID;
-			actualTid = realLeague.teams.findIndex((t) => t.srID === srID);
-			if (!srID || actualTid < 0) {
-				throw new Error("Error finding tid");
+			// Definitely need this for realStats=="all", but maybe elsewhere too. This is needed because we don't know if we're keeping history or not when we call getLeagueInfo to display the team/settings in the UI.
+			fromFile.gameAttributes = realLeague.gameAttributes;
+			fromFile.startingSeason = realLeague.startingSeason;
+			fromFile.teams = realLeague.teams;
+
+			leagueData = realLeague;
+		} else if (file || url) {
+			let baseStream: ReadableStream;
+			let sizeInBytes: number | undefined;
+			if (file) {
+				baseStream = file.stream();
+				sizeInBytes = file.size;
+			} else {
+				const response = await fetch(url!);
+				if (!response.ok) {
+					throw new Error(`HTTP error ${response.status}`);
+				}
+				baseStream = response.body as ReadableStream;
+				const size = response.headers.get("content-length");
+				if (size) {
+					sizeInBytes = Number(size);
+				}
 			}
-		}
 
-		// Definitley need this for realStats=="all", but maybe elsewhere too. This is needed because we don't know if we're keeping history or not when we call getLeagueInfo to display the team/settings in the UI.
-		fromFile.gameAttributes = realLeague.gameAttributes;
-		fromFile.startingSeason = realLeague.startingSeason;
-		fromFile.teams = realLeague.teams;
+			const stream0 = baseStream;
 
-		stream = createStreamFromLeagueObject(realLeague);
-	} else if (file || url) {
-		let baseStream: ReadableStream;
-		let sizeInBytes: number | undefined;
-		if (file) {
-			baseStream = file.stream();
-			sizeInBytes = file.size;
-		} else {
-			const response = await fetch(url!);
-			if (!response.ok) {
-				throw new Error(`HTTP error ${response.status}`);
-			}
-			baseStream = response.body as ReadableStream;
-			const size = response.headers.get("content-length");
-			if (size) {
-				sizeInBytes = Number(size);
-			}
-		}
+			// I HAVE NO IDEA WHY THIS LINE IS NEEDED, but without this, Firefox seems to cut the stream off early
+			self.stream0 = stream0;
 
-		const stream0 = baseStream;
-
-		// I HAVE NO IDEA WHY THIS LINE IS NEEDED, but without this, Firefox seems to cut the stream off early
-		(self as any).stream0 = stream0;
-
-		stream = (
-			await decompressStreamIfNecessary(
-				stream0.pipeThrough(
-					emitProgressStream(leagueCreationID, sizeInBytes, conditions),
-				),
+			leagueData = (
+				await decompressStreamIfNecessary(
+					stream0.pipeThrough(
+						emitProgressStream(leagueCreationID, sizeInBytes, conditions),
+					),
+				)
 			)
-		)
-			.pipeThrough(new TextDecoderStream())
-			.pipeThrough(parseJSON());
-	} else {
-		stream = createStreamFromLeagueObject({});
+				.pipeThrough(new TextDecoderStream())
+				.pipeThrough(parseJSON());
+		} else {
+			leagueData = {};
+		}
+
+		const lid = importLid ?? (await getNewLeagueLid());
+
+		await league.createStream(leagueData, {
+			conditions,
+			confs,
+			divs,
+			fromFile,
+			getLeagueOptions,
+			lid,
+			keptKeys: keys,
+			name,
+			setLeagueCreationStatus,
+			settings,
+			shuffleRosters,
+			startingSeasonFromInput,
+			teamsFromInput,
+			tid: actualTid,
+		});
+
+		if (settings.giveMeWorstRoster) {
+			await league.swapWorstRoster(false);
+		}
+
+		return lid;
+	} finally {
+		delete self.stream0;
+
+		toUIWithoutWaiting(
+			"updateLocal",
+			[
+				{
+					leagueCreation: undefined,
+				},
+			],
+			conditions,
+		);
 	}
-
-	if (!stream) {
-		throw new Error("No stream");
-	}
-
-	const lid = importLid ?? (await getNewLeagueLid());
-
-	await league.createStream(stream, {
-		conditions,
-		confs,
-		divs,
-		fromFile,
-		getLeagueOptions,
-		lid,
-		keptKeys: keys,
-		name,
-		setLeagueCreationStatus,
-		settings,
-		shuffleRosters,
-		startingSeasonFromInput,
-		teamsFromInput,
-		tid: actualTid,
-	});
-
-	delete (self as any).stream0;
-
-	if (settings.giveMeWorstRoster) {
-		await league.swapWorstRoster(false);
-	}
-
-	toUI(
-		"updateLocal",
-		[
-			{
-				leagueCreation: undefined,
-			},
-		],
-		conditions,
-	);
-
-	return lid;
 };
 
 const deleteOldData = async (options: {
@@ -838,7 +898,7 @@ const deleteOldData = async (options: {
 	playerStatsUnnotable: boolean;
 	playerStats: boolean;
 }) => {
-	const transaction = idb.league.transaction(
+	const tx = idb.league.transaction(
 		[
 			"allStars",
 			"draftLotteryResults",
@@ -854,27 +914,27 @@ const deleteOldData = async (options: {
 	);
 
 	if (options.boxScores) {
-		transaction.objectStore("games").clear();
+		tx.objectStore("games").clear();
 	}
 
 	if (options.teamHistory) {
-		for await (const cursor of transaction.objectStore("teamSeasons")) {
+		for await (const cursor of tx.objectStore("teamSeasons")) {
 			if (cursor.value.season < g.get("season")) {
 				await cursor.delete();
 			}
 		}
 
-		transaction.objectStore("draftLotteryResults").clear();
+		tx.objectStore("draftLotteryResults").clear();
 
-		transaction.objectStore("headToHeads").clear();
+		tx.objectStore("headToHeads").clear();
 
-		for await (const cursor of transaction.objectStore("allStars")) {
+		for await (const cursor of tx.objectStore("allStars")) {
 			if (cursor.value.season < g.get("season")) {
 				await cursor.delete();
 			}
 		}
 
-		for await (const cursor of transaction.objectStore("teams")) {
+		for await (const cursor of tx.objectStore("teams")) {
 			const t = cursor.value;
 			t.retiredJerseyNumbers = [];
 			await cursor.update(t);
@@ -882,27 +942,34 @@ const deleteOldData = async (options: {
 	}
 
 	if (options.teamStats) {
-		for await (const cursor of transaction.objectStore("teamStats")) {
+		for await (const cursor of tx.objectStore("teamStats")) {
 			if (cursor.value.season < g.get("season")) {
 				await cursor.delete();
 			}
 		}
 	}
 
+	// Retired players who are still owed money by a team that released them are kept, because their contracts still count in payroll
 	if (options.retiredPlayers) {
-		for await (const cursor of transaction
+		for await (const cursor of tx
 			.objectStore("players")
 			.index("tid")
 			.iterate(PLAYER.RETIRED)) {
-			await cursor.delete();
+			if (!cursor.value.owedByTids) {
+				await cursor.delete();
+			}
 		}
 	} else if (options.retiredPlayersUnnotable) {
-		for await (const cursor of transaction
+		for await (const cursor of tx
 			.objectStore("players")
 			.index("tid")
 			.iterate(PLAYER.RETIRED)) {
 			const p = cursor.value;
-			if (p.awards.length === 0 && !p.statsTids.includes(g.get("userTid"))) {
+			if (
+				p.awards.length === 0 &&
+				!p.statsTids.includes(g.get("userTid")) &&
+				!p.owedByTids
+			) {
 				await cursor.delete();
 			}
 		}
@@ -937,27 +1004,19 @@ const deleteOldData = async (options: {
 				updated = true;
 			}
 		}
-		if (p.salaries.length > 0) {
-			if (p.tid < 0) {
-				p.salaries = [];
-			} else {
-				const minSeasonKeep =
-					g.get("phase") > PHASE.PLAYOFFS
-						? g.get("season") + 1
-						: g.get("season");
-				let minIndexKeep = Infinity;
-				for (const [i, row] of p.salaries.entries()) {
-					if (row.season === minSeasonKeep) {
-						// Keep latest contract that covers the current season - handles the case of old released contracts that would have also covered this season
-						minIndexKeep = i;
-					}
-				}
-				const lengthBefore = p.salaries.length;
-				p.salaries = p.salaries.slice(minIndexKeep);
-				if (lengthBefore > p.salaries.length) {
-					updated = true;
-				}
-			}
+		// Keep the last contract, even if it's expiring and already fully paid, because it still matters until it's replaced (payroll, rookie contracts for re-signing). Also keep released contracts that are still owed.
+		const lastContract = p.contracts.at(-1);
+		const contracts = p.contracts.filter(
+			(contract) =>
+				contract === lastContract || isReleasedContractOwed(contract),
+		);
+		if (contracts.length < p.contracts.length) {
+			p.contracts = contracts;
+
+			// A released contract that was fully paid after the regular season can be removed before clearPaidReleasedContracts runs
+			updateOwedByTids(p);
+
+			updated = true;
 		}
 
 		if (updated) {
@@ -966,7 +1025,7 @@ const deleteOldData = async (options: {
 	};
 
 	if (options.playerStats) {
-		for await (const cursor of transaction.objectStore("players")) {
+		for await (const cursor of tx.objectStore("players")) {
 			const p = cursor.value;
 			const p2 = deletePlayerStats(p);
 			if (p2) {
@@ -974,7 +1033,7 @@ const deleteOldData = async (options: {
 			}
 		}
 	} else if (options.playerStatsUnnotable) {
-		for await (const cursor of transaction.objectStore("players")) {
+		for await (const cursor of tx.objectStore("players")) {
 			const p = cursor.value;
 			if (p.awards.length === 0 && !p.statsTids.includes(g.get("userTid"))) {
 				const p2 = deletePlayerStats(p);
@@ -986,10 +1045,10 @@ const deleteOldData = async (options: {
 	}
 
 	if (options.events) {
-		transaction.objectStore("events").clear();
+		tx.objectStore("events").clear();
 	}
 
-	await transaction.done;
+	await tx.done;
 
 	// Without this, cached values will still exist
 	await idb.cache.fill();
@@ -1048,10 +1107,10 @@ const deleteFromTeamInfoScheduledEvent = async (
 };
 
 const deleteScheduledEvents = async (type: string) => {
-	const scheduledEvents = await idb.getCopies.scheduledEvents(
-		undefined,
-		"noCopyCache",
-	);
+	const scheduledEvents = await idb.merged.scheduledEvents.getAll();
+
+	// Copy because some events are edited in place below
+	const before = helpers.deepCopy(scheduledEvents);
 
 	const deletedExpansionTIDs: number[] = [];
 
@@ -1074,6 +1133,10 @@ const deleteScheduledEvents = async (type: string) => {
 			if (event.type === "contraction") {
 				await idb.cache.scheduledEvents.delete(event.id);
 			}
+		} else if (type === "retirePlayer") {
+			if (event.type === "retirePlayer") {
+				await idb.cache.scheduledEvents.delete(event.id);
+			}
 		} else if (type === "unretirePlayer") {
 			if (event.type === "unretirePlayer") {
 				await idb.cache.scheduledEvents.delete(event.id);
@@ -1090,6 +1153,10 @@ const deleteScheduledEvents = async (type: string) => {
 
 			if (event.type === "gameAttributes") {
 				await deleteFromGameAttributesScheduledEvent(["confs", "divs"], event);
+			}
+
+			if (event.type === "confsDivs") {
+				await idb.cache.scheduledEvents.delete(event.id);
 			}
 		} else if (type === "finance") {
 			if (event.type === "gameAttributes") {
@@ -1148,15 +1215,22 @@ const deleteScheduledEvents = async (type: string) => {
 			if (event.type === "gameAttributes") {
 				await deleteFromGameAttributesScheduledEvent(["awards"], event);
 			}
+
+			if (event.type === "awards") {
+				await idb.cache.scheduledEvents.delete(event.id);
+			}
 		}
 	}
 
-	await toUI("realtimeUpdate", [["scheduledEvents"]]);
+	// Deleting some events can make others invalid. This also updates the UI.
+	await normalizeScheduledEventsAfterChange();
+
+	return addScheduledEventsUndo(before);
 };
 
 const discardUnsavedProgress = async () => {
 	const lid = g.get("lid");
-	await league.close(true);
+	await league.close();
 	await beforeLeague(lid);
 };
 
@@ -1176,9 +1250,11 @@ const draftUser = async (pid: number, conditions: Conditions) => {
 	const dp = draftPicks[0];
 
 	if (dp && g.get("userTids").includes(dp.tid)) {
-		draftPicks.shift();
-		await draft.selectPlayer(dp, pid);
-		await draft.afterPicks(draftPicks.length === 0, conditions);
+		const selected = await draft.selectPlayer(dp, pid);
+		if (selected) {
+			draftPicks.shift();
+			await draft.afterPicks(draftPicks.length === 0, conditions);
+		}
 	}
 };
 
@@ -1389,54 +1465,24 @@ const evalOnWorker = async (code: string) => {
 // exportPlayerAveragesCsv(2015) - just 2015 stats
 // exportPlayerAveragesCsv("all") - all stats
 const exportPlayerAveragesCsv = async (season: number | "all") => {
-	let players: Player[];
-
-	if (g.get("season") === season && g.get("phase") <= PHASE.PLAYOFFS) {
-		players = await idb.cache.players.indexGetAll("playersByTid", [
-			PLAYER.FREE_AGENT,
-			Infinity,
-		]);
-	} else if (season === "all") {
-		players = await idb.getCopies.players(
-			{
-				activeAndRetired: true,
-			},
-			"noCopyCache",
-		);
-	} else {
-		players = await idb.getCopies.players(
-			{
-				activeSeason: season,
-			},
-			"noCopyCache",
-		);
-	}
-
-	// Array of seasons in stats, either just one or all of them
-	let seasons;
-
-	if (season === "all") {
-		seasons = Array.from(
-			new Set(players.flatMap((p) => p.ratings).map((pr) => pr.season)),
-		);
-	} else {
-		seasons = [season];
-	}
-
 	const ratings = [...RATINGS, ...extraRatings];
 
-	let stats: string[] = [];
+	let stats: PlayerStatAttr[] = [];
 
 	for (const table of Object.values(PLAYER_STATS_TABLES)) {
 		if (table) {
-			stats.push(...table.stats.filter((stat) => !stat.endsWith("Max")));
+			stats.push(
+				...getPlayerStatsTableStats(table.stats).filter(
+					(stat) => !stat.endsWith("Max"),
+				),
+			);
 		}
 	}
 
 	// Ugh
 	const shotLocationsGetCols = (cols: string[]) => {
 		const colNames: string[] = [];
-		const overrides = {
+		const overrides: Record<string, string> = {
 			"stat:fgAtRim": "AtRimFG",
 			"stat:fgaAtRim": "AtRimFGA",
 			"stat:fgpAtRim": "AtRimFGP",
@@ -1448,9 +1494,7 @@ const exportPlayerAveragesCsv = async (season: number | "all") => {
 			"stat:fgpMidRange": "MidRangeFGP",
 		};
 		for (const col of cols) {
-			// @ts-expect-error
 			if (overrides[col]) {
-				// @ts-expect-error
 				colNames.push(overrides[col]);
 			} else {
 				const col2 = getCol(col);
@@ -1485,42 +1529,90 @@ const exportPlayerAveragesCsv = async (season: number | "all") => {
 				: [],
 		).map((col) => col.title),
 	];
-	const rows: any[] = [];
+	const formatOptions = {
+		attrs: ["pid", "name", "age", "draft", "salary"],
+		ratings: ["pos", "ovr", "pot", ...ratings],
+		stats: ["abbrev", ...stats],
+		mergeStats: "totOnly",
+	} as const;
 
-	for (const s of seasons) {
-		console.log(s, new Date());
-		const players2 = await idb.getCopies.playersPlus(players, {
-			attrs: ["pid", "name", "age", "draft", "salary"],
-			ratings: ["pos", "ovr", "pot", ...ratings],
-			stats: ["abbrev", ...stats],
-			season: s,
-			mergeStats: "totOnly",
-		});
+	// One set of abbrevs, shared by the formatters for every season
+	const abbrevs = await player.loadAbbrevs(
+		season === "all" ? formatOptions : { ...formatOptions, season },
+	);
+	const createSeasonFormatter = (season2: number) =>
+		player.createFormatter({ ...formatOptions, season: season2 }, abbrevs);
+	const seasonFormatters = new Map<
+		number,
+		ReturnType<typeof createSeasonFormatter>
+	>();
 
-		for (const p of players2) {
-			rows.push([
-				p.pid,
-				p.name,
-				p.ratings.pos,
-				p.draft.round > 0 && p.draft.pick > 0
-					? (p.draft.round - 1) * 30 + p.draft.pick
-					: "",
-				p.age,
-				p.salary,
-				p.stats.abbrev,
+	// One row for each season the player has stats in. This runs while reading players, so the full player objects are not all held in memory at once.
+	const getRows = (pRaw: Player) => {
+		const seasons =
+			season === "all"
+				? new Set(pRaw.stats.map((row) => row.season))
+				: [season];
+
+		const rows = [];
+		for (const s of seasons) {
+			const formatPlayer = seasonFormatters.getOrInsertComputed(
 				s,
-				...stats.map((stat) => p.stats[stat]),
-				p.ratings.ovr,
-				p.ratings.pot,
-				...RATINGS.map((rating) => p.ratings[rating]),
-				...(extraRatings.length
-					? ["ovrs", "pots"].flatMap((type) =>
-							POSITIONS.map((pos) => p.ratings[type][pos]),
-						)
-					: []),
-			]);
+				createSeasonFormatter,
+			);
+			const p = formatPlayer(pRaw);
+			if (!p) {
+				continue;
+			}
+
+			rows.push({
+				season: s,
+				row: [
+					p.pid,
+					p.name,
+					p.ratings.pos,
+					p.draft.round > 0 && p.draft.pick > 0
+						? (p.draft.round - 1) * g.get("numActiveTeams") + p.draft.pick
+						: "",
+					p.age,
+					p.salary,
+					p.stats.abbrev,
+					s,
+					...stats.map((stat) => p.stats[stat]),
+					p.ratings.ovr,
+					p.ratings.pot,
+					...RATINGS.map((rating) => p.ratings[rating]),
+					...(extraRatings.length
+						? (["ovrs", "pots"] as const).flatMap((type) =>
+								// In sports with extraRatings, POSITIONS are the keys of ovrs/pots
+								(POSITIONS as (keyof typeof p.ratings.ovrs)[]).map(
+									(pos) => p.ratings[type][pos],
+								),
+							)
+						: []),
+				],
+			});
+		}
+		return rows;
+	};
+
+	const rowsByPlayer = await idb.merged.players.getAll(
+		season === "all"
+			? { activeAndRetired: true }
+			: getActiveSeasonSelector(season),
+		{ map: getRows },
+	);
+
+	// Group rows by season
+	const rowsBySeason = new Map<number, any[][]>();
+	for (const playerRows of rowsByPlayer) {
+		for (const { season, row } of playerRows) {
+			rowsBySeason.getOrInsert(season, []).push(row);
 		}
 	}
+	const rows = Array.from(rowsBySeason)
+		.sort(([a], [b]) => a - b)
+		.flatMap(([, seasonRows]) => seasonRows);
 
 	return csvFormatRows([columns, ...rows]);
 };
@@ -1704,7 +1796,7 @@ const exportDraftClass = async ({
 				g.get("phase") >= 0 &&
 				g.get("phase") <= PHASE.DRAFT_LOTTERY));
 
-	let players = await idb.getCopies.players(
+	let players = await idb.merged.players.getAll(
 		retiredPlayers
 			? {
 					retiredYear: season,
@@ -1712,7 +1804,6 @@ const exportDraftClass = async ({
 			: {
 					draftYear: season,
 				},
-		"noCopyCache",
 	);
 
 	// For exporting future draft classes (most common use case), the user might have manually changed the tid of some players, in which case we need this check to ensure that the exported draft class matches the draft class shown in the UI
@@ -1775,11 +1866,17 @@ const exportDraftClass = async ({
 	};
 };
 
+// For a player in the current league. The race comes from the league's player bio info, for the player's country.
 const generateFace2 = async (country: string | undefined) => {
 	const { race } = await player.name(
 		country ? helpers.getCountry(country) : undefined,
 	);
 	return generateFace({ race });
+};
+
+// Just to show off a team's jersey, so it doesn't need a realistic race, and it doesn't depend on any league's player bio info. That matters because it's also used before a league exists, on the new league page.
+const generateJerseyFace = () => {
+	return generateFace();
 };
 
 const getAutoPos = (ratings: any) => {
@@ -1793,7 +1890,7 @@ const getAutoPos = (ratings: any) => {
 };
 
 const getBornLoc = async (pid: number) => {
-	const p = await idb.getCopy.players({ pid });
+	const p = await idb.merged.players.get(pid);
 	if (p) {
 		return p.born.loc;
 	}
@@ -1803,11 +1900,12 @@ const getDefaultInjuries = () => {
 	return defaultInjuries;
 };
 
+const getDefaultJerseyNumbers = () => {
+	return defaultJerseyNumbers;
+};
+
 const getDefaultNewLeagueSettings = async () => {
-	const overrides = (await idb.meta.get(
-		"attributes",
-		"defaultSettingsOverrides",
-	)) as Partial<Settings> | undefined;
+	const overrides = await getMetaAttribute("defaultSettingsOverrides");
 
 	return overrides ?? {};
 };
@@ -1904,6 +2002,13 @@ const getLeagueInfo = (
 	return realRosters.getLeagueInfo(options);
 };
 
+// Start downloading real player stats before the user clicks "Create League", since it's a big file. Not awaited by the UI, and errors are ignored here because they will be handled when the stats are actually needed
+const prefetchRealPlayerStats = () => {
+	if (__SPORT === "basketball") {
+		loadStatsBasketball().catch(() => {});
+	}
+};
+
 const getLeagueName = () => {
 	return league.getName();
 };
@@ -1933,25 +2038,35 @@ const getNegotiationProps = async (pid: number) => {
 	}
 
 	const p2 = await idb.cache.players.get(negotiation.pid);
-	let p;
+	let pFiltered;
 	if (p2) {
-		p = await idb.getCopy.playersPlus(p2, {
-			attrs: ["pid", "name", "age", "contract", "face", "imgURL", "watch"],
+		pFiltered = await player.format(p2, {
+			attrs: [
+				"pid",
+				"tid",
+				"name",
+				"age",
+				"contract",
+				"face",
+				"imgURL",
+				"watch",
+			],
 			ratings: ["ovr", "pot"],
 			season: g.get("season"),
-			showNoStats: true,
-			showRookies: true,
 			fuzz: true,
 		});
 	}
 
 	// This can happen if a negotiation is somehow started with a retired player, or a player was deleted
-	if (!p || !p2) {
+	if (!pFiltered || !p2) {
 		await contractNegotiation.cancel(negotiation.pid);
 		return "Invalid negotiation. Please try again.";
 	}
 
-	p.mood = await player.moodInfos(p2);
+	const p = {
+		...pFiltered,
+		mood: await player.moodInfos(p2),
+	};
 
 	const contractOptions = await generateContractOptions(
 		negotiation,
@@ -1979,13 +2094,11 @@ const getNegotiationProps = async (pid: number) => {
 
 	const payroll = await team.getPayroll(userTid);
 
-	const t = await idb.getCopy.teamsPlus({
+	const t = await team.getFormatted({
 		tid: g.get("userTid"),
 		attrs: ["colors", "jersey"],
 	});
-	if (!t) {
-		throw new Error("Should never happen");
-	}
+	assertDefined(t);
 
 	return {
 		capSpace: (g.get("salaryCap") - payroll) / 1000,
@@ -2013,7 +2126,10 @@ const getNumPlayoffTeams = ({
 	playIn: boolean;
 	playoffsByConf: boolean;
 }) => {
-	const byConf = playoffsByConf ? confs.length : false;
+	const byConf = getPlayoffsByConfFromSettings({
+		playoffsByConf,
+		confs,
+	});
 
 	const actualNumPlayoffByes = season.getNumPlayoffByes({
 		numPlayoffByes,
@@ -2095,12 +2211,10 @@ const getPlayersCommandPalette = async () => {
 		Infinity,
 	]);
 
-	return idb.getCopies.playersPlus(playersAll, {
+	return player.formatAll(playersAll, {
 		attrs: ["pid", "firstName", "lastName", "abbrev", "age"],
 		ratings: ["pos", "ovr", "pot"],
 		season: g.get("season"),
-		showNoStats: true,
-		showRookies: true,
 		fuzz: true,
 	});
 };
@@ -2118,12 +2232,7 @@ const getPlayerRangeFooterStats = async ({
 	pid: number;
 	seasonRange: [number, number];
 }) => {
-	const pRaw = await idb.getCopy.players(
-		{
-			pid,
-		},
-		"noCopyCache",
-	);
+	const pRaw = await idb.merged.players.get(pid);
 	if (!pRaw) {
 		return;
 	}
@@ -2161,7 +2270,7 @@ const getPlayerWatch = async (pid: number) => {
 	if (p) {
 		return p.watch ?? 0;
 	}
-	const p2 = await idb.getCopy.players({ pid }, "noCopyCache");
+	const p2 = await idb.merged.players.get(pid);
 	if (p2) {
 		return p2.watch ?? 0;
 	}
@@ -2236,21 +2345,16 @@ const getRandomJerseyNumber = async ({
 	pos: string;
 	tid: number;
 }) => {
-	const jerseyNumber = await player.genJerseyNumber(
-		{
-			pid,
-			tid,
-			ratings: [
-				{
-					pos,
-				},
-			],
-			stats: [],
-		},
-		undefined,
-		undefined,
-		true,
-	);
+	const jerseyNumber = await player.genJerseyNumber({
+		pid,
+		tid,
+		ratings: [
+			{
+				pos,
+			},
+		],
+		stats: [],
+	});
 
 	return jerseyNumber;
 };
@@ -2283,9 +2387,7 @@ const getRandomRatings = async ({
 			break;
 		}
 	}
-	if (!p) {
-		throw new Error("Should never happen");
-	}
+	assertDefined(p);
 
 	await player.develop(p, age - 19);
 
@@ -2351,107 +2453,6 @@ const getOffers = async (
 	return offers;
 };
 
-export const augmentOffers = async (offers: TradeTeams[]) => {
-	if (offers.length === 0) {
-		return [];
-	}
-
-	const teams = await idb.getCopies.teamsPlus({
-		attrs: ["abbrev", "region", "name", "strategy", "tid"],
-		seasonAttrs: ["won", "lost", "tied", "otl"],
-		season: g.get("season"),
-		addDummySeason: true,
-	});
-	const teamsByTid = groupByUnique(teams, "tid");
-	const stats = bySport({
-		baseball: ["gp", "keyStats", "war"],
-		basketball: ["gp", "min", "pts", "trb", "ast", "per"],
-		football: ["gp", "keyStats", "av"],
-		hockey: ["gp", "keyStats", "ops", "dps", "ps"],
-	});
-
-	// Take the pids and dpids in each offer and get the info needed to display the offer
-	return Promise.all(
-		offers.map(async (offerRaw) => {
-			const tid = offerRaw[1].tid;
-			const t = teamsByTid[tid];
-			if (!t) {
-				throw new Error("No team found");
-			}
-
-			const formatPicks = async (tid: number, dpids: number[]) => {
-				let picks = await idb.getCopies.draftPicks(
-					{
-						tid,
-					},
-					"noCopyCache",
-				);
-				picks = picks.filter((dp) => dpids.includes(dp.dpid));
-
-				return await Promise.all(
-					picks.map(async (dp) => {
-						return {
-							...dp,
-							desc: await helpers.pickDesc(dp, "short"),
-						};
-					}),
-				);
-			};
-
-			const formatPlayers = async (tid: number, pids: number[]) => {
-				let playersAll = await idb.cache.players.indexGetAll(
-					"playersByTid",
-					tid,
-				);
-				playersAll = playersAll.filter(
-					(p) => pids.includes(p.pid) && !isUntradable(p).untradable,
-				);
-				return addFirstNameShort(
-					await idb.getCopies.playersPlus(playersAll, {
-						attrs: [
-							"pid",
-							"firstName",
-							"lastName",
-							"age",
-							"contract",
-							"injury",
-							"jerseyNumber",
-							"draft",
-						],
-						ratings: ["ovr", "pot", "skills", "pos"],
-						stats,
-						season: g.get("season"),
-						tid,
-						showNoStats: true,
-						showRookies: true,
-						fuzz: true,
-					}),
-				);
-			};
-
-			const payroll = await team.getPayroll(tid);
-			return {
-				tid,
-				strategy: t.strategy,
-				won: t.seasonAttrs.won,
-				lost: t.seasonAttrs.lost,
-				tied: t.seasonAttrs.tied,
-				otl: t.seasonAttrs.otl,
-				pids: offerRaw[1].pids,
-				dpids: offerRaw[1].dpids,
-				pidsUser: offerRaw[0].pids,
-				dpidsUser: offerRaw[0].dpids,
-				payroll,
-				picks: await formatPicks(tid, offerRaw[1].dpids),
-				players: await formatPlayers(tid, offerRaw[1].pids),
-				picksUser: await formatPicks(g.get("userTid"), offerRaw[0].dpids),
-				playersUser: await formatPlayers(g.get("userTid"), offerRaw[0].pids),
-				summary: await getSummary(offerRaw),
-			};
-		}),
-	);
-};
-
 const toConciseLookingFor = (lookingForState: LookingForState) => {
 	const output = {
 		positions: new Set<string>(),
@@ -2486,8 +2487,7 @@ const getTradingBlockOffers = async ({
 	let saveLookingFor;
 	let positionAndNotDraftPicks = false;
 	let draftPicksAndNothingElse = lookingFor.assets.draftPicks;
-	for (const type of helpers.keys(lookingFor)) {
-		const obj = lookingFor[type];
+	for (const [type, obj] of helpers.entries(lookingFor)) {
 		for (const [key, value] of Object.entries(obj)) {
 			if (value) {
 				saveLookingFor = true;
@@ -2616,7 +2616,11 @@ const handleUploadedDraftClass = async ({
 	await player.remove(toRemove);
 
 	// Add new players to database
+	const addedPlayers = [];
+	const newPidsByOldPid = new Map<number, number>();
 	for (const p of players) {
+		const oldPid = p.pid;
+
 		// Adjust age and seasons
 		p.ratings[0].season = draftYear;
 
@@ -2657,7 +2661,7 @@ const handleUploadedDraftClass = async ({
 			uploadedFile.version,
 		);
 		p2.draft.year = draftYear;
-		p2.ratings.at(-1)!.season = draftYear;
+		last(p2.ratings).season = draftYear;
 		p2.tid = PLAYER.UNDRAFTED;
 
 		if (Object.hasOwn(p2, "pid")) {
@@ -2668,6 +2672,34 @@ const handleUploadedDraftClass = async ({
 		await player.updateValues(p2);
 
 		await idb.cache.players.add(p2);
+
+		addedPlayers.push(p2);
+		if (typeof oldPid === "number") {
+			newPidsByOldPid.set(oldPid, p2.pid);
+		}
+	}
+
+	// pids are different after importing, so relatives can only be kept if they were imported too
+	for (const p of addedPlayers) {
+		if (p.relatives.length === 0) {
+			continue;
+		}
+
+		const relatives = [];
+		for (const relative of p.relatives) {
+			const pid = newPidsByOldPid.get(relative.pid);
+			if (pid !== undefined) {
+				relatives.push({
+					...relative,
+					pid,
+				});
+			}
+		}
+
+		if (relatives.length > 0) {
+			p.relatives = relatives;
+			await idb.cache.players.put(p);
+		}
 	}
 
 	// "Top off" the draft class if not enough players imported
@@ -2680,10 +2712,79 @@ const idbCacheFlush = async () => {
 	await idb.cache.flush();
 };
 
+// Contracts from the league a player was exported from, shifted by seasonOffset, and only for seasons before the current season. Teams in the other league aren't the same as teams here, so they're unknown.
+const getImportedContractHistory = (
+	p: any,
+	seasonOffset: number,
+	currentSeason: number,
+): Contract[] => {
+	let contracts: Contract[];
+	if (p.contracts) {
+		contracts = p.contracts.map((contract: ContractInput) =>
+			fillContractDefaults(helpers.deepCopy(contract)),
+		);
+		for (const contract of contracts) {
+			contract.start += seasonOffset;
+			if (contract.endedEarly) {
+				contract.endedEarly.season += seasonOffset;
+			}
+			for (const payment of contract.payments) {
+				payment.season += seasonOffset;
+			}
+		}
+	} else if (p.salaries) {
+		// Legacy format, from before p.contracts
+		contracts = convertLegacyContracts({
+			p: {
+				draft: p.draft,
+				retiredYear: Infinity,
+				salaries: p.salaries.map((row: any) => ({
+					...row,
+					season: row.season + seasonOffset,
+				})),
+				tid: PLAYER.FREE_AGENT,
+			},
+			leagueState: {
+				fractionCurrentSeasonPaid: 0,
+				phase: PHASE.PRESEASON,
+				season: currentSeason,
+			},
+			releasedPlayers: [],
+			releaseEvents: [],
+			signingEvents: [],
+		}).contracts;
+	} else {
+		contracts = [];
+	}
+
+	const output: Contract[] = [];
+	for (const contract of contracts) {
+		const numPastSeasons = currentSeason - contract.start;
+		if (numPastSeasons <= 0) {
+			continue;
+		}
+		contract.amounts = contract.amounts.slice(0, numPastSeasons);
+		contract.payments = contract.payments
+			.filter((payment) => payment.season < currentSeason)
+			.map((payment) => ({
+				...payment,
+				tid: PLAYER.DOES_NOT_EXIST,
+			}));
+		// Event is in a different league
+		delete contract.eid;
+		// Not owed by any team in this league
+		delete contract.endedEarly?.tid;
+		output.push(contract);
+	}
+
+	return output;
+};
+
 const importPlayers = async ({
 	includeStats,
 	leagueFileVersion,
 	players,
+	watch,
 }: {
 	includeStats: boolean;
 	leagueFileVersion: number | undefined;
@@ -2696,9 +2797,16 @@ const importPlayers = async ({
 		seasonOffset: number;
 		tid: number;
 	}[];
+
+	// 0 means don't add to watch list
+	watch: number;
 }) => {
 	const currentSeason = g.get("season");
 	const currentPhase = g.get("phase");
+
+	if (watch < 0 || watch > g.get("numWatchColors")) {
+		throw new Error("Invalid watch list");
+	}
 
 	for (const {
 		p,
@@ -2715,13 +2823,18 @@ const importPlayers = async ({
 			row.tid = PLAYER.DOES_NOT_EXIST;
 		}
 
+		const newContract: FlatContractInfo = {
+			amount: helpers.roundContract(
+				helpers.localeParseFloat(contractAmount) * 1000,
+			),
+			exp: Number.parseInt(contractExp),
+		};
+
 		const p2 = {
 			born: p.born,
 			college: p.college,
-			contract: {
-				amount: helpers.localeParseFloat(contractAmount) * 1000,
-				exp: Number.parseInt(contractExp),
-			},
+			contractDemand: newContract,
+			contracts: [] as Contract[],
 			draft: {
 				...p.draft,
 				round: 0,
@@ -2736,7 +2849,6 @@ const importPlayers = async ({
 			injuries: p.injuries ?? [],
 			lastName: p.lastName,
 			ratings: p.ratings,
-			salaries: p.salaries ?? [],
 			srID: p.srID,
 			stats,
 			tid,
@@ -2764,8 +2876,11 @@ const importPlayers = async ({
 		if (p.real) {
 			(p2 as any).real = p.real;
 		}
+		if (watch > 0) {
+			(p2 as any).watch = watch;
+		}
 
-		// Only add injury if the season wasn't chaned by the user. These variables copied from ImportPlayers init
+		// Only add injury if the season wasn't changed by the user. These variables copied from ImportPlayers init
 		const exportedSeason: number | undefined =
 			typeof p.exportedSeason === "number" ? p.exportedSeason : undefined;
 		const season2 =
@@ -2777,7 +2892,7 @@ const importPlayers = async ({
 		}
 
 		const adjustAndFilter = (
-			key: "injuries" | "ratings" | "salaries" | "stats",
+			key: "injuries" | "ratings" | "stats",
 			seasonOffset: number,
 			draftProspect: boolean,
 		) => {
@@ -2790,11 +2905,8 @@ const importPlayers = async ({
 				if (key === "injuries" && currentPhase < PHASE.REGULAR_SEASON) {
 					// No injuries from current season, if current season has not started yet
 					offset = -1;
-				} else if (key === "salaries") {
-					// Current season salary will be added later
-					offset = -1;
 				} else if (key === "stats" && currentPhase <= PHASE.PLAYOFFS) {
-					// Don't include current season stats if the season has not started yet. Might be good to separate playoff stats and non-playoff stats and use differnet phase cutoffs, but whatever.
+					// Don't include current season stats if the season has not started yet. Might be good to separate playoff stats and non-playoff stats and use different phase cutoffs, but whatever.
 					offset = -1;
 				}
 			}
@@ -2829,7 +2941,6 @@ const importPlayers = async ({
 				);
 			}
 
-			p2.salaries = [];
 			p2.injuries = [];
 			p2.ratings = [ratings];
 			adjustAndFilter("stats", currentSeason - ratingsSeason, true);
@@ -2843,10 +2954,24 @@ const importPlayers = async ({
 
 			adjustAndFilter("injuries", seasonOffset2, false);
 			adjustAndFilter("ratings", seasonOffset2, false);
-			adjustAndFilter("salaries", seasonOffset2, false);
 			adjustAndFilter("stats", seasonOffset2, false);
 
-			player.setContract(p2, p2.contract, tid >= 0);
+			p2.contracts = getImportedContractHistory(
+				p,
+				seasonOffset2,
+				currentSeason,
+			);
+		}
+
+		// Players on a team sign the contract entered when importing
+		if (tid >= 0) {
+			addContract(
+				p2,
+				createContract({
+					contract: newContract,
+					type: "unknown",
+				}),
+			);
 		}
 
 		const p3 = await player.augmentPartialPlayer(
@@ -2863,7 +2988,9 @@ const importPlayers = async ({
 		await idb.cache.players.put(p3);
 	}
 
-	await toUI("realtimeUpdate", [["playerMovement"]]);
+	await toUI("realtimeUpdate", [
+		watch > 0 ? ["playerMovement", "watchList"] : ["playerMovement"],
+	]);
 };
 
 const importPlayersGetReal = async (param: unknown, conditions: Conditions) => {
@@ -2878,7 +3005,7 @@ const importPlayersGetReal = async (param: unknown, conditions: Conditions) => {
 			phase: g.get("phase"),
 			randomDebuts: false,
 			randomDebutsKeepCurrent: false,
-			realDraftRatings: g.get("realDraftRatings") ?? "rookie",
+			realDraftRatings: g.get("realDraftRatings") ?? DEFAULT_REAL_DRAFT_RATINGS,
 			realStats: "all", // Maybe should default to "none" on mobile, but then I'd need a UI to change it, and most people probably want "all"  if they are using this feature
 			includePlayers: true,
 		},
@@ -2887,18 +3014,13 @@ const importPlayersGetReal = async (param: unknown, conditions: Conditions) => {
 		-1,
 	);
 
+	// Default contract when importing, can be changed in the UI
 	const contract = {
 		exp: g.get("season") + 2,
 		amount: helpers.roundContract(
 			Math.sqrt(g.get("minContract") * g.get("maxContract")),
 		),
 	};
-	const salaries = range(g.get("season"), contract.exp + 1).map((season) => {
-		return {
-			season,
-			amount: contract.amount,
-		};
-	});
 
 	const { realPlayerPhotos } = await getRealTeamPlayerData(
 		{ fileHasPlayers: true, fileHasTeams: false },
@@ -2909,15 +3031,18 @@ const importPlayersGetReal = async (param: unknown, conditions: Conditions) => {
 	for (const ratings of groupedRatings.values()) {
 		const p = formatPlayer(ratings);
 		applyRealPlayerPhotos(realPlayerPhotos, p);
-		p.contract = { ...contract };
-		p.salaries = helpers.deepCopy(salaries);
+		// Real players have contract history, which is kept. The contract demand is the default contract in the UI.
+		const contractDemand = { ...contract };
+		p.contractDemand = contractDemand;
 
 		const p2 = await player.augmentPartialPlayer(
 			p,
 			DEFAULT_LEVEL,
 			LEAGUE_DATABASE_VERSION,
 		);
-		players.push(p2);
+
+		// contractDemand is already on p2, but TypeScript doesn't know unless we are explicit
+		players.push({ ...p2, contractDemand });
 	}
 
 	return players;
@@ -2940,7 +3065,7 @@ const init = async (inputEnv: Env, conditions: Conditions) => {
 		initRan = true;
 		checkNaNs();
 
-		// Account and changes checks can be async
+		// Account and changes checks can be async. If the tab closes before they finish, there's nobody left to show anything to.
 		(async () => {
 			// Account check needs to complete before initAds, though
 			await checkAccount(conditions);
@@ -2948,32 +3073,37 @@ const init = async (inputEnv: Env, conditions: Conditions) => {
 
 			// This might make another HTTP request, and is less urgent than ads
 			await checkChanges(conditions);
-		})();
+		})().catch(ignoreHostClosedError);
 	} else {
 		// No need to run checkAccount and make another HTTP request
-		const currentTimestamp = Math.floor(Date.now() / 1000) - GRACE_PERIOD;
 		await toUI("updateLocal", [
 			{
-				gold: local.goldUntil < Infinity && currentTimestamp <= local.goldUntil,
+				gold: local.goldUntil < Infinity && isGoldActive(local.goldUntil),
 				email: local.email,
 				username: local.username,
 			},
 		]);
 
-		(async () => {
-			await toUI("initAds", ["accountChecked"], conditions);
-		})();
+		toUIWithoutWaiting("initAds", ["accountChecked"], conditions);
 	}
 
-	// Send options to all new tabs
-	const attributesStore = (await idb.meta.transaction("attributes")).store;
-	const options = ((await attributesStore.get("options")) ?? {}) as Options;
-	const keyboardShortcuts = (await attributesStore.get(
-		"keyboardShortcuts",
-	)) as KeyboardShortcutsLocal;
+	// Send options and current state to all new tabs
+	const options = (await getMetaAttribute("options")) ?? {};
+	const gamePrediction =
+		(await getMetaAttribute("gamePrediction")) ?? DEFAULT_GAME_PREDICTION;
+	const keyboardShortcuts = await getMetaAttribute("keyboardShortcuts");
 	await toUI(
 		"updateLocal",
-		[{ fullNames: options.fullNames, keyboardShortcuts, units: options.units }],
+		[
+			{
+				fullNames: options.fullNames,
+				gamePrediction,
+				gameSimInProgress: sim.isActive(),
+				keyboardShortcuts,
+				units: options.units,
+				workerBusy: lock.isWorkerBusy(),
+			},
+		],
 		conditions,
 	);
 };
@@ -2983,29 +3113,11 @@ const initGold = async () => {
 };
 
 const loadRetiredPlayers = async () => {
-	const playersByPid = await idb.cache.players.getAllByKey();
-
-	const playerNames: {
-		pid: number;
-		firstName: string;
-		lastName: string;
-		firstSeason: number;
-		lastSeason: number;
-	}[] = [];
-
-	for await (const { value: pTemp } of idb.league.transaction("players")
-		.store) {
-		// Make sure we have latest version of this player
-		const p = playersByPid[pTemp.pid] ?? pTemp;
-
-		playerNames.push(formatPlayerRelativesList(p));
-	}
+	const playerNames = await idb.merged.players.getAll(undefined, {
+		map: formatPlayerRelativesList,
+	});
 
 	return finalizePlayersRelativesList(playerNames);
-};
-
-const lockSet = async ([name, value]: [LockName, boolean]) => {
-	await lock.set(name, value);
 };
 
 const ovr = ({
@@ -3026,9 +3138,15 @@ const ratingsStatsPopoverInfo = async ({
 	season?: number;
 }) => {
 	const blankObj = {
+		abbrev: undefined,
+		age: undefined,
+		jerseyNumber: undefined,
 		name: undefined,
+		note: undefined,
 		ratings: undefined,
 		stats: undefined,
+		tid: undefined,
+		type: undefined,
 	};
 
 	if (Number.isNaN(pid) || typeof pid !== "number") {
@@ -3047,12 +3165,7 @@ const ratingsStatsPopoverInfo = async ({
 	}
 
 	if (!p) {
-		p = await idb.getCopy.players(
-			{
-				pid,
-			},
-			"noCopyCache",
-		);
+		p = await idb.merged.players.get(pid);
 	}
 
 	if (!p) {
@@ -3112,49 +3225,105 @@ const ratingsStatsPopoverInfo = async ({
 		],
 		football: ["keyStats"],
 		hockey: ["keyStatsWithGoalieGP"],
-	});
+	} as const);
 
-	const attrs = ["name", "jerseyNumber", "tid", "age", "note"];
-	const ratings = ["pos", "ovr", "pot", "season", "tid", ...RATINGS];
-	if (!local.exhibitionGamePlayers && !eightyTwoZeroDraftPlayer) {
-		attrs.push("abbrev");
-		ratings.push("abbrev");
-	}
+	const includeAbbrev =
+		!local.exhibitionGamePlayers && !eightyTwoZeroDraftPlayer;
+	const attrs = [
+		"name",
+		"jerseyNumber",
+		"tid",
+		"age",
+		"note",
+		...(includeAbbrev ? (["abbrev"] as const) : []),
+	] as const;
+	const ratings = [
+		"pos",
+		"ovr",
+		"pot",
+		"season",
+		"tid",
+		...RATINGS,
+		...(includeAbbrev ? (["abbrev"] as const) : []),
+	] as const;
 
-	const p2 = await idb.getCopy.playersPlus(p, {
+	const formatOptions = {
 		attrs,
 		ratings,
 		stats: ["tid", "season", "playoffs", ...stats],
-		season: actualSeason,
 		showNoStats: true,
 		showRetired: true,
 		oldStats: true,
 		fuzz: true,
-	});
-	if (actualSeason === undefined) {
-		if (draftProspect) {
-			p2.ratings = p2.ratings[0];
-		} else {
-			// Peak ratings
-			p2.ratings = maxBy(p.ratings, "ovr");
-		}
-		p2.age = p2.ratings.season - p.born.year;
+	} as const;
 
-		p2.stats = p2.careerStats;
-		delete p2.careerStats;
+	let info;
+	if (actualSeason === undefined) {
+		// Career stats
+		const p2 = await player.format(p, formatOptions);
+		if (!p2) {
+			return blankObj;
+		}
+
+		const { careerStats, ratings: allRatings, stats: allStats, ...rest } = p2;
+
+		// Draft prospect ratings, or peak ratings
+		const ratingsRow = draftProspect
+			? allRatings[0]
+			: (maxBy(allRatings, (row) => row.ovr) ?? last(allRatings));
+
+		info = {
+			...rest,
+			age: ratingsRow.season - p.born.year,
+			ratingsRow,
+			statsRow: careerStats,
+		};
+	} else {
+		const p2 = await player.format(p, {
+			...formatOptions,
+			season: actualSeason,
+		});
+		if (!p2) {
+			return blankObj;
+		}
+
+		const { ratings: ratingsRow, stats: statsRow, ...rest } = p2;
+		info = {
+			...rest,
+			ratingsRow,
+			statsRow,
+		};
 	}
+
+	// abbrev and tid in ratings/stats are only used to determine the team for past seasons, so remove them from the output
+	const {
+		abbrev: ratingsAbbrev,
+		tid: ratingsTid,
+		...ratingsOutput
+	} = info.ratingsRow;
+	const {
+		playoffs: statsPlayoffs,
+		season: statsSeason,
+		tid: statsTid,
+		...statsOutput
+	} = info.statsRow;
+	const {
+		ratingsRow,
+		statsRow,
+		abbrev: currentAbbrev,
+		tid: currentTid,
+		...rest
+	} = info;
+
+	let abbrev: string | undefined = currentAbbrev;
+	let tid: number | undefined = currentTid;
 	if (
 		!eightyTwoZeroDraftPlayer &&
 		(actualSeason === undefined || actualSeason < currentSeason)
 	) {
-		p2.abbrev = p2.ratings.abbrev;
-		p2.tid = p2.ratings.tid;
+		abbrev = ratingsAbbrev;
+		tid = ratingsTid;
 	}
-	delete p2.ratings.abbrev;
-	delete p2.ratings.tid;
-	delete p2.stats.playoffs;
-	delete p2.stats.season;
-	delete p2.stats.tid;
 
 	let type: "career" | "current" | "draft" | number;
 	if (draftProspect) {
@@ -3167,7 +3336,11 @@ const ratingsStatsPopoverInfo = async ({
 		type = actualSeason;
 	}
 	return {
-		...p2,
+		...rest,
+		abbrev,
+		tid,
+		ratings: ratingsOutput,
+		stats: statsOutput,
 		type,
 	};
 };
@@ -3177,49 +3350,34 @@ const realtimeUpdate = async (updateEvents: UpdateEvents) => {
 	await toUI("realtimeUpdate", [updateEvents]);
 };
 
-const regenerateDraftClass = async (season: number, conditions: Conditions) => {
-	const proceed = await toUI(
-		"confirm",
-		[
-			"This will delete the existing draft class and replace it with a new one filled with randomly generated players. Are you sure you want to do that?",
-			{
-				okText: "Regenerate Draft Class",
-			},
-		],
-		conditions,
+// The UI confirms before calling this
+const regenerateDraftClass = async (season: number) => {
+	// Delete old players from draft class
+	const oldPlayers = await idb.cache.players.indexGetAll(
+		"playersByDraftYearRetiredYear",
+		[[season], [season, Infinity]],
 	);
 
-	if (proceed) {
-		// Delete old players from draft class
-		const oldPlayers = await idb.cache.players.indexGetAll(
-			"playersByDraftYearRetiredYear",
-			[[season], [season, Infinity]],
-		);
-
-		const toRemove = [];
-		for (const p of oldPlayers) {
-			if (p.tid === PLAYER.UNDRAFTED) {
-				toRemove.push(p.pid);
-			}
+	const toRemove = [];
+	for (const p of oldPlayers) {
+		if (p.tid === PLAYER.UNDRAFTED) {
+			toRemove.push(p.pid);
 		}
-		await player.remove(toRemove);
-
-		// Generate new players
-		await draft.genPlayers(season);
-		await toUI("realtimeUpdate", [["playerMovement"]]);
 	}
+	await player.remove(toRemove);
+
+	// Generate new players
+	await draft.genPlayers(season);
+	await toUI("realtimeUpdate", [["playerMovement"]]);
 };
 
 const regenerateSchedule = async (param: unknown, conditions: Conditions) => {
-	const teams = await idb.getCopies.teamsPlus(
-		{
-			attrs: ["tid"],
-			seasonAttrs: ["cid", "did", "abbrev"],
-			season: g.get("season"),
-			active: true,
-		},
-		"noCopyCache",
-	);
+	const teams = await team.getFormattedAll({
+		attrs: ["tid"],
+		seasonAttrs: ["cid", "did", "abbrev"],
+		season: g.get("season"),
+		active: true,
+	});
 
 	const tids = season.newSchedule(teams, conditions);
 
@@ -3238,19 +3396,45 @@ const releasePlayer = async ({ pids }: { pids: number[] }) => {
 		return;
 	}
 
-	const players = await idb.getCopies.players({ pids });
+	const players = await idb.merged.players.getAll({ pids });
 	if (players.length !== pids.length) {
 		return "Player not found";
 	}
 
-	if (players.some((p) => p.tid !== g.get("userTid"))) {
-		return "You aren't allowed to do this";
+	// Could happen if the UI hasn't updated yet after a player was released or traded
+	const notOnTeam = players.filter((p) => p.tid !== g.get("userTid"));
+	if (notOnTeam.length === 1) {
+		const p = notOnTeam[0]!;
+		return `${p.firstName} ${p.lastName} is no longer on your team.`;
+	} else if (notOnTeam.length > 1) {
+		return `${notOnTeam.length} players are no longer on your team.`;
 	}
 
-	for (const p of players) {
-		const justDrafted = helpers.justDrafted(p, g.get("phase"), g.get("season"));
+	const numPlayersOnRoster = (
+		await idb.cache.players.indexGetAll("playersByTid", g.get("userTid"))
+	).length;
+	if (
+		!canReleasePlayers({
+			gameOver: g.get("gameOver"),
+			minRosterSize: g.get("minRosterSize"),
+			numPlayersOnRoster,
+			numPlayersToRelease: players.length,
+			otherTeamsWantToHire: g.get("otherTeamsWantToHire"),
+			phase: g.get("phase"),
+		})
+	) {
+		return "You're not allowed to release players now.";
+	}
 
-		await player.release(p, justDrafted);
+	const undoFunctions: (() => Promise<boolean>)[] = [];
+	for (const p of players) {
+		const justDrafted = helpers.justDrafted(
+			{ draft: p.draft, contract: getContractSummaryOrThrow(p) },
+			g.get("phase"),
+			g.get("season"),
+		);
+
+		undoFunctions.push(await player.release(p, justDrafted));
 	}
 
 	await toUI("realtimeUpdate", [["playerMovement"]]);
@@ -3261,6 +3445,15 @@ const releasePlayer = async ({ pids }: { pids: number[] }) => {
 		type: "dummyExpiringContracts",
 		pids,
 	});
+
+	return local.undoLog.add(async () => {
+		const values = await Promise.all(undoFunctions.map((undo) => undo()));
+
+		await toUI("realtimeUpdate", [["playerMovement"]]);
+		await recomputeLocalUITeamOvrs();
+
+		return values.every((value) => value === true);
+	}, ["advanceDay", "leagueChange", "newPhase", "transaction"]);
 };
 
 const expandVote = (
@@ -3286,7 +3479,7 @@ const removeLastTeam = async () => {
 	const numPlayersTradedAwayNormalized =
 		await getNumPlayersTradedAwayNormalizedAll();
 	for (const p of players) {
-		player.addToFreeAgents(p, numPlayersTradedAwayNormalized);
+		player.addToFreeAgents(p, numPlayersTradedAwayNormalized, undefined);
 	}
 	await idb.cache.players.putAll(players);
 
@@ -3337,10 +3530,7 @@ const removeLastTeam = async () => {
 
 	// Manually removing a new team can mess with scheduled events, because they are indexed on tid. Let's try to adjust them.
 	// Delete future scheduledEvents for the deleted team, and decrement future tids for new teams
-	const scheduledEvents = await idb.getCopies.scheduledEvents(
-		undefined,
-		"noCopyCache",
-	);
+	const scheduledEvents = await idb.merged.scheduledEvents.getAll();
 	for (const scheduledEvent of scheduledEvents) {
 		if (scheduledEvent.season < g.get("season")) {
 			await idb.cache.scheduledEvents.delete(scheduledEvent.id);
@@ -3374,6 +3564,28 @@ const removeLastTeam = async () => {
 				await idb.cache.scheduledEvents.delete(scheduledEvent.id);
 			} else if (tid < scheduledEvent.info.tid) {
 				scheduledEvent.info.tid -= 1;
+				await idb.cache.scheduledEvents.put(scheduledEvent);
+			}
+		} else if (scheduledEvent.type === "confsDivs") {
+			let updated;
+			let hasTid;
+			for (const t2 of scheduledEvent.info.teams) {
+				if (tid < t2.tid) {
+					t2.tid -= 1;
+					updated = true;
+				} else if (tid === t2.tid) {
+					hasTid = true;
+				}
+			}
+
+			if (hasTid) {
+				scheduledEvent.info.teams = scheduledEvent.info.teams.filter(
+					(t2) => t2.tid !== tid,
+				);
+				updated = true;
+			}
+
+			if (updated) {
 				await idb.cache.scheduledEvents.put(scheduledEvent);
 			}
 		}
@@ -3537,7 +3749,7 @@ const retiredJerseyNumberUpsert = async ({
 	let playerText = "";
 	let score: number | undefined;
 	if (info.pid !== undefined) {
-		const p = await idb.getCopy.players({ pid: info.pid }, "noCopyCache");
+		const p = await idb.merged.players.get(info.pid);
 		if (p) {
 			playerText = `<a href="${helpers.leagueUrl(["player", p.pid])}">${
 				p.firstName
@@ -3612,61 +3824,96 @@ const retiredJerseyNumberUpsert = async ({
 	await toUI("realtimeUpdate", [["retiredJerseys", "playerMovement"]]);
 };
 
-const runBefore = async (
+type RunBeforeArgs = {
+	viewId: string;
+	params: unknown;
+	ctxBBGM: unknown;
+	updateEvents: ReadonlySet<UpdateEvent>;
+	prevOutput: unknown;
+	prevInputs: unknown;
+};
+
+type RunBeforeResult = {
+	data: {
+		[key: string]: any;
+	};
+
+	// Sent back as prevInputs next time, if this page is still loaded
+	inputs?: unknown;
+
+	// Next time, prevOutput only needs to contain these properties
+	keepPrevOutputKeys?: string[];
+};
+
+// Shared by runBeforeLeague and runBeforeGlobal. runLoad wraps the view's load function.
+const runBeforeView = async (
 	{
 		viewId,
 		params,
 		ctxBBGM,
 		updateEvents,
-		prevData,
-	}: {
-		viewId: string;
-		params: any;
-		ctxBBGM: any;
-		updateEvents: UpdateEvents;
-		prevData: any;
-	},
+		prevOutput,
+		prevInputs,
+	}: RunBeforeArgs,
 	conditions: Conditions,
-): Promise<void | {
-	[key: string]: any;
-}> => {
-	// Special case for errors, so that the condition right below (when league is loading) does not cause no update
-	if (viewId === "error") {
-		return {};
-	}
-
-	if (typeof g.get("lid") === "number" && !local.leagueLoaded) {
-		return;
-	}
-
-	let inputs;
-	if (Object.hasOwn(processInputs, viewId)) {
-		// https://github.com/microsoft/TypeScript/issues/21732
-		// @ts-expect-error
-		inputs = processInputs[viewId](params, ctxBBGM);
-	}
-	if (inputs === undefined) {
-		// Return empty object rather than undefined
-		inputs = {};
-	}
-
-	if (typeof inputs.redirectUrl === "string") {
-		// Short circuit from processInputs alone
-		return {
-			redirectUrl: inputs.redirectUrl,
-		};
-	}
-
+	runLoad: <T>(load: () => Promise<T>) => Promise<T>,
+): Promise<RunBeforeResult> => {
 	// https://github.com/microsoft/TypeScript/issues/21732
 	// @ts-expect-error
 	const view = views[viewId];
 
-	if (view) {
-		const data = await view(inputs, updateEvents, prevData, conditions);
-		return data ?? {};
+	// Return empty object rather than undefined
+	const inputs = view?.processInputs?.(params, ctxBBGM) ?? {};
+
+	if (typeof inputs.redirectUrl === "string") {
+		// Short circuit from processInputs alone
+		return {
+			data: {
+				redirectUrl: inputs.redirectUrl,
+			},
+		};
 	}
 
-	return {};
+	if (view) {
+		const data = await runLoad(() =>
+			view.load({
+				inputs,
+				updateEvents,
+				prevInputs,
+				prevOutput,
+				conditions,
+			}),
+		);
+		return {
+			data: data ?? {},
+			inputs,
+			keepPrevOutputKeys: view.keepPrevOutputKeys,
+		};
+	}
+
+	return { data: {}, inputs };
+};
+
+// For views in a league (URLs starting with /l/)
+const runBeforeLeague = async (
+	args: RunBeforeArgs,
+	conditions: Conditions,
+): Promise<RunBeforeResult | undefined> => {
+	// No league is fully loaded, like while another tab is switching leagues, creating a league, or deleting the current league. The UI will load the view again when the new league is ready (newLid).
+	if (!local.leagueLoaded) {
+		return;
+	}
+
+	// A phase change leaves league data inconsistent until it's done, so wait for it
+	return await runBeforeView(args, conditions, lock.runView);
+};
+
+// For views outside of a league. These never read league data, so they don't need to wait for the league to load or for a phase change.
+const runBeforeGlobal = async (
+	args: RunBeforeArgs,
+	conditions: Conditions,
+): Promise<RunBeforeResult> => {
+	return await runBeforeView(args, conditions, (load) => load());
 };
 
 const setForceWin = async ({
@@ -3752,25 +3999,6 @@ const setGOATFormula = async ({
 	}
 };
 
-const setLocal = async <T extends keyof Local>([key, value]: [T, Local[T]]) => {
-	if (key === "autoSave" && value === false) {
-		await idb.cache.flush();
-	}
-
-	// @ts-expect-error
-	local[key] = value;
-
-	if (key === "autoSave" && value === true) {
-		await idb.cache.flush();
-		await idb.cache.fill();
-
-		await league.updateMeta({
-			phaseText: `${g.get("season")} ${PHASE_TEXT[g.get("phase")]}`,
-			difficulty: g.get("difficulty"),
-		});
-	}
-};
-
 const setNote = async (info: NoteInfo & { editedNote: string }) => {
 	let cacheStore;
 	let object;
@@ -3779,29 +4007,13 @@ const setNote = async (info: NoteInfo & { editedNote: string }) => {
 		object = await idb.cache.draftPicks.get(info.dpid);
 	} else if (info.type === "game") {
 		cacheStore = idb.cache.games;
-		object = await idb.getCopy.games(
-			{
-				gid: info.gid,
-			},
-			"noCopyCache",
-		);
+		object = await idb.merged.games.get(info.gid);
 	} else if (info.type === "player") {
 		cacheStore = idb.cache.players;
-		object = await idb.getCopy.players(
-			{
-				pid: info.pid,
-			},
-			"noCopyCache",
-		);
+		object = await idb.merged.players.get(info.pid);
 	} else {
 		cacheStore = idb.cache.teamSeasons;
-		object = await idb.getCopy.teamSeasons(
-			{
-				tid: info.tid,
-				season: info.season,
-			},
-			"noCopyCache",
-		);
+		object = await idb.merged.teamSeasons.getByTidSeason(info.tid, info.season);
 	}
 
 	if (object) {
@@ -3844,6 +4056,10 @@ const reSignAll = async (players: any[]) => {
 				});
 
 				if (typeof response === "string") {
+					// Undo any signings that already happened, so a partial failure doesn't leave some players signed with no way to undo it
+					for (const undo of undoFunctions.toReversed()) {
+						await undo();
+					}
 					return response;
 				} else {
 					undoFunctions.push(response);
@@ -3923,7 +4139,7 @@ const cancelExpansionDraft = async () => {
 		phase: g.get("nextPhase"),
 		nextPhase: undefined,
 	});
-	await updatePhase();
+	updatePhase();
 	await updatePlayMenu();
 };
 
@@ -3956,7 +4172,7 @@ const switchTeam = async (tid: number, conditions: Conditions) => {
 	const userTid = g.get("userTid");
 	if (userTid !== tid) {
 		await team.switchTo(tid);
-		await updateStatus("Idle");
+		await updateStatus();
 		await updatePlayMenu();
 	}
 
@@ -3964,7 +4180,7 @@ const switchTeam = async (tid: number, conditions: Conditions) => {
 		await league.setGameAttributes({
 			otherTeamsWantToHire: false,
 		});
-		await updateStatus("Idle");
+		await updateStatus();
 		await updatePlayMenu();
 	}
 
@@ -4046,10 +4262,9 @@ const updateDefaultSettingsOverrides = async (
 	if (Object.keys(defaultSettingsOverrides).length === 0) {
 		await idb.meta.delete("attributes", "defaultSettingsOverrides");
 	} else {
-		await idb.meta.put(
-			"attributes",
-			defaultSettingsOverrides,
+		await putMetaAttribute(
 			"defaultSettingsOverrides",
+			defaultSettingsOverrides,
 		);
 	}
 };
@@ -4128,7 +4343,10 @@ const updateGameAttributesGodMode = async (
 		(gameAttributes.realPlayerDeterminism !== undefined &&
 			currentRealPlayerDeterminism !== gameAttributes.realPlayerDeterminism)
 	) {
-		const players = (await idb.cache.players.getAll()).filter((p) => p.real);
+		// The cache can have retired players, like ones who are still owed money by a team that released them
+		const players = (await idb.cache.players.getAll()).filter(
+			(p) => p.real && p.tid !== PLAYER.RETIRED,
+		);
 		for (const p of players) {
 			await player.develop(p, 0);
 			await player.updateValues(p);
@@ -4158,14 +4376,33 @@ const updateKeepRosterSorted = async ({
 	await toUI("realtimeUpdate", [["team"]]);
 };
 
+const updateRestInGarbageTime = async ({
+	tid,
+	restInGarbageTime,
+}: {
+	tid: number;
+	restInGarbageTime: boolean;
+}) => {
+	const t = await idb.cache.teams.get(tid);
+	if (!t) {
+		throw new Error("Invalid tid");
+	}
+
+	t.restInGarbageTime = restInGarbageTime;
+	await idb.cache.teams.put(t);
+	await toUI("realtimeUpdate", [["team"]]);
+};
+
 const updateKeyboardShortcuts = async (
 	keyboardShortcuts: NonNullable<KeyboardShortcutsLocal>,
 ) => {
-	const attributesStore = (
-		await idb.meta.transaction("attributes", "readwrite")
-	).store;
-	await attributesStore.put(keyboardShortcuts, "keyboardShortcuts");
+	await putMetaAttribute("keyboardShortcuts", keyboardShortcuts);
 	await toUI("updateLocal", [{ keyboardShortcuts }]);
+};
+
+const updateGamePrediction = async (gamePrediction: GamePrediction) => {
+	await putMetaAttribute("gamePrediction", gamePrediction);
+	await toUI("updateLocal", [{ gamePrediction }]);
 };
 
 const updateLeague = async ({
@@ -4322,7 +4559,7 @@ const updatePlayerWatch = async ({
 		p = getEightyTwoZeroDraftPlayer(pid);
 		eightyTwoZeroDraftPlayer = p !== undefined;
 		if (!p) {
-			p = await idb.getCopy.players({ pid }, "noCopyCache");
+			p = await idb.merged.players.get(pid);
 		}
 	}
 
@@ -4377,10 +4614,9 @@ const updatePlayersWatch = async ({
 	watch?: number;
 }) => {
 	// Need to get all players to see what the new watch value should be!
-	const players = await idb.getCopies.players(
-		{ pids: Array.from(new Set(pids)) },
-		"noCopyCache",
-	);
+	const players = await idb.merged.players.getAll({
+		pids: Array.from(new Set(pids)),
+	});
 
 	if (players.length === 0) {
 		return;
@@ -4522,20 +4758,27 @@ const updateTeamInfo = async ({
 
 	const newTeamsByTid = groupByUnique(newTeams, "tid");
 
-	const newTeamsIncludingDisabled = [];
+	const changesDisabled = teams.some((t) => {
+		const newTeam = newTeamsByTid[t.tid];
+		return newTeam !== undefined && !!newTeam.disabled !== !!t.disabled;
+	});
+	if (
+		changesDisabled &&
+		!PHASES_WHERE_TEAMS_CAN_BE_DISABLED.has(g.get("phase"))
+	) {
+		throw new Error("Teams can't be enabled or disabled in this phase.");
+	}
 
 	for (const t of teams) {
 		const newTeam = newTeamsByTid[t.tid];
 		if (!newTeam) {
 			// manageConfs doesn't include disabled teams, on purpose
 			if (from === "manageConfs" && t.disabled) {
-				newTeamsIncludingDisabled.push(t);
 				continue;
 			} else {
 				throw new Error(`New team not found for tid ${t.tid}`);
 			}
 		}
-		newTeamsIncludingDisabled.push(newTeam);
 
 		if (newTeam.did !== undefined) {
 			const divs = g.get("divs");
@@ -4643,18 +4886,11 @@ const updateTeamInfo = async ({
 	}
 
 	await league.setGameAttributes({
-		teamInfoCache: orderBy(newTeamsIncludingDisabled, "tid").map((t) => ({
-			abbrev: t.abbrev,
-			disabled: t.disabled,
-			imgURL: t.imgURL,
-			imgURLSmall: t.imgURLSmall === "" ? undefined : t.imgURLSmall,
-			name: t.name,
-			region: t.region,
-		})),
+		teamInfoCache: getTeamInfoCache(teams),
 
 		// numActiveTeams is only needed when enabling a disabled team, and numTeams should never be needed. But might as well do these every time just to be sure, because it's easy.
-		numActiveTeams: newTeamsIncludingDisabled.filter((t) => !t.disabled).length,
-		numTeams: newTeamsIncludingDisabled.length,
+		numActiveTeams: teams.filter((t) => !t.disabled).length,
+		numTeams: teams.length,
 	});
 
 	await league.updateMeta();
@@ -4709,24 +4945,16 @@ const updateAwards = async (
 	newAwards: Pick<Awards, "awards" | "season">,
 	conditions: Conditions,
 ): Promise<any> => {
-	const oldAwards = await idb.getCopy.awards(
-		{
-			season: newAwards.season,
-		},
-		"noCopyCache",
-	);
+	const oldAwards = await idb.merged.awards.get(newAwards.season);
 
 	if (!oldAwards) {
 		throw new Error("oldAwards not found");
 	}
 
-	const playersAll = await idb.getCopies.players(
-		{
-			activeSeason: newAwards.season,
-		},
-		"noCopyCache",
-	);
-	const players = await idb.getCopies.playersPlus(playersAll, {
+	const playersAll = await idb.merged.players.getAll({
+		activeSeason: newAwards.season,
+	});
+	const players = await player.formatAll(playersAll, {
 		attrs: ["name", "pid"],
 	});
 
@@ -4783,20 +5011,152 @@ const upgrade65 = async () => {
 	console.timeEnd("upgrade65");
 };
 
+// Apply the contract from the Customize Player form, which is the player's current contract or contract demand. p.contracts must be the player's actual contracts, not the ones sent from the UI. contractSeasons is for a contract with different amounts in different seasons, starting at the first season that can still be edited.
+const applyCustomizedContract = (
+	p: PlayerWithoutKey,
+	originalTid: number | undefined,
+	contractInput: FlatContractInfo,
+	contractSeasons: CustomizedContractSeasons | undefined,
+) => {
+	if (contractSeasons && contractSeasons.amounts.length === 0) {
+		throw new Error("Contract must have at least one season");
+	}
+
+	const prevCurrentContract =
+		originalTid !== undefined
+			? getCurrentContract({
+					contractDemand: p.contractDemand,
+					contracts: p.contracts,
+					tid: originalTid,
+				})
+			: undefined;
+
+	// Retiring or moving off his team ends his contract, unless it was already fully paid. Nobody pays the rest of it.
+	const endPrevCurrentContract = () => {
+		if (prevCurrentContract) {
+			endContract(prevCurrentContract, {
+				season: g.get("season"),
+				phase: g.get("phase"),
+			});
+		}
+	};
+
+	if (p.tid === PLAYER.RETIRED) {
+		endPrevCurrentContract();
+		return;
+	}
+
+	const setContractDemand = () => {
+		if (contractSeasons) {
+			throw new Error(
+				"A contract demand can't have different amounts in different seasons",
+			);
+		}
+		p.contractDemand = {
+			...p.contractDemand,
+			amount: contractInput.amount,
+			exp: contractInput.exp,
+		};
+	};
+
+	if (prevCurrentContract) {
+		// Moving him off his team ends his contract. Otherwise, like if he's traded to another team or stays in a fantasy draft (see getCurrentContract), he keeps it.
+		if (p.tid < 0 && p.tid !== originalTid) {
+			setContractDemand();
+			endPrevCurrentContract();
+			return;
+		}
+
+		// Keep seasons that were already paid, and change the rest
+		const firstEditableSeason = Math.max(
+			prevCurrentContract.start,
+			getContractStartSeason(),
+		);
+		const amounts = prevCurrentContract.amounts.slice(
+			0,
+			firstEditableSeason - prevCurrentContract.start,
+		);
+
+		if (contractSeasons) {
+			checkContractSeasonsStart(contractSeasons, firstEditableSeason);
+			amounts.push(...contractSeasons.amounts);
+		} else {
+			for (let s = firstEditableSeason; s <= contractInput.exp; s++) {
+				amounts.push(contractInput.amount);
+			}
+		}
+
+		if (amounts.length > 0) {
+			prevCurrentContract.amounts = amounts;
+		}
+		return;
+	}
+
+	// Moving onto a team, so he needs a contract. A player who was already on a team without one is an unsigned draft pick, who keeps his contract demand.
+	const fromTeam = originalTid !== undefined && originalTid >= 0;
+	if (p.tid >= 0 && !fromTeam) {
+		const contract = createContract({
+			contract: contractSeasons
+				? {
+						amount: contractSeasons.amounts[0]!,
+						exp: contractSeasons.start + contractSeasons.amounts.length - 1,
+					}
+				: contractInput,
+			type: "unknown",
+		});
+		if (contractSeasons) {
+			checkContractSeasonsStart(contractSeasons, contract.start);
+			contract.amounts = contractSeasons.amounts;
+		}
+		addContract(p, contract);
+		return;
+	}
+
+	// Free agent, draft prospect, or unsigned draft pick
+	setContractDemand();
+};
+
+type CustomizedContractSeasons = {
+	start: number;
+	amounts: number[];
+};
+
+// The UI shows seasons starting from when the form was loaded, which could be out of date, like if the phase changed since then
+const checkContractSeasonsStart = (
+	contractSeasons: CustomizedContractSeasons,
+	start: number,
+) => {
+	if (contractSeasons.start !== start) {
+		throw new Error(
+			`Contract seasons start in ${contractSeasons.start}, but the first season that can be edited is ${start}. Reload the page and try again.`,
+		);
+	}
+};
+
 const upsertCustomizedPlayer = async (
 	{
-		p,
+		p: pInput,
+		contractSeasons,
 		originalTid,
 		season,
 		recomputePosOvrPot,
 	}: {
-		p: PlayerWithoutKey;
+		p: PlayerWithoutKey & {
+			// The contract fields in the form
+			contract: FlatContractInfo;
+		};
+
+		// If the form has different amounts in different seasons
+		contractSeasons: CustomizedContractSeasons | undefined;
+
 		originalTid: number | undefined;
 		season: number;
 		recomputePosOvrPot: boolean;
 	},
 	conditions: Conditions,
 ): Promise<number> => {
+	const { contract: contractInput, ...p } = pInput;
+
 	if (p.tid >= 0) {
 		const t = await idb.cache.teams.get(p.tid);
 		if (!t) {
@@ -4825,9 +5185,32 @@ const upsertCustomizedPlayer = async (
 		}
 	}
 
+	// Contracts can't be edited directly in the UI, so use the current ones, which might have changed since the UI got them (like payments from games played)
+	const prevPlayer =
+		p.pid !== undefined ? await idb.merged.players.get(p.pid) : undefined;
+
+	// Flag edited ratings, as an audit log for multiplayer leagues. Only the latest ratings row can be edited on the Customize Player page, and only in God Mode.
+	if (prevPlayer) {
+		const ratings = last(p.ratings);
+		const prevRatings = last(prevPlayer.ratings);
+		if (
+			RATINGS.some((key) => (ratings as any)[key] !== (prevRatings as any)[key])
+		) {
+			ratings.godMode = true;
+		}
+	}
+	p.contracts = prevPlayer ? helpers.deepCopy(prevPlayer.contracts) : [];
+	applyCustomizedContract(p, originalTid, contractInput, contractSeasons);
+	updateOwedByTids(p);
+
 	// Handle making player a FA
 	if (p.tid === PLAYER.FREE_AGENT && originalTid !== PLAYER.FREE_AGENT) {
-		player.addToFreeAgents(p, await getNumPlayersTradedAwayNormalizedAll());
+		// applyCustomizedContract already ended his contract
+		player.addToFreeAgents(
+			p,
+			await getNumPlayersTradedAwayNormalizedAll(),
+			"noContractToEnd",
+		);
 	}
 
 	p.imgURL = helpers.stripBbcode(p.imgURL);
@@ -4940,12 +5323,7 @@ const upsertCustomizedPlayer = async (
 	};
 
 	for (const rel of p.relatives) {
-		const p2 = await idb.getCopy.players(
-			{
-				pid: rel.pid,
-			},
-			"noCopyCache",
-		);
+		const p2 = await idb.merged.players.get(rel.pid);
 
 		if (p2) {
 			rel.name = p2.firstName;
@@ -4962,10 +5340,6 @@ const upsertCustomizedPlayer = async (
 
 	p.relatives = relatives;
 
-	const prevPlayer =
-		p.pid !== undefined
-			? await idb.getCopy.players({ pid: p.pid }, "noCopyCache")
-			: undefined;
 	if (prevPlayer) {
 		// Any relation in here that is no longer in p should be deleted in the corresponding player too
 		for (const prevRel of prevPlayer.relatives) {
@@ -4974,12 +5348,7 @@ const upsertCustomizedPlayer = async (
 			);
 			if (!currentRel) {
 				// prevRel has been deleted!
-				const p2 = await idb.getCopy.players(
-					{
-						pid: prevRel.pid,
-					},
-					"noCopyCache",
-				);
+				const p2 = await idb.merged.players.get(prevRel.pid);
 				if (p2) {
 					p2.relatives = p2.relatives.filter(
 						(rel) =>
@@ -5067,12 +5436,7 @@ const upsertCustomizedPlayer = async (
 
 	// Only after pid is known - update current relatives
 	for (const rel of p.relatives) {
-		const p2 = await idb.getCopy.players(
-			{
-				pid: rel.pid,
-			},
-			"noCopyCache",
-		);
+		const p2 = await idb.merged.players.get(rel.pid);
 
 		if (p2) {
 			await ensureRelationExists(p as Player, p2, rel.type);
@@ -5120,9 +5484,7 @@ const proposeTrade = async (forceTrade: boolean, conditions: Conditions) => {
 
 const toggleColaOptOut = async () => {
 	const t = await idb.cache.teams.get(g.get("userTid"));
-	if (!t) {
-		throw new Error("Should never happen");
-	}
+	assertDefined(t);
 
 	if (t.draftLottery?.type === "cola") {
 		if (t.draftLottery.optOut) {
@@ -5143,6 +5505,11 @@ const toggleColaOptOut = async () => {
 	await toUI("realtimeUpdate", [["draftLottery"]]);
 };
 
+const randomizeContracts = async () => {
+	await randomizeContractsCore();
+	await toUI("realtimeUpdate", [["playerMovement"]]);
+};
+
 const toggleTradeDeadline = async () => {
 	const currentPhase = g.get("phase");
 	if (currentPhase === PHASE.AFTER_TRADE_DEADLINE) {
@@ -5159,12 +5526,11 @@ const toggleTradeDeadline = async () => {
 
 		// Delete scheduled trade deadline
 		const schedule = await season.getSchedule();
-		const tradeDeadline = schedule.find(
-			(game) => game.homeTid === -3 && game.awayTid === -3,
+		const tradeDeadline = schedule.find((game) =>
+			isTradeDeadline(game.homeTid, game.awayTid),
 		);
 		if (tradeDeadline) {
-			await idb.cache.schedule.delete(tradeDeadline.gid);
-			await toUI("deleteGames", [[tradeDeadline.gid]]);
+			await season.deleteScheduledTradeDeadline(tradeDeadline.gid);
 		}
 
 		await updatePlayMenu();
@@ -5189,7 +5555,7 @@ const validatePointsFormula = (pointsFormula: string) => {
 	}
 };
 
-const validatePlayoffSettings = async ({
+const validatePlayoffSettings = ({
 	numRounds,
 	numPlayoffByes,
 	numActiveTeams,
@@ -5204,9 +5570,7 @@ const validatePlayoffSettings = async ({
 	playoffsByConf: boolean;
 	confs: GameAttributesLeague["confs"];
 }) => {
-	// Season doesn't matter, since we provide overrides and skipPlayoffSeries
-	const byConf = await season.getPlayoffsByConf(Infinity, {
-		skipPlayoffSeries: true,
+	const byConf = getPlayoffsByConfFromSettings({
 		playoffsByConf,
 		confs,
 	});
@@ -5218,6 +5582,10 @@ const validatePlayoffSettings = async ({
 		playIn,
 		byConf,
 	});
+};
+
+const getRosterComposition = () => {
+	return team.getRosterComposition(g.get("userTid"));
 };
 
 const getSavedTrade = async (hash: string) => {
@@ -5306,6 +5674,12 @@ const setScheduleFromEditor = async ({
 	await initUILocalGames();
 };
 
+// Marks the worker as busy (which spins the logo in the UI) while function runs. For slow things.
+const whileWorkerBusy =
+	<Args extends unknown[], Return>(cb: (...args: Args) => Promise<Return>) =>
+	(...args: Args) =>
+		lock.whileWorkerBusy(() => cb(...args));
+
 const api = {
 	actions,
 	awardSettings,
@@ -5328,6 +5702,8 @@ const api = {
 		autoSortRoster,
 		beforeView,
 		cancelContractNegotiation,
+		changeProgs,
+		changeProgsBulk,
 		checkAccount: checkAccount2,
 		checkParticipationAchievement,
 		clearInjuries,
@@ -5335,10 +5711,10 @@ const api = {
 		clearNotes,
 		clearTrade,
 		clearWatchList,
-		countNegotiations,
-		createLeague,
+		createLeague: whileWorkerBusy(createLeague),
 		createTrade,
-		deleteOldData,
+		deleteOldData: whileWorkerBusy(deleteOldData),
+		deleteScheduledEvent,
 		deleteScheduledEvents,
 		discardUnsavedProgress,
 		draftLottery,
@@ -5354,9 +5730,11 @@ const api = {
 		exportPlayerAveragesCsv,
 		exportPlayerGamesCsv,
 		generateFace: generateFace2,
+		generateJerseyFace,
 		getAutoPos,
 		getBornLoc,
 		getDefaultInjuries,
+		getDefaultJerseyNumbers,
 		getDefaultNewLeagueSettings,
 		getDefaultTragicDeaths,
 		getDiamondInfo,
@@ -5381,10 +5759,14 @@ const api = {
 		getRandomName,
 		getRandomRatings,
 		getRandomTeams,
+		getPlayersForScheduledEvents,
+		getRosterComposition,
 		getSavedTrade,
 		getTeamGraphStat,
 		getTradingBlockOffers,
+		getUntilFreeAgencyWarning,
 		ping,
+		prefetchRealPlayerStats,
 		handleUploadedDraftClass,
 		idbCacheFlush,
 		importPlayers,
@@ -5393,7 +5775,6 @@ const api = {
 		init,
 		initGold,
 		loadRetiredPlayers,
-		lockSet,
 		ovr,
 		proposeTrade,
 		ratingsStatsPopoverInfo,
@@ -5404,7 +5785,7 @@ const api = {
 		releasePlayer,
 		expandVote,
 		relocateVote,
-		cloneLeague,
+		cloneLeague: whileWorkerBusy(cloneLeague),
 		removeLeague,
 		removePlayers,
 		reorderDepthDrag,
@@ -5412,12 +5793,14 @@ const api = {
 		reorderRosterDrag,
 		resetPlayingTime,
 		retiredJerseyNumberDelete,
+		randomizeContracts,
 		retiredJerseyNumberUpsert,
-		runBefore,
+		runBeforeGlobal,
+		runBeforeLeague,
 		setForceWin,
 		setForceWinAll,
 		setGOATFormula,
-		setLocal,
+		setAutoSave,
 		setNote,
 		setSavedTrade,
 		setScheduleFromEditor,
@@ -5441,6 +5824,7 @@ const api = {
 		updateDefaultSettingsOverrides,
 		updateGameAttributes,
 		updateGameAttributesGodMode,
+		updateGamePrediction,
 		updateKeepRosterSorted,
 		updateKeyboardShortcuts,
 		updateLeague,
@@ -5451,12 +5835,14 @@ const api = {
 		updatePlayersWatch,
 		updatePlayingTime,
 		updatePlayoffTeams,
+		updateRestInGarbageTime,
 		updateTeamInfo,
 		updateTeamTactics,
 		updateTrade,
 		upgrade65,
 		upgrade65Estimate,
 		upsertCustomizedPlayer,
+		upsertScheduledEvent,
 		validatePointsFormula,
 		validatePlayoffSettings,
 	},

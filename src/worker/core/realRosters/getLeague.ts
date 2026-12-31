@@ -1,13 +1,13 @@
 import loadDataBasketball, { type Basketball } from "./loadData.basketball.ts";
 import loadStatsBasketball from "./loadStats.basketball.ts";
 import formatScheduledEvents from "./formatScheduledEvents.ts";
-import { orderBy, range } from "../../../common/utils.ts";
+import { orderBy, range, assertDefined } from "../../../common/utils.ts";
 import type {
 	GetLeagueOptions,
 	DraftPickWithoutKey,
 	DraftLotteryResult,
 	GameAttributesLeague,
-	PlayerContract,
+	FlatContractInfo,
 } from "../../../common/types.ts";
 import { helpers } from "../../util/index.ts";
 import {
@@ -16,23 +16,24 @@ import {
 	PLAYER,
 	REAL_PLAYERS_INFO,
 } from "../../../common/constants.ts";
-import { player, team } from "../index.ts";
+import { player } from "../index.ts";
 import { legendsInfo } from "./getLeagueInfo.ts";
+import { formatSchedule } from "./formatSchedule.ts";
 import getDraftProspects from "./getDraftProspects.ts";
 import formatPlayerFactory, { getDraftTid } from "./formatPlayerFactory.ts";
 import nerfDraftProspect from "./nerfDraftProspect.ts";
 import getOnlyRatings, { type OnlyRatings } from "./getOnlyRatings.ts";
 import oldAbbrevTo2020BBGMAbbrev from "./oldAbbrevTo2020BBGMAbbrev.ts";
 import addRelatives from "./addRelatives.ts";
+import { addEmptyTeamSeasons, addTeamSeasons } from "./addTeamSeasons.ts";
 import addRetiredJerseyNumbers from "./addRetiredJerseyNumbers.ts";
 import genPlayoffSeries from "./genPlayoffSeries.ts";
 import getGameAttributes from "./getGameAttributes.ts";
 import getAwards from "./getAwards.ts";
-import setDraftProspectRatingsBasedOnDraftPosition from "./setDraftProspectRatingsBasedOnDraftPosition.ts";
+import { setDraftProspectRatings } from "./setDraftProspectRatings.ts";
 import getInjury from "./getInjury.ts";
 import { averageSalary } from "./averageSalary.ts";
 import { unwrapGameAttribute } from "../../../common/unwrapGameAttribute.ts";
-import { isSport } from "../../../common/sportFunctions.ts";
 import { shuffle } from "../../../common/random.ts";
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 
@@ -42,7 +43,7 @@ const FREE_AGENTS_SEASON = 2020;
 const INCLUDE_LATEST_SEASON_DRAFT_LOTTERY_RESULTS = false;
 
 const getLeague = async (options: GetLeagueOptions) => {
-	if (!isSport("basketball")) {
+	if (__SPORT !== "basketball") {
 		throw new Error(`Not supported for ${__SPORT}`);
 	}
 
@@ -86,7 +87,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 		...basketball.scheduledEventsTeams,
 	];
 
-	const hofSlugs = new Set();
+	const hofSlugs = new Set<string>();
 	let players;
 	if (options.type === "real") {
 		const { scheduledEvents, initialGameAttributes, initialTeams } =
@@ -325,23 +326,25 @@ const getLeague = async (options: GetLeagueOptions) => {
 						nerfDraftProspect(currentRatings);
 						p.ratings = [currentRatings];
 						const bio = basketball.bios[p.srID];
-						if (
-							options.type === "real" &&
-							options.realDraftRatings === "draft" &&
-							bio
-						) {
-							const age = p.draft.year + 1 - p.born.year;
-							setDraftProspectRatingsBasedOnDraftPosition(
-								currentRatings,
-								age,
-								bio,
-							);
+						if (bio) {
+							setDraftProspectRatings({
+								age: p.draft.year + 1 - p.born.year,
+								basketball,
+								draft: {
+									round: bio.draftRound,
+									pick: bio.draftPick,
+								},
+								ratings: currentRatings,
+								realDraftRatings: options.realDraftRatings,
+								slug: p.srID,
+							});
 						}
 
 						// Delete stuff that may have been added on, for randomDebutsKeepCurrent if stats are kept
 						p.stats = [];
 						p.awards = [];
-						p.salaries = [];
+						p.contracts = undefined;
+						p.contractDemand = undefined;
 					}
 				}
 			}
@@ -481,6 +484,9 @@ const getLeague = async (options: GetLeagueOptions) => {
 			playoffSeriesRange = [options.season, options.season];
 		}
 
+		const basketballStats =
+			options.realStats !== "none" ? await loadStatsBasketball() : undefined;
+
 		if (playoffSeriesRange) {
 			playoffSeries = [];
 			for (
@@ -511,100 +517,42 @@ const getLeague = async (options: GetLeagueOptions) => {
 				);
 				playoffSeries.push(seasonPlayoffSeries);
 
-				// Find who actually won title
-				let champTid: number | undefined;
-				if (completeBracket) {
-					const { home, away } = seasonPlayoffSeries.series.at(-1)![0]!;
-					if (away) {
-						champTid = (home.won > away.won ? home : away).tid;
-					}
-				}
-
-				for (const t of initialTeamsSeason) {
-					const t2 = initialTeams.find((t2) => t2.tid === t.tid);
-					if (!t2) {
-						throw new Error("t2 not found");
-					}
-					const teamSeasonData =
-						basketball.teamSeasons[season]![oldAbbrevTo2020BBGMAbbrev(t.srID)];
-					if (!teamSeasonData) {
-						// Must be an expansion team
-						continue;
-					}
-
-					const teamSeason = team.genSeasonRow(
-						t,
-						undefined,
-						season,
-						defaultGameAttributes.defaultStadiumCapacity,
-					);
-					const keys = [
-						"won",
-						"lost",
-						"wonHome",
-						"lostHome",
-						"wonAway",
-						"lostAway",
-						"wonDiv",
-						"lostDiv",
-						"wonConf",
-						"lostConf",
-					] as const;
-					for (const key of keys) {
-						teamSeason[key] = teamSeasonData[key];
-					}
-					teamSeason.gpHome = teamSeason.wonHome + teamSeason.lostHome;
-
-					if (
-						teamSeason.season < options.season ||
-						(teamSeason.season === options.season &&
-							options.phase >= PHASE.PLAYOFFS)
-					) {
-						teamSeason.avgAge = teamSeasonData.avgAge;
-					}
-
-					teamSeason.srID = t.srID;
-
-					for (const [i, round] of seasonPlayoffSeries.series.entries()) {
-						for (const matchup of round) {
-							if (matchup.away?.tid === t.tid || matchup.home.tid === t.tid) {
-								if (i === 0) {
-									teamSeason.clinchedPlayoffs = "x";
-								}
-								teamSeason.playoffRoundsWon = i;
-							}
-						}
-					}
-
-					if (champTid !== undefined && teamSeason.tid === champTid) {
-						teamSeason.playoffRoundsWon += 1;
-					}
-
-					if (!t2.seasons) {
-						t2.seasons = [];
-					}
-					t2.seasons.push(teamSeason);
-				}
+				addTeamSeasons({
+					basketballStats,
+					initialTeams,
+					initialTeamsSeason,
+					playoffSeries: seasonPlayoffSeries,
+					playoffsComplete: completeBracket,
+					season,
+					teamSeasons: basketball.teamSeasons[season]!,
+				});
 			}
 
 			// Add dummy entry for current season, otherwise league.create gets confused by all the other entries and thinks the last one should be moved to the current season
 			if (options.phase === PHASE.PRESEASON) {
-				const activeTeams = initialTeams.filter((t) => !t.disabled);
-
-				for (const t of activeTeams) {
-					const teamSeason = team.genSeasonRow(
-						t,
-						undefined,
-						options.season,
-						defaultGameAttributes.defaultStadiumCapacity,
-					);
-
-					if (!t.seasons) {
-						t.seasons = [];
-					}
-					t.seasons.push(teamSeason);
-				}
+				addEmptyTeamSeasons(initialTeams, options.season);
 			}
+		}
+
+		let schedule;
+		if (options.phase === PHASE.REGULAR_SEASON) {
+			const { inProgressSeason } = basketball;
+			if (inProgressSeason?.season !== options.season) {
+				throw new Error(
+					"Starting in the regular season is only possible for the season currently being played",
+				);
+			}
+
+			addTeamSeasons({
+				basketballStats,
+				initialTeams,
+				initialTeamsSeason: initialTeams.filter((t) => !t.disabled),
+				playoffSeries: undefined,
+				playoffsComplete: false,
+				season: options.season,
+				teamSeasons: inProgressSeason.teamSeasons,
+			});
+			schedule = formatSchedule(inProgressSeason.schedule, initialTeams);
 		}
 
 		// If starting in a playoff where there is a play-in tournament, add the play-in tournament before
@@ -692,17 +640,23 @@ const getLeague = async (options: GetLeagueOptions) => {
 		let awards;
 		let seasonLeaders;
 		if (options.includePlayers && players) {
-			awards = getAwards(basketball.awards, players, initialTeams, options);
+			awards = getAwards(
+				basketball.awards,
+				players,
+				initialTeams,
+				playoffSeries,
+				options,
+			);
 
 			// Mark players as retired - don't delete, so we have full season stats and awards.
 			// This is done down here because it needs to be after the playoffSeries stuff adds the "Won Championship" award.
-			// Skip 2021 because we don't have 2021 data yet!
+			// Skip MAX_SEASON because we don't have next season's data yet!
 			if (
 				options.phase > PHASE.PLAYOFFS &&
-				options.season < 2021 &&
+				options.season < REAL_PLAYERS_INFO!.MAX_SEASON &&
 				!options.randomDebuts
 			) {
-				const nextSeasonSlugs = new Set();
+				const nextSeasonSlugs = new Set<string>();
 				for (const row of basketball.ratings) {
 					if (row.season === options.season + 1) {
 						nextSeasonSlugs.add(row.slug);
@@ -712,7 +666,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 				for (const p of players) {
 					if (p.tid >= 0 && !nextSeasonSlugs.has(p.srID)) {
 						p.tid = PLAYER.RETIRED;
-						(p as any).retiredYear = options.season;
+						p.retiredYear = options.season;
 					}
 				}
 			}
@@ -773,21 +727,25 @@ const getLeague = async (options: GetLeagueOptions) => {
 				options.season < REAL_PLAYERS_INFO!.MAX_SEASON
 			) {
 				const applyRookieContractAndFixRatings = (p: {
+					born: {
+						year: number;
+					};
 					draft: {
 						round: number | undefined;
+						pick: number | undefined;
 					};
-					contract: PlayerContract | undefined;
+					contractDemand: FlatContractInfo | undefined;
 					ratings: [OnlyRatings, ...OnlyRatings[]];
 					srID: string;
 				}) => {
 					// Contract - this should work pretty well for players with contract data. Other players (like from the old days) will have this randomly generated in augmentPartialPlayer.
-					const salaryRow = basketball.salaries.find(
-						(row) => row.start <= options.season + 1 && row.slug === p.srID,
+					// The contract that covers next season, when the rookie contract starts. Not just any contract that started by then, which could be from years ago, like for a player drafted long before he debuted.
+					const salaryRow = basketball.salaries[p.srID]?.find(
+						(row) =>
+							row.start <= options.season + 1 && row.exp >= options.season + 1,
 					);
 					if (salaryRow) {
-						if (p.draft.round === undefined) {
-							throw new Error("Should never happen");
-						}
+						assertDefined(p.draft.round);
 						let minYears =
 							defaultGameAttributes.rookieContractLengths[p.draft.round - 1] ??
 							defaultGameAttributes.rookieContractLengths.at(-1)!;
@@ -802,21 +760,30 @@ const getLeague = async (options: GetLeagueOptions) => {
 							exp = options.season + 5;
 						}
 
-						p.contract = {
+						p.contractDemand = {
 							amount: averageSalary(salaryRow, options.season + 1, exp),
 							exp,
 							rookie: true,
 						};
 
 						// Bound at minYears, but do this after calling averageSalary in case a player was released before minYears
-						if (p.contract.exp < options.season + minYears) {
-							p.contract.exp = options.season + minYears;
+						if (p.contractDemand.exp < options.season + minYears) {
+							p.contractDemand.exp = options.season + minYears;
 						}
 					}
 
 					const currentRatings = p.ratings[0];
 					currentRatings.season = options.season;
 					nerfDraftProspect(currentRatings);
+
+					setDraftProspectRatings({
+						age: currentRatings.season - p.born.year,
+						basketball,
+						draft: p.draft,
+						ratings: currentRatings,
+						realDraftRatings: options.realDraftRatings,
+						slug: p.srID,
+					});
 				};
 
 				const playersBySlug = Object.groupBy(players, (p) => p.srID);
@@ -846,18 +813,6 @@ const getLeague = async (options: GetLeagueOptions) => {
 						};
 
 						applyRookieContractAndFixRatings(p);
-
-						if (
-							options.type === "real" &&
-							options.realDraftRatings === "draft"
-						) {
-							const currentRatings = p.ratings[0];
-							const age = currentRatings.season! - p.born.year;
-							setDraftProspectRatingsBasedOnDraftPosition(currentRatings, age, {
-								draftRound: p.draft.round,
-								draftPick: p.draft.pick,
-							});
-						}
 					}
 				}
 
@@ -872,8 +827,8 @@ const getLeague = async (options: GetLeagueOptions) => {
 						bio.draftRound > 0
 					) {
 						// Search forwards - first team a player was on that season
-						const statsRow = basketball.teams.find(
-							(row) => row.slug === p.srID && row.season === options.season + 1,
+						const statsRow = basketball.teams[p.srID]?.find(
+							(row) => row.season === options.season + 1,
 						);
 
 						if (statsRow) {
@@ -930,7 +885,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 				allRetiredJerseyNumbers: basketball.retiredJerseyNumbers,
 			});
 
-			if (options.realStats !== "none") {
+			if (basketballStats) {
 				let seasonLeadersSeasons;
 
 				if (options.realStats === "lastSeason") {
@@ -953,7 +908,6 @@ const getLeague = async (options: GetLeagueOptions) => {
 					);
 				}
 
-				const basketballStats = await loadStatsBasketball();
 				seasonLeaders = [];
 				for (const season of seasonLeadersSeasons) {
 					if (basketballStats.seasonLeaders[season]) {
@@ -979,6 +933,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 			draftPicks,
 			draftLotteryResults,
 			playoffSeries,
+			schedule,
 			awards,
 			seasonLeaders,
 		};
@@ -1043,7 +998,7 @@ const getLeague = async (options: GetLeagueOptions) => {
 		addFreeAgents(keptPlayers, season);
 
 		return {
-			version: 37,
+			version: LEAGUE_DATABASE_VERSION,
 			startingSeason: season,
 			players: keptPlayers,
 			teams: initialTeams,

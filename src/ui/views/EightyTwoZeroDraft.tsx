@@ -17,6 +17,7 @@ import { toWorker } from "../util/toWorker.ts";
 import { HelpPopover } from "../components/HelpPopover.tsx";
 import useLocalStorageState from "use-local-storage-state";
 import { realtimeUpdate } from "../util/realtimeUpdate.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const NUM_ROUNDS = 12;
 
@@ -44,8 +45,14 @@ const formatStat = (
 	processedStats: ReturnType<typeof getProcessedStats>,
 	stat: string,
 ) => {
-	const value = processedStats?.[stat];
-	return typeof value === "number" ? helpers.roundStat(value, stat) : value;
+	const value: unknown = processedStats?.[stat];
+	if (typeof value === "number") {
+		return helpers.roundStat(value, stat);
+	}
+	if (typeof value === "string") {
+		return value;
+	}
+	return undefined;
 };
 
 const getPlayerNameLabels = (
@@ -123,7 +130,7 @@ const DraftedPlayersTable = ({
 		},
 	);
 
-	const rows: DataTableRow[] = picks.map((pick, i) => {
+	const rows: DataTableRow<"player">[] = picks.map((pick, i) => {
 		return {
 			key: `${pick.p.pid ?? pick.p.srID ?? i}-${i}`,
 			metadata:
@@ -149,11 +156,10 @@ const DraftedPlayersTable = ({
 			<h2>Drafted Players</h2>
 			<DataTable
 				cols={cols}
+				controls="none"
 				defaultSort={[0, "asc"]}
 				name="EightyTwoZeroDraft:Drafted"
 				rows={rows}
-				hideAllControls
-				hideMenuToo
 			/>
 		</div>
 	);
@@ -485,19 +491,21 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 			key: p.pid ?? i,
 			classNames: locked || alreadyDrafted ? "text-body-secondary" : undefined,
 			data: [
-				locked ? (
-					<span className="badge bg-secondary">Locked</span>
-				) : alreadyDrafted ? (
-					<span className="badge bg-secondary">Drafted</span>
-				) : (
-					<button
-						className="btn btn-xs btn-primary"
-						disabled={disabled}
-						onClick={() => pickPlayer(i)}
-						title="Draft player"
-					>
-						Draft
-					</button>
+				wrappedActionCell(
+					locked ? (
+						<span className="badge bg-secondary">Locked</span>
+					) : alreadyDrafted ? (
+						<span className="badge bg-secondary">Drafted</span>
+					) : (
+						<button
+							className="btn btn-xs btn-primary"
+							disabled={disabled}
+							onClick={() => pickPlayer(i)}
+							title="Draft player"
+						>
+							Draft
+						</button>
+					),
 				),
 				getPlayerNameLabels(
 					p,
@@ -541,14 +549,12 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 							</div>
 							{currentTeam.seasonInfo ? (
 								<RecordAndPlayoffs
-									abbrev={currentTeam.abbrev}
 									lost={currentTeam.seasonInfo.lost}
 									otl={currentTeam.seasonInfo.otl}
 									noLinks
 									option="noSeason"
 									roundsWonText={currentTeam.seasonInfo.roundsWonText}
 									season={currentTeam.season}
-									tid={currentTeam.tid}
 									tied={currentTeam.seasonInfo.tied}
 									won={currentTeam.seasonInfo.won}
 								/>
@@ -580,11 +586,10 @@ const EightyTwoZeroDraft = (props: View<"eightyTwoZeroDraft">) => {
 
 			<DataTable
 				cols={cols}
+				controls="none"
 				defaultSort={[4, "desc"]}
 				name="EightyTwoZeroDraft:Undrafted"
 				rows={rows}
-				hideAllControls
-				hideMenuToo
 			/>
 
 			<DraftedPlayersTable

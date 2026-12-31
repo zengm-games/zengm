@@ -19,7 +19,7 @@ import { WatchBlock } from "../../components/WatchBlock.tsx";
 import DropdownLinks from "../../components/DropdownLinks.tsx";
 import {
 	NegotiationModal,
-	useNegotiaionModal,
+	useNegotiationModal,
 } from "../../components/NegotiationModal.tsx";
 import Note from "./Note.tsx";
 import { AwardsSummary } from "./AwardsSummary.tsx";
@@ -266,7 +266,7 @@ const Cockpit = (props: View<"player">) => {
 			? ((contractAmount * 1000) / salaryCap) * 100
 			: undefined;
 
-	const negotiationModal = useNegotiaionModal();
+	const negotiationModal = useNegotiationModal();
 
 	const statusChip = injured ? (
 		<span className="sc-chip sc-chip--red">
@@ -302,10 +302,10 @@ const Cockpit = (props: View<"player">) => {
 				<a
 					href={helpers.leagueUrl([
 						"draft_team_history",
-						`${player.draft.abbrev}_${player.draft.tid}`,
+						`${player.draftAbbrev}_${player.draft.tid}`,
 					])}
 				>
-					{player.draft.abbrev}
+					{player.draftAbbrev}
 				</a>
 				)
 			</>

@@ -1,5 +1,4 @@
 import { uniform, shuffle } from "../../../common/random.ts";
-import { isSport } from "../../../common/sportFunctions.ts";
 import type { Div } from "../../../common/types.ts";
 
 type Clusters = {
@@ -55,7 +54,7 @@ export const DEFAULT_COORDS: Record<string, [number, number]> = {
 	// extra
 	Northeast: [43.7, -74.1],
 };
-if (isSport("hockey")) {
+if (__SPORT === "hockey") {
 	// Override basketball ones with same names
 	DEFAULT_COORDS.Atlantic = [41.4, -81.2];
 	DEFAULT_COORDS.Central = [42.5, -100.8];
@@ -76,7 +75,7 @@ export const calcDistance = (
 	return (lat1 - lat2) ** 2 + (lon1 - lon2) ** 2;
 };
 
-// This is normal k-means clustering, just with some very crudely imposed static cluster sizes. Still seems to work pretty well, assuing `points` is fairly small and `NUM_TRIES` is fairly large.
+// This is normal k-means clustering, just with some very crudely imposed static cluster sizes. Still seems to work pretty well, assuming `points` is fairly small and `NUM_TRIES` is fairly large.
 export const kmeansFixedSize = (
 	points: Readonly<[number, number]>[],
 	clusterSizes: number[],
@@ -190,7 +189,7 @@ export const kmeansFixedSize = (
 	}
 
 	if (!bestClusters) {
-		throw new Error("undefind bestClusters");
+		throw new Error("undefined bestClusters");
 	}
 	// console.log(minScore, bestClusters);
 
@@ -258,7 +257,7 @@ export const sortByDivs = (
 			}
 
 			if (!bestCluster) {
-				throw new Error("undefind bestCluster");
+				throw new Error("undefined bestCluster");
 			}
 
 			newClusters[divIndex] = bestCluster;
@@ -275,7 +274,7 @@ export const sortByDivs = (
 	}
 
 	if (!bestClusters) {
-		throw new Error("undefind bestClusters");
+		throw new Error("undefined bestClusters");
 	}
 	return {
 		geoSorted: true,

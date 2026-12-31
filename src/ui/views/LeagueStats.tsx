@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import useTitleBar from "../hooks/useTitleBar.tsx";
-import { DataTable } from "../components/DataTable/index.tsx";
+import {
+	DataTable,
+	type DataTableCell,
+} from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
 
@@ -10,29 +13,44 @@ export const formatMaybeInteger = (x: number) =>
 	Number.isInteger(x) ? String(x) : x.toFixed(1);
 
 const LeagueStats = ({
-	abbrev,
 	playoffs,
 	seasons,
 	stats,
 	superCols,
+	team,
 	teamOpponent,
-	tid,
 	ties,
 	otl,
 	usePts,
 }: View<"leagueStats">) => {
 	useTitleBar({
 		title: "League Stats",
-		dropdownView: "league_stats",
-		dropdownFields: {
-			teamsAndAll: abbrev,
-			teamAdvanced: teamOpponent,
-			playoffs,
+		dropdown: {
+			fields: [
+				{
+					key: "team",
+					options: { type: "teams", all: true },
+					value: team,
+				},
+				{
+					key: "teamOpponent",
+					label: "Stat type",
+					options: dropdownOptions.teamAdvanced,
+					value: teamOpponent,
+				},
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffs,
+					value: playoffs,
+				},
+			],
+			view: "leagueStats",
 		},
 	});
 
 	const basicColNames =
-		tid < 0
+		team === "all"
 			? ["Season", "# Teams", "stat:gp", "W", "L"]
 			: ["Season", "stat:gp", "W", "L"];
 	if (otl) {
@@ -63,7 +81,7 @@ const LeagueStats = ({
 			if (ties) {
 				actualSuperCols[0].colspan += 1;
 			}
-			if (tid >= 0) {
+			if (team !== "all") {
 				actualSuperCols[0].colspan -= 1;
 			}
 			if (usePts) {
@@ -105,27 +123,37 @@ const LeagueStats = ({
 		}
 
 		// Create the cells for this row.
-		const data: { [key: string]: ReactNode } = {
-			season:
-				abbrev === "all" ? (
-					<a
-						href={helpers.leagueUrl([
-							"team_stats",
-							s.season,
-							teamOpponent,
-							playoffs,
-						])}
-					>
-						{s.season}
-					</a>
-				) : (
-					<a href={helpers.leagueUrl(["roster", `${abbrev}_${tid}`, s.season])}>
-						{s.season}
-					</a>
-				),
+		const data: { [key: string]: DataTableCell } = {
+			season: {
+				value:
+					team === "all" ? (
+						<a
+							href={helpers.leagueUrl([
+								"team_stats",
+								s.season,
+								teamOpponent,
+								playoffs,
+							])}
+						>
+							{s.season}
+						</a>
+					) : (
+						<a
+							href={helpers.leagueUrl([
+								"roster",
+								helpers.getTeamUrlPart(team),
+								s.season,
+							])}
+						>
+							{s.season}
+						</a>
+					),
+				searchValue: s.season,
+				sortValue: s.season,
+			},
 		};
 
-		if (abbrev === "all") {
+		if (team === "all") {
 			data.numTeams = s.numTeams;
 		}
 
@@ -151,7 +179,7 @@ const LeagueStats = ({
 			: (s.stats.avgAge as number).toFixed(1);
 
 		for (const stat of stats) {
-			data[stat] = helpers.roundStat((s.stats as any)[stat], stat);
+			data[stat] = helpers.roundStat(s.stats[stat], stat);
 		}
 
 		return {

@@ -1,6 +1,5 @@
-import type { View } from "../../common/types.ts";
-
-const Depth = (_props: View<"depth">) => {
+// Basketball has no depth chart page.
+const Depth = () => {
 	return null;
 };
 

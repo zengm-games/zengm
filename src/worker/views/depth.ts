@@ -1,11 +1,8 @@
-import type { UpdateEvents, ViewInput } from "../../common/types.ts";
+import { defineView } from "../util/defineView.ts";
 
-const updateDepth = (
-	{ abbrev, playoffs, pos, tid }: ViewInput<"depth">,
-	updateEvents: UpdateEvents,
-	state: any,
-) => {
-	throw new Error("Not implemented");
-};
-
-export default updateDepth;
+export default defineView({
+	id: "depth",
+	load: () => {
+		throw new Error("Not implemented");
+	},
+});

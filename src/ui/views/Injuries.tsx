@@ -5,17 +5,33 @@ import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCheckmarkOrCross } from "../components/CheckmarkOrCross.tsx";
 import { useLocal } from "../util/local.ts";
 
-const Injuries = ({ abbrev, injuries, season, stats }: View<"injuries">) => {
+const Injuries = ({ injuries, season, stats, team }: View<"injuries">) => {
 	useTitleBar({
 		title: "Injuries",
-		dropdownView: "injuries",
-		dropdownFields: {
-			teamsAndAllWatchPlayoffs: abbrev,
-			seasonsAndCurrent: season,
+		dropdown: {
+			fields: [
+				{
+					key: "team",
+					options: {
+						type: "teams",
+						all: true,
+						remainingPlayoffTeams: true,
+						watch: true,
+					},
+					value: team,
+				},
+				{
+					key: "season",
+					options: { type: "seasons", current: true },
+					value: season,
+				},
+			],
+			view: "injuries",
 		},
 	});
 
@@ -42,7 +58,7 @@ const Injuries = ({ abbrev, injuries, season, stats }: View<"injuries">) => {
 
 	const numericSeason = typeof season === "number" ? season : currentSeason;
 
-	const rows: DataTableRow[] = injuries.map((p, i) => {
+	const rows: DataTableRow<"player">[] = injuries.map((p, i) => {
 		const showRatings = !challengeNoRatings || p.tid === PLAYER.RETIRED;
 
 		return {
@@ -66,15 +82,11 @@ const Injuries = ({ abbrev, injuries, season, stats }: View<"injuries">) => {
 					awardsSeason: numericSeason,
 				}),
 				p.ratings.pos,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.stats.abbrev}_${p.stats.tid}`,
-						season,
-					])}
-				>
-					{p.stats.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({
+					tid: p.stats.tid,
+					abbrev: p.stats.abbrev,
+					season: typeof season === "number" ? season : undefined,
+				}),
 				p.age,
 				showRatings ? p.ratings.ovr : null,
 				showRatings ? p.ratings.pot : null,

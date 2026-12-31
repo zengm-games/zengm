@@ -3,9 +3,11 @@ import { SafeHtml } from "../components/SafeHtml.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { sortByStats, StatsHeader } from "./BoxScore.helpers.tsx";
-import { type MouseEvent, useState } from "react";
-import type { SortBy } from "./DataTable/index.tsx";
-import updateSortBys from "./DataTable/updateSortBys.ts";
+import { useBoxScoreSortBys } from "./useBoxScoreSortBys.ts";
+import { teamsInDisplayOrder } from "../util/boxScoreDisplayOrder.ts";
+import { isAllStarTid } from "../../common/specialGames.ts";
+import { getColAlignClass } from "../util/getColAlignClass.ts";
+import { formatBoxScoreStat } from "./BoxScoreRow.basketball.tsx";
 
 const StatsTable = ({
 	Row,
@@ -24,32 +26,6 @@ const StatsTable = ({
 	season: number;
 	t: any;
 }) => {
-	const [sortBys, setSortBys] = useState<SortBy[]>([]);
-
-	const onClick = (event: MouseEvent, i: number) => {
-		setSortBys((prevSortBys) => {
-			const newSortBys =
-				updateSortBys({
-					cols,
-					event,
-					i,
-					prevSortBys,
-				}) ?? [];
-
-			if (
-				newSortBys.length === 1 &&
-				prevSortBys.length === 1 &&
-				newSortBys[0]![0] === prevSortBys[0]![0] &&
-				newSortBys[0]![1] === "desc"
-			) {
-				// User just clicked twice on the same column. Reset sort.
-				return [];
-			}
-
-			return newSortBys;
-		});
-	};
-
 	const stats = [
 		"min",
 		"fg",
@@ -81,6 +57,9 @@ const StatsTable = ({
 			},
 		},
 	);
+	const colAlignClasses = cols.map(getColAlignClass);
+
+	const { onClick, sortBys } = useBoxScoreSortBys({ cols });
 
 	// This is used for two purposes - keeping injured/DNP at the bottom while sorting, and also sorting in general for live sim (was too hard to account for this stuff in default sort from backend)
 	const playersActiveOrPlayed = [];
@@ -126,7 +105,7 @@ const StatsTable = ({
 		);
 	}
 
-	const allStarGame = t.tid === -1 || t.tid === -2;
+	const allStarGame = isAllStarTid(t.tid);
 	const players = [...playersActiveOrPlayed, ...playersInjuredOrDNP];
 
 	return (
@@ -156,6 +135,8 @@ const StatsTable = ({
 							p={p}
 							forceUpdate={forceRowUpdate}
 							season={season}
+							colAlignClasses={colAlignClasses}
+							stats={stats}
 						/>
 					))}
 				</tbody>
@@ -164,47 +145,35 @@ const StatsTable = ({
 						<th>Total</th>
 						<th />
 						{typeof t.players[0].abbrev === "string" ? <th /> : null}
-						<th>{Number.isInteger(t.min) ? t.min : t.min.toFixed(1)}</th>
-						<th>
-							{t.fg}-{t.fga}
-						</th>
-						<th>
-							{t.tp}-{t.tpa}
-						</th>
-						<th>
-							{t.ft}-{t.fta}
-						</th>
-						<th>{t.orb}</th>
-						<th>{t.drb + t.orb}</th>
-						<th>{t.ast}</th>
-						<th>{t.tov}</th>
-						<th>{t.stl}</th>
-						<th>{t.blk}</th>
-						<th>{t.ba}</th>
-						<th>{t.pf}</th>
-						<th>{t.pts}</th>
-						<th />
-						<th />
+						{stats.map((stat, i) => {
+							let value;
+							if (stat === "min") {
+								value = Number.isInteger(t.min) ? t.min : t.min.toFixed(1);
+							} else if (stat !== "pm" && stat !== "gmsc") {
+								value = formatBoxScoreStat(t, stat);
+							}
+							return (
+								<th className={colAlignClasses[i]} key={stat}>
+									{value}
+								</th>
+							);
+						})}
 					</tr>
 					<tr>
 						<th>Percentages</th>
 						<th />
 						{typeof t.players[0].abbrev === "string" ? <th /> : null}
-						<th />
-						<th>{helpers.roundStat((100 * t.fg) / t.fga, "fgp")}%</th>
-						<th>{helpers.roundStat((100 * t.tp) / t.tpa, "tpp")}%</th>
-						<th>{helpers.roundStat((100 * t.ft) / t.fta, "ftp")}%</th>
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
-						<th />
+						{stats.map((stat, i) => {
+							let value;
+							if (stat === "fg" || stat === "tp" || stat === "ft") {
+								value = `${helpers.roundStat((100 * t[stat]) / t[`${stat}a`], `${stat}p`)}%`;
+							}
+							return (
+								<th className={colAlignClasses[i]} key={stat}>
+									{value}
+								</th>
+							);
+						})}
 					</tr>
 				</tfoot>
 			</table>
@@ -218,7 +187,7 @@ const BoxScore = ({
 	forceRowUpdate,
 }: {
 	boxScore: any;
-	Row: any;
+	Row: unknown;
 	forceRowUpdate: boolean;
 }) => {
 	// Historical games will have boxScore.won.name and boxScore.lost.name so use that for ordering, but live games
@@ -229,7 +198,7 @@ const BoxScore = ({
 
 	return (
 		<>
-			{boxScore.teams.map((t: any, i: number) => {
+			{teamsInDisplayOrder(boxScore.teams as [any, any]).map((t, i) => {
 				return (
 					<div
 						key={t.abbrev}

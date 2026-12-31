@@ -4,10 +4,13 @@ import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import { getCols } from "../../../common/getCols.ts";
 import type { View } from "../../../common/types.ts";
-import playerRetireJerseyNumberDialog from "./playerRetireJerseyNumberDialog.tsx";
+import playerRetireJerseyNumberDialog, {
+	type RetireJerseyNumberPlayer,
+} from "./playerRetireJerseyNumberDialog.tsx";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../../components/DataTable/index.tsx";
 import { styleGrid11 } from "../../components/ActionButton.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 const Players = ({
 	gmHistory,
@@ -17,8 +20,15 @@ const Players = ({
 	stats,
 	tid,
 	userTid,
-}: Pick<View<"teamHistory">, "players" | "stats" | "tid"> &
-	(
+}: Pick<View<"teamHistory">, "stats" | "tid"> & {
+	// GM History has no jersey retirement, so no retirableJerseyNumbers
+	players: (Omit<
+		View<"teamHistory">["players"][number],
+		"retirableJerseyNumbers"
+	> & {
+		retirableJerseyNumbers?: Record<string, number[]>;
+	})[];
+} & (
 		| {
 				gmHistory?: undefined;
 				godMode: boolean;
@@ -34,7 +44,12 @@ const Players = ({
 	)) => {
 	const includeRetireJerseyButton = (tid === userTid || godMode) && !gmHistory;
 
-	const retireJerseyNumber = async (p: any) => {
+	const retireJerseyNumber = async (p: RetireJerseyNumberPlayer) => {
+		// Season can only can be undefined if gmHistory is true, but then there are no jersey retirements
+		if (season === undefined) {
+			return;
+		}
+
 		let number: string | undefined;
 		const numbers = Object.keys(p.retirableJerseyNumbers);
 		if (numbers.length === 1) {
@@ -52,8 +67,7 @@ const Players = ({
 			tid,
 			info: {
 				number,
-				// Season can only can be undefined if gmHistory is true, but then there are no jersey retirements
-				seasonRetired: season!,
+				seasonRetired: season,
 				seasonTeamInfo,
 				pid: p.pid,
 				text: "",
@@ -71,6 +85,10 @@ const Players = ({
 			"Actions",
 		],
 		{
+			// On GM History this includes the team, like "2027 ATL"
+			"Last Season": {
+				align: "left",
+			},
 			Titles: {
 				titleReact: <span className="ring" />,
 			},
@@ -80,15 +98,17 @@ const Players = ({
 		cols.pop();
 	}
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
+		const { retirableJerseyNumbers } = p;
+
 		const canRetireJerseyNumber =
-			!!p.retirableJerseyNumbers &&
-			Object.keys(p.retirableJerseyNumbers).length > 0 &&
+			!!retirableJerseyNumbers &&
+			Object.keys(retirableJerseyNumbers).length > 0 &&
 			p.tid !== tid;
 
 		const hasMultipleNumbers =
-			!!p.retirableJerseyNumbers &&
-			Object.keys(p.retirableJerseyNumbers).length > 1;
+			!!retirableJerseyNumbers &&
+			Object.keys(retirableJerseyNumbers).length > 1;
 
 		return {
 			key: p.pid,
@@ -115,24 +135,30 @@ const Players = ({
 				...(includeRetireJerseyButton
 					? [
 							// d-inline-grid stuff is from https://x.com/wesbos/status/1834242925401694490
-							<button
-								className="btn btn-light-bordered btn-xs d-inline-grid text-start"
-								disabled={!canRetireJerseyNumber}
-								onClick={() => retireJerseyNumber(p)}
-							>
-								<span
-									style={styleGrid11}
-									className={hasMultipleNumbers ? "opacity-0" : "opacity-100"}
+							wrappedActionCell(
+								<button
+									className="btn btn-light-bordered btn-xs d-inline-grid text-start"
+									disabled={!canRetireJerseyNumber}
+									onClick={() => {
+										if (retirableJerseyNumbers) {
+											retireJerseyNumber({ ...p, retirableJerseyNumbers });
+										}
+									}}
 								>
-									Retire jersey
-								</span>
-								<span
-									style={styleGrid11}
-									className={hasMultipleNumbers ? "opacity-100" : "opacity-0"}
-								>
-									Retire jersey...
-								</span>
-							</button>,
+									<span
+										style={styleGrid11}
+										className={hasMultipleNumbers ? "opacity-0" : "opacity-100"}
+									>
+										Retire jersey
+									</span>
+									<span
+										style={styleGrid11}
+										className={hasMultipleNumbers ? "opacity-100" : "opacity-0"}
+									>
+										Retire jersey...
+									</span>
+								</button>,
+							),
 						]
 					: []),
 			],

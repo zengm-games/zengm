@@ -19,7 +19,7 @@ const persistedAwardsToAwardSetting = (persistedAwards: Awards) => {
 
 	const awards: GameAttributesLeague["awards"] = [];
 
-	const seenShortNames = new Set();
+	const seenShortNames = new Set<string>();
 
 	for (const persistedAward of persistedAwards.awards) {
 		// Store statOverrides first before ignoring repeated ones, so semifinals MVP statOverrides get saved for both awards
@@ -64,7 +64,7 @@ const persistedAwardsToAwardSetting = (persistedAwards: Awards) => {
 };
 
 const getAwards = async (season: number) => {
-	const persistedAwards = await idb.getCopy.awards({ season });
+	const persistedAwards = await idb.merged.awards.get(season);
 
 	let awards;
 	let statOverridesByMatchup;
@@ -92,7 +92,7 @@ export const awardCandidateStats: Partial<
 		sp: ["w", "l", "era", "ip", "war"],
 		rp: ["sv", "era", "ip", "war"],
 		offense: ["pa", "hr", "ba", "ops", "war"],
-		defense: ["pa", "hr", "ba", "ops", "war"], // Showing actualy defensive stats would be annoying because arrays
+		defense: ["pa", "hr", "ba", "ops", "war"], // Showing actually defensive stats would be annoying because arrays
 	},
 	basketball: {
 		offense: ["pts", "trb", "ast", "per"],

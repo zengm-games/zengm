@@ -8,7 +8,8 @@ import { WEBSITE_ROOT } from "../../common/constants.ts";
 import { logEvent, toUI } from "../util/index.ts";
 
 // If duplicate message is sent multiple times in a row (like IndexedDB transaction abort with many open requests), only show one
-const debounceMessagesStore = new Map<string, number>();
+// ReturnType rather than number because bbgm-rosters type checks this with Node types
+const debounceMessagesStore = new Map<string, ReturnType<typeof setTimeout>>();
 const stopBecauseDebounce = (text: string) => {
 	const timeoutID = debounceMessagesStore.get(text);
 	if (timeoutID === undefined) {
@@ -44,7 +45,7 @@ const connectIndexedDB = async <DBTypes>({
 	}) => Promise<void>;
 }) => {
 	const db = await openDB<DBTypes>(name, version, {
-		async upgrade(db, oldVersion, newVerison, transaction) {
+		async upgrade(db, oldVersion, newVersion, transaction) {
 			try {
 				if (oldVersion === 0) {
 					create(db);

@@ -5,7 +5,7 @@ import {
 	DEFAULT_STADIUM_CAPACITY,
 } from "./constants.ts";
 import { registerGlobal } from "./registerGlobal.ts";
-import { bySport, isSport } from "./sportFunctions.ts";
+import { bySport } from "./sportFunctions.ts";
 import {
 	type AwardSettingIndividual,
 	type AwardSettingTeam,
@@ -42,6 +42,7 @@ export const gameAttributesKeysGameState: GameAttributeKey[] = [
 	"autoRelocate",
 	"autoExpand",
 	"tradeProposalsSeed",
+	"numProgRerolls",
 ];
 export const gameAttributesKeysTeams: GameAttributeKey[] = ["confs", "divs"];
 export const gameAttributesCache: GameAttributeKey[] = [
@@ -69,6 +70,8 @@ const gameAttributesKeysSportSpecific = {
 		"contactFactor",
 		"hitFactor",
 		"errorFactor",
+		"ghostRunner",
+		"ghostRunnerPlayoffs",
 	]),
 	basketball: new Set<GameAttributeKey>([
 		"threePointers",
@@ -272,7 +275,7 @@ export const defaultAwards = {
 		hockey: {
 			shortName: "PMVP",
 			name: "Playoff MVP",
-			formula: "pts / 25 + ps - 0.225 * gps",
+			formula: "(pts / 25 + ps - 0.225 * gps) * (1 + 0.25 * won)",
 			showStats: "overall",
 			statRange: "playoffs",
 		},
@@ -485,6 +488,7 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 	phase: 0,
 	nextPhase: undefined, // Used only for fantasy draft
 	playerBioInfo: undefined,
+	jerseyNumbers: undefined,
 	injuries: undefined,
 	tragicDeaths: undefined,
 	daysLeft: 0, // Used only for free agency
@@ -683,6 +687,8 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 	twoPointConversions: true,
 	footballOvertime: "bothPossess",
 	footballOvertimePlayoffs: "bothPossess",
+	ghostRunner: 10,
+	ghostRunnerPlayoffs: null,
 
 	// These are only for ZGMH, but for TypeScript define them here
 	hitFactor: 1,
@@ -710,6 +716,9 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 
 	neutralSite: "never",
 	tradeProposalsSeed: 0,
+
+	// Number of times progs were rerolled or cleared in God Mode (bulk or single player both count as 1), so multiplayer leagues can see if it's been done
+	numProgRerolls: 0,
 	rpdPot: true,
 	saveOldBoxScores: {
 		pastSeasons: 2,
@@ -737,7 +746,7 @@ export const defaultGameAttributes: GameAttributesLeagueWithHistory = {
 
 // Extra condition for NODE_ENV is because we use this export only in tests, so we don't want it in the basketball bundle!
 export const footballOverrides: Partial<GameAttributesLeagueWithHistory> =
-	__NODE_ENV === "test" || isSport("football")
+	__NODE_ENV === "test" || __SPORT === "football"
 		? {
 				numGames: wrapFromStart(17),
 				numGamesDiv: 6,
@@ -804,7 +813,7 @@ export const footballOverrides: Partial<GameAttributesLeagueWithHistory> =
 		: {};
 
 export const hockeyOverrides: Partial<GameAttributesLeagueWithHistory> =
-	__NODE_ENV === "test" || isSport("hockey")
+	__NODE_ENV === "test" || __SPORT === "hockey"
 		? {
 				numGames: wrapFromStart(84),
 				numGamesDiv: 28,
@@ -854,7 +863,7 @@ export const hockeyOverrides: Partial<GameAttributesLeagueWithHistory> =
 
 // Extra condition for NODE_ENV is because we use this export only in tests, so we don't want it in the basketball bundle!
 export const baseballOverrides: Partial<GameAttributesLeagueWithHistory> =
-	__NODE_ENV === "test" || isSport("baseball")
+	__NODE_ENV === "test" || __SPORT === "baseball"
 		? {
 				numGames: wrapFromStart(162),
 				numGamesDiv: 76,
@@ -899,11 +908,11 @@ export const baseballOverrides: Partial<GameAttributesLeagueWithHistory> =
 			}
 		: {};
 
-if (isSport("football")) {
+if (__SPORT === "football") {
 	Object.assign(defaultGameAttributes, footballOverrides);
-} else if (isSport("hockey")) {
+} else if (__SPORT === "hockey") {
 	Object.assign(defaultGameAttributes, hockeyOverrides);
-} else if (isSport("baseball")) {
+} else if (__SPORT === "baseball") {
 	Object.assign(defaultGameAttributes, baseballOverrides);
 }
 

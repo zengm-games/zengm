@@ -1,25 +1,17 @@
-import type { Player, PlayerStats, Team } from "../../../common/types.ts";
+import type { Player, Team } from "../../../common/types.ts";
 import { maxBy, orderBy } from "../../../common/utils.ts";
 import { idb } from "../../db/index.ts";
-import { g, local, logEvent, helpers } from "../../util/index.ts";
+import { g, logEvent, helpers } from "../../util/index.ts";
+import { userControlsTeam } from "../../util/userControlsTeam.ts";
 
 // Higher in basketball, because real player leagues have a lot
 const MAX_RETIRED_JERSEY_NUMBERS_PER_AI_TEAM = 30;
 
-export const getValueStatsRow = (ps: any) => {
-	let value = 0;
-	if (typeof ps.dws === "number") {
-		value += ps.dws;
-	}
-
-	if (typeof ps.ows === "number") {
-		value += ps.ows;
-	}
-
-	if (typeof ps.ewa === "number") {
-		value += ps.ewa;
-	}
-	value /= 2;
+// Just the stats used here, so this works with a row from p.stats or a processed stats row. Missing stats (like in historical data, or a custom league file) are treated as 0
+export const getValueStatsRow = (
+	ps: Partial<Record<"dws" | "ows" | "ewa", number>>,
+) => {
+	const value = ((ps.dws ?? 0) + (ps.ows ?? 0) + (ps.ewa ?? 0)) / 2;
 
 	if (Number.isNaN(value)) {
 		// Could happen in a custom league file with missing stats
@@ -36,7 +28,18 @@ export const getBestPos = (
 			pos: string;
 			season: number;
 		}[];
-		stats: PlayerStats[];
+		// tid is only needed if the tid parameter is defined. The rest are value stats for each sport
+		stats: {
+			season: number;
+			tid?: number;
+			war?: number;
+			ewa?: number;
+			av?: number;
+			ps?: number;
+			ops?: number;
+			dps?: number;
+			gps?: number;
+		}[];
 	},
 	tid: number | undefined,
 ): string => {
@@ -51,7 +54,7 @@ export const getBestPos = (
 	const posByEWA: Record<string, number> = {};
 	for (const ps of p.stats) {
 		if (ps.tid === tid || tid === undefined) {
-			const ewa = ps.ewa;
+			const ewa = ps.ewa ?? 0;
 			const pos = posBySeason[ps.season];
 			if (pos !== undefined) {
 				//console.log(ps.pos, ps)
@@ -224,11 +227,7 @@ const checkJerseyNumberRetirement = async (p: Player) => {
 		}
 
 		// Only for AI teams!
-		if (
-			g.get("userTids").includes(tid) &&
-			!local.autoPlayUntil &&
-			!g.get("spectator")
-		) {
+		if (userControlsTeam(tid)) {
 			continue;
 		}
 

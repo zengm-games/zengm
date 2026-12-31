@@ -7,17 +7,18 @@ import { useLocal } from "../util/local.ts";
 import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
 import { wrappedDraftAbbrev } from "../components/DraftAbbrev.tsx";
-import { SkillsBlock } from "../components/SkillsBlock.tsx";
-import { PlusMinus } from "../components/PlusMinus.tsx";
+import { wrappedSkillsBlock } from "../components/SkillsBlock.tsx";
+import { wrappedPlusMinus } from "../components/PlusMinus.tsx";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 const DraftTeamHistory = ({
-	abbrev,
 	players,
 	stats,
-	tid,
+	team,
 }: View<"draftTeamHistory">) => {
 	const { challengeNoRatings, draftType, teamInfoCache, userTid } = useLocal([
 		"challengeNoRatings",
@@ -30,8 +31,16 @@ const DraftTeamHistory = ({
 
 	useTitleBar({
 		title: noDraft ? "Prospects Team History" : "Draft Team History",
-		dropdownView: "draft_team_history",
-		dropdownFields: { teamsAndYours: abbrev },
+		dropdown: {
+			fields: [
+				{
+					key: "team",
+					options: { type: "teams", yourTeams: true },
+					value: team,
+				},
+			],
+			view: "draftTeamHistory",
+		},
 	});
 
 	const superCols = [
@@ -82,7 +91,7 @@ const DraftTeamHistory = ({
 		...stats.map((stat) => `stat:${stat}`),
 	]);
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		const showRatings = !challengeNoRatings || p.currentTid === PLAYER.RETIRED;
 
 		return {
@@ -94,19 +103,26 @@ const DraftTeamHistory = ({
 				playoffs: "regularSeason",
 			},
 			data: [
-				<a href={helpers.leagueUrl(["draft_history", p.draft.year])}>
-					{p.draft.year}
-				</a>,
+				wrappedLink(
+					helpers.leagueUrl(["draft_history", p.draft.year]),
+					p.draft.year,
+				),
 				`${p.draft.round}-${p.draft.pick}`,
 				p.preLotteryRank,
-				p.lotteryChange !== undefined ? (
-					<PlusMinus decimalPlaces={0}>{p.lotteryChange}</PlusMinus>
-				) : undefined,
-				p.lotteryProb !== undefined ? (
-					<a href={helpers.leagueUrl(["draft_lottery", p.draft.year])}>
-						{(p.lotteryProb * 100).toFixed(1)}%
-					</a>
-				) : undefined,
+				p.lotteryChange !== undefined
+					? wrappedPlusMinus(p.lotteryChange, 0)
+					: undefined,
+				p.lotteryProb !== undefined
+					? {
+							value: (
+								<a href={helpers.leagueUrl(["draft_lottery", p.draft.year])}>
+									{(p.lotteryProb * 100).toFixed(1)}%
+								</a>
+							),
+							searchValue: `${(p.lotteryProb * 100).toFixed(1)}%`,
+							sortValue: p.lotteryProb,
+						}
+					: undefined,
 				wrappedPlayerNameLabels({
 					awards: p.awards,
 					jerseyNumber: p.jerseyNumber,
@@ -129,29 +145,25 @@ const DraftTeamHistory = ({
 				p.draft.age,
 				showRatings ? p.draft.ovr : null,
 				showRatings ? p.draft.pot : null,
-				<span className="skills-alone">
-					<SkillsBlock skills={p.draft.skills} />
-				</span>,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.currentAbbrev}_${p.currentTid}`,
-					])}
-				>
-					{p.currentAbbrev}
-				</a>,
+				wrappedSkillsBlock({
+					className: "skills-alone",
+					skills: p.draft.skills,
+				}),
+				wrappedTeamAbbrevLink({
+					tid: p.currentTid,
+					abbrev: p.currentAbbrev,
+				}),
 				wrappedAgeAtDeath(p.currentAge, p.ageAtDeath),
 				showRatings ? p.currentOvr : null,
 				showRatings ? p.currentPot : null,
-				<span className="skills-alone">
-					<SkillsBlock skills={p.currentSkills} />
-				</span>,
+				wrappedSkillsBlock({
+					className: "skills-alone",
+					skills: p.currentSkills,
+				}),
 				p.peakAge,
 				showRatings ? p.peakOvr : null,
 				showRatings ? p.peakPot : null,
-				<span className="skills-alone">
-					<SkillsBlock skills={p.peakSkills} />
-				</span>,
+				wrappedSkillsBlock({ className: "skills-alone", skills: p.peakSkills }),
 				...stats.map((stat) => helpers.roundStat(p.careerStats[stat], stat)),
 			],
 			classNames: {
@@ -166,9 +178,8 @@ const DraftTeamHistory = ({
 			<MoreLinks
 				type="draft"
 				page="draft_team_history"
-				abbrev={abbrev}
 				draftType={draftType}
-				tid={tid}
+				tid={typeof team === "number" ? team : undefined}
 			/>
 
 			<p>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { Dropdown } from "react-bootstrap";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
@@ -6,13 +6,12 @@ import clsx from "clsx";
 import {
 	type Defaults,
 	formatPlayerBioInfoState,
-	isInvalidNumber,
 	type PageInfo,
 	parseAndValidate,
 	type PlayerBioInfoState,
 	prune,
 } from "./PlayerBioInfo.tsx";
-import PlayerBioInfoSortButton from "./PlayerBioInfoSortButton.tsx";
+import { SortButton } from "./SortButton.tsx";
 import { HelpPopover } from "../../components/HelpPopover.tsx";
 import { Modal } from "../../components/Modal.tsx";
 import { orderBy } from "../../../common/utils.ts";
@@ -23,35 +22,11 @@ import {
 import { downloadFile } from "../../util/downloadFile.ts";
 import { CountryFlag } from "../../components/CountryFlag.tsx";
 import { ImportFileButton } from "../../components/ImportFileButton.tsx";
-
-export const smallColStyle = {
-	marginLeft: 10,
-	width: 81,
-};
-
-export const PlayerBioInfoRowButton = ({
-	className,
-	onClick,
-	title,
-	icon,
-}: {
-	className: string;
-	onClick: () => void;
-	title: string;
-	icon: string;
-}) => {
-	return (
-		<button
-			className={`${className} btn btn-link ps-2 pe-0 py-0 border-0`}
-			onClick={onClick}
-			style={{ fontSize: 20, marginTop: 10 }}
-			title={title}
-			type="button"
-		>
-			<span className={`glyphicon ${icon}`} />
-		</button>
-	);
-};
+import {
+	isInvalidWeight,
+	RowButton,
+	smallColStyle,
+} from "./WeightedRowsEditor.tsx";
 
 const ImportButton = ({
 	defaults,
@@ -148,6 +123,8 @@ const Controls = ({
 	position: "top" | "bottom";
 	setInfoState: SetInfoState;
 }) => {
+	const id = useId();
+
 	const [importErrorMessage, setImportErrorMessage] = useState<
 		string | undefined
 	>();
@@ -181,7 +158,7 @@ const Controls = ({
 						<Dropdown.Toggle
 							className="btn-light-bordered btn-light-bordered-group-left"
 							variant="foo"
-							id="dropdown-countries-add"
+							id={`${id}-add`}
 						>
 							Add
 						</Dropdown.Toggle>
@@ -233,7 +210,7 @@ const Controls = ({
 						<Dropdown.Toggle
 							className="btn-light-bordered btn-light-bordered-group-left btn-light-bordered-group-right"
 							variant="foo"
-							id="dropdown-countries-reset"
+							id={`${id}-reset`}
 						>
 							Reset
 						</Dropdown.Toggle>
@@ -269,12 +246,14 @@ const Controls = ({
 									}));
 								}}
 							>
-								Set all frequencies to 1
+								Set all weights to 1
 							</Dropdown.Item>
 						</Dropdown.Menu>
 					</Dropdown>
-					<PlayerBioInfoSortButton
-						type="countries"
+					<SortButton
+						nameField="country"
+						nameLabel="Country"
+						storageKey="countries"
 						onClick={(field, direction) => {
 							let countries: (typeof infoState)["countries"];
 							if (field === "country") {
@@ -336,9 +315,15 @@ export const CountriesEditor = ({
 }: {
 	defaults: Defaults;
 	defaultsState: PlayerBioInfoState;
-	handleCancel: any;
-	handleChange: any;
-	handleSave: any;
+	handleCancel: () => void;
+	handleChange: (
+		key: "country" | "frequency",
+		i: number,
+	) => (event: ChangeEvent<HTMLInputElement>) => void;
+	handleSave: (event: {
+		preventDefault: () => void;
+		stopPropagation: () => void;
+	}) => void;
 	onSetDefault: (
 		type: "colleges" | "flag" | "names" | "races",
 		i: number,
@@ -375,8 +360,8 @@ export const CountriesEditor = ({
 				</p>
 				<p>
 					The probability of a new player being from a certain country being
-					selected is its "frequency" value divided by the sum of all
-					frequencies. Names, colleges, and races work the same way.
+					selected is its "weight" value divided by the sum of all weights.
+					Names, colleges, and races work the same way.
 				</p>
 
 				<div className="mb-3">
@@ -417,7 +402,7 @@ export const CountriesEditor = ({
 						<input type="submit" className="d-none" />
 						<div className="d-flex fw-bold" style={{ marginRight: 78 }}>
 							<div className="flex-grow-1">Country</div>
-							<div style={smallColStyle}>Frequency</div>
+							<div style={smallColStyle}>Weight</div>
 							<div style={smallColStyle}>Names</div>
 							<div style={smallColStyle}>Colleges</div>
 							<div style={smallColStyle}>Races</div>
@@ -438,7 +423,7 @@ export const CountriesEditor = ({
 										<input
 											type="text"
 											className={clsx("form-control", {
-												"is-invalid": isInvalidNumber(
+												"is-invalid": isInvalidWeight(
 													helpers.localeParseFloat(country.frequency),
 												),
 											})}
@@ -545,7 +530,7 @@ export const CountriesEditor = ({
 										style={{ marginTop: 10 }}
 									/>
 								</div>
-								<PlayerBioInfoRowButton
+								<RowButton
 									className="text-reset"
 									onClick={() => {
 										setInfoState((data) => {
@@ -567,7 +552,7 @@ export const CountriesEditor = ({
 									title="Clone"
 									icon="glyphicon-plus"
 								/>
-								<PlayerBioInfoRowButton
+								<RowButton
 									className="text-danger"
 									onClick={() => {
 										setInfoState((data) => ({

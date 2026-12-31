@@ -50,7 +50,8 @@ export const NewsBlock = ({
 			teamName = (
 				<>
 					{teamInfo.imgURL || teamInfo.imgURLSmall ? (
-						<a href={rosterURL} className="p-1">
+						// Hidden from screen readers and keyboard navigation because it duplicates the team name link next to it
+						<a href={rosterURL} className="p-1" aria-hidden tabIndex={-1}>
 							<img
 								src={teamInfo.imgURLSmall ?? teamInfo.imgURL}
 								alt=""
@@ -83,7 +84,7 @@ export const NewsBlock = ({
 					{teamInfo.imgURL || teamInfo.imgURLSmall ? (
 						<img
 							src={teamInfo.imgURLSmall ?? teamInfo.imgURL}
-							alt=""
+							alt={teamInfo.region}
 							style={logoStyle}
 						/>
 					) : (

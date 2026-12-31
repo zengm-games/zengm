@@ -28,3 +28,19 @@ export const StatWithChange = ({
 		</>
 	);
 };
+
+export const wrappedStatWithChange = (
+	value: number,
+	change: number,
+	stat: string,
+) => {
+	return {
+		value: (
+			<StatWithChange change={change} stat={stat}>
+				{value}
+			</StatWithChange>
+		),
+		sortValue: value,
+		searchValue: helpers.roundStat(value, stat),
+	};
+};

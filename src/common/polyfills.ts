@@ -1,31 +1,5 @@
 // Comments indicate where I'd have to bump minimum supported browser versions to get rid of these.
 
-// Chrome 92
-// https://github.com/tc39/proposal-relative-indexing-method#polyfill
-if (!Array.prototype.at) {
-	for (const C of [Array, String]) {
-		Object.defineProperty(C.prototype, "at", {
-			value(this: any, n: number) {
-				// ToInteger() abstract op
-				n = Math.trunc(n) || 0;
-				// Allow negative indexing from the end
-				if (n < 0) {
-					n += this.length;
-				}
-				// OOB access is guaranteed to return undefined
-				if (n < 0 || n >= this.length) {
-					return undefined;
-				}
-				// Otherwise, this is just normal property access
-				return this[n];
-			},
-			writable: true,
-			enumerable: false,
-			configurable: true,
-		});
-	}
-}
-
 // Chrome 97
 if (!Array.prototype.findLast) {
 	Object.defineProperty(Array.prototype, "findLast", {
@@ -41,15 +15,15 @@ if (!Array.prototype.findLast) {
 		writable: true,
 	});
 }
-
-// Chrome 93
-if (!Object.hasOwn) {
-	Object.defineProperty(Object, "hasOwn", {
-		value: (object: object, property: PropertyKey) => {
-			if (object === null || object === undefined) {
-				throw new TypeError("Cannot convert undefined or null to object");
+if (!Array.prototype.findLastIndex) {
+	Object.defineProperty(Array.prototype, "findLastIndex", {
+		value(cb: any) {
+			for (let i = this.length - 1; i >= 0; i--) {
+				if (cb(this[i])) {
+					return i;
+				}
 			}
-			return Object.prototype.hasOwnProperty.call(Object(object), property);
+			return -1;
 		},
 		configurable: true,
 		enumerable: false,
@@ -220,22 +194,7 @@ if (!Array.prototype.toSorted) {
 	});
 }
 
-// Chrome ?, Firefox 148, Safari ?
-type IterValue<T> =
-	T extends Iterable<infer U> ? U : T extends Iterator<infer U> ? U : never;
-type ZipValues<T extends readonly unknown[]> = {
-	[K in keyof T]: IterValue<T[K]>;
-};
-declare global {
-	interface IteratorConstructor {
-		zip<const T extends readonly Iterable<unknown>[]>(
-			iterables: T,
-			options?: {
-				mode: "shortest" | "strict";
-			},
-		): IterableIterator<ZipValues<T>>;
-	}
-}
+// Chrome 153, Firefox 148, Safari ?
 if (
 	typeof Iterator === "undefined" ||
 	Iterator === undefined ||
@@ -244,8 +203,15 @@ if (
 	(globalThis as any).Iterator = {};
 }
 if (!Iterator.zip) {
-	Iterator.zip = (iterables, options) => {
+	// Only supports arrays of iterables, and not mode "longest"
+	const zip = (
+		iterables: readonly Iterable<unknown>[],
+		options?: { mode?: "shortest" | "strict" | "longest" },
+	) => {
 		const mode = options?.mode ?? "shortest";
+		if (mode === "longest") {
+			throw new Error('Iterator.zip polyfill does not support mode "longest"');
+		}
 		const iters = iterables.map((iterable) => iterable[Symbol.iterator]());
 
 		if (iters.length === 0) {
@@ -333,6 +299,7 @@ if (!Iterator.zip) {
 			},
 		} as any;
 	};
+	Iterator.zip = zip as typeof Iterator.zip;
 }
 
 // Chrome 110, Safari 16
@@ -361,5 +328,17 @@ if (!Promise.withResolvers) {
 		});
 
 		return { promise, resolve, reject };
+	};
+}
+
+// Chrome 147, Firefox 137, Safari 26.2
+if (!Math.sumPrecise) {
+	// Not actually precise, just a basic sum
+	Math.sumPrecise = (items) => {
+		let total = 0;
+		for (const value of items) {
+			total += value;
+		}
+		return total;
 	};
 }

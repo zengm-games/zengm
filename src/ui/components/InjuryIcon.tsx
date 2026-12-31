@@ -3,6 +3,14 @@ import { OverlayTrigger, Tooltip } from "react-bootstrap";
 import { timeBetweenGames } from "../../common/timeBetweenGames.ts";
 import type { PlayerInjury } from "../../common/types.ts";
 
+export const showsInjuryIcon = (injury: PlayerInjury) => {
+	return (
+		injury.gamesRemaining === -1 ||
+		injury.gamesRemaining > 0 ||
+		injury.type !== "Healthy"
+	);
+};
+
 export const InjuryIcon = ({
 	className = "",
 	injury,
@@ -14,7 +22,7 @@ export const InjuryIcon = ({
 }) => {
 	const tooltipId = useId();
 
-	if (injury === undefined) {
+	if (injury === undefined || !showsInjuryIcon(injury)) {
 		return null;
 	}
 
@@ -27,7 +35,7 @@ export const InjuryIcon = ({
 			title: injury.type,
 			text: "+",
 		};
-	} else if (injury.gamesRemaining > 0 || injury.type !== "Healthy") {
+	} else {
 		let title = `${injury.type}, out ${
 			injury.gamesRemaining
 		} more ${timeBetweenGames(injury.gamesRemaining)}`;
@@ -41,18 +49,14 @@ export const InjuryIcon = ({
 		};
 	}
 
-	if (info) {
-		return (
-			<OverlayTrigger
-				trigger={["hover", "focus", "click"]}
-				overlay={<Tooltip id={tooltipId}>{info.title}</Tooltip>}
-			>
-				<span className={`badge bg-${colorClass} badge-injury ${className}`}>
-					{info.text}
-				</span>
-			</OverlayTrigger>
-		);
-	}
-
-	return null;
+	return (
+		<OverlayTrigger
+			trigger={["hover", "focus", "click"]}
+			overlay={<Tooltip id={tooltipId}>{info.title}</Tooltip>}
+		>
+			<span className={`badge bg-${colorClass} badge-injury ${className}`}>
+				{info.text}
+			</span>
+		</OverlayTrigger>
+	);
 };

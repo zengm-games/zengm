@@ -6,7 +6,10 @@ import {
 	REAL_PLAYERS_INFO,
 	WEBSITE_PLAY,
 } from "../../common/constants.ts";
-import { DataTable } from "../components/DataTable/index.tsx";
+import {
+	DataTable,
+	type DataTableRow,
+} from "../components/DataTable/index.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { showNotification } from "../util/showNotification.ts";
 import { toWorker } from "../util/toWorker.ts";
@@ -17,6 +20,9 @@ import { TeamLogoInline } from "../components/TeamLogoInline.tsx";
 import { confirm } from "../util/confirm.tsx";
 import { bySport } from "../../common/sportFunctions.ts";
 import { relativeTime } from "../util/relativeTime.ts";
+import { helpers } from "../util/helpers.ts";
+import type { BulkAction } from "../components/DataTable/BulkActions.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 // Re-rendering caused this to run multiple times after "Play" click, even with useRef or useMemo
 const randomOtherSport = bySport({
@@ -143,6 +149,8 @@ const Star = ({ lid, starred }: { lid: number; starred?: boolean }) => {
 				className="btn btn-link p-0 border-0"
 				onClick={toggle}
 				style={glyphiconStyle}
+				title="Unstar"
+				aria-label="Unstar"
 			>
 				<span className="glyphicon glyphicon-star p-1 text-primary" />
 			</button>
@@ -155,6 +163,7 @@ const Star = ({ lid, starred }: { lid: number; starred?: boolean }) => {
 			onClick={toggle}
 			style={glyphiconStyle}
 			title="Star"
+			aria-label="Star"
 		>
 			<span className="glyphicon glyphicon-star-empty p-1 text-body-secondary" />
 		</button>
@@ -228,7 +237,7 @@ const Dashboard = ({ leagues }: View<"dashboard">) => {
 		},
 	);
 
-	const rows = leagues.map((league) => {
+	const rows: DataTableRow<"league">[] = leagues.map((league) => {
 		const disabled =
 			deletingLID !== undefined ||
 			loadingLID !== undefined ||
@@ -236,21 +245,33 @@ const Dashboard = ({ leagues }: View<"dashboard">) => {
 		const throbbing = loadingLID === league.lid;
 		return {
 			key: league.lid,
+			metadata: {
+				type: "league",
+				lid: league.lid,
+			},
 			data: [
-				<PlayButton
-					lid={league.lid}
-					disabled={disabled}
-					throbbing={throbbing}
-					onClick={() => setLoadingLID(league.lid)}
-				/>,
-				<LeagueName
-					lid={league.lid}
-					starred={league.starred}
-					disabled={disabled}
-					onClick={() => setLoadingLID(league.lid)}
-				>
-					{league.name}
-				</LeagueName>,
+				wrappedActionCell(
+					<PlayButton
+						lid={league.lid}
+						disabled={disabled}
+						throbbing={throbbing}
+						onClick={() => setLoadingLID(league.lid)}
+					/>,
+				),
+				{
+					value: (
+						<LeagueName
+							lid={league.lid}
+							starred={league.starred}
+							disabled={disabled}
+							onClick={() => setLoadingLID(league.lid)}
+						>
+							{league.name}
+						</LeagueName>
+					),
+					searchValue: league.name,
+					sortValue: league.name,
+				},
 				{
 					value: (
 						<div className="d-flex align-items-center">
@@ -264,6 +285,7 @@ const Dashboard = ({ leagues }: View<"dashboard">) => {
 							</div>
 						</div>
 					),
+					searchValue: `${league.teamRegion} ${league.teamName}`,
 					sortValue: `${league.teamRegion} ${league.teamName}`,
 					classNames: "py-0",
 				},
@@ -292,110 +314,144 @@ const Dashboard = ({ leagues }: View<"dashboard">) => {
 							: 0,
 					value: <Ago date={league.lastPlayed} />,
 				},
-				<Dropdown
-					style={dropdownStyle}
-					className={window.mobile ? "dropdown-mobile" : undefined}
-				>
-					<Dropdown.Toggle
-						bsPrefix="no-caret"
-						id={`dashboard-actions-${league.lid}`}
-						style={glyphiconStyle}
-						title="Actions"
-						variant="link"
-						className="p-0 border-0"
+				wrappedActionCell(
+					<Dropdown
+						style={dropdownStyle}
+						className={window.mobile ? "dropdown-mobile" : undefined}
 					>
-						<span className="glyphicon glyphicon-option-vertical text-body-secondary p-2" />
-					</Dropdown.Toggle>
-					{!disabled ? (
-						<Dropdown.Menu>
-							<Dropdown.Item href={`/new_league/${league.lid}`}>
-								Import
-							</Dropdown.Item>
-							<Dropdown.Item
-								href={`/l/${league.lid}/export_league`}
-								onClick={() => setLoadingLID(league.lid)}
-							>
-								Export
-							</Dropdown.Item>
-							<Dropdown.Item
-								onClick={async () => {
-									const newName = await confirm("League name:", {
-										defaultValue: league.name,
-										okText: "Rename league",
-									});
+						<Dropdown.Toggle
+							bsPrefix="no-caret"
+							id={`dashboard-actions-${league.lid}`}
+							style={glyphiconStyle}
+							title="Actions"
+							aria-label="Actions"
+							variant="link"
+							className="p-0 border-0"
+						>
+							<span className="glyphicon glyphicon-option-vertical text-body-secondary p-2" />
+						</Dropdown.Toggle>
+						{!disabled ? (
+							<Dropdown.Menu>
+								<Dropdown.Item href={`/new_league/${league.lid}`}>
+									Import
+								</Dropdown.Item>
+								<Dropdown.Item
+									href={`/l/${league.lid}/export_league`}
+									onClick={() => setLoadingLID(league.lid)}
+								>
+									Export
+								</Dropdown.Item>
+								<Dropdown.Item
+									onClick={async () => {
+										const newName = await confirm("League name:", {
+											defaultValue: league.name,
+											okText: "Rename league",
+										});
 
-									if (typeof newName === "string") {
-										await toWorker("main", "updateLeague", {
-											lid: league.lid,
-											obj: {
-												name: newName,
+										if (typeof newName === "string") {
+											await toWorker("main", "updateLeague", {
+												lid: league.lid,
+												obj: {
+													name: newName,
+												},
+											});
+										}
+									}}
+								>
+									Rename
+								</Dropdown.Item>
+								<Dropdown.Item
+									onClick={async () => {
+										try {
+											showNotification({
+												type: "info",
+												text: `Cloning league "${league.name}". This may take a little while if it's a large league.`,
+											});
+
+											setCloningLID(league.lid);
+											const name = await toWorker(
+												"main",
+												"cloneLeague",
+												league.lid,
+											);
+											setCloningLID(undefined);
+
+											showNotification({
+												type: "info",
+												text: `Clone complete! Your new league is named "${name}".`,
+											});
+										} catch (error) {
+											showNotification({
+												type: "error",
+												text: error.message,
+											});
+										}
+									}}
+								>
+									Clone
+								</Dropdown.Item>
+								<Dropdown.Item
+									onClick={async () => {
+										const proceed = await confirm(
+											`Are you sure you want to delete "${league.name}"? You will permanently lose any record of all seasons, players, and games from this league.`,
+											{
+												okText: "Delete league",
 											},
-										});
-									}
-								}}
-							>
-								Rename
-							</Dropdown.Item>
-							<Dropdown.Item
-								onClick={async () => {
-									try {
-										showNotification({
-											type: "info",
-											text: `Cloning league "${league.name}". This may take a little while if it's a large league.`,
-										});
-
-										setCloningLID(league.lid);
-										const name = await toWorker(
-											"main",
-											"cloneLeague",
-											league.lid,
 										);
-										setCloningLID(undefined);
 
-										showNotification({
-											type: "info",
-											text: `Clone complete! Your new league is named "${name}".`,
-										});
-									} catch (error) {
-										showNotification({
-											type: "error",
-											text: error.message,
-										});
-									}
-								}}
-							>
-								Clone
-							</Dropdown.Item>
-							<Dropdown.Item
-								onClick={async () => {
-									const proceed = await confirm(
-										`Are you absolutely sure you want to delete "${league.name}"? You will permanently lose any record of all seasons, players, and games from this league.`,
-										{
-											okText: "Delete League",
-										},
-									);
-
-									if (proceed) {
-										setDeletingLID(league.lid);
-										await toWorker("main", "removeLeague", league.lid);
-										setDeletingLID(undefined);
-									}
-								}}
-							>
-								Delete
-							</Dropdown.Item>
-						</Dropdown.Menu>
-					) : null}
-				</Dropdown>,
+										if (proceed) {
+											setDeletingLID(league.lid);
+											await toWorker("main", "removeLeague", league.lid);
+											setDeletingLID(undefined);
+										}
+									}}
+								>
+									Delete
+								</Dropdown.Item>
+							</Dropdown.Menu>
+						) : null}
+					</Dropdown>,
+				),
 			],
 		};
 	});
 
 	const pagination = rows.length > 100;
 
+	const extraBulkActions: BulkAction<"league">[] = [
+		{
+			onClick: async (selectedRows) => {
+				const lids = Array.from(selectedRows.map.values()).map(
+					(metadata) => metadata.lid,
+				);
+
+				const proceed = await confirm(
+					`Are you sure you want to delete ${helpers.numberWithCommas(lids.length)} ${helpers.plural("league", lids.length)}? You will permanently lose any record of all seasons, players, and games from ${lids.length === 1 ? "this league" : "these leagues"}.`,
+					{
+						okText: helpers.plural("Delete league", lids.length),
+					},
+				);
+
+				if (proceed) {
+					try {
+						for (const lid of lids) {
+							setDeletingLID(lid);
+							await toWorker("main", "removeLeague", lid);
+						}
+					} finally {
+						setDeletingLID(undefined);
+						selectedRows.clear();
+					}
+				}
+			},
+			text: "Delete",
+			textLong: "Delete leagues",
+		},
+	];
+
 	return (
 		<>
-			{location.host.indexOf("beta") === 0 ? (
+			{location.host.startsWith("beta") ? (
 				<p
 					className="alert alert-warning d-inline-block"
 					style={{ maxWidth: 840 }}
@@ -496,6 +552,7 @@ const Dashboard = ({ leagues }: View<"dashboard">) => {
 				<DataTable
 					cols={cols}
 					disableSettingsCache
+					extraBulkActions={extraBulkActions}
 					defaultSort={[7, "desc"]}
 					defaultStickyCols={1}
 					name="Dashboard"

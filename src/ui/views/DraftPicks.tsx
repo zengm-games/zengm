@@ -6,7 +6,8 @@ import { getCols } from "../../common/getCols.ts";
 import type { View } from "../../common/types.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { orderBy } from "../../common/utils.ts";
-import Note from "./Player/Note.tsx";
+import { wrappedNote } from "./Player/Note.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { useLocal } from "../util/local.ts";
 
 const processRows = ({
@@ -42,27 +43,25 @@ const processRows = ({
 							}
 						: dp.season,
 				dp.round,
-				dp.pick > 0 ? (
-					dp.pick
-				) : dp.projectedPick !== undefined ? (
-					<i className="text-body-secondary">{dp.projectedPick}</i>
-				) : null,
-				dp.originalTid !== dp.tid ? (
-					outgoing ? (
-						<a href={helpers.leagueUrl(["roster", `${dp.abbrev}_${dp.tid}`])}>
-							{dp.abbrev}
-						</a>
-					) : (
-						<a
-							href={helpers.leagueUrl([
-								"roster",
-								`${dp.originalAbbrev}_${dp.originalTid}`,
-							])}
-						>
-							{dp.originalAbbrev}
-						</a>
-					)
-				) : null,
+				dp.pick > 0
+					? dp.pick
+					: dp.projectedPick !== undefined
+						? {
+								value: (
+									<i className="text-body-secondary">{dp.projectedPick}</i>
+								),
+								searchValue: dp.projectedPick,
+								sortValue: dp.projectedPick,
+							}
+						: null,
+				dp.originalTid !== dp.tid
+					? outgoing
+						? wrappedTeamAbbrevLink({ tid: dp.tid, abbrev: dp.abbrev })
+						: wrappedTeamAbbrevLink({
+								tid: dp.originalTid,
+								abbrev: dp.originalAbbrev,
+							})
+					: null,
 				dp.powerRanking,
 				!challengeNoRatings ? dp.ovr : null,
 				helpers.formatRecord(dp.record),
@@ -87,25 +86,19 @@ const processRows = ({
 									})}
 								</>
 							),
-							searchValue: `${dp.originalAbbrev}${dp.trades.map((info) => ` → ${info.abbrev}`)}`,
+							searchValue: `${dp.originalAbbrev}${dp.trades.map((info) => ` → ${info.abbrev}`).join("")}`,
 							sortValue: dp.trades.length,
 						}
 					: null,
-				{
-					value: (
-						<Note
-							note={dp.note}
-							info={{
-								type: "draftPick",
-								dpid: dp.dpid,
-							}}
-							infoLink
-							xs
-						/>
-					),
-					searchValue: dp.note,
-					sortValue: dp.note,
-				},
+				wrappedNote({
+					note: dp.note,
+					info: {
+						type: "draftPick",
+						dpid: dp.dpid,
+					},
+					infoLink: true,
+					xs: true,
+				}),
 			],
 		};
 	});
@@ -172,15 +165,16 @@ export const getDraftPicksColsAndRows = ({
 };
 
 const DraftPicks = ({
-	abbrev,
 	draftPicks,
 	draftPicksOutgoing,
 	tid,
 }: View<"draftPicks">) => {
 	useTitleBar({
 		title: "Draft Picks",
-		dropdownView: "draft_picks",
-		dropdownFields: { teams: abbrev },
+		dropdown: {
+			fields: [{ key: "team", options: { type: "teams" }, value: tid }],
+			view: "draftPicks",
+		},
 	});
 
 	const { challengeNoRatings, draftType } = useLocal([
@@ -199,7 +193,6 @@ const DraftPicks = ({
 			<MoreLinks
 				type="draft"
 				page="draft_picks"
-				abbrev={abbrev}
 				draftType={draftType}
 				tid={tid}
 			/>

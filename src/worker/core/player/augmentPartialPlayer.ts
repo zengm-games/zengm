@@ -4,18 +4,21 @@ import {
 	PHASE,
 	PLAYER,
 } from "../../../common/constants.ts";
+import addRatingsRow from "./addRatingsRow.ts";
 import develop, { monteCarloPot } from "./develop.ts";
 import generate from "./generate.ts";
 import heightToRating from "./heightToRating.ts";
 import name from "./name.ts";
 import ovr from "./ovr.ts";
 import pos from "./pos.ts";
-import setContract from "./setContract.ts";
 import skills from "./skills.ts";
 import stats from "./stats.ts";
 import { g, helpers } from "../../util/index.ts";
 import type { Player } from "../../../common/types.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { convertLegacyContracts } from "../contract/convertLegacyContracts.ts";
+import { repairContracts } from "../contract/repairContracts.ts";
+import { type ContractInput, fillContractDefaults } from "../contract/index.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 import { randInt } from "../../../common/random.ts";
 
 /**
@@ -177,13 +180,15 @@ const augmentPartialPlayer = async (
 		}
 		p.ratings[0].season ??= currentSeason;
 
-		// Fix improperly-set season in ratings
-		if (
-			p.ratings.length === 1 &&
-			p.ratings[0].season < currentSeason &&
-			p.tid !== PLAYER.RETIRED
-		) {
-			p.ratings[0].season = currentSeason;
+		// Fix improperly-set season in ratings. Active players need a ratings row for the current season, otherwise they get filtered out of many views, like the roster
+		if (p.ratings.at(-1).season < currentSeason) {
+			if (p.ratings.length === 1) {
+				// Probably was a typo
+				p.ratings[0].season = currentSeason;
+			} else {
+				// Keep the old rows as ratings history
+				addRatingsRow(p);
+			}
 		}
 	}
 
@@ -192,7 +197,7 @@ const augmentPartialPlayer = async (
 	}
 
 	// Height rescaling
-	if (isSport("basketball") && (version === undefined || version <= 23)) {
+	if (__SPORT === "basketball" && (version === undefined || version <= 23)) {
 		for (const r of p.ratings) {
 			r.hgt = heightToRating(p.hgt);
 		}
@@ -214,7 +219,7 @@ const augmentPartialPlayer = async (
 	}
 
 	// Rating rescaling
-	if (isSport("basketball") && (version === undefined || version <= 26)) {
+	if (__SPORT === "basketball" && (version === undefined || version <= 26)) {
 		for (const r of p.ratings) {
 			let scaleRatings = false;
 
@@ -291,12 +296,7 @@ const augmentPartialPlayer = async (
 
 	// Version 74: rescale stored ovr/pot from the legacy scale to the shifted NBA-2K-like scale.
 	// Versions 27+ stored the old formula output; older files were just recomputed above.
-	if (
-		isSport("basketball") &&
-		version !== undefined &&
-		version >= 27 &&
-		version < 74
-	) {
+	if (version !== undefined && version >= 27 && version < 74) {
 		for (const r of p.ratings) {
 			if (typeof r.ovr === "number" && r.ovr > 0) {
 				r.ovr = Math.min(MAX_OVR, r.ovr + OVR_RESCALE_OFFSET);
@@ -338,7 +338,7 @@ const augmentPartialPlayer = async (
 		}
 
 		if (
-			isSport("basketball") &&
+			__SPORT === "basketball" &&
 			(r.pot === undefined || r.pot < r.ovr || appliedFuzz)
 		) {
 			// Only basketball, in case position is not known at this point
@@ -380,31 +380,52 @@ const augmentPartialPlayer = async (
 
 	// Don't delete p.pos because it is used as a marker that this is from a league file and we shouldn't automatically change pos over time
 
-	p.salaries ??= [];
-
-	if (p.contract === undefined) {
-		setContract(
-			p,
-			{
-				amount: g.get("minContract"),
-				exp: currentSeason,
-			},
-			p.tid >= 0,
+	// Contracts can be in the current format (embedded contracts and contractDemand) or the legacy format (contract and salaries)
+	if (p.contracts !== undefined) {
+		p.contracts = p.contracts.map((contract: ContractInput) =>
+			fillContractDefaults(contract),
 		);
 	} else {
-		p.contract.amount = helpers.roundContract(p.contract.amount);
+		if (p.contract !== undefined || p.salaries !== undefined) {
+			if (p.contract) {
+				p.contract.amount = helpers.roundContract(p.contract.amount);
 
-		if (p.contract.exp < g.get("startingSeason")) {
-			p.contract.exp = g.get("startingSeason");
+				if (p.contract.exp < g.get("startingSeason")) {
+					p.contract.exp = g.get("startingSeason");
+				}
+			}
+
+			const { contracts, contractDemand } = convertLegacyContracts({
+				p,
+				leagueState: {
+					fractionCurrentSeasonPaid: 0,
+					phase: g.get("phase"),
+					season: currentSeason,
+				},
+				releasedPlayers: [],
+				releaseEvents: [],
+				signingEvents: [],
+			});
+			p.contracts = contracts;
+			if (contractDemand) {
+				p.contractDemand = contractDemand;
+			}
+		} else {
+			p.contracts = [];
 		}
-
-		if (p.tid >= 0 && p.salaries.length === 0) {
-			setContract(p, p.contract, true);
-		}
-
-		// Just in case... we never want this except for internal purposes, cause it means normalizeContractDemands will always overwrite this contract on load
-		delete p.contract.temp;
 	}
+	delete p.contract;
+	delete p.salaries;
+
+	if (p.contractDemand) {
+		p.contractDemand.amount = helpers.roundContract(p.contractDemand.amount);
+
+		// Just in case... we never want this except for internal purposes, cause it means normalizeContractDemands will always overwrite this contract demand on load
+		delete p.contractDemand.temp;
+	}
+
+	// Files can have anything in them, like a contract demand for a player with a contract, or nothing for a player whose contract data is missing for this season
+	repairContracts(p);
 
 	if (p.jerseyNumber === undefined && p.stats.length > 0) {
 		p.jerseyNumber = helpers.getJerseyNumber(p);
@@ -426,7 +447,7 @@ const augmentPartialPlayer = async (
 				ps.yearsWithTeam = yearsWithTeam;
 			}
 
-			if (isSport("baseball") && stats.byPos) {
+			if (__SPORT === "baseball" && stats.byPos) {
 				for (const key of stats.byPos) {
 					if (ps[key]) {
 						for (let i = 0; i < ps[key].length; i++) {
@@ -443,7 +464,7 @@ const augmentPartialPlayer = async (
 		}
 	}
 
-	if (isSport("hockey") && version !== undefined && version <= 60) {
+	if (__SPORT === "hockey" && version !== undefined && version <= 60) {
 		for (const row of p.stats) {
 			if (row.gp > 0) {
 				row.gMin = (row.min * row.gpGoalie) / row.gp;

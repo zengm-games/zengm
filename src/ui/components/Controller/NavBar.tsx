@@ -5,6 +5,7 @@ import { localActions, useLocal } from "../../util/local.ts";
 import { useViewData } from "../../util/viewManager.tsx";
 import DropdownLinks from "../DropdownLinks.tsx";
 import LogoAndText from "../LogoAndText.tsx";
+import { NavBarRosterComposition } from "./NavBarRosterComposition.tsx";
 import PlayMenu from "../PlayMenu.tsx";
 import { menuItems } from "../../util/menuItems.tsx";
 import type { MenuItemHeader, Phase } from "../../../common/types.ts";
@@ -185,6 +186,7 @@ export const NavBar = ({ updating }: { updating: boolean }) => {
 					/>
 				</div>
 				<div className="flex-grow-1" />
+				{inLeague ? <NavBarRosterComposition /> : null}
 				<div className="nav-right d-flex align-items-center">
 					<button
 						type="button"

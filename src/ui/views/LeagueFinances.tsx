@@ -8,14 +8,17 @@ import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../components/wrappedCurrency.ts";
 import { useLocal } from "../util/local.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const LeagueFinances = ({ season, teams }: View<"leagueFinances">) => {
 	useTitleBar({
 		title: "League Finances",
 		jumpTo: true,
 		jumpToSeason: season,
-		dropdownView: "league_finances",
-		dropdownFields: { seasons: season },
+		dropdown: {
+			fields: [{ key: "season", options: { type: "seasons" }, value: season }],
+			view: "leagueFinances",
+		},
 	});
 
 	const {
@@ -119,14 +122,16 @@ const LeagueFinances = ({ season, teams }: View<"leagueFinances">) => {
 		}
 
 		data.push(
-			<button
-				className="btn btn-light-bordered btn-xs"
-				onClick={async () => {
-					await toWorker("actions", "tradeFor", { tid: t.seasonAttrs.tid });
-				}}
-			>
-				Trade With
-			</button>,
+			wrappedActionCell(
+				<button
+					className="btn btn-light-bordered btn-xs"
+					onClick={async () => {
+						await toWorker("actions", "tradeFor", { tid: t.seasonAttrs.tid });
+					}}
+				>
+					Trade With
+				</button>,
+			),
 			t.seasonAttrs.expenseLevels.scouting,
 			t.seasonAttrs.expenseLevels.coaching,
 			t.seasonAttrs.expenseLevels.health,
@@ -181,7 +186,6 @@ const LeagueFinances = ({ season, teams }: View<"leagueFinances">) => {
 				defaultSort={[5, "desc"]}
 				defaultStickyCols={1}
 				name="LeagueFinances"
-				nonfluid
 				rows={rows}
 			/>
 		</>

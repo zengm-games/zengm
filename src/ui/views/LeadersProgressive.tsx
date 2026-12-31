@@ -1,13 +1,19 @@
 import useTitleBar from "../hooks/useTitleBar.tsx";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
-import { DataTable } from "../components/DataTable/index.tsx";
+import {
+	DataTable,
+	type DataTableCell,
+} from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
 import { LeadersTopText } from "./Leaders.tsx";
 import { formatStatsDropdown } from "./LeadersYears.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
+import { wrappedLink } from "../components/wrappedLink.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const LeadersProgressive = ({
 	allLeaders,
@@ -18,14 +24,28 @@ const LeadersProgressive = ({
 }: View<"leadersProgressive">) => {
 	useTitleBar({
 		title: "Progressive Leaders",
-		dropdownView: "leaders_progressive",
-		dropdownFields: {
-			stats: stat,
-			statTypesStrict: statType,
-			playoffsCombined: playoffs,
-		},
-		dropdownCustomOptions: {
-			stats: formatStatsDropdown(stats),
+		dropdown: {
+			fields: [
+				{
+					key: "stat",
+					label: "Stat",
+					options: formatStatsDropdown(stats),
+					value: stat,
+				},
+				{
+					key: "statType",
+					label: "Stat type",
+					options: dropdownOptions.statTypesStrict,
+					value: statType,
+				},
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffsCombined,
+					value: playoffs,
+				},
+			],
+			view: "leadersProgressive",
 		},
 	});
 
@@ -64,70 +84,70 @@ const LeadersProgressive = ({
 		"singleSeason",
 	] as const;
 
-	const spacer = <div style={{ width: 20 }} />;
+	const spacer = wrappedActionCell(<div style={{ width: 20 }} />);
 
-	const rows: DataTableRow[] = allLeaders.map(({ season, ...row }) => {
-		return {
-			key: season,
-			metadata: row.yearByYear
-				? {
-						type: "player",
-						pid: row.yearByYear.pid,
-						season,
-						playoffs,
-					}
-				: undefined,
-			data: [
-				row.linkSeason ? (
-					<a href={helpers.leagueUrl(["history", season])}>{season}</a>
-				) : (
-					season
-				),
-				...leaderTypes.flatMap((type, i) => {
-					const p = row[type];
+	const rows: DataTableRow<"player">[] = allLeaders.map(
+		({ season, ...row }) => {
+			return {
+				key: season,
+				metadata: row.yearByYear
+					? {
+							type: "player",
+							pid: row.yearByYear.pid,
+							season,
+							playoffs,
+						}
+					: undefined,
+				data: [
+					row.linkSeason
+						? wrappedLink(helpers.leagueUrl(["history", season]), season)
+						: season,
+					...leaderTypes.flatMap((type, i) => {
+						const p = row[type];
 
-					let tableRow: any[];
-					if (!p) {
-						tableRow = [undefined, undefined];
-					} else {
-						tableRow = [
-							{
-								...wrappedPlayerNameLabels({
-									pid: p.pid,
-									season,
-									defaultWatch: p.watch,
-									skills: p.skills,
-									jerseyNumber: p.jerseyNumber,
-									firstName: p.firstName,
-									firstNameShort: p.firstNameShort,
-									lastName: p.lastName,
-									count: type === "yearByYear" ? row[type]?.count : undefined,
-								}),
-								classNames: {
-									"table-danger": p.hof,
-									"table-info": p.userTeam,
+						let tableRow: DataTableCell[];
+						if (!p) {
+							tableRow = [undefined, undefined];
+						} else {
+							tableRow = [
+								{
+									...wrappedPlayerNameLabels({
+										pid: p.pid,
+										season,
+										defaultWatch: p.watch,
+										skills: p.skills,
+										jerseyNumber: p.jerseyNumber,
+										firstName: p.firstName,
+										firstNameShort: p.firstNameShort,
+										lastName: p.lastName,
+										count: type === "yearByYear" ? row[type]?.count : undefined,
+									}),
+									classNames: {
+										"table-danger": p.hof,
+										"table-info": p.userTeam,
+									},
 								},
-							},
-							{
-								value: helpers.roundStat(p.stat, stat, totals),
-								sortValue: p.stat,
-								classNames: {
-									"table-danger": p.hof,
-									"table-info": p.userTeam,
+								{
+									value: helpers.roundStat(p.stat, stat, totals),
+									sortValue: p.stat,
+									classNames: {
+										"table-danger": p.hof,
+										"table-info": p.userTeam,
+									},
 								},
-							},
-						];
-					}
+							];
+						}
 
-					if (i !== 0) {
-						tableRow.unshift(spacer);
-					}
+						if (i !== 0) {
+							tableRow.unshift(spacer);
+						}
 
-					return tableRow;
-				}),
-			],
-		};
-	});
+						return tableRow;
+					}),
+				],
+			};
+		},
+	);
 
 	return (
 		<>
@@ -148,7 +168,6 @@ const LeadersProgressive = ({
 					defaultSort={[0, "asc"]}
 					defaultStickyCols={1}
 					name="LeadersProgressive"
-					nonfluid
 					pagination={rows.length > 100}
 					rows={rows}
 				/>

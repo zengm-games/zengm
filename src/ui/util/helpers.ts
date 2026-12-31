@@ -1,4 +1,5 @@
 import { helpers as commonHelpers } from "../../common/helpers.ts";
+import { formatDecimal } from "../../common/formatDecimal.ts";
 import { local } from "./local.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import type { LeagueUrlParts } from "../router/types.ts";
@@ -13,12 +14,22 @@ const leagueUrl = (components: Readonly<LeagueUrlParts>): string => {
 	return commonHelpers.leagueUrlBase(lid, components);
 };
 
+// Team URL part using the current abbrev, like "ATL_0". The abbrev is just for display, the tid is what's used to find the team.
+const getTeamUrlPart = (tid: number): string => {
+	const abbrev = local.getState().teamInfoCache[tid]?.abbrev;
+	return abbrev === undefined ? String(tid) : `${abbrev}_${tid}`;
+};
+
 const plusMinus = (arg: number, d: number): string => {
 	if (Number.isNaN(arg)) {
 		return "";
 	}
 
-	return (arg > 0 ? "+" : "") + arg.toFixed(d);
+	return formatDecimal(arg, {
+		maximumFractionDigits: d,
+		minimumFractionDigits: d,
+		signDisplay: "exceptZero",
+	});
 };
 
 type RoundType =
@@ -427,35 +438,23 @@ const roundOverrides = bySport<Record<string, RoundType>>({
 	},
 });
 
-const toLocaleStringWithoutNegativeZero = (
-	value: number,
-	locales: Intl.LocalesArgument,
-	options?: Intl.NumberFormatOptions,
-) => {
-	const output = value.toLocaleString(locales, options);
-	if (output === "-0") {
-		return "0";
-	}
-	return output;
-};
-
 const formatNumber = (value: number, type: RoundType): string => {
 	if (type === "oneDecimalPlace") {
 		if (value === 100) {
 			return "100";
 		}
 
-		return toLocaleStringWithoutNegativeZero(value, "en-US", {
+		return formatDecimal(value, {
 			maximumFractionDigits: 1,
 			minimumFractionDigits: 1,
 		});
 	} else if (type === "twoDecimalPlaces") {
-		return toLocaleStringWithoutNegativeZero(value, "en-US", {
+		return formatDecimal(value, {
 			maximumFractionDigits: 2,
 			minimumFractionDigits: 2,
 		});
 	} else if (type === "threeDecimalPlaces") {
-		return toLocaleStringWithoutNegativeZero(value, "en-US", {
+		return formatDecimal(value, {
 			maximumFractionDigits: 3,
 			minimumFractionDigits: 3,
 		});
@@ -466,12 +465,12 @@ const formatNumber = (value: number, type: RoundType): string => {
 	} else if (type === "plusMinusNoDecimalPlace") {
 		return plusMinus(value, 0);
 	} else if (type === "noDecimalPlace") {
-		return toLocaleStringWithoutNegativeZero(value, "en-US", {
+		return formatDecimal(value, {
 			maximumFractionDigits: 0,
 		});
 	} else if (type === "minutes") {
 		if (value > 100) {
-			return toLocaleStringWithoutNegativeZero(value, "en-US", {
+			return formatDecimal(value, {
 				maximumFractionDigits: 0,
 			});
 		}
@@ -494,21 +493,24 @@ const formatNumber = (value: number, type: RoundType): string => {
 };
 
 const roundStat = (
-	value: number | string,
+	valueInput: unknown,
 	stat: string,
 	totals: boolean = false,
 ): string => {
 	try {
-		if (typeof value === "string") {
-			return value;
+		if (typeof valueInput === "string") {
+			return valueInput;
+		}
+
+		// Missing values (like historical data) or anything else that is not a number
+		if (typeof valueInput !== "number") {
+			return "";
 		}
 
 		// Number of decimals for many stats
 		const decimalPlaces = totals ? 0 : 1;
 
-		if (Number.isNaN(value)) {
-			value = 0;
-		}
+		const value = Number.isNaN(valueInput) ? 0 : valueInput;
 
 		if (value === Infinity) {
 			return "inf";
@@ -531,7 +533,7 @@ const roundStat = (
 			return formatNumber(value, type);
 		}
 
-		return toLocaleStringWithoutNegativeZero(value, "en-US", {
+		return formatDecimal(value, {
 			maximumFractionDigits: decimalPlaces,
 			minimumFractionDigits: decimalPlaces,
 		});
@@ -561,7 +563,7 @@ const yearRanges = (inputYears: number[]): string[] => {
 
 	return groups.map((group) => {
 		if (group.length <= 1) {
-			// If no consective years, display individually
+			// If no consecutive years, display individually
 			return String(group[0]);
 		} else {
 			// If consecutive, display as a range but with the common prefix removed, like 2019-20 for 2019-2020
@@ -585,6 +587,7 @@ const formatCurrency = (
 	amount: number,
 	initialUnits?: "M" | "",
 	precision?: number,
+	options?: Parameters<typeof commonHelpers.formatCurrencyBase>[4],
 ): string => {
 	const currencyFormat = local.getState().currencyFormat;
 	return commonHelpers.formatCurrencyBase(
@@ -592,6 +595,7 @@ const formatCurrency = (
 		amount,
 		initialUnits,
 		precision,
+		options,
 	);
 };
 
@@ -599,6 +603,7 @@ export const helpers = {
 	...commonHelpers,
 	formatCurrency,
 	formatNumber,
+	getTeamUrlPart,
 	leagueUrl,
 	plusMinus,
 	roundStat,

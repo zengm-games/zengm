@@ -47,8 +47,11 @@ const myBuildCss = async () => {
 
 // src/ui and src/common are watched too, because Tailwind scans them for
 // utility classes (see public/css/tailwind.src.css)
-const watcher = watch(["public/css", "src/ui", "src/common"], {});
-watcher.on("change", myBuildCss);
+// "all" rather than "change" so adding/deleting files triggers a build too. ignoreInitial because otherwise there is an "add" event for every existing file on startup.
+const watcher = watch(["public/css", "src/ui", "src/common"], {
+	ignoreInitial: true,
+});
+watcher.on("all", myBuildCss);
 
 await myBuildCss();
 

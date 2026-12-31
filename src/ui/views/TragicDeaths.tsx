@@ -3,11 +3,13 @@ import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
-import { frivolitiesMenu } from "./Frivolities.tsx";
+import { frivolitiesMenu } from "../util/frivolities.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
-import { SafeHtml } from "../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { useLocal } from "../util/local.ts";
+import { last } from "../../common/utils.ts";
 
 const TragicDeaths = ({ players, stats }: View<"tragicDeaths">) => {
 	useTitleBar({ title: "Tragic Deaths", customMenu: frivolitiesMenu });
@@ -51,8 +53,8 @@ const TragicDeaths = ({ players, stats }: View<"tragicDeaths">) => {
 		"Details",
 	]);
 
-	const rows: DataTableRow[] = players.map((p, i) => {
-		const lastRatings = p.ratings.at(-1);
+	const rows: DataTableRow<"player">[] = players.map((p, i) => {
+		const lastRatings = last(p.ratings);
 		const lastStats = p.stats.at(-1);
 
 		return {
@@ -75,24 +77,20 @@ const TragicDeaths = ({ players, stats }: View<"tragicDeaths">) => {
 				p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : "",
 				p.peakOvr,
 				lastRatings.ovr,
-				lastStats ? (
-					<a
-						href={helpers.leagueUrl([
-							"roster",
-							`${lastStats.abbrev}_${lastStats.tid}`,
-							p.diedYear,
-						])}
-					>
-						{lastStats.abbrev}
-					</a>
-				) : null,
+				lastStats
+					? wrappedTeamAbbrevLink({
+							tid: lastStats.tid,
+							abbrev: lastStats.abbrev,
+							season: p.diedYear ?? undefined,
+						})
+					: null,
 				p.diedYear,
 				p.ageAtDeath,
 				...stats.map((stat) =>
 					lastStats ? helpers.roundStat(lastStats[stat], stat) : null,
 				),
 				...stats.map((stat) => helpers.roundStat(p.careerStats[stat], stat)),
-				<SafeHtml dirty={p.details} />,
+				wrappedSafeHtml(p.details),
 			],
 			classNames: {
 				"table-danger": p.hof,

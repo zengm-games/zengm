@@ -12,9 +12,10 @@ import {
 	wrappedContractExp,
 } from "../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import { SafeHtml } from "../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../components/SafeHtml.tsx";
 import { confirm } from "../util/confirm.tsx";
 import { getCols } from "../../common/getCols.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const PlayerList = ({
 	updateProtectedPids,
@@ -55,19 +56,23 @@ const PlayerList = ({
 		return {
 			key: p.pid,
 			data: [
-				<input
-					className="form-check-input"
-					type="checkbox"
-					checked={protectedPids.includes(p.pid)}
-					disabled={numRemaining <= 0 && !protectedPids.includes(p.pid)}
-					onChange={() => {
-						if (!protectedPids.includes(p.pid)) {
-							updateProtectedPids([...protectedPids, p.pid]);
-						} else {
-							updateProtectedPids(protectedPids.filter((pid) => pid !== p.pid));
-						}
-					}}
-				/>,
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						checked={protectedPids.includes(p.pid)}
+						disabled={numRemaining <= 0 && !protectedPids.includes(p.pid)}
+						onChange={() => {
+							if (!protectedPids.includes(p.pid)) {
+								updateProtectedPids([...protectedPids, p.pid]);
+							} else {
+								updateProtectedPids(
+									protectedPids.filter((pid) => pid !== p.pid),
+								);
+							}
+						}}
+					/>,
+				),
 				wrappedPlayerNameLabels({
 					pid: p.pid,
 					injury: p.injury,
@@ -86,8 +91,7 @@ const PlayerList = ({
 				wrappedContractExp(p),
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
 				{
-					value: <SafeHtml dirty={p.latestTransaction} />,
-					searchValue: p.latestTransaction,
+					...wrappedSafeHtml(p.latestTransaction),
 					sortValue: p.latestTransactionSeason,
 				},
 			],
@@ -133,12 +137,11 @@ const PlayerList = ({
 			<div>
 				<DataTable
 					cols={cols}
+					controls="menu"
 					defaultSort={[5, "desc"]}
 					defaultStickyCols={window.mobile ? 1 : 2}
 					name="ProtectPlayers"
 					rows={rows}
-					hideAllControls
-					nonfluid
 				/>
 			</div>
 		</>
@@ -164,7 +167,7 @@ const ProtectPlayers = ({
 
 	const protectedPids = expansionDraft.protectedPids[userTid] ?? [];
 
-	const maxNumCanProtext = Math.max(
+	const maxNumCanProtect = Math.max(
 		Math.min(
 			expansionDraft.numProtectedPlayers,
 			players.length - (expansionDraft.numPerTeam ?? 0),
@@ -174,7 +177,7 @@ const ProtectPlayers = ({
 		0,
 	);
 
-	const numRemaining = maxNumCanProtext - protectedPids.length;
+	const numRemaining = maxNumCanProtect - protectedPids.length;
 
 	const handleSubmit = async (event: SubmitEvent) => {
 		event.preventDefault();

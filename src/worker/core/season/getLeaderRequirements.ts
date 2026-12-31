@@ -1,18 +1,19 @@
-import { g } from "../../util/index.ts";
+import type { PlayerStatAttr } from "../../../common/types.ts";
+import { g, helpers } from "../../util/index.ts";
 
 export const getLeaderRequirementsStats = (
 	requirements: ReturnType<typeof getLeaderRequirements>,
 	stats: Iterable<string>,
 ) => {
 	// Always include GP, since it's used to scale minStats based on season length
-	const neededStats = new Set<string>(["gp"]);
+	const neededStats = new Set<PlayerStatAttr>(["gp"]);
 	for (const stat of stats) {
 		const requirement = requirements[stat];
 
 		// It's not an error if requirement is undefined, because it is totally valid that some of the stats passed here are not the ones we are checking leaders of
 
 		if (requirement?.minStats) {
-			for (const neededStat of Object.keys(requirement.minStats)) {
+			for (const neededStat of helpers.keys(requirement.minStats)) {
 				neededStats.add(neededStat);
 			}
 		}
@@ -55,7 +56,7 @@ const getLeaderRequirements = () => {
 	const requirements: Record<
 		string,
 		{
-			minStats?: Record<string, number>;
+			minStats?: Partial<Record<PlayerStatAttr, number>>;
 			sortAscending?: true;
 			filter?: (p: any) => boolean;
 			sortValue?: (value: any) => number;

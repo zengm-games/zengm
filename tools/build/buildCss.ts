@@ -1,12 +1,11 @@
 import { Buffer } from "node:buffer";
-import path from "node:path";
 import fs from "node:fs/promises";
 import { promisify } from "node:util";
-import browserslist from "browserslist";
 import { browserslistToTargets, transform } from "lightningcss";
 import { PurgeCSS } from "purgecss";
 import { render } from "sass-embedded";
 import { fileHash } from "./fileHash.ts";
+import { getBrowserslist } from "../lib/browserslist.ts";
 import { type ReplaceInfo } from "./replace.ts";
 import { buildTailwindCssRaw, postProcessTailwindCss } from "./tailwindCss.ts";
 
@@ -73,11 +72,7 @@ export const buildCss = async (
 
 	const replaces: ReplaceInfo[] | undefined = watch ? undefined : [];
 
-	const targets = browserslistToTargets(
-		browserslist(undefined, {
-			config: path.join(import.meta.dirname, "../../.browserslistrc"),
-		}),
-	);
+	const targets = browserslistToTargets(getBrowserslist());
 
 	const writeOutput = async (filename: string, css: string) => {
 		let output;

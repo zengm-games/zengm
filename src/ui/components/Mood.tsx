@@ -88,7 +88,7 @@ const roundProbWilling = (probWilling: number) => {
 	return Math.round(probWilling * 100);
 };
 
-export const processComponents = (components: MoodComponents) => {
+const processComponents = (components: MoodComponents) => {
 	const componentsRounded = {
 		...components,
 	};
@@ -122,7 +122,9 @@ type Props = {
 	p: {
 		pid: number;
 		name: string;
-		mood: {
+
+		// undefined for players who have no mood, like retired players, in which case nothing is rendered
+		mood?: {
 			user: PlayerMood;
 			current?: PlayerMood;
 		};
@@ -148,11 +150,15 @@ export const Mood = ({ className, defaultType, maxWidth, p }: Props) => {
 	]);
 
 	const playerIsOnUsersTeam = userTid === p.tid;
-	const canShowCurrent = p.mood.current && !playerIsOnUsersTeam;
+	const canShowCurrent = p.mood?.current && !playerIsOnUsersTeam;
 	const initialType =
 		defaultType === "current" && canShowCurrent ? "current" : "user";
 
 	const [type, setType] = useState<"user" | "current">(initialType);
+
+	if (!p.mood) {
+		return null;
+	}
 
 	const mood = p.mood[type];
 	const initialMood = p.mood[initialType];
@@ -167,8 +173,6 @@ export const Mood = ({ className, defaultType, maxWidth, p }: Props) => {
 	}
 
 	const showProbWilling = p.tid >= 0;
-
-	const id = `mood-popover-${p.pid}`;
 
 	let signText;
 	if (type === "user") {
@@ -201,31 +205,33 @@ export const Mood = ({ className, defaultType, maxWidth, p }: Props) => {
 				) : null}
 				<ul className="nav nav-tabs mb-2">
 					<li className="nav-item">
-						<a
+						<button
+							type="button"
 							className={clsx("nav-link", {
 								active: type === "user",
 							})}
-							onClick={(event) => {
-								event.preventDefault();
+							aria-current={type === "user" ? true : undefined}
+							onClick={() => {
 								setType("user");
 							}}
 						>
 							{teamInfoCache[userTid]?.abbrev}
-						</a>
+						</button>
 					</li>
 					{canShowCurrent ? (
 						<li className="nav-item">
-							<a
+							<button
+								type="button"
 								className={clsx("nav-link", {
 									active: type === "current",
 								})}
-								onClick={(event) => {
-									event.preventDefault();
+								aria-current={type === "current" ? true : undefined}
+								onClick={() => {
 									setType("current");
 								}}
 							>
 								{teamInfoCache[p.tid]?.abbrev}
-							</a>
+							</button>
 						</li>
 					) : null}
 				</ul>
@@ -322,7 +328,6 @@ export const Mood = ({ className, defaultType, maxWidth, p }: Props) => {
 
 	return (
 		<ResponsivePopover
-			id={id}
 			modalHeader={modalHeader}
 			modalBody={modalBody}
 			popoverContent={popoverContent}
@@ -342,7 +347,7 @@ export const wrappedMood = (props: Props) => {
 
 	return {
 		value: <Mood {...props} />,
-		sortValue: mood ? processComponents(mood.components).sum : null,
-		searchValue: mood ? mood.traits.join("") : null,
+		sortValue: mood ? processComponents(mood.components).sum : undefined,
+		searchValue: mood ? mood.traits.join("") : undefined,
 	};
 };

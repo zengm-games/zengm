@@ -1,24 +1,21 @@
 import { OVR_RESCALE_OFFSET, PHASE } from "../../../common/constants.ts";
-import type { Negotiation, PlayerContract } from "../../../common/types.ts";
+import type { Negotiation, FlatContractInfo } from "../../../common/types.ts";
 import { range } from "../../../common/utils.ts";
 import g from "../../util/g.ts";
 import helpers from "../../util/helpers.ts";
+import { getContractStartSeason } from "../../util/getContractStartSeason.ts";
 import accept from "./accept.ts";
 
 export const generateContractOptions = async (
 	negotiation: Negotiation,
-	contract: PlayerContract,
+	contract: FlatContractInfo,
 	ovr: number,
 ) => {
 	let growthFactor = 0.15;
 
 	// Modulate contract amounts based on last digit of the legacy ovr (add some deterministic noise)
 	growthFactor += ((ovr - OVR_RESCALE_OFFSET) % 10) * 0.01 - 0.05;
-	let exp = g.get("season");
-
-	if (g.get("phase") <= PHASE.AFTER_TRADE_DEADLINE) {
-		exp -= 1;
-	}
+	const startSeason = getContractStartSeason();
 	let found: number | undefined;
 
 	const allowedLengths = range(
@@ -34,7 +31,7 @@ export const generateContractOptions = async (
 		disabledReason?: string;
 	}[] = allowedLengths.map((contractLength, i) => {
 		const contractOption = {
-			exp: exp + contractLength,
+			exp: startSeason + contractLength - 1,
 			years: contractLength,
 			amount: 0,
 			smallestAmount: false,

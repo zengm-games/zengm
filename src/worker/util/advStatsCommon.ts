@@ -21,9 +21,11 @@ export const advStatsSave = async (
 			const ps = p.stats.at(-1);
 
 			if (ps) {
+				// Advanced stats are written by dynamic keys, so treat the row as a generic record
+				const psRecord: Record<string, unknown> = ps;
 				for (const key of keys) {
 					if (!Number.isNaN(updatedStats[key]![i])) {
-						ps[key] = updatedStats[key]![i];
+						psRecord[key] = updatedStats[key]![i];
 					}
 				}
 
@@ -119,7 +121,7 @@ const PLAYER_STATS = bySport({
 	hockey: ["gp", "min", "g", "a", "sa", "ga", "pm"],
 });
 
-// Since WAR uses current team's stats rather than mergedStats, we can avoid a playersPlus call
+// Since WAR uses current team's stats rather than mergedStats, we can avoid a player.formatAll call
 export const getPlayers = async (playoffs: boolean) => {
 	const playersRaw = await idb.cache.players.indexGetAll("playersByTid", [
 		0, // Active players have tid >= 0
@@ -132,7 +134,7 @@ export const getPlayers = async (playoffs: boolean) => {
 		ratings: {
 			pos: string;
 		};
-		stats: any[];
+		stats: unknown[];
 		tid: number;
 	}[] = [];
 	for (const p of playersRaw) {

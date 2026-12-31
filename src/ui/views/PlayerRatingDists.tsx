@@ -13,8 +13,10 @@ const PlayerRatingDists = ({
 }: View<"playerRatingDists">) => {
 	useTitleBar({
 		title: "Player Rating Distributions",
-		dropdownView: "player_rating_dists",
-		dropdownFields: { seasons: season },
+		dropdown: {
+			fields: [{ key: "season", options: { type: "seasons" }, value: season }],
+			view: "playerRatingDists",
+		},
 	});
 
 	return (
@@ -37,14 +39,14 @@ const PlayerRatingDists = ({
 
 			<table>
 				<tbody>
-					{Object.keys(ratingsAll).map((rating) => {
+					{Object.entries(ratingsAll).map(([rating, values]) => {
 						return (
 							<tr key={rating}>
 								<td className="pe-3 text-end">{rating}</td>
 								<td style={width100}>
 									<BoxPlot
 										color="var(--bs-blue)"
-										data={ratingsAll[rating]}
+										data={values}
 										scale={[0, 100]}
 									/>
 								</td>

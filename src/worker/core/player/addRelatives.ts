@@ -1,11 +1,12 @@
+import { last } from "../../../common/utils.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers } from "../../util/index.ts";
 import type { Player, Relative, RelativeType } from "../../../common/types.ts";
 import player from "./index.ts";
 import setJerseyNumber from "./setJerseyNumber.ts";
 import {
-	getTeammateJerseyNumbers,
-	JERSEY_NUMBERS_BY_POSITION,
+	getUnavailableJerseyNumbers,
+	isJerseyNumberAllowedForPos,
 } from "./genJerseyNumber.ts";
 import {
 	fromRoman,
@@ -60,12 +61,7 @@ const getRelatives = async (
 	const pids = p.relatives
 		.filter((rel) => rel.type === type)
 		.map((rel) => rel.pid);
-	const players = await idb.getCopies.players(
-		{
-			pids,
-		},
-		"noCopyCache",
-	);
+	const players = await idb.merged.players.getAll({ pids });
 
 	return players.filter((p2) => !!p2);
 };
@@ -88,7 +84,7 @@ const addRelative = (p: Player, relative: Relative) => {
 };
 
 // Normally this code runs for a draft prospect, but in a new league it runs for random players already on teams! Great!
-// This does not check if existingRelative.jerseyNumber is currently a valid number. If it's invalid, probably it was manually edited, so might as well keep it for fun
+// The number must be allowed for the new relative's position
 const makeSimilarJerseyNumber = async (
 	existingRelative: Player,
 	newRelative: Player,
@@ -97,36 +93,23 @@ const makeSimilarJerseyNumber = async (
 		return;
 	}
 
-	if (JERSEY_NUMBERS_BY_POSITION) {
-		if (
-			existingRelative.ratings.at(-1)!.pos !== newRelative.ratings.at(-1)!.pos
-		) {
-			return;
-		}
+	if (
+		!isJerseyNumberAllowedForPos(
+			existingRelative.jerseyNumber,
+			last(newRelative.ratings).pos,
+		)
+	) {
+		return;
 	}
 
-	// Team conflict checks
-	if (newRelative.tid >= 0) {
-		const teammateJerseyNumbers = await getTeammateJerseyNumbers(
-			newRelative.tid,
-			[newRelative.pid],
-		);
-		if (teammateJerseyNumbers.includes(existingRelative.jerseyNumber)) {
-			return;
-		}
-
-		const t = await idb.cache.teams.get(newRelative.tid);
-		if (t?.retiredJerseyNumbers) {
-			for (const info of t.retiredJerseyNumbers) {
-				// For retired jersey number, allow it if somehow the retired number belongs to the relative, just for fun
-				if (
-					info.number === existingRelative.jerseyNumber &&
-					info.pid !== existingRelative.pid
-				) {
-					return;
-				}
-			}
-		}
+	// A number retired for the existing relative is allowed, just for fun
+	const unavailable = await getUnavailableJerseyNumbers(
+		newRelative.tid,
+		[newRelative.pid],
+		[existingRelative.pid],
+	);
+	if (unavailable.has(existingRelative.jerseyNumber)) {
+		return;
 	}
 
 	setJerseyNumber(newRelative, existingRelative.jerseyNumber);
@@ -183,12 +166,7 @@ export const makeSon = async (p: Player) => {
 	);
 	const draftYear = p.draft.year - randInt(21, maxYearsAgo);
 	const possibleFathers = (
-		await idb.getCopies.players(
-			{
-				draftYear,
-			},
-			"noCopyCache",
-		)
+		await idb.merged.players.getAll({ draftYear })
 	).filter(
 		(father) =>
 			typeof father.diedYear !== "number" || father.diedYear >= p.born.year,
@@ -305,12 +283,7 @@ export const makeBrother = async (p: Player) => {
 	const draftYear = p.draft.year - randInt(0, 5);
 	const existingRelativePids = p.relatives.map((rel) => rel.pid);
 	const possibleBrothers = (
-		await idb.getCopies.players(
-			{
-				draftYear,
-			},
-			"noCopyCache",
-		)
+		await idb.merged.players.getAll({ draftYear })
 	).filter((p2) => {
 		if (p2.pid === p.pid) {
 			return false;

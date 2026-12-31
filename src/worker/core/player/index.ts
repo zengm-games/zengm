@@ -8,9 +8,16 @@ import bonus from "./bonus.ts";
 import checkJerseyNumberRetirement from "./checkJerseyNumberRetirement.ts";
 import checkStatisticalFeat from "./checkStatisticalFeat.ts";
 import compositeRating from "./compositeRating.ts";
-import contractSeasonsRemaining from "./contractSeasonsRemaining.ts";
 import develop from "./develop.ts";
-import developSeason from "./developSeason.ts";
+import {
+	abbrevsFromTeamSeasons,
+	createFormatter,
+	format,
+	formatAll,
+	formatContractInSeason,
+	getSalariesTotal,
+	loadAbbrevs,
+} from "./format.ts";
 import fuzzRating from "./fuzzRating.ts";
 import fuzzOvrs from "./fuzzOvrs.ts";
 import genContract from "./genContract.ts";
@@ -32,10 +39,11 @@ import moodInfos from "./moodInfos.ts";
 import name from "./name.ts";
 import ovr from "./ovr.ts";
 import pos from "./pos.ts";
+import { canChangeProgs, changeProgs, changeProgsBulk } from "./progs.ts";
 import release from "./release.ts";
 import remove from "./remove.ts";
 import retire from "./retire.ts";
-import setContract from "./setContract.ts";
+import setContractDemand from "./setContractDemand.ts";
 import setJerseyNumber from "./setJerseyNumber.ts";
 import sign from "./sign.ts";
 import shouldRetire from "./shouldRetire.ts";
@@ -49,17 +57,23 @@ import valueCombineOvrPot from "./valueCombineOvrPot.ts";
 export default {
 	addAward,
 	addRatingsRow,
+	abbrevsFromTeamSeasons,
 	addRelatives,
 	addStatsRow,
 	addToFreeAgents,
 	augmentPartialPlayer,
 	bonus,
+	canChangeProgs,
+	changeProgs,
+	changeProgsBulk,
 	checkJerseyNumberRetirement,
 	checkStatisticalFeat,
 	compositeRating,
-	contractSeasonsRemaining,
+	createFormatter,
 	develop,
-	developSeason,
+	format,
+	formatAll,
+	formatContractInSeason,
 	fuzzRating,
 	fuzzOvrs,
 	genContract,
@@ -75,6 +89,8 @@ export default {
 	injury,
 	killOne,
 	limitRating,
+	getSalariesTotal,
+	loadAbbrevs,
 	madeHof,
 	moodInfo,
 	moodInfos,
@@ -85,7 +101,7 @@ export default {
 	remove,
 	retire,
 	sign,
-	setContract,
+	setContractDemand,
 	setJerseyNumber,
 	shouldRetire,
 	skills,

@@ -39,6 +39,7 @@ const wrappedAwayHomeSum = (
 			</>
 		),
 		searchValue: `${total} (${home} / ${away})`,
+		sortValue: total,
 		style: style(total),
 	};
 };
@@ -203,8 +204,8 @@ export const SummaryTable = ({
 		<DataTable
 			className="text-center"
 			cols={cols}
+			controls="menu"
 			defaultSort="disableSort"
-			hideAllControls
 			name="ScheduleEditorSummary"
 			rows={rows}
 			stickyHeader

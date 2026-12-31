@@ -69,7 +69,7 @@ const RetiredJerseyNumbers = ({
 
 	const sortedPlayers = orderBy(
 		players.filter((p) => p.tid === PLAYER.RETIRED),
-		"name",
+		["lastName", "firstName"],
 	);
 
 	if (editing) {
@@ -257,8 +257,7 @@ const RetiredJerseyNumbers = ({
 		);
 	}
 
-	const deleteRetiredJersey = async (j: number) => {
-		const i = page * PAGE_SIZE + j;
+	const deleteRetiredJersey = async (i: number) => {
 		const row = retiredJerseyNumbers[i];
 		if (!row) {
 			return;
@@ -275,8 +274,7 @@ const RetiredJerseyNumbers = ({
 		}
 	};
 
-	const editRetiredJersey = (j: number) => {
-		const i = page * PAGE_SIZE + j;
+	const editRetiredJersey = (i: number) => {
 		const row = retiredJerseyNumbers[i];
 		if (!row) {
 			return;
@@ -301,7 +299,7 @@ const RetiredJerseyNumbers = ({
 			seasonRetired: String(season),
 			seasonTeamInfo: String(season),
 			linkToPlayer: "yes",
-			pid: sortedPlayers.length > 0 ? sortedPlayers[0].pid : "",
+			pid: sortedPlayers[0] ? String(sortedPlayers[0].pid) : "",
 			text: "",
 		});
 	};
@@ -380,7 +378,7 @@ const RetiredJerseyNumbers = ({
 
 	const findUnsortedIndex = (sortedIndex: number) => {
 		const target = sortedJerseyNumbers[indexStart + sortedIndex]!;
-		const unsortedIndex = retiredJerseyNumbers.indexOf(target) - indexStart;
+		const unsortedIndex = retiredJerseyNumbers.indexOf(target);
 		if (unsortedIndex < 0) {
 			throw new Error("Should never happen");
 		}
@@ -433,6 +431,9 @@ const RetiredJerseyNumbers = ({
 											setPage(0);
 										}}
 										title={`Sort ${
+											jerseySortDirection === "asc" ? "descending" : "ascending"
+										}`}
+										aria-label={`Sort ${
 											jerseySortDirection === "asc" ? "descending" : "ascending"
 										}`}
 									>

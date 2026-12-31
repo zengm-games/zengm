@@ -1,9 +1,8 @@
-# Basketball GM
+# Basketball GM, Football GM, ZenGM Baseball, and ZenGM Hockey
 
-Single-player basketball simulation game. Make trades, set rosters, draft
-players, and try to build the next dynasty, all from within your web browser.
-The game is implemented entirely in client-side JavaScript, backed by
-IndexedDB.
+Single-player sports simulation games. Make trades, set rosters, draft players,
+and try to build the next dynasty, all from within your web browser. The games
+are implemented entirely in client-side JavaScript, backed by IndexedDB.
 
 Copyright (C) ZenGM, LLC. All rights reserved.
 
@@ -16,7 +15,10 @@ Development: <https://github.com/zengm-games/zengm>
 Discussion:
 
 - [Discord](https://zengm.com/discord/)
-- Reddit: [Basketball GM](https://www.reddit.com/r/BasketballGM/)
+- Reddit: [Basketball GM](https://www.reddit.com/r/BasketballGM/),
+  [Football GM](https://www.reddit.com/r/Football_GM/),
+  [ZenGM Baseball](https://www.reddit.com/r/ZenGMBaseball/),
+  [ZenGM Hockey](https://www.reddit.com/r/ZenGMHockey/)
 
 ## Who is this for?
 
@@ -42,7 +44,7 @@ from YOUR_NAME_HERE (GITHUB_USERNAME_HERE)".
 
 ## Setup
 
-First install [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/) 11.
+First install [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/) 12.
 
 Then install the dependencies:
 
@@ -54,6 +56,11 @@ and start the dev server, which watches the source code for changes:
 
 The `dev` script will tell you a URL to open in your browser to view the game,
 <http://localhost:3000> unless that port is already in use.
+
+By default this builds the basketball version of the game. For other sports, set
+the `SPORT` environment variable to `football`, `baseball`, or `hockey`, like:
+
+    SPORT=football node --run dev
 
 ## Other dev info
 
@@ -68,7 +75,6 @@ Integration and unit tests spread out through the codebase in \*.test.ts files.
 Coverage is not great. They can be run from the command line with:
 
     node --run test
-
 
 ### Git workflow
 
@@ -116,7 +122,7 @@ As mentioned above, the core of a game runs in a Shared Worker. This makes
 debugging a little tricky. For instance, in Chrome, if you `console.log`
 something inside the Shared Worker, you won't see it in the normal JS console.
 Instead, you need to go to chrome://inspect/#workers and click "Inspect" under
-<http://localhost/gen/worker.js>.
+<http://localhost:3000/gen/worker.js>.
 
 In any browser, if you have two tabs open and you reload one of them, the worker
 process will not reload. So make sure you close all tabs except one before

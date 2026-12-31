@@ -7,7 +7,6 @@ import type {
 	DistributiveOmit,
 	PlayerAward,
 	PlayerAwardBuiltIn,
-	PlayerFiltered,
 	PlayerStatType,
 } from "../../../common/types.ts";
 import addAward from "../player/addAward.ts";
@@ -16,14 +15,16 @@ import { getGroupPrefix } from "./prefixes.ts";
 import getLeaderRequirements from "../season/getLeaderRequirements.ts";
 import {
 	GamesPlayedCache,
+	getCategoryRequirementFactors,
 	playerMeetsCategoryRequirements,
 } from "../../views/leaders.ts";
 import { leaderAwardCategories } from "../../../common/awards.ts";
+import type { getPlayers } from "./getPlayers.ts";
 import { groupByUnique } from "../../../common/utils.ts";
 import type { processAwards } from "./processAwards.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 
-export type AwardByPlayer = {
+type AwardByPlayer = {
 	pid: number;
 	tid: number;
 	name: string;
@@ -159,7 +160,7 @@ export const updatePlayerAwards = async ({
 	const playersToSave = [];
 
 	for (const [pid, { toDelete, toSave }] of awardsByPid) {
-		const p = await idb.getCopy.players({ pid }, "noCopyCache");
+		const p = await idb.merged.players.get(pid);
 		if (p) {
 			p.awards = p.awards.filter((award) => {
 				if (award.season !== season) {
@@ -201,7 +202,7 @@ export const updatePlayerAwards = async ({
 };
 
 export const getLeagueLeaderAwards = async (
-	players: PlayerFiltered[],
+	players: Awaited<ReturnType<typeof getPlayers>>["players"],
 	season: number,
 ) => {
 	const requirements = getLeaderRequirements();
@@ -213,6 +214,7 @@ export const getLeagueLeaderAwards = async (
 	});
 
 	const gamesPlayedCache = new GamesPlayedCache();
+	const requirementFactors = getCategoryRequirementFactors();
 	await gamesPlayedCache.loadSeasons([season], false);
 
 	const awardsByPlayer: AwardByPlayer[] = [];
@@ -227,7 +229,7 @@ export const getLeagueLeaderAwards = async (
 			...requirements[stat],
 		};
 
-		let leaders = [];
+		let leaders: typeof players = [];
 		let leaderValue = statInfo.sortAscending ? Infinity : -Infinity;
 		for (const p of players) {
 			const playerValue = p.currentStats.regularSeason?.[stat];
@@ -236,6 +238,7 @@ export const getLeagueLeaderAwards = async (
 				career: false,
 				cat: statInfo,
 				gamesPlayedCache,
+				requirementFactors,
 				p,
 				playerStats: p.currentStats.regularSeason ?? {},
 				seasonType: "regularSeason",
@@ -307,12 +310,12 @@ export const getAwardsByPlayer = (
 					extra.actAs = award.actAs;
 				}
 
-				const p = playersByPid[pid]!;
+				const p = playersByPid[pid];
 
 				awardsByPlayer.push({
 					pid,
 					tid,
-					name: p.name,
+					name: p?.name ?? "???",
 					award: {
 						...common,
 						...extra,

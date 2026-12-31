@@ -14,18 +14,17 @@ import type {
 import type {
 	ExhibitionGameAttributes,
 	ExhibitionTeam,
-} from "../../ui/views/Exhibition.tsx";
+} from "../../ui/views/Exhibition/index.tsx";
 import { GameSim, player, realRosters, team } from "../core/index.ts";
 import { processTeam } from "../core/game/loadTeams.ts";
 import { gameSimToBoxScore } from "../core/game/writeGameStats.ts";
 import { getRosterOrderByPid } from "../core/team/rosterAutoSort.basketball.ts";
 import { connectLeague, idb } from "../db/index.ts";
-import { getPlayersActiveSeason } from "../db/getCopies/players.ts";
+import { getPlayersActiveSeason } from "../db/merged/players.ts";
 import { g, helpers, local, toUI } from "../util/index.ts";
 import { boxScoreToLiveSim } from "../views/liveGame.ts";
-import getPlayoffsByConf from "../core/season/getPlayoffsByConf.ts";
+import { getPlayoffsByConfFromSettings } from "../core/season/getPlayoffsByConf.ts";
 import { unwrapGameAttribute } from "../../common/unwrapGameAttribute.ts";
-import { isSport } from "../../common/sportFunctions.ts";
 import { randInt } from "../../common/random.ts";
 import { defaultGameAttributes } from "../../common/defaultGameAttributes.ts";
 
@@ -47,11 +46,14 @@ export const getSeasons = async (lid: number) => {
 
 	league.close();
 
-	if (!season || typeof season.value !== "number") {
-		throw new Error("Invalid season");
-	}
-	if (!startingSeason || typeof startingSeason.value !== "number") {
-		throw new Error("Invalid startingSeason");
+	// League database might be missing or corrupted, in which case it can't be used
+	if (
+		!season ||
+		typeof season.value !== "number" ||
+		!startingSeason ||
+		typeof startingSeason.value !== "number"
+	) {
+		return;
 	}
 
 	return {
@@ -85,7 +87,7 @@ const getSeasonInfoLeague = async ({
 				[key]: value,
 			},
 			key,
-		) as any;
+		);
 	};
 
 	const gameAttributes: Partial<GameAttributesLeague> = {};
@@ -112,6 +114,9 @@ const getSeasonInfoLeague = async ({
 
 	let pid = pidOffset;
 
+	// g.season might not be set yet (fresh worker), but it's needed by addStatsRow and player.updateValues below
+	g.setWithoutSavingToDB("season", season);
+
 	const players = (await getPlayersActiveSeason(league, season)).filter((p) => {
 		// Keep players who ended the season on this team. Not perfect, will miss released players. Second check is for players added to the team in God Mode during the playoffs.
 		let seasonStats =
@@ -136,7 +141,8 @@ const getSeasonInfoLeague = async ({
 
 		return true;
 	});
-	const playersByTid = Map.groupBy(players, (p) => p.stats[0].tid);
+	// stats always has one row, from the filter above
+	const playersByTid = Map.groupBy(players, (p) => p.stats[0]!.tid);
 
 	const playoffSeries = await league
 		.transaction("playoffSeries")
@@ -154,12 +160,13 @@ const getSeasonInfoLeague = async ({
 				roundsWonText = helpers.roundsWonText({
 					playoffRoundsWon: teamSeason.playoffRoundsWon,
 					numPlayoffRounds: numGamesPlayoffSeries.length,
-					playoffsByConf: await getPlayoffsByConf(teamSeason.season, {
-						confs,
-						playoffSeries,
-						playoffsByConf,
-						skipPlayoffSeries: !playoffSeries,
-					}),
+					// Not in a league, so this can't use getPlayoffsByConf
+					playoffsByConf:
+						playoffSeries?.byConf ??
+						getPlayoffsByConfFromSettings({
+							confs,
+							playoffsByConf,
+						}),
 					showMissedPlayoffs: true,
 				});
 			}
@@ -173,11 +180,15 @@ const getSeasonInfoLeague = async ({
 				pid += 1;
 
 				// No fatigue in exhibition game
-				if (isSport("baseball") && p.pFatigue !== undefined && p.pFatigue > 0) {
+				if (
+					__SPORT === "baseball" &&
+					p.pFatigue !== undefined &&
+					p.pFatigue > 0
+				) {
 					p.pFatigue = 0;
 				}
 				if (
-					isSport("hockey") &&
+					__SPORT === "hockey" &&
 					p.numConsecutiveGamesG !== undefined &&
 					p.numConsecutiveGamesG > 0
 				) {
@@ -186,7 +197,7 @@ const getSeasonInfoLeague = async ({
 
 				// Reset to default, because we don't know what it should be
 				if (!isCurrentOngoingSeason) {
-					if (isSport("basketball")) {
+					if (__SPORT === "basketball") {
 						p.ptModifier = 1;
 					}
 
@@ -199,7 +210,6 @@ const getSeasonInfoLeague = async ({
 
 			if (!isCurrentOngoingSeason) {
 				// Update player values, since it will be needed for either depth chart or rosterOrder
-				g.setWithoutSavingToDB("season", season);
 				g.setWithoutSavingToDB("numActiveTeams", 2);
 				local.playerOvrMean = 48 + OVR_RESCALE_OFFSET;
 				local.playerOvrStd = 10;
@@ -210,7 +220,7 @@ const getSeasonInfoLeague = async ({
 				}
 
 				// Reset rosterOrder for past seasons, since we don't store it
-				if (isSport("basketball")) {
+				if (__SPORT === "basketball") {
 					const rosterOrderByPid = getRosterOrderByPid(
 						teamPlayers.map((p) => ({
 							pid: p.pid,
@@ -224,7 +234,10 @@ const getSeasonInfoLeague = async ({
 						false,
 					);
 					for (const p of teamPlayers) {
-						p.rosterOrder = rosterOrderByPid.get(p.pid);
+						const rosterOrder = rosterOrderByPid.get(p.pid);
+						if (rosterOrder !== undefined) {
+							p.rosterOrder = rosterOrder;
+						}
 					}
 				}
 			}
@@ -235,7 +248,7 @@ const getSeasonInfoLeague = async ({
 				}
 
 				for (const [key, pids] of Object.entries(depth)) {
-					if (isSport("baseball") && (key === "L" || key === "LP")) {
+					if (__SPORT === "baseball" && (key === "L" || key === "LP")) {
 						// These are not actually pids
 						continue;
 					}
@@ -268,6 +281,7 @@ const getSeasonInfoLeague = async ({
 					roundsWonText,
 				},
 				ovr: 0,
+				ovrHealthy: 0,
 				players: teamPlayers,
 
 				// If current season, use current depth. Otherwise, auto generate later.
@@ -324,29 +338,34 @@ export const getSeasonInfo = async (
 
 		// Some value here is needed for ratingsStatsPopoverInfo and game sim
 		g.setWithoutSavingToDB("season", 0);
+		g.setWithoutSavingToDB("phase", PHASE.REGULAR_SEASON);
 		g.setWithoutSavingToDB("numActiveTeams", 2);
 	}
 
 	for (const t of teams) {
 		t.players = orderBy(t.players, (p) => last(p.ratings).ovr, "desc");
-		t.ovr = team.ovr(
-			t.players.map((p) => ({
-				pid: p.pid,
-				injury: p.injury,
-				value: p.value,
-				ratings: {
-					ovr: last(p.ratings).ovr,
-					ovrs: last(p.ratings).ovrs,
-					pos: last(p.ratings).pos,
-				},
-			})),
-			{
-				accountForInjuredPlayers: {
-					numDaysInFuture: 0,
-					playThroughInjuries: DEFAULT_PLAY_THROUGH_INJURIES,
-				},
+		const ovrPlayers = t.players.map((p) => ({
+			pid: p.pid,
+			injury: p.injury,
+			value: p.value,
+			ratings: {
+				ovr: last(p.ratings).ovr,
+				ovrs: last(p.ratings).ovrs,
+				pos: last(p.ratings).pos,
 			},
-		);
+		}));
+		t.ovr = team.ovr(ovrPlayers, {
+			accountForInjuredPlayers: {
+				numDaysInFuture: 0,
+				playThroughInjuries: DEFAULT_PLAY_THROUGH_INJURIES,
+			},
+		});
+		t.ovrHealthy = team.ovr(ovrPlayers);
+
+		// The UI shows the starting lineup, and lets the user change the starting pitcher, so the depth chart is needed before the game is simmed
+		if (__SPORT === "baseball" && !hasCompleteBaseballDepth(t)) {
+			t.depth = await team.genDepth(t.players);
+		}
 
 		for (const p of t.players) {
 			local.exhibitionGamePlayers[p.pid] = p;
@@ -359,6 +378,22 @@ export const getSeasonInfo = async (
 	};
 };
 
+// Depth charts from the current season can be missing players, such as ones who were released
+const hasCompleteBaseballDepth = (t: ExhibitionTeam) => {
+	const depth = t.depth;
+	if (!depth || !("LP" in depth)) {
+		return false;
+	}
+
+	return [depth.D, depth.DP, depth.P].every((pids) => {
+		const pidsSet = new Set(pids);
+		return (
+			pidsSet.size === t.players.length &&
+			t.players.every((p) => pidsSet.has(p.pid))
+		);
+	});
+};
+
 type ExhibitionGamePhase =
 	| (typeof PHASE)["REGULAR_SEASON"]
 	| (typeof PHASE)["PLAYOFFS"];
@@ -366,11 +401,13 @@ type ExhibitionGamePhase =
 export const simExhibitionGame = async (
 	{
 		neutralSite,
+		healInjuries,
 		gameAttributes,
 		phase,
 		teams,
 	}: {
 		neutralSite: boolean;
+		healInjuries: boolean;
 		gameAttributes: ExhibitionGameAttributes;
 		phase: ExhibitionGamePhase;
 		teams: [ExhibitionTeam, ExhibitionTeam];
@@ -397,11 +434,18 @@ export const simExhibitionGame = async (
 
 	const teamsProcessed = (await Promise.all(
 		teams.map(async (t, tid) => {
+			const players = healInjuries
+				? t.players.map((p) => ({
+						...p,
+						injury: { type: "Healthy", gamesRemaining: 0 },
+					}))
+				: t.players;
+
 			let depth: Team["depth"];
 			if (t.depth) {
 				depth = t.depth;
-			} else if (!isSport("basketball")) {
-				depth = await team.genDepth(t.players);
+			} else if (__SPORT !== "basketball") {
+				depth = await team.genDepth(players);
 			}
 
 			return processTeam(
@@ -418,8 +462,7 @@ export const simExhibitionGame = async (
 					cid: 0,
 					did: 0,
 				},
-				t.players,
-				true,
+				players,
 			);
 		}),
 	)) as [any, any];
@@ -430,7 +473,7 @@ export const simExhibitionGame = async (
 		}
 	}
 
-	// Hacky, but if you send the same gid once, processLiveGameEvents won't reset playersByPid
+	// Box score components use gid as their React key, so each exhibition game needs a different one
 	const gid = randInt(0, 1000000000);
 
 	const result = new GameSim({
@@ -460,8 +503,7 @@ export const simExhibitionGame = async (
 		teamSeasonOverrides: teams,
 	});
 	for (const i of [0, 1] as const) {
-		const j = i === 0 ? 1 : 0;
-		liveSim.initialBoxScore.teams[i].season = teams[j].season;
+		liveSim.initialBoxScore.teams[i].season = teams[i].season;
 	}
 
 	liveSim.initialBoxScore.exhibition = true;

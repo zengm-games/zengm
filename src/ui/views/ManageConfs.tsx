@@ -1,6 +1,7 @@
 import { useReducer, useState } from "react";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { helpers } from "../util/helpers.ts";
+import { useAction } from "../util/useAction.ts";
 import { showNotification } from "../util/showNotification.ts";
 import { toWorker } from "../util/toWorker.ts";
 import { useLocal } from "../util/local.ts";
@@ -10,6 +11,7 @@ import {
 	DEFAULT_STADIUM_CAPACITY,
 	DEFAULT_TEAM_COLORS,
 	PHASE,
+	PHASES_WHERE_TEAMS_CAN_BE_DISABLED,
 } from "../../common/constants.ts";
 import {
 	Conferences,
@@ -19,12 +21,10 @@ import {
 import { StickyBottomButtons } from "../components/StickyBottomButtons.tsx";
 import type { NewLeagueTeamWithoutRank } from "./NewLeague/types.ts";
 import { Modal } from "../components/Modal.tsx";
-import TeamForm from "./ManageTeams/TeamForm.tsx";
-import {
-	nextSeasonWarning,
-	PHASES_WHERE_TEAMS_CAN_BE_DISABLED,
-} from "./ManageTeams/index.tsx";
+import TeamForm, { getNumTeamsByDid } from "./ManageTeams/TeamForm.tsx";
+import { nextSeasonWarning } from "./ManageTeams/index.tsx";
 import { useBlocker } from "../hooks/useBlocker.ts";
+import { setTeamFormValue } from "./ManageTeams/teamFormValues.ts";
 
 const EditTeamModal = ({
 	t,
@@ -32,12 +32,14 @@ const EditTeamModal = ({
 	divs,
 	onCancel,
 	onSave,
+	teams,
 }: {
 	t: NewLeagueTeamWithoutRank | undefined;
 	confs: NonEmptyArray<Conf>;
 	divs: NonEmptyArray<Div>;
 	onCancel: () => void;
 	onSave: (t: NewLeagueTeamWithoutRank) => void;
+	teams: NewLeagueTeamWithoutRank[];
 }) => {
 	const { godMode, phase } = useLocal(["godMode", "phase"]);
 
@@ -80,6 +82,12 @@ const EditTeamModal = ({
 
 	const disableStatus =
 		!godMode || !PHASES_WHERE_TEAMS_CAN_BE_DISABLED.has(phase);
+
+	// Use the division from the form for the team being edited
+	const numTeamsByDid = getNumTeamsByDid([
+		...teams.filter((t2) => t2.tid !== t.tid).map((t2) => t2.did),
+		Number.parseInt(controlledTeam.did),
+	]);
 
 	const save = () => {
 		const did = Number.parseInt(controlledTeam.did);
@@ -137,30 +145,14 @@ const EditTeamModal = ({
 							confs={confs}
 							divs={divs}
 							handleInputChange={(field, event) => {
-								if (field.startsWith("colors")) {
-									const ind = Number.parseInt(field.replace("colors", ""));
-									if (ind >= 0 && ind <= 2) {
-										const colors = [...controlledTeam.colors] as [
-											string,
-											string,
-											string,
-										];
-										colors[ind] = event.target.value;
-										setControlledTeam({
-											...controlledTeam,
-											colors,
-										});
-									}
-								} else {
-									setControlledTeam({
-										...controlledTeam,
-										[field]: event.target.value,
-									});
-								}
+								setControlledTeam(
+									setTeamFormValue(controlledTeam, field, event.target.value),
+								);
 							}}
 							disablePop={!godMode}
 							disableStatus={disableStatus}
 							disableStadiumCapacity={!godMode}
+							numTeamsByDid={numTeamsByDid}
 							t={controlledTeam}
 						/>
 					</div>
@@ -200,7 +192,7 @@ const ManageConfs = ({
 			teams: [...initialTeams],
 		},
 	);
-	const [saving, setSaving] = useState(false);
+	const { busy: saving, run } = useAction();
 
 	const [editTeam, setEditTeam] = useState<
 		NewLeagueTeamWithoutRank | undefined
@@ -257,37 +249,36 @@ const ManageConfs = ({
 							return;
 						}
 
-						setSaving(true);
+						await run(async () => {
+							await toWorker("main", "updateConfsDivs", {
+								confs,
+								divs,
+								teams: teams.map((t) => {
+									return {
+										...t,
 
-						await toWorker("main", "updateConfsDivs", {
-							confs,
-							divs,
-							teams: teams.map((t) => {
-								return {
-									...t,
+										// I don't think this is necessary, but it's complicated getting the types right!
+										colors: t.colors ?? DEFAULT_TEAM_COLORS,
+										jersey: t.jersey ?? DEFAULT_JERSEY,
+										stadiumCapacity:
+											t.stadiumCapacity ?? DEFAULT_STADIUM_CAPACITY,
+									};
+								}),
+							});
 
-									// I don't think this is necessary, but it's complicated getting the types right!
-									colors: t.colors ?? DEFAULT_TEAM_COLORS,
-									jersey: t.jersey ?? DEFAULT_JERSEY,
-									stadiumCapacity:
-										t.stadiumCapacity ?? DEFAULT_STADIUM_CAPACITY,
-								};
-							}),
+							let text = "Saved conferences and divisions.";
+
+							if (actualPhase >= PHASE.PLAYOFFS) {
+								text += `<br /><br />${nextSeasonWarning}`;
+							}
+
+							showNotification({
+								type: "success",
+								text,
+							});
+
+							setDirty(false);
 						});
-
-						let text = "Saved conferences and divisions.";
-
-						if (actualPhase >= PHASE.PLAYOFFS) {
-							text += `<br /><br />${nextSeasonWarning}`;
-						}
-
-						showNotification({
-							type: "success",
-							text,
-						});
-
-						setDirty(false);
-						setSaving(false);
 					}}
 				>
 					<button
@@ -313,6 +304,7 @@ const ManageConfs = ({
 				onCancel={() => {
 					setEditTeam(undefined);
 				}}
+				teams={teams}
 			/>
 		</>
 	);

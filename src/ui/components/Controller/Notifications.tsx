@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { m, AnimatePresence } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { emitter, type Message } from "../../util/notify.ts";
 import { SafeHtml } from "../SafeHtml.tsx";
 import { useLocal } from "../../util/local.ts";
@@ -20,6 +20,8 @@ const Notification = ({
 }: Message & { remove: () => void }) => {
 	const notificationElement = useRef<HTMLDivElement>(null);
 
+	const onRemove = useEffectEvent(remove);
+
 	useEffect(() => {
 		let timeoutID: number;
 		let timeoutStart: number;
@@ -28,8 +30,15 @@ const Notification = ({
 		const element = notificationElement.current;
 
 		const notificationTimeout = () => {
-			timeoutID = setTimeout(remove, timeoutRemaining);
+			timeoutID = setTimeout(() => {
+				onRemove();
+			}, timeoutRemaining);
 			timeoutStart = Date.now();
+		};
+
+		const pauseTimeout = () => {
+			clearTimeout(timeoutID);
+			timeoutRemaining -= Date.now() - timeoutStart;
 		};
 
 		if (!persistent && element) {
@@ -37,20 +46,18 @@ const Notification = ({
 			notificationTimeout();
 
 			// When hovering over, don't count towards timeout
-			element.addEventListener("mouseenter", () => {
-				clearTimeout(timeoutID);
-				timeoutRemaining -= Date.now() - timeoutStart;
-			});
+			element.addEventListener("mouseenter", pauseTimeout);
 			element.addEventListener("mouseleave", notificationTimeout);
 		}
 
 		return () => {
 			window.clearTimeout(timeoutID);
 			if (element) {
+				element.removeEventListener("mouseenter", pauseTimeout);
 				element.removeEventListener("mouseleave", notificationTimeout);
 			}
 		};
-	}, []); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [persistent]);
 
 	return (
 		<div className={clsx("notification", extraClass)} ref={notificationElement}>

@@ -1,4 +1,5 @@
 import useTitleBar from "../hooks/useTitleBar.tsx";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { helpers } from "../util/helpers.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
@@ -9,13 +10,14 @@ import { makeResponsiveDropdownOption } from "../../common/makeResponsiveDropdow
 import { range } from "../../common/utils.ts";
 import { PlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import { getCol } from "../../common/getCol.ts";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 export const formatStatsDropdown = (stats: string[]) =>
 	stats.map((stat) => {
 		const col = getCol(`stat:${stat}`);
 		return {
 			key: stat,
-			value: col.desc
+			label: col.desc
 				? makeResponsiveDropdownOption(col.title, col.desc)
 				: col.title,
 		};
@@ -30,14 +32,28 @@ const LeadersYears = ({
 }: View<"leadersYears">) => {
 	useTitleBar({
 		title: "Yearly Leaders",
-		dropdownView: "leaders_years",
-		dropdownFields: {
-			stats: stat,
-			statTypesStrict: statType,
-			playoffsCombined: playoffs,
-		},
-		dropdownCustomOptions: {
-			stats: formatStatsDropdown(stats),
+		dropdown: {
+			fields: [
+				{
+					key: "stat",
+					label: "Stat",
+					options: formatStatsDropdown(stats),
+					value: stat,
+				},
+				{
+					key: "statType",
+					label: "Stat type",
+					options: dropdownOptions.statTypesStrict,
+					value: statType,
+				},
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffsCombined,
+					value: playoffs,
+				},
+			],
+			view: "leadersYears",
 		},
 	});
 
@@ -46,6 +62,7 @@ const LeadersYears = ({
 		...range(1, 11).map(
 			(rank) =>
 				({
+					align: "left",
 					title: helpers.ordinal(rank),
 					sortSequence: ["desc", "asc"],
 					sortType: "number",
@@ -55,7 +72,7 @@ const LeadersYears = ({
 
 	const totals = statType === "totals";
 
-	const rows: DataTableRow[] = allLeaders.map(
+	const rows: DataTableRow<"player">[] = allLeaders.map(
 		({ season, leaders, linkSeason }) => {
 			return {
 				key: season,
@@ -68,11 +85,9 @@ const LeadersYears = ({
 						}
 					: undefined,
 				data: [
-					linkSeason ? (
-						<a href={helpers.leagueUrl(["history", season])}>{season}</a>
-					) : (
-						season
-					),
+					linkSeason
+						? wrappedLink(helpers.leagueUrl(["history", season]), season)
+						: season,
 					...leaders.map((p) => ({
 						value: (
 							<>

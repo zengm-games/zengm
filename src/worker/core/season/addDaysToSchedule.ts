@@ -1,5 +1,9 @@
 import type { Game, ScheduleGameWithoutKey } from "../../../common/types.ts";
 import { g } from "../../util/index.ts";
+import {
+	isAllStarGame,
+	isTradeDeadline,
+} from "../../../common/specialGames.ts";
 
 const addDaysToSchedule = (
 	games: {
@@ -7,12 +11,13 @@ const addDaysToSchedule = (
 		awayTid: number;
 	}[],
 	existingGames?: Game[],
+	firstDay = 1,
 ): ScheduleGameWithoutKey[] => {
-	const dayTids = new Set();
+	const dayTids = new Set<number>();
 	let prevDayAllStarGame = false;
 	let prevDayTradeDeadline = false;
 
-	let day = 1;
+	let day = firstDay;
 
 	// If there are other games in already played this season, start after that day
 	if (existingGames) {
@@ -31,8 +36,8 @@ const addDaysToSchedule = (
 	return games.map((game) => {
 		const { awayTid, homeTid } = game;
 
-		const allStarGame = awayTid === -2 && homeTid === -1;
-		const tradeDeadline = awayTid === -3 && homeTid === -3;
+		const allStarGame = isAllStarGame(homeTid, awayTid);
+		const tradeDeadline = isTradeDeadline(homeTid, awayTid);
 		if (
 			dayTids.has(homeTid) ||
 			dayTids.has(awayTid) ||

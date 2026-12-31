@@ -3,24 +3,24 @@ import {
 	PLAYER_GAME_STATS,
 	PLAYER_STATS_TABLES,
 	RATINGS,
+	getPlayerStatsTableStats,
 	PLAYER_SUMMARY,
 	DEFAULT_JERSEY,
 } from "../../common/constants.ts";
-import { player } from "../core/index.ts";
+import { draft, player } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import { g, helpers } from "../util/index.ts";
 import type {
+	CareerStatsScaledOptions,
 	MenuItemHeader,
 	MenuItemLink,
-	MinimalPlayerRatings,
 	Player,
 	PlayerAwardBuiltIn,
+	PlayerStatAttr,
 	PlayerAwardSimple,
-	UpdateEvents,
-	ViewInput,
 } from "../../common/types.ts";
-import { orderBy } from "../../common/utils.ts";
-import { isSport } from "../../common/sportFunctions.ts";
+import { defineView, keepType } from "../util/defineView.ts";
+import { last, orderBy } from "../../common/utils.ts";
 import { formatEventText } from "../util/formatEventText.ts";
 import { upgradeFace } from "../util/face.ts";
 import { choice } from "../../common/random.ts";
@@ -29,89 +29,59 @@ import { getTeamInfoBySeason } from "../util/getTeamInfoBySeason.ts";
 import { processPlayersHallOfFame } from "../util/processPlayersHallOfFame.ts";
 import { getGroupPrefix } from "../core/awards/prefixes.ts";
 import getWinner from "../../common/getWinner.ts";
+import { isSport } from "../../common/sportFunctions.ts";
 import { processPlayerStats } from "../util/processPlayerStats.ts";
 import type { LeagueUrlParts } from "../../ui/router/types.ts";
+import type { RouteParams } from "../../ui/router/types.ts";
+
+export const processInputs = (
+	params: RouteParams<"player"> | RouteParams<"relatives">,
+) => {
+	return {
+		pid: params.pid !== undefined ? Number.parseInt(params.pid) : undefined,
+	};
+};
 
 export const getPlayerProfileStats = () => {
-	const stats = [];
+	const stats = new Set<PlayerStatAttr>();
 	for (const info of Object.values(PLAYER_STATS_TABLES)) {
-		stats.push(...info.stats);
+		for (const stat of getPlayerStatsTableStats(info.stats)) {
+			stats.add(stat);
+		}
 	}
 
-	return Array.from(new Set(stats));
+	return Array.from(stats);
+};
+
+// Keyed by stats table
+const getCareerStatsScaledOptions = () => {
+	const options: Record<string, CareerStatsScaledOptions> = {};
+	for (const [key, info] of Object.entries(PLAYER_STATS_TABLES)) {
+		if (info.scaledCareer) {
+			options[key] = {
+				gamesStats: info.scaledCareer.gamesStats,
+				fullSeasonGames:
+					info.scaledCareer.fullSeasonFraction * g.get("numGames"),
+			};
+		}
+	}
+
+	return options;
 };
 
 export type PlayerAwardBuiltInWithPrefix = PlayerAwardBuiltIn & {
 	groupPrefix?: string;
 };
 
-export const getPlayer = async (
+export const getPlayer = async <
+	SeasonRange extends [number, number] | undefined = undefined,
+>(
 	pRaw: Player,
-	seasonRange?: [number, number],
+	seasonRange?: SeasonRange,
 ) => {
-	type Stats = {
-		season: number;
-		tid: number;
-		abbrev: string;
-		age: number;
-		playoffs: boolean;
-		jerseyNumber: string;
-	} & Record<string, number>;
-
 	const stats = getPlayerProfileStats();
 
-	const p:
-		| (Pick<
-				Player,
-				| "pid"
-				| "tid"
-				| "hgt"
-				| "weight"
-				| "born"
-				| "contract"
-				| "diedYear"
-				| "face"
-				| "imgURL"
-				| "injury"
-				| "injuries"
-				| "college"
-				| "relatives"
-				| "srID"
-		  > & {
-				age: number;
-				ageAtDeath: number | null;
-				draft: Player["draft"] & {
-					age: number;
-					abbrev: string;
-					originalAbbrev: string;
-				};
-				name: string;
-				abbrev: string;
-				mood: any;
-				salaries: {
-					amount: number;
-					season: number;
-					type: "past" | "current" | "future";
-				}[];
-				salariesTotal: any;
-				untradable: any;
-				untradableMsg?: string;
-				ratings: (MinimalPlayerRatings & {
-					abbrev: string;
-					age: number;
-					tid: number;
-				})[];
-				stats: Stats[];
-				careerStats: Stats;
-				careerStatsCombined: Stats;
-				careerStatsPlayoffs: Stats;
-				jerseyNumber?: string;
-				experience: number;
-				note?: string;
-				watch: number;
-				awards: (PlayerAwardSimple | PlayerAwardBuiltInWithPrefix)[];
-		  })
-		| undefined = await idb.getCopy.playersPlus(pRaw, {
+	const p = await player.format(pRaw, {
 		attrs: [
 			"pid",
 			"name",
@@ -125,8 +95,8 @@ export const getPlayer = async (
 			"diedYear",
 			"contract",
 			"draft",
+			"draftAbbrev",
 			"face",
-			"mood",
 			"injury",
 			"injuries",
 			"salaries",
@@ -153,32 +123,43 @@ export const getPlayer = async (
 			"skills",
 			"pos",
 			"injuryIndex",
+			"godMode",
 		],
 		stats: ["season", "tid", "abbrev", "age", "jerseyNumber", ...stats],
-		playoffs: true,
-		combined: true,
+		seasonType: ["regularSeason", "playoffs", "combined"],
 		showRookies: true,
 		fuzz: true,
 		mergeStats: "totAndTeams",
 		seasonRange,
+		careerStatsByTeam: true,
+		careerStatsScaled: getCareerStatsScaledOptions(),
 	});
 
 	if (!p) {
 		return;
 	}
 
-	// Filter out rows with no games played
-	p.stats = p.stats.filter((row) => row.gp! > 0);
+	return {
+		...p,
 
-	// Handle prefixing awards
-	for (const award of p.awards) {
-		if (award.type === undefined && award.group) {
-			award.groupPrefix = getGroupPrefix(award, award.season);
-			delete award.group;
-		}
-	}
+		// Filter out rows with no games played
+		stats: p.stats.filter((row) => (row.gp ?? 0) > 0),
 
-	return p;
+		// Handle prefixing awards
+		awards: p.awards.map(
+			(award): PlayerAwardSimple | PlayerAwardBuiltInWithPrefix => {
+				if (award.type === undefined && award.group) {
+					const { group, ...awardWithoutGroup } = award;
+					return {
+						...awardWithoutGroup,
+						groupPrefix: getGroupPrefix(award, award.season),
+					};
+				}
+
+				return award;
+			},
+		),
+	};
 };
 
 export const getCommon = async (
@@ -195,12 +176,7 @@ export const getCommon = async (
 		return returnValue;
 	}
 
-	const pRaw = await idb.getCopy.players(
-		{
-			pid,
-		},
-		"noCopyCache",
-	);
+	const pRaw = await idb.merged.players.get(pid);
 
 	if (!pRaw) {
 		// https://stackoverflow.com/a/59923262/786644
@@ -213,9 +189,9 @@ export const getCommon = async (
 
 	await upgradeFace(pRaw);
 
-	const p = await getPlayer(pRaw);
+	const pWithoutMood = await getPlayer(pRaw);
 
-	if (!p) {
+	if (!pWithoutMood) {
 		// https://stackoverflow.com/a/59923262/786644
 		const returnValue = {
 			type: "error" as const,
@@ -224,16 +200,24 @@ export const getCommon = async (
 		return returnValue;
 	}
 
-	if (p.tid !== PLAYER.RETIRED) {
-		p.mood = await player.moodInfos(pRaw);
+	const p = {
+		...pWithoutMood,
+		mood:
+			pWithoutMood.tid !== PLAYER.RETIRED
+				? await player.moodInfos(pRaw)
+				: undefined,
+	};
 
-		// Account for extra free agent demands
-		if (p.tid === PLAYER.FREE_AGENT) {
-			p.contract.amount = p.mood.user.contractAmount / 1000;
-		}
+	// Account for extra free agent demands
+	if (p.mood && p.tid === PLAYER.FREE_AGENT) {
+		p.contract.amount = p.mood.user.contractAmount / 1000;
 	}
 
 	const willingToSign = !!(p.mood && p.mood.user && p.mood.user.willing);
+
+	const draftStatus = await draft.getUserDraftStatus(pRaw);
+
+	const canChangeProgs = player.canChangeProgs(pRaw);
 
 	const retired = p.tid === PLAYER.RETIRED;
 
@@ -338,7 +322,7 @@ export const getCommon = async (
 			}
 		}
 	} else {
-		bestPos = p.ratings.at(-1)!.pos;
+		bestPos = last(p.ratings).pos;
 	}
 	if (teamColors === undefined) {
 		teamColors = await getTeamColors(p.tid);
@@ -386,7 +370,7 @@ export const getCommon = async (
 			"value",
 			"desc",
 		).map((p2) => {
-			const ratings = p2.ratings.at(-1)!;
+			const ratings = last(p2.ratings);
 
 			const age = g.get("season") - p2.born.year;
 
@@ -423,23 +407,25 @@ export const getCommon = async (
 
 	const statSummary = Object.values(PLAYER_SUMMARY);
 
-	let statTables;
-	if (isSport("baseball") && (bestPos === "SP" || bestPos === "RP")) {
+	let statTablesKeys = Object.keys(PLAYER_STATS_TABLES);
+	if (__SPORT === "baseball" && (bestPos === "SP" || bestPos === "RP")) {
 		// Primarily a pitcher, so show pitching stats first - keep in sync with playerGameLog.ts
-		statTables = Object.keys(PLAYER_STATS_TABLES).map((type) => {
-			if (type === "pitching") {
-				return PLAYER_STATS_TABLES.batting!;
+		statTablesKeys = statTablesKeys.map((key) => {
+			if (key === "pitching") {
+				return "batting";
 			}
 
-			if (type === "batting") {
-				return PLAYER_STATS_TABLES.pitching!;
+			if (key === "batting") {
+				return "pitching";
 			}
 
-			return PLAYER_STATS_TABLES[type]!;
+			return key;
 		});
-	} else {
-		statTables = Object.values(PLAYER_STATS_TABLES);
 	}
+	const statTables = statTablesKeys.map((key) => ({
+		key,
+		...PLAYER_STATS_TABLES[key]!,
+	}));
 
 	let teamURL;
 	if (p.tid >= 0) {
@@ -454,6 +440,11 @@ export const getCommon = async (
 	}
 
 	if (season !== undefined) {
+		// The contract he had then, rather than his current one
+		if (season !== g.get("season")) {
+			p.contract = player.formatContractInSeason(pRaw, season);
+		}
+
 		// Age/experience
 		if (p.stats.length > 0) {
 			const offset = season - g.get("season");
@@ -505,10 +496,12 @@ export const getCommon = async (
 	return {
 		type: "normal" as const,
 		bestPos,
+		canChangeProgs,
 		customMenu,
+		draftStatus,
 		jerseyNumberInfos,
 		pRaw,
-		pid, // Needed for state.pid check
+		pid,
 		player: p,
 		randomDebutsForeverPids,
 		retired,
@@ -522,183 +515,178 @@ export const getCommon = async (
 	};
 };
 
-const updatePlayer = async (
-	inputs: ViewInput<"player">,
-	updateEvents: UpdateEvents,
-	state: any,
-) => {
-	if (
-		updateEvents.includes("firstRun") ||
-		updateEvents.includes("playerMovement") ||
-		!state.retired ||
-		state.pid !== inputs.pid
-	) {
-		const topStuff = await getCommon(inputs.pid, undefined, "player");
-
-		if (topStuff.type === "error") {
-			// https://stackoverflow.com/a/59923262/786644
-			const returnValue = {
-				errorMessage: topStuff.errorMessage,
-			};
-			return returnValue;
-		}
-
-		const p = topStuff.player;
-
-		const eventsAll = orderBy(
-			[
-				...(await idb.getCopies.events(
-					{
-						pid: topStuff.pid,
-					},
-					"noCopyCache",
-				)),
-				...(p.draft.dpid !== undefined
-					? await idb.getCopies.events(
-							{
-								dpid: p.draft.dpid,
-							},
-							"noCopyCache",
-						)
-					: []),
-			],
-			"eid",
-			"asc",
-		);
-		const feats = eventsAll
-			.filter((event) => event.type === "playerFeat")
-			.map((event) => {
-				return {
-					eid: event.eid,
-					season: event.season,
-					text: helpers.correctLinkLid(g.get("lid"), event.text as any),
-				};
-			});
-		const eventsFiltered = eventsAll.filter((event) => {
-			// undefined is a temporary workaround for bug from commit 999b9342d9a3dc0e8f337696e0e6e664e7b496a4
-			return !(
-				event.type === "award" ||
-				event.type === "injured" ||
-				event.type === "healed" ||
-				event.type === "hallOfFame" ||
-				event.type === "playerFeat" ||
-				event.type === "tragedy" ||
-				event.type === undefined
-			);
-		});
-
-		const events = [];
-		for (const event of eventsFiltered) {
-			events.push({
-				eid: event.eid,
-				text: await formatEventText(event),
-				season: event.season,
-			});
-		}
-
-		const leaders = await player.getLeaders(topStuff.pRaw);
-
-		// Last regular season games, used by the player page "Recent games" panel
-		const recentGames: {
-			gid: number;
-			season: number;
-			oppAbbrev: string;
-			oppTid: number;
-			home: boolean;
-			result: "W" | "L" | "T";
-			teamPts: number;
-			oppPts: number;
-			diff: number;
-			min: number;
-			pts: number;
-			trb: number;
-			ast: number;
-			fg: number;
-			fga: number;
-			tp: number;
-			tpa: number;
-			pm: number;
-		}[] = [];
-		if (isSport("basketball") && p.stats.length > 0) {
-			const lastSeason = Math.max(...p.stats.map((row) => row.season));
-			const games = await idb.getCopies.games(
-				{ season: lastSeason },
-				"noCopyCache",
-			);
-			const allGameStats = Array.from(
-				new Set(Object.values(PLAYER_GAME_STATS).flatMap((x) => x.stats)),
-			);
-			for (let i = games.length - 1; i >= 0 && recentGames.length < 10; i--) {
-				const game = games[i]!;
-				if (game.playoffs) {
-					continue;
-				}
-
-				let t0: 0 | 1 | undefined;
-				let row;
-				for (const idx of [0, 1] as const) {
-					const found = game.teams[idx].players.find(
-						(p2: any) => p2.pid === p.pid,
-					);
-					if (found) {
-						t0 = idx;
-						row = found;
-						break;
-					}
-				}
-				if (t0 === undefined || !row) {
-					continue;
-				}
-
-				const t1 = t0 === 0 ? 1 : 0;
-				const teamPts = game.teams[t0].pts;
-				const oppPts = game.teams[t1].pts;
-				if (teamPts === undefined || oppPts === undefined) {
-					continue;
-				}
-
-				const winner = getWinner(game.teams);
-				const result = winner === t0 ? "W" : winner === t1 ? "L" : "T";
-				const processed = processPlayerStats(row, allGameStats) as Record<
-					string,
-					number
-				>;
-				const oppInfo = await getTeamInfoBySeason(
-					game.teams[t1].tid,
-					lastSeason,
-				);
-				recentGames.push({
-					gid: game.gid,
-					season: lastSeason,
-					oppAbbrev: oppInfo?.abbrev ?? "???",
-					oppTid: game.teams[t1].tid,
-					home: t0 === 0,
-					result,
-					teamPts,
-					oppPts,
-					diff: teamPts - oppPts,
-					min: processed.min ?? 0,
-					pts: processed.pts ?? 0,
-					trb: processed.trb ?? 0,
-					ast: processed.ast ?? 0,
-					fg: processed.fg ?? 0,
-					fga: processed.fga ?? 0,
-					tp: processed.tp ?? 0,
-					tpa: processed.tpa ?? 0,
-					pm: processed.pm ?? 0,
-				});
-			}
-		}
-
-		return {
-			...topStuff,
-			events,
-			feats,
-			leaders,
-			ratings: RATINGS,
-			recentGames,
-		};
-	}
+// Retired players don't change, so no need to update them except on playerMovement
+const keepPrevOutput = {
+	retired: keepType<boolean>(),
 };
 
-export default updatePlayer;
+export default defineView({
+	id: "player",
+	processInputs,
+	keepPrevOutput,
+	load: async ({ inputs, updateEvents, prevInputs, prevOutput }) => {
+		if (
+			updateEvents.has("firstRun") ||
+			updateEvents.has("playerMovement") ||
+			!prevOutput.retired ||
+			prevInputs?.pid !== inputs.pid
+		) {
+			const topStuff = await getCommon(inputs.pid, undefined, "player");
+
+			if (topStuff.type === "error") {
+				// https://stackoverflow.com/a/59923262/786644
+				const returnValue = {
+					errorMessage: topStuff.errorMessage,
+				};
+				return returnValue;
+			}
+
+			const p = topStuff.player;
+
+			const eventsAll = orderBy(
+				[
+					...(await idb.merged.events.getAll({ pid: topStuff.pid })),
+					...(p.draft.dpid !== undefined
+						? await idb.merged.events.getAll({ dpid: p.draft.dpid })
+						: []),
+				],
+				"eid",
+				"asc",
+			);
+			const feats = eventsAll
+				.filter((event) => event.type === "playerFeat")
+				.map((event) => {
+					return {
+						eid: event.eid,
+						season: event.season,
+						text: helpers.correctLinkLid(g.get("lid"), event.text as any),
+					};
+				});
+			const eventsFiltered = eventsAll.filter((event) => {
+				// undefined is a temporary workaround for bug from commit 999b9342d9a3dc0e8f337696e0e6e664e7b496a4
+				return !(
+					event.type === "award" ||
+					event.type === "injured" ||
+					event.type === "healed" ||
+					event.type === "hallOfFame" ||
+					event.type === "playerFeat" ||
+					event.type === "tragedy" ||
+					event.type === undefined
+				);
+			});
+
+			const events = [];
+			for (const event of eventsFiltered) {
+				events.push({
+					eid: event.eid,
+					text: await formatEventText(event),
+					season: event.season,
+				});
+			}
+
+			const leaders = await player.getLeaders(topStuff.pRaw);
+
+			// Last regular season games, used by the player page "Recent games" panel
+			const recentGames: {
+				gid: number;
+				season: number;
+				oppAbbrev: string;
+				oppTid: number;
+				home: boolean;
+				result: "W" | "L" | "T";
+				teamPts: number;
+				oppPts: number;
+				diff: number;
+				min: number;
+				pts: number;
+				trb: number;
+				ast: number;
+				fg: number;
+				fga: number;
+				tp: number;
+				tpa: number;
+				pm: number;
+			}[] = [];
+			if (isSport("basketball") && p.stats.length > 0) {
+				const lastSeason = Math.max(...p.stats.map((row) => row.season));
+				const games = await idb.merged.games.getAll({ season: lastSeason });
+				const allGameStats = Array.from(
+					new Set(Object.values(PLAYER_GAME_STATS).flatMap((x) => x.stats)),
+				);
+				for (
+					let i = games.length - 1;
+					i >= 0 && recentGames.length < 10;
+					i--
+				) {
+					const game = games[i]!;
+					if (game.playoffs) {
+						continue;
+					}
+
+					let t0: 0 | 1 | undefined;
+					let row;
+					for (const idx of [0, 1] as const) {
+						const found = game.teams[idx].players.find(
+							(p2: any) => p2.pid === p.pid,
+						);
+						if (found) {
+							t0 = idx;
+							row = found;
+							break;
+						}
+					}
+					if (t0 === undefined || !row) {
+						continue;
+					}
+
+					const t1 = t0 === 0 ? 1 : 0;
+					const teamPts = game.teams[t0].pts;
+					const oppPts = game.teams[t1].pts;
+					if (teamPts === undefined || oppPts === undefined) {
+						continue;
+					}
+
+					const winner = getWinner(game.teams);
+					const result = winner === t0 ? "W" : winner === t1 ? "L" : "T";
+					const processed = processPlayerStats(row, allGameStats) as Record<
+						string,
+						number
+					>;
+					const oppInfo = await getTeamInfoBySeason(
+						game.teams[t1].tid,
+						lastSeason,
+					);
+					recentGames.push({
+						gid: game.gid,
+						season: lastSeason,
+						oppAbbrev: oppInfo?.abbrev ?? "???",
+						oppTid: game.teams[t1].tid,
+						home: t0 === 0,
+						result,
+						teamPts,
+						oppPts,
+						diff: teamPts - oppPts,
+						min: processed.min ?? 0,
+						pts: processed.pts ?? 0,
+						trb: processed.trb ?? 0,
+						ast: processed.ast ?? 0,
+						fg: processed.fg ?? 0,
+						fga: processed.fga ?? 0,
+						tp: processed.tp ?? 0,
+						tpa: processed.tpa ?? 0,
+						pm: processed.pm ?? 0,
+					});
+				}
+			}
+
+			return {
+				...topStuff,
+				events,
+				feats,
+				leaders,
+				ratings: RATINGS,
+				recentGames,
+			};
+		}
+	},
+});

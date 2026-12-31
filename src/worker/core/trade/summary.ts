@@ -1,4 +1,4 @@
-import { team } from "../index.ts";
+import { player, team } from "../index.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers } from "../../util/index.ts";
 import type {
@@ -10,8 +10,8 @@ import { orderBy } from "../../../common/utils.ts";
 import isUntradable from "./isUntradable.ts";
 
 const getTeamOvr = async (playersRaw: Player[]) => {
-	const players = await idb.getCopies.playersPlus(playersRaw, {
-		attrs: ["injury", "pid", "value"],
+	const players = await player.formatAll(playersRaw, {
+		attrs: ["injury", "value"],
 		fuzz: true,
 		ratings: ["ovr", "pos", "ovrs"],
 		season: g.get("season"),
@@ -25,7 +25,7 @@ const getTeamOvr = async (playersRaw: Player[]) => {
  *
  * @memberOf core.trade
  * @param {Array.<Object>} teams Array of objects containing the assets for the two teams in the trade. The first object is for the user's team and the second is for the other team. Values in the objects are tid (team ID), pids (player IDs) and dpids (draft pick IDs).
- * @return {Promise.Object} Resolves to an object contianing the trade summary.
+ * @return {Promise.Object} Resolves to an object containing the trade summary.
  */
 const summary = async (teams: TradeTeams): Promise<TradeSummary> => {
 	const tids = [teams[0].tid, teams[1].tid] as const;
@@ -54,7 +54,6 @@ const summary = async (teams: TradeTeams): Promise<TradeSummary> => {
 				trade: [],
 			},
 		],
-		warning: null,
 	};
 
 	// Calculate properties of the trade
@@ -64,19 +63,16 @@ const summary = async (teams: TradeTeams): Promise<TradeSummary> => {
 			"playersByTid",
 			tids[i],
 		);
-		let players = orderBy(
+		const playersOrdered = orderBy(
 			playersBefore.filter(
 				(p) => pids[i].includes(p.pid) && !isUntradable(p).untradable,
 			),
 			"valueFuzz",
 			"desc",
 		);
-		players = await idb.getCopies.playersPlus(players, {
+		const players = await player.formatAll(playersOrdered, {
 			attrs: ["pid", "name", "contract", "draft"],
 			season: g.get("season"),
-			tid: tids[i],
-			showRookies: true,
-			showNoStats: true,
 		});
 		s.teams[i].trade = players;
 		s.teams[i].total = s.teams[i].trade.reduce(

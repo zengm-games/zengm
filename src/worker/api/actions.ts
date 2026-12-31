@@ -1,4 +1,3 @@
-import { PHASE } from "../../common/constants.ts";
 import { draft, game, season, trade } from "../core/index.ts";
 import {
 	liveAbort,
@@ -10,7 +9,14 @@ import {
 	liveStart,
 } from "../core/game/liveSession.ts";
 import { idb } from "../db/index.ts";
-import { g, helpers, logEvent, toUI, updateStatus } from "../util/index.ts";
+import {
+	g,
+	helpers,
+	logEvent,
+	toUI,
+	toUIWithoutWaiting,
+	updateStatus,
+} from "../util/index.ts";
 import type { Conditions, TradeTeams } from "../../common/types.ts";
 import type {
 	LiveApplyTacticsParam,
@@ -126,7 +132,11 @@ const tradeFor = async (arg: TradeForOptions, conditions: Conditions) => {
 	// Start a new trade based on a list of pids and dpids, like from the trading block
 	if (teams) {
 		await trade.create(teams);
-		toUI("realtimeUpdate", [[], helpers.leagueUrl(["trade"])], conditions);
+		toUIWithoutWaiting(
+			"realtimeUpdate",
+			[[], helpers.leagueUrl(["trade"])],
+			conditions,
+		);
 	}
 };
 
@@ -134,18 +144,9 @@ export const runDraft = async (
 	action: Parameters<typeof draft.runPicks>[0],
 	conditions: Conditions,
 ) => {
-	if (
-		g.get("phase") === PHASE.DRAFT ||
-		g.get("phase") === PHASE.FANTASY_DRAFT ||
-		g.get("phase") === PHASE.EXPANSION_DRAFT
-	) {
+	if (draft.isDraftPhase()) {
 		await updateStatus("Draft in progress...");
 		await draft.runPicks(action, conditions);
-		const draftPicks = await draft.getOrder();
-
-		if (draftPicks.length === 0) {
-			await updateStatus("Idle");
-		}
 	}
 };
 
@@ -166,7 +167,7 @@ const addToTradingBlock = (
 		  },
 	conditions: Conditions,
 ) => {
-	toUI(
+	toUIWithoutWaiting(
 		"realtimeUpdate",
 		[[], helpers.leagueUrl(["trading_block"]), param],
 		conditions,
@@ -228,7 +229,7 @@ const liveGame = async (gid: number, conditions: Conditions) => {
 		],
 		conditions,
 	);
-	game.play(1, conditions, true, gid, true);
+	game.play(1, conditions, gid, true);
 };
 
 const liveNext = (param: LiveNextSegmentParam, conditions: Conditions) =>
@@ -245,7 +246,7 @@ const liveAbandon = ({ gid }: { gid: number }) => liveAbort(gid);
 const liveFinishSave = ({ gid }: { gid: number }) => liveFinishForSave(gid);
 
 const simGame = async (gid: number, conditions: Conditions) => {
-	await game.play(1, conditions, true, gid);
+	await game.play(1, conditions, gid);
 };
 
 const simToGame = async (gid: number, conditions: Conditions) => {

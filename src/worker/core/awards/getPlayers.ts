@@ -4,17 +4,19 @@ import type {
 	NonEmptyArray,
 	Player,
 	PlayerAward,
+	PlayerStatAttr,
 } from "../../../common/types.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 import { g, helpers } from "../../util/index.ts";
 import getLeaderRequirements, {
 	getLeaderRequirementsStats,
 } from "../season/getLeaderRequirements.ts";
 import { idb } from "../../db/index.ts";
+import { getActiveSeasonSelector } from "../../db/merged/players.ts";
 import {
 	PHASE,
-	PLAYER,
 	PLAYER_STATS_TABLES,
+	getPlayerStatsTableStats,
 } from "../../../common/constants.ts";
 import { last } from "../../../common/utils.ts";
 import { getPosByGpF } from "../player/getPosByGpF.ts";
@@ -41,16 +43,18 @@ const BOTH_AWARD_STATS_SKIP = new Set(
 	bySport({
 		baseball: ["pos"],
 		basketball: [],
-		football: [],
+		football: ["qbRec"],
 		hockey: ["gRec"],
 	}),
 );
 
-const AWARD_STATS = [
-	...(isSport("basketball") ? [] : ["keyStats"]),
+const AWARD_STATS: PlayerStatAttr[] = [
+	...(__SPORT === "basketball" ? [] : (["keyStats"] as const)),
 
 	// Anything that appears in a player stats table
-	...Object.values(PLAYER_STATS_TABLES).flatMap((x) => x.stats),
+	...Object.values(PLAYER_STATS_TABLES).flatMap((x) =>
+		getPlayerStatsTableStats(x.stats),
+	),
 
 	// A few extra that don't
 	...bySport({
@@ -58,16 +62,17 @@ const AWARD_STATS = [
 		basketball: [],
 		football: ["totTD"],
 		hockey: ["gs"],
-	}),
+	} as const),
 ];
 const AWARD_STATS_SPECIAL = [
 	"seasonFraction",
 	"teamGp",
 	"winp",
+	"won",
 	"numWon",
 	"numWonConsecutive",
 ];
-if (isSport("basketball")) {
+if (__SPORT === "basketball") {
 	AWARD_STATS_SPECIAL.push("teamWs");
 }
 export const AWARD_STATS_ALL = [...AWARD_STATS, ...AWARD_STATS_SPECIAL].filter(
@@ -121,7 +126,7 @@ type StatsRow = StatsRowDefined & {
 	[key: string]: any;
 };
 
-export type CurrentStats = {
+type CurrentStats = {
 	numWon?: Record<string, number>;
 	numWonConsecutive?: Record<string, number>;
 	seasonFraction: number;
@@ -160,11 +165,11 @@ const getProcessedPlayers = async (
 		]),
 	);
 
-	const regularSeason = statRanges.has("regularSeason");
-	const playoffs = statRanges.has("playoffs");
-	const combined = statRanges.has("combined");
+	const seasonType = (
+		["regularSeason", "playoffs", "combined"] as const
+	).filter((seasonType) => statRanges.has(seasonType));
 
-	const players = (await idb.getCopies.playersPlus(playersAll, {
+	const players = (await player.formatAll(playersAll, {
 		attrs: [
 			"pid",
 			"name",
@@ -178,13 +183,12 @@ const getProcessedPlayers = async (
 			"tid",
 			"awards",
 		],
-		ratings: ["pos", "season", "ovr", "dovr", "pot", "skills"],
+		ratings: ["pos", "season", "ovr", "dovr", "skills"],
 		stats: ["abbrev", "tid", "jerseyNumber", "season", ...stats],
-		playoffs,
-		regularSeason,
-		combined,
+		seasonType,
 		fuzz: true,
 		mergeStats: "totOnly",
+		careerStats: false,
 	})) as unknown as (Pick<
 		Player,
 		| "pid"
@@ -203,7 +207,6 @@ const getProcessedPlayers = async (
 			season: number;
 			ovr: number;
 			dovr: number;
-			pot: number;
 			skills: string[];
 		}>;
 		stats: StatsRow[];
@@ -214,10 +217,6 @@ const getProcessedPlayers = async (
 		age: number;
 		scores: Record<string, number>;
 	})[];
-
-	for (const p of players) {
-		delete (p as any).careerStats;
-	}
 
 	if (stats.some((stat) => stat.endsWith("Max"))) {
 		for (const p of players) {
@@ -239,10 +238,7 @@ const getPlayoffSeriesStats = async (
 	statOverridesByMatchup: StatOverridesByMatchup | undefined,
 	variables: Set<string> | undefined,
 ) => {
-	const playoffSeries = await idb.getCopy.playoffSeries(
-		{ season },
-		"noCopyCache",
-	);
+	const playoffSeries = await idb.merged.playoffSeries.get(season);
 	if (!playoffSeries) {
 		return;
 	}
@@ -268,7 +264,7 @@ const getPlayoffSeriesStats = async (
 
 	const rowsByPid: Record<number, StatsRow> = {};
 
-	const games = await idb.getCopies.games({ gids }, "noCopyCache");
+	const games = await idb.merged.games.getAll({ gids });
 
 	// Some games couldn't be found, so instead see if statOverridesByMatchup has the info we need (from saved awards, like on Award Races)
 	if (games.length !== gids.length) {
@@ -282,8 +278,8 @@ const getPlayoffSeriesStats = async (
 						for (const [pidString, info] of Object.entries(statOverrides)) {
 							const pid = Number.parseInt(pidString);
 							rowsByPid[pid] = {
-								...info!,
-								abbrev: abbrevsByTid.get(info!.tid) ?? "???",
+								...info,
+								abbrev: abbrevsByTid.get(info.tid) ?? "???",
 								jerseyNumber: "", // Would be nice to get this from player stats, but whatever
 								season,
 								playoffs: "playoffSeries",
@@ -300,7 +296,7 @@ const getPlayoffSeriesStats = async (
 		number,
 		{
 			info: StatsRowDefined;
-			rawStats: Record<string, any>;
+			rawStats: Record<string, unknown>;
 		}
 	> = new Map();
 
@@ -348,20 +344,9 @@ export const getPlayers = async (
 	statOverridesByMatchup: StatOverridesByMatchup | undefined,
 	variables: FormulaEvaluators["variables"] | undefined,
 ) => {
-	let playersAll;
-	if (g.get("season") === season && g.get("phase") <= PHASE.PLAYOFFS) {
-		playersAll = await idb.cache.players.indexGetAll("playersByTid", [
-			PLAYER.FREE_AGENT,
-			Infinity,
-		]);
-	} else {
-		playersAll = await idb.getCopies.players(
-			{
-				activeSeason: season,
-			},
-			"noCopyCache",
-		);
-	}
+	const playersAll = await idb.merged.players.getAll(
+		getActiveSeasonSelector(season),
+	);
 
 	const players = await getProcessedPlayers(
 		playersAll,
@@ -370,12 +355,7 @@ export const getPlayers = async (
 	);
 
 	// Cache some stuff for later
-	const teamSeasons = await idb.getCopies.teamSeasons(
-		{
-			season,
-		},
-		"noCopyCache",
-	);
+	const teamSeasons = await idb.merged.teamSeasons.getAll({ season });
 	const teamInfos: Record<
 		number,
 		{
@@ -384,8 +364,10 @@ export const getPlayers = async (
 			gp: number;
 			seasonFraction: number;
 			winp: number;
+			wonTitle: boolean;
 		}
 	> = {};
+	const numPlayoffRounds = g.get("numGamesPlayoffSeries", season).length;
 	for (const teamSeason of teamSeasons) {
 		const gp = helpers.getTeamSeasonGp(teamSeason);
 		let seasonFraction;
@@ -403,6 +385,7 @@ export const getPlayers = async (
 			gp,
 			seasonFraction,
 			winp: helpers.calcWinp(teamSeason),
+			wonTitle: teamSeason.playoffRoundsWon === numPlayoffRounds,
 		};
 	}
 
@@ -428,7 +411,7 @@ export const getPlayers = async (
 	}
 
 	for (const p of players) {
-		p.currentStats = {} as any;
+		p.currentStats = {};
 		for (const statRange of statRanges) {
 			if (typeof statRange === "number") {
 				const row = playoffSeriesStats[statRange]?.[p.pid];
@@ -465,7 +448,7 @@ export const getPlayers = async (
 			p.ratings.findLast((row) => row.season === season) ?? last(p.ratings)
 		).pos;
 
-		if (isSport("baseball")) {
+		if (__SPORT === "baseball") {
 			// Playoff series do not have gpF but everything else should
 			const bestCurrentStats =
 				p.currentStats.regularSeason ??
@@ -483,7 +466,7 @@ export const getPlayers = async (
 		// Do this after we've already used gpF above, and currentStats contains references to stats array which will be updated by this
 		if (player.stats.byPos) {
 			const byPosStatsSum = [...player.stats.byPos];
-			if (isSport("baseball")) {
+			if (__SPORT === "baseball") {
 				byPosStatsSum.push(
 					// byPos advanced stats
 					"rfld",
@@ -491,7 +474,7 @@ export const getPlayers = async (
 			}
 
 			const byPosStatsPos = [];
-			if (isSport("baseball")) {
+			if (__SPORT === "baseball") {
 				byPosStatsPos.push(
 					// byPos dynamic
 					"ch",
@@ -533,6 +516,11 @@ export const getPlayers = async (
 				currentStats.seasonFraction = teamInfo?.seasonFraction ?? 1;
 				currentStats.teamGp = teamInfo?.gp ?? 0;
 				currentStats.winp = teamInfo?.winp ?? 0;
+
+				// Playoff series rows already have won, meaning the team won that series. Everywhere else it means the team in this stats row won the title.
+				if (currentStats.playoffs !== "playoffSeries") {
+					currentStats.won = teamInfos[currentStats.tid]?.wonTitle ? 1 : 0;
+				}
 
 				// Only add numWon/numWonConsecutive if requested
 				if (
@@ -588,7 +576,7 @@ export const getPlayers = async (
 	}
 
 	// Add fracWS for basketball current season
-	if (isSport("basketball")) {
+	if (__SPORT === "basketball") {
 		for (const statRange of statRanges) {
 			if (typeof statRange !== "number") {
 				const totalWS: Record<number, number> = {};

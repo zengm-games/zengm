@@ -1,5 +1,9 @@
-const shouldUseAgeAtDeath = (age: number, ageAtDeath: number | null) =>
-	ageAtDeath !== null && age >= ageAtDeath;
+// If the player is shown at an age at or past when they died, show the age at death instead. undefined means show the normal age.
+const getAgeAtDeathToShow = (age: number, ageAtDeath: number | null) => {
+	if (ageAtDeath !== null && age >= ageAtDeath) {
+		return ageAtDeath;
+	}
+};
 
 const AgeAtDeath = ({
 	age,
@@ -8,19 +12,18 @@ const AgeAtDeath = ({
 	age: number;
 	ageAtDeath: number | null;
 }) => {
-	if (shouldUseAgeAtDeath(age, ageAtDeath)) {
-		return <span title={`Died at age ${ageAtDeath}`}>{ageAtDeath}*</span>;
+	const ageAtDeathToShow = getAgeAtDeathToShow(age, ageAtDeath);
+	if (ageAtDeathToShow !== undefined) {
+		return (
+			<span title={`Died at age ${ageAtDeathToShow}`}>{ageAtDeathToShow}*</span>
+		);
 	}
 
 	return age;
 };
 
-export default AgeAtDeath;
-
 export const wrappedAgeAtDeath = (age: number, ageAtDeath: number | null) => {
-	const searchSortValue = shouldUseAgeAtDeath(age, ageAtDeath)
-		? ageAtDeath
-		: age;
+	const searchSortValue = getAgeAtDeathToShow(age, ageAtDeath) ?? age;
 
 	return {
 		value: <AgeAtDeath age={age} ageAtDeath={ageAtDeath} />,

@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { ActionButton } from "../../components/ActionButton.tsx";
+import { showNotification } from "../../util/showNotification.ts";
+import { copyToClipboard } from "../../util/copyToClipboard.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import useLocalStorageState from "use-local-storage-state";
 
@@ -18,10 +20,15 @@ const LogOutput = ({ value }: { value: string }) => {
 			/>
 			<button
 				className="btn btn-secondary mt-2"
-				onClick={() => {
+				onClick={async () => {
 					if (textareaRef.current) {
-						textareaRef.current.select();
-						document.execCommand("copy");
+						const success = await copyToClipboard(textareaRef.current.value);
+						if (success) {
+							showNotification({
+								text: "Copied output to clipboard.",
+								type: "info",
+							});
+						}
 					}
 				}}
 				type="button"

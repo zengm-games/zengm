@@ -1,13 +1,15 @@
 import useTitleBar from "../hooks/useTitleBar.tsx";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
-import { bySport, isSport } from "../../common/sportFunctions.ts";
+import { bySport } from "../../common/sportFunctions.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { PlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import type { LeagueUrlParts } from "../router/types.ts";
+import { TeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 export const LeadersTopText = ({
 	includeHighlight,
@@ -63,11 +65,27 @@ const Leaders = ({
 		title: "League Leaders",
 		jumpTo: true,
 		jumpToSeason: season,
-		dropdownView: "leaders",
-		dropdownFields: {
-			seasonsAndCareer: season,
-			statTypesStrict: statType,
-			playoffsCombined: playoffs,
+		dropdown: {
+			fields: [
+				{
+					key: "season",
+					options: { type: "seasons", career: true, all: true },
+					value: season,
+				},
+				{
+					key: "statType",
+					label: "Stat type",
+					options: dropdownOptions.statTypesStrict,
+					value: statType,
+				},
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffsCombined,
+					value: playoffs,
+				},
+			],
+			view: "leaders",
 		},
 	});
 
@@ -75,7 +93,7 @@ const Leaders = ({
 	const colClassName =
 		season === "all" ? "col-12 col-md-6 col-xl-4" : "col-12 col-sm-6 col-lg-4";
 
-	const totals = statType === "totals" && isSport("basketball");
+	const totals = statType === "totals" && __SPORT === "basketball";
 
 	const noQualifiedLeaders = categories.every(
 		(cat) => cat.leaders.length === 0,
@@ -106,7 +124,7 @@ const Leaders = ({
 						const title = cat.titleOverride ?? statCol.desc ?? "???";
 						const desc = cat.titleOverride ? statCol.desc : undefined;
 
-						const rows: DataTableRow[] = cat.leaders.map((p, j) => {
+						const rows: DataTableRow<"player">[] = cat.leaders.map((p, j) => {
 							const numericSeason =
 								season === "career"
 									? undefined
@@ -114,16 +132,10 @@ const Leaders = ({
 										? p.season
 										: season;
 
-							let teamUrlParts: LeagueUrlParts;
-							if (season === "career") {
-								teamUrlParts = ["team_history", `${p.abbrev}_${p.tid}`];
-							} else {
-								teamUrlParts = [
-									"roster",
-									`${p.abbrev}_${p.tid}`,
-									numericSeason,
-								];
-							}
+							const teamLinkTarget =
+								season === "career"
+									? ({ page: "team_history" } as const)
+									: { season: numericSeason };
 
 							const seasonText = p.season !== undefined ? ` ${p.season}` : "";
 
@@ -139,27 +151,35 @@ const Leaders = ({
 									{
 										value: j + 1,
 										style: {
-											// Need this here rather than in cols becuase we're using hideHeader
+											// Need this here rather than in cols because we're using hideHeader
 											width: 1,
 										},
 									},
-									<>
-										<PlayerNameLabels
-											pid={p.pid}
-											injury={p.injury}
-											season={numericSeason}
-											skills={p.skills}
-											defaultWatch={p.watch}
-											firstName={p.firstNameShort}
-											firstNameShort={p.firstNameShort}
-											lastName={p.lastName}
-										/>
-										<a href={helpers.leagueUrl(teamUrlParts)} className="mx-2">
-											{p.abbrev}
-											{seasonText}
-										</a>
-										{p.pos}
-									</>,
+									// Not sortable or searchable because of disableSort and controls="menu"
+									wrappedActionCell(
+										<>
+											<PlayerNameLabels
+												pid={p.pid}
+												injury={p.injury}
+												season={numericSeason}
+												skills={p.skills}
+												defaultWatch={p.watch}
+												firstName={p.firstName}
+												firstNameShort={p.firstNameShort}
+												lastName={p.lastName}
+												alwaysUseFirstNameShort
+											/>
+											<span className="mx-2">
+												<TeamAbbrevLink
+													tid={p.tid}
+													abbrev={p.abbrev}
+													{...teamLinkTarget}
+												/>
+												{seasonText}
+											</span>
+											{p.pos}
+										</>,
+									),
 									{
 										value: helpers.roundStat(p.stat, cat.stat, totals),
 										classNames: "text-end",
@@ -181,12 +201,14 @@ const Leaders = ({
 								style={{ marginTop: 14 }}
 							>
 								<DataTable
+									// Tighter spacing than the default margin, since these tables are in a grid
+									classNameWrapper="mb-2"
 									cols={cols}
+									controls="menu"
 									defaultSort={"disableSort"}
+									fluid
 									hideHeader
-									hideAllControls
 									name={`LeagueLeaders_${cat.stat}`}
-									pagination
 									rows={rows}
 									title={
 										<h3 title={desc}>

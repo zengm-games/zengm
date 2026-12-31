@@ -1,56 +1,33 @@
-import { useState, type ReactNode } from "react";
-import { PHASE } from "../../../common/constants.ts";
+import { useState } from "react";
 import useTitleBar from "../../hooks/useTitleBar.tsx";
 import { helpers } from "../../util/helpers.ts";
+import { formatCurrencyForColumn } from "../../components/wrappedCurrency.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import { getCols } from "../../../common/getCols.ts";
 import { useLocal } from "../../util/local.ts";
 import { DataTable } from "../../components/DataTable/index.tsx";
-import type { Col } from "../../components/DataTable/index.tsx";
-import type { LocalStateUI, View } from "../../../common/types.ts";
-import type api from "../../../worker/api/index.ts";
-import clsx from "clsx";
+import type { View } from "../../../common/types.ts";
 import {
 	wrappedContractAmount,
 	wrappedContractExp,
 } from "../../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
-import { MissingAssets, OvrChange } from "../Trade/Summary.tsx";
+import { MissingAssets } from "../Trade/Summary.tsx";
 import type { MissingAsset } from "../../../worker/views/savedTrades.ts";
 import useTradeOffersSwitch from "../../hooks/useTradeOffersSwitch.tsx";
 import LookingFor from "./LookingFor.tsx";
 import useLookingForState from "./useLookingForState.ts";
 import { Dropdown, SplitButton } from "react-bootstrap";
 import type { FooterRow } from "../../components/DataTable/Footer.tsx";
-import { wrappedCurrency } from "../../components/wrappedCurrency.ts";
 import { orderBy } from "../../../common/utils.ts";
-import { SafeHtml } from "../../components/SafeHtml.tsx";
-import { SaveTrade } from "../../components/SaveTrade.tsx";
-import { HelpPopover } from "../../components/HelpPopover.tsx";
+import { SafeHtml, wrappedSafeHtml } from "../../components/SafeHtml.tsx";
 import { ActionButton } from "../../components/ActionButton.tsx";
-
-export type OfferType = Awaited<
-	ReturnType<(typeof api)["main"]["getTradingBlockOffers"]>
->[0] & {
-	missing?: MissingAsset[];
-	missingUser?: MissingAsset[];
-	willing?: boolean;
-};
-
-type OfferProps = {
-	children: ReactNode;
-	challengeNoRatings: boolean;
-	first: boolean;
-	hideTopTeamOvrs?: boolean;
-	onNegotiate: () => void;
-	onRemove?: () => void;
-	teamInfo: {
-		abbrev: string;
-		name: string;
-		region: string;
-	};
-} & OfferType &
-	Pick<LocalStateUI, "salaryCap" | "salaryCapType">;
+import { TradeNotAllowed } from "../../components/TradeNotAllowed.tsx";
+import { getTradeBlockedReason } from "../../../common/transactionPhases.ts";
+import { Offer, type OfferType } from "../../components/TradeOffers/Offer.tsx";
+import { OfferTable } from "../../components/TradeOffers/OfferTable.tsx";
+import { pickScore, playerScore } from "../../components/TradeOffers/scores.ts";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 const OfferPlayers = ({
 	className,
@@ -83,6 +60,7 @@ const OfferPlayers = ({
 
 		let sumContracts = 0;
 		const rows = players.map((p) => {
+			// eslint-disable-next-line react-hooks/immutability -- https://github.com/react/react/issues/31569
 			sumContracts += p.contract.amount;
 			return {
 				key: p.pid,
@@ -117,18 +95,17 @@ const OfferPlayers = ({
 					)
 				</div>
 			);*/
-			footer.data[5] = helpers.formatCurrency(sumContracts, "M");
+			footer.data[5] = formatCurrencyForColumn(sumContracts, "M");
 		}
 
 		return (
 			<DataTable
 				classNameWrapper={className}
 				cols={cols}
+				controls="none"
 				defaultSort={[5, "desc"]}
 				defaultStickyCols={window.mobile ? 0 : 1}
 				footer={footer}
-				hideAllControls
-				hideMenuToo
 				name="TradingBlockOffer"
 				rows={rows}
 			/>
@@ -136,114 +113,6 @@ const OfferPlayers = ({
 	}
 
 	return null;
-};
-
-export const Offer = (props: OfferProps) => {
-	const {
-		challengeNoRatings,
-		children,
-		dpids,
-		dpidsUser,
-		first,
-		hideTopTeamOvrs,
-		onNegotiate,
-		onRemove,
-		payroll,
-		pids,
-		pidsUser,
-		salaryCap,
-		salaryCapType,
-		strategy,
-		summary,
-		tid,
-		teamInfo,
-	} = props;
-
-	const salaryCapOrPayroll =
-		salaryCapType === "none" ? payroll : salaryCap - payroll;
-	const salaryCapOrPayrollText =
-		salaryCapType === "none" ? "payroll" : "cap space";
-
-	const { userTid } = useLocal(["userTid"]);
-
-	if (!teamInfo) {
-		return null;
-	}
-
-	return (
-		<div className={first ? undefined : "mt-4"} style={{ maxWidth: 1125 }}>
-			<div className="d-flex align-items-center mb-2">
-				<h2 className="mb-0">
-					<a href={helpers.leagueUrl(["roster", `${teamInfo.abbrev}_${tid}`])}>
-						{teamInfo.region} {teamInfo.name}
-					</a>
-				</h2>
-				<SaveTrade
-					className="ms-4"
-					tradeTeams={[
-						{
-							pids: pidsUser,
-							dpids: dpidsUser,
-							tid: userTid,
-						},
-						{
-							pids,
-							dpids,
-							tid,
-						},
-					]}
-				/>
-				{onRemove ? (
-					<button
-						type="button"
-						className="btn-close ms-4"
-						title="Remove trade from list"
-						onClick={onRemove}
-					/>
-				) : null}
-			</div>
-			<div
-				className="mb-3 d-sm-flex justify-content-between"
-				style={{ maxWidth: 500 }}
-			>
-				<div>
-					{helpers.formatRecord(props)}, {strategy},{" "}
-					{helpers.formatCurrency(salaryCapOrPayroll / 1000, "M")}{" "}
-					{salaryCapOrPayrollText}
-				</div>
-				{!challengeNoRatings && !hideTopTeamOvrs ? (
-					<>
-						<div>
-							Your ovr:{" "}
-							<OvrChange
-								before={summary.teams[1].ovrBefore}
-								after={summary.teams[1].ovrAfter}
-							/>
-						</div>
-						<div>
-							{teamInfo.abbrev} ovr:{" "}
-							<OvrChange
-								before={summary.teams[0].ovrBefore}
-								after={summary.teams[0].ovrAfter}
-							/>
-						</div>
-					</>
-				) : null}
-			</div>
-			{children}
-			{summary.warning ? (
-				<p className="text-danger">{summary.warning}</p>
-			) : null}
-
-			<button
-				type="submit"
-				className="btn btn-light-bordered mb-4"
-				onClick={onNegotiate}
-			>
-				Negotiate
-			</button>
-		</div>
-	);
 };
 
 const pickCols = getCols(["", "Draft Picks"], {
@@ -254,209 +123,6 @@ const pickCols = getCols(["", "Draft Picks"], {
 		width: "100%",
 	},
 });
-
-export const pickScore = (
-	picks: {
-		round: number;
-		pick: number;
-	}[],
-) => {
-	let score = 0;
-	for (const { round, pick } of picks) {
-		// Assume roughly 30 teams
-		const imputedPick = pick > 0 ? pick : 15;
-
-		// Assume no more than 20 rounds or 100 teams. Exponent is tuned so that you need about 4 second round picks to equal 1 first round pick.
-		score += (20 - round + (1 - imputedPick / 100)) ** 25;
-	}
-	return score;
-};
-
-export const playerScore = (
-	players: {
-		ratings: {
-			ovr: number;
-			pot: number;
-		};
-	}[],
-) => {
-	let score = 0;
-	for (const p of players) {
-		score = (p.ratings.pot + p.ratings.ovr) ** 2;
-	}
-	return score;
-};
-
-export const OfferTable = ({
-	assetCols,
-	challengeNoRatings,
-	getAssetColContents,
-	handleNegotiate,
-	handleRemove,
-	offers,
-	salaryCap,
-	salaryCapType,
-}: {
-	assetCols: Col[];
-	challengeNoRatings: boolean;
-	getAssetColContents: (offer: OfferType) => any[];
-	handleNegotiate: (tradeInfo: {
-		tid: number;
-		pids: number[];
-		pidsUser: number[];
-		dpids: number[];
-		dpidsUser: number[];
-	}) => void;
-	handleRemove?: (i: number) => void;
-	offers: OfferType[];
-} & Pick<LocalStateUI, "salaryCap" | "salaryCapType">) => {
-	const { teamInfoCache, userTid } = useLocal(["teamInfoCache", "userTid"]);
-
-	const offerCols = getCols(
-		[
-			"",
-			"Team",
-			"Record",
-			"Strategy",
-			"Ovr",
-			"Ovr",
-			salaryCapType === "none" ? "Payroll" : "Cap Space",
-			"Cap",
-			"Actions",
-		],
-		{
-			"": {
-				width: "1px",
-			},
-			Actions: {
-				sortSequence: [],
-				width: "1px",
-			},
-		},
-	);
-	offerCols[4]!.title = "Your Ovr";
-	offerCols[4]!.desc = "Your team's change in ovr rating";
-	offerCols[5]!.title = "Other Ovr";
-	offerCols[5]!.desc = "Other team's change in ovr rating";
-	offerCols.splice(6, 0, ...assetCols);
-
-	const offerRows = offers.map((offer, i) => {
-		const salaryCapOrPayroll =
-			salaryCapType === "none" ? offer.payroll : salaryCap - offer.payroll;
-
-		const t = teamInfoCache[offer.tid];
-		if (!t) {
-			return {
-				key: i,
-				data: [],
-			};
-		}
-
-		return {
-			key: i,
-			data: [
-				<SaveTrade
-					tradeTeams={[
-						{
-							pids: offer.pidsUser,
-							dpids: offer.dpidsUser,
-							tid: userTid,
-						},
-						{
-							pids: offer.pids,
-							dpids: offer.dpids,
-							tid: offer.tid,
-						},
-					]}
-				/>,
-				<a href={helpers.leagueUrl(["roster", `${t.abbrev}_${offer.tid}`])}>
-					{t.abbrev}
-				</a>,
-				helpers.formatRecord(offer),
-				offer.strategy,
-				!challengeNoRatings
-					? {
-							value: (
-								<OvrChange
-									before={offer.summary.teams[1].ovrBefore}
-									after={offer.summary.teams[1].ovrAfter}
-								/>
-							),
-							sortValue: offer.summary.teams[1].ovrAfter,
-							searchValue: `${offer.summary.teams[1].ovrBefore} ${offer.summary.teams[1].ovrAfter}`,
-						}
-					: null,
-				!challengeNoRatings
-					? {
-							value: (
-								<OvrChange
-									before={offer.summary.teams[0].ovrBefore}
-									after={offer.summary.teams[0].ovrAfter}
-								/>
-							),
-							sortValue: offer.summary.teams[0].ovrAfter,
-							searchValue: `${offer.summary.teams[0].ovrBefore} ${offer.summary.teams[0].ovrAfter}`,
-						}
-					: null,
-				...getAssetColContents(offer),
-				wrappedCurrency(salaryCapOrPayroll / 1000, "M"),
-				{
-					value: offer.summary.warning ? (
-						<HelpPopover className="fs-4">{offer.summary.warning}</HelpPopover>
-					) : null,
-					sortValue: offer.summary.warningAmount ?? 0,
-					classNames: clsx(
-						"text-center",
-						offer.summary.warning ? "table-danger" : undefined,
-					),
-				},
-				<div className="d-flex align-items-center">
-					<button
-						type="submit"
-						className="btn btn-light-bordered"
-						onClick={() => {
-							handleNegotiate({
-								tid: offer.tid,
-								pids: offer.pids,
-								pidsUser: offer.pidsUser,
-								dpids: offer.dpids,
-								dpidsUser: offer.dpidsUser,
-							});
-						}}
-					>
-						Negotiate
-					</button>
-					{handleRemove ? (
-						<button
-							type="button"
-							className="btn-close ms-2 p-0"
-							title="Remove trade from list"
-							onClick={() => {
-								handleRemove(i);
-							}}
-						/>
-					) : null}
-				</div>,
-			],
-		};
-	});
-
-	if (offerRows.length === 0) {
-		return null;
-	}
-
-	return (
-		<DataTable
-			className="align-top-all"
-			clickable={false}
-			cols={offerCols}
-			defaultSort={[1, "asc"]}
-			name={`TradingBlock:Offers`}
-			rows={offerRows}
-			small={false}
-		/>
-	);
-};
 
 const WillingText = ({ willing }: { willing: boolean | undefined }) => {
 	if (willing === false) {
@@ -501,6 +167,7 @@ const TradingBlock = ({
 		challengeNoRatings,
 		challengeNoTrades,
 		gameOver,
+		otherTeamsWantToHire,
 		phase,
 		salaryCap,
 		salaryCapType,
@@ -510,6 +177,7 @@ const TradingBlock = ({
 		"challengeNoRatings",
 		"challengeNoTrades",
 		"gameOver",
+		"otherTeamsWantToHire",
 		"phase",
 		"salaryCap",
 		"salaryCapType",
@@ -608,10 +276,10 @@ const TradingBlock = ({
 		});
 	};
 
-	const handleRemove = (i: number) => {
+	const handleRemove = (tid: number) => {
 		setState((prevState) => ({
 			...prevState,
-			offers: prevState.offers.filter((offer, j) => j !== i),
+			offers: prevState.offers.filter((offer) => offer.tid !== tid),
 		}));
 	};
 
@@ -636,37 +304,15 @@ const TradingBlock = ({
 
 	const tradeOffersSwitch = useTradeOffersSwitch();
 
-	if (spectator) {
-		return <p>You're not allowed to make trades in spectator mode.</p>;
-	}
-
-	if (challengeNoTrades) {
-		return (
-			<div>
-				<p className="alert alert-danger d-inline-block">
-					<b>Challenge Mode:</b> You're not allowed to make trades.
-				</p>
-			</div>
-		);
-	}
-
-	if (
-		(phase >= PHASE.AFTER_TRADE_DEADLINE && phase <= PHASE.PLAYOFFS) ||
-		phase === PHASE.FANTASY_DRAFT ||
-		gameOver
-	) {
-		return (
-			<div>
-				<h2>Error</h2>
-				<p>
-					You're not allowed to make trades{" "}
-					{phase === PHASE.AFTER_TRADE_DEADLINE
-						? "after the trade deadline"
-						: "now"}
-					.
-				</p>
-			</div>
-		);
+	const tradeBlockedReason = getTradeBlockedReason({
+		challengeNoTrades,
+		gameOver,
+		otherTeamsWantToHire,
+		phase,
+		spectator,
+	});
+	if (tradeBlockedReason) {
+		return <TradeNotAllowed reason={tradeBlockedReason} />;
 	}
 
 	let sumContracts = 0;
@@ -682,7 +328,7 @@ const TradingBlock = ({
 			Total ({state.pids.length} {helpers.plural("player", state.pids.length)})
 		</div>
 	);
-	footer.data[6] = helpers.formatCurrency(sumContracts, "M");
+	footer.data[6] = formatCurrencyForColumn(sumContracts, "M");
 
 	const cols = getCols(
 		[
@@ -712,16 +358,17 @@ const TradingBlock = ({
 			key: p.pid,
 			data: [
 				{
-					title: p.untradableMsg,
-					value: (
+					...wrappedActionCell(
 						<input
 							className="form-check-input"
 							type="checkbox"
+							aria-label={`Add ${p.firstName} ${p.lastName} to trading block`}
 							checked={checked}
 							disabled={p.untradable}
 							onChange={() => handleChangeAsset("pids", p.pid)}
-						/>
+						/>,
 					),
+					title: p.untradableMsg,
 				},
 				wrappedPlayerNameLabels({
 					pid: p.pid,
@@ -751,15 +398,17 @@ const TradingBlock = ({
 		return {
 			key: pick.dpid,
 			data: [
-				<input
-					className="form-check-input"
-					type="checkbox"
-					checked={state.dpids.includes(pick.dpid)}
-					onChange={() => handleChangeAsset("dpids", pick.dpid)}
-				/>,
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						aria-label="Add this pick to trading block"
+						checked={state.dpids.includes(pick.dpid)}
+						onChange={() => handleChangeAsset("dpids", pick.dpid)}
+					/>,
+				),
 				{
-					value: <SafeHtml dirty={pick.desc} />,
-					searchValue: pick.desc,
+					...wrappedSafeHtml(pick.desc),
 					sortValue: i,
 				},
 			],
@@ -775,6 +424,7 @@ const TradingBlock = ({
 						cols={cols}
 						defaultSort={[6, "desc"]}
 						defaultStickyCols={window.mobile ? 1 : 2}
+						fluid
 						name="TradingBlock"
 						rows={rows}
 						footer={footer}
@@ -784,9 +434,9 @@ const TradingBlock = ({
 					<DataTable
 						classNameWrapper="mb-0"
 						cols={pickCols}
+						controls="none"
 						defaultSort={[1, "asc"]}
-						hideAllControls
-						hideMenuToo
+						fluid
 						name={`TradingBlock:Picks`}
 						rows={pickRows}
 					/>
@@ -877,7 +527,7 @@ const TradingBlock = ({
 									</>
 								),
 								searchValue: offer.players
-									.map((p) => `${p.name} ${p.ratings.pos}`)
+									.map((p) => `${p.firstName} ${p.lastName} ${p.ratings.pos}`)
 									.join(" "),
 								sortValue: playerScore(offer.players),
 							},
@@ -922,7 +572,7 @@ const TradingBlock = ({
 									handleNegotiate(offer.tid, offer.pids, offer.dpids);
 								}}
 								onRemove={() => {
-									handleRemove(i);
+									handleRemove(offer.tid);
 								}}
 								salaryCap={salaryCap}
 								salaryCapType={salaryCapType}

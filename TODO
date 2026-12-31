@@ -1,17 +1,64 @@
-https://github.com/zengm-games/zengm/pull/543
-- see comments on PR about some things worth doing but not quite right in the PR
-- prepareWholeRoster - better version would be nice
-- football game sim
-  - selectionstamps stuff
-    - >>> necessary?
-  - recordStat on min
+It doesn't look like punting accuracy does very much anymore, since that July punting update. Accuracy now does one thing, when a punt reaches the end zone, it can drop between the 1 and the 19 instead. There are no fair catches, and the average return is about 10 yards. So a ball downed at the 10 usually comes back to about the 20, which is where a touchback goes anyway. https://discord.com/channels/290013534023057409/569726303926878219/1585778703202263101
 
-FA page should show merged stats https://discord.com/channels/@me/778760871911751700/1546991655666847834
+auto save during league creation (like editing teams/settings) cause it can take a lot of time to get the teams just right, you don't want to lose it
+- refresh notification?
 
-color pass/run on drive chart
-- https://github.com/zengm-games/zengm/pull/540
-  - dropback/handoff doesn't account for qb runs
-  - color coding run/pass is too much?
+on roster page, team name does not appear anywhere because the dropdown is abbreviated https://discord.com/channels/290013534023057409/1575550432703418378/1575550432703418378
+
+minify svg https://github.com/rawify/SVGD.js
+
+some way to filter by watch list on tables https://discord.com/channels/290013534023057409/1577817726452367581/1577817726452367581
+
+row highlighting for HOF, etc is pretty heavy handed
+
+dispersal draft
+- https://en.wikipedia.org/wiki/Dispersal_draft
+- https://discord.com/channels/290013534023057409/1465710716668612826/1465710716668612826
+
+edit ovr lost to injury https://discord.com/channels/290013534023057409/1559269616436645918/1559269616436645918
+
+add quartile function to award formulas https://discord.com/channels/290013534023057409/1569419006295810059/1569419006295810059
+
+contract issues https://app.fastmail.com/mail/Inbox/AP4M2rq-fQjB.StlLLuPnluj7?u=433e4054
+- how are those issues handled IRL?
+  - traded player gets more or less than contract depending on GP of teams in trade
+  - player signed mid season for $X actually is paid less than $X on the salary table
+- player in constant contract randomly having a bit less money paid one year
+
+option for no hats https://app.fastmail.com/mail/Inbox/AVOPzwbQEImN.StlIFPZpgbpk?u=433e4054
+- global setting for just baseball
+
+lock no injuries for player editor https://app.fastmail.com/mail/Inbox/ALTGhsvIIQCc.StlI_L_hXcS7?u=433e4054
+
+in addition to force W/L/T https://app.fastmail.com/mail/Inbox/A3EoJrVHaN5J.StpcmfcZYd-7?u=433e4054
+- force OT https://app.fastmail.com/mail/Inbox/ALTGhsvIIQCc.StlI_L_hXcS7?u=433e4054
+- force close
+
+on player profile stats tables, repeat headers at the bottom if enough seasons - how many?
+
+rookie contract default length
+
+GOAT franchise, like GOAT team but totals https://www.reddit.com/r/BasketballGM/comments/1wuks4k/monthly_suggestions_thread/pd4sl0j/
+
+what should happen when editing setting of something with a scheduled event for the future? https://old.reddit.com/r/BasketballGM/comments/1wuks4k/monthly_suggestions_thread/pgdyfg6/
+- at least give a warning
+
+next/prev on roster page should use tid https://discord.com/channels/290013534023057409/1492975452514422954
+- fix issue with FA abbrev redirecting to free agents
+- implement new dropdown part of useTitlebar
+  - do in parallel to old system, so we can gradually port
+  - better types for inputs (not just a string)
+  - explicitly specify all values on view (can import from somewhere, just don't make it a string specifying it)
+
+future idb.merged stuff
+- a way to share a transaction across multiple calls, for when called in a loop like frivolitiesTeamSeasons. generally not many places would benefit from this
+
+store contract info somewhere, so we can know when a player was on a roster definitively
+- export rosters at season
+- go back in time (maybe as cloned league)
+- show team associated with ratings row, now that a player with no stats has no stats row https://app.fastmail.com/mail/Inbox/A6e_9rV_V5As.Stm7mInBhp0g?u=433e4054
+
+hockey auto sort should play C/W out of position if that is the difference between being on the bench or not https://discord.com/channels/290013534023057409/1553484440796397708/1553484440796397708 - currently there is a bonus in `score` but maybe we should ignore that for players who are not in the starting lines
 
 seasonFraction maybe doesn't make much sense in basketball awards like MVP. gp/teamGp or gp/82 might be better - the former would max at 1 regardles of numGames, but the latter would give more or less weight to winp based on how long the season is, which would also scale them with EWA+VORP. fracWS should maybe also get multiplied by gp/82.
 - if we edit default, what to do about achievements?
@@ -21,6 +68,7 @@ award settings
   - a little tricky to do with manual editing of award winners, because if we need to re-evaluate an award, winners get overwritten. could only re-evaluate changed ones and have a note that winners will be overwritten
 
 custom awards later
+- FBGM rookie eligibility should just be first season on a team https://app.fastmail.com/mail/Inbox/A6e_9rV_V5As.Stm7mInBhp0g?u=433e4054
 - fix displayed record and winp variable in non-regularSeason https://app.fastmail.com/mail/search:record/ATSzI7V8fo5V.Stmv_fADjqhk?u=433e4054
   - first refactor so team info comes through currentStats, in getPlayers
     - also use to calculate teamGp/seasonFraction/winp
@@ -41,7 +89,6 @@ custom awards later
   - maybe also show built-in awards here, with ability to delete (leave slot blank)
 - award settings
   - some way to set award settings in default new league settings
-  - pick and choose which awards to import, and option to not overwrite all
   - player stats don't update when new awardCandidates comes in - tricky to keep editing state in sync, since sometimes state is dirty or new awardCandidates have come from API
   - team records not updating when api is used to update awards/players, since those come through the worker view. would need to either have more stuff come through api, or use the worker view rather than API to update things (but that's tricky because state is client side and needs to be sent back)
 - `if` function in FormulaEvaluator
@@ -61,10 +108,6 @@ leaguewide jersey retirement https://discord.com/channels/290013534023057409/152
 
 I think if there was a way to show in the team history and gm history beside the record and playoff finish if there was a way to show where you ranked in terms of points per game and opponent points per game would be nice just so you can see how good you were at making offenses and defenses as well as seeing how good the teams were https://www.reddit.com/r/BasketballGM/comments/1uk5wew/monthly_suggestions_thread/p6icjbc/
 
-I'd like an option in team History to see when you started being the GM of that team. This would make it easier to tell which championships were under your tenure. https://www.reddit.com/r/BasketballGM/comments/1uk5wew/monthly_suggestions_thread/p67almt/
-
-a News Feed of players on a Watch List https://www.reddit.com/r/BasketballGM/comments/1uk5wew/monthly_suggestions_thread/p4trj7w/
-
 Retired jerseys should display the uniform the player wore during his peak season/most WAR accumulated - for scenarios when teams change their uniforms over the years. https://www.reddit.com/r/BasketballGM/comments/1uk5wew/monthly_suggestions_thread/p0jmqda/
 
 Injury summary at the end of a live game log simulation https://www.reddit.com/r/BasketballGM/comments/1uk5wew/monthly_suggestions_thread/oydrdbi/
@@ -78,17 +121,9 @@ ability to see which player has the most rings in a Family details https://www.r
 
 When creating a new custom league, I'd love to just be able to import my settings and be able to customize the amount of teams the league starts with. Right now it's either you do everything from scratch or, if you only import settings, you are stuck with the default 32 team league. I've changed a ton of settings and I'd love to be able to import them into different league configurations, as manually adding them takes time and leads to mistakes when trying to remember them all. https://www.reddit.com/r/BasketballGM/comments/1vc7l27/monthly_suggestions_thread/p10cfd8/
 
-when navigating with ctrl+k menu, should reset scroll after navigating between player profile pages
-- since page id doesn't change, ViewManager.processUpdate doesn't mark it as firstRun, so then scrollToTop is false
-
-draft race condition https://discord.com/channels/290013534023057409/1536156382552789023/1536156382552789023
-- I had the 3rd and 4th lottery pick in a draft and I spam clicked to pick and sim as I usually do, but I realized by the end of the draft that I drafted the same player twice. I didn't get the player twice- just once but the 4th pick is gone now. Not sure if this is a real backend bug or just lag on my end.
-
 btn-close vs glyphicon-remove vs CloseIcon
 
-default new league settings import should handle gameAttribute with history (take latest value)
-
-make GOAT lab use stats with derived variables, similar to awards
+make GOAT lab use stats with derived variables, similar to awards https://discord.com/channels/290013534023057409/1544858658884550739/1544858658884550739
 - fixMax, etc
 
 draft history page goes too far back in real players leagues - 20 years back should be only for random players, or should be dynamic based on actual draft year values in database https://discord.com/channels/290013534023057409/1530673084346929322/1530673084346929322
@@ -107,11 +142,9 @@ when position matters for a transaction (currently DRAFT_BY_TEAM_OVR, not trades
 82-0
 - if you click new team you can get the same team https://discord.com/channels/290013534023057409/1514722878938153070/1515650476132274176
 - add support for using existing league, rather than real players
+- should generate more realistic contracts rather than just min contracts
 
 for importing draft classes, give easy access to real player classes too https://discord.com/channels/290013534023057409/1514722878938153070/1514725575150010388
-
-baseball - no IBB if this will end the game https://discord.com/channels/290013534023057409/1514064903613186048
-- also should be very rare with the bases loaded in general
 
 baseball - pitcher enters the game after 3rd out has been recorded https://app.fastmail.com/mail/Inbox/AE1AMCuNk4zo.StojfBl-A73g?u=433e4054
 - should wait until beginning of next inning or AB, especially if the game is over
@@ -120,22 +153,15 @@ for non-basketball sports, colored ratings (from ratingsGradientStyle) should be
 
 some way to collapse non-TOT rows on player profile https://old.reddit.com/r/BasketballGM/comments/1t0d9ep/monthly_suggestions_thread/ojc8rru/
 
-bug with trade value of draft pick for expansion team - valued as 1st rather than 15th? https://old.reddit.com/r/BasketballGM/comments/13x2hhe/monthly_suggestions_thread/jmgzqei/
-- more generally, draft order code should be aligned with pick value estimation code. this would also solve issue with weird draftTypes and unbalanced conferences (team makes playoff and no longer is in lottery)
-
 combine leagueLeaders award calculation and getSeasonLeaders, since they are really doing the same thing. just do it all at once. then we will also have less situations where we need to worry about async loading of seasonLeaders, since it will happen at the end of every season
 
 save multiple GOAT formulas somehow https://app.fastmail.com/mail/Inbox/AM4NH_t4SdKw.Stp1kcfDMlQk?u=433e4054
-
-exhibition game
-- option to select starting pitcher https://discord.com/channels/290013534023057409/1498138817121488956/1500369197060853954
-- option to disable injuries (or add new ones?) https://app.fastmail.com/mail/Inbox/A1asHb3nWvXc.StpQnND--4LB?u=433e4054
 
 more baseball stats
 - more advanced stats https://discord.com/channels/290013534023057409/1500911214895566909/1500911214895566909
 - for ones with + versions, generalize and add to basketball/football too? maybe store just league averages somewhere
 
-use overflow-anchor for leaguetopbar scrolling https://x.com/mannupaaji/status/2053829832757407907 - Safari ?
+use overflow-anchor for leaguetopbar scrolling https://x.com/mannupaaji/status/2053829832757407907 - Safari 27
 
 race condition with mutable cached variables and async stuff (example, AbbrevsCache issue from commit e3f01ef8b)
 - cannot assume an object from our cache is stable after any await, could have any arbitrary changes such as new transactions, new stats rows, etc.
@@ -143,7 +169,6 @@ race condition with mutable cached variables and async stuff (example, AbbrevsCa
   - stop mutating objects from database ever, instead do some immutable edit
     - would this be too slow/cumbersome for updating stats?
     - can this be enforced? if not, could be difficult to maintain
-    - get rid of noCopyCache since we never need to copy
   - somehow wait until a day's game is finished before doing other stuff, like rendering a view
     - also a bit cumbersome to make sure we correctly do this every time
   - be very careful of using a cached object after any await (i try, but it's hard!)
@@ -158,30 +183,17 @@ For "this only applies if" settings (like for things related to custom draft typ
 - somehow fade/disable when not applicable
   - probably not actual disable, in case there is somehow an invalid value there that the user needs to change
 
-more granular access to draft variables in playersPlus, so we only need to do AbbrevsCache stuff when actually using the abbrev or originalAbbrev properties
-
 in BBGM sometimes (about once per decade) a player is injured immediately after subbing in, in which case they have 1 GP with 0 min because no time has elapsed
 
 hockey live sim make power play or pulled goalie more prominent in UI https://discord.com/channels/@me/662077709836484618/1498390413315149976
 
 options for expansion team draft position
-- currently set in lotterySort.ts
+- currently set in getTeamsByRound.ts
 - FBGM should default to #1
 
 hockey pulled goalie scoring probability too high? https://app.fastmail.com/mail/Inbox/AXbF3uID79q3.StpQ3TODbYnk?u=433e4054
 
 some type of team popularity factor independent of hype and population, to handle situations like LAC/LAL or NYY/NYM https://discord.com/channels/290013534023057409/1490041722577752237/1490041722577752237
-
-next/prev on roster page should use tid https://discord.com/channels/290013534023057409/1492975452514422954
-- fix issue with FA abbrev redirecting to free agents
-- implement new dropdown part of useTitlebar
-  - do in parallel to old system, so we can gradually port
-  - better types for inputs (not just a string)
-  - explicitly specify all values on view (can import from somewhere, just don't make it a string specifying it)
-
-in addition to force W/L/T https://app.fastmail.com/mail/Inbox/A3EoJrVHaN5J.StpcmfcZYd-7?u=433e4054
-- force OT
-- force close
 
 similar to lock ratings, more flags
 - lock uninjured https://app.fastmail.com/mail/Inbox/A3EoJrVHaN5J.StpcmfcZYd-7?u=433e4054
@@ -213,12 +225,14 @@ move EventBBGM away from using string "text" property
 - use formatEventText for now, eventually move to something in ui to render them
 
 dev usability stuff
+- monorepo
+- oxfmt width
+- get rid of babel
+  - see nativeMagicString branch, but nativeMagicString is experimental and vitest support is hacky
 - send message to any open tabs to pop up notification when a new worker process is built, then send message to worker to mark it as stale, then any new UI tab opened with stale worker show a popup with error message. to prevent accidentally having multiple tabs open
   - shared worker listen to websocket, use ws to send from server to worker, mark as stale and show error
 - use zod in various places, including to replace schema/types difference
 - DRY stuff for adding a new setting
-- typescript for playersPlus
-- get rid of home/away tid swapping in box score and live sim
 - when updating GameAttributesLeagueWithHistory (for instance in setGameAttributes) we should always wrap or always not wrap based on ALWAYS_WRAP, not prior value
 - lint useLocalPartial
   - ensure all requested variables are destructured
@@ -266,8 +280,6 @@ Navigation API
 show projected pick number in more places, like anywhere a realized pick number is shown https://old.reddit.com/r/BasketballGM/comments/1qsjzds/monthly_suggestions_thread/o2x0kao/
 - currently only on Draft Picks page
 - use real value that is calculated internally for draft pick projection
-
-button to sign all rookies on re-sign page https://app.fastmail.com/mail/Archive/AOc4VisnZIYZ.StqmYwT3NgFZ?u=433e4054
 
 Add some way to filter stat feats on player profile page, like game winners vs total stats https://discord.com/channels/290013534023057409/290013534023057409/1474943489367081202
 - add tragic deaths to statistical feats or transactions on player pages https://discord.com/channels/290013534023057409/290013534023057409/1471788426024976394
@@ -328,8 +340,7 @@ global untouchable players (persist over reloads and multiple features, like tra
 - what happens if we click "trade for" or "trade away" on one?
 
 sentry
-- https://docs.sentry.io/platforms/javascript/configuration/filtering/#using-thirdpartyerrorfilterintegration
-- one project per sport?
+- see sentry2 branch, kind of sucks
 
 catchers with strong arms never have people try stealing, maybe https://discord.com/channels/290013534023057409/944392892905037885/1441779272048971828 can fix it
 - better https://discord.com/channels/290013534023057409/1519340010489512026/1519340010489512026
@@ -400,9 +411,6 @@ some way to export play-by-play and box score
 - tricky to handle all the sport-specific stuff!
 
 some way to export season summary https://old.reddit.com/r/BasketballGM/comments/1nutcno/monthly_suggestions_thread/nhaadkv/
-
-button to undo or redo a players preseason progs https://discord.com/channels/290013534023057409/331882115119448065/1433886857481162893
-- some way to bulk do it?
 
 run all vitest tests in browser mode?
 
@@ -502,7 +510,6 @@ use import with json attribute for loading json files, rather than special effor
   - or will rollup/rolldown handle something like this automatically, maybe converting into JS chunk? it seems to be trying to do that, but not succeeding completely.
     - currently rolldown handles it automatically (converting to js chunk) and rolldown kind of does but it doesn't work right unless you remove the import attribute https://github.com/rolldown/rolldown/issues/2758
   - https://chatgpt.com/c/68e53261-8960-8325-b295-c99adf21fb59 are some ideas, not sure if it's worth it really
-- realSchedules.football.json too
 
 add legends mode based on league to UI somehow
 - should be able to select from "New legends league" or "New custom league"
@@ -537,8 +544,6 @@ ZGMB game sim tweaks
   - Higher probability of hits on line-drives
 
 use actualPhase in more places rather than just phase
-
-perfect game means there need to be no errors too https://old.reddit.com/r/ZenGMBaseball/comments/1l2rxp6/the_perfect_game_that_wasnt/
 
 option to show contracts as percentage of salary cap
 - need to know past salary caps for past seasons
@@ -581,10 +586,6 @@ option to disable notification popups https://old.reddit.com/r/BasketballGM/comm
 - UI-related ones still go through, like warnings or "success" ones
 - https://mail.google.com/mail/u/0/#inbox/FMfcgzQbfBnzTbzpmKpRrBLWChBbDBrP
 
-more options to set real rookie ratings https://old.reddit.com/r/BasketballGM/comments/166rgf3/monthly_suggestions_thread/jzri5zh/
-- rookie season, draft position, peak performance, and career performance - allow weight of each of those for how important it is
-- also random (generate a random players draft class and just put the real names on it)
-
 add way to rig all star contests https://chat.reddit.com/room/!nVGBL_XbTU7q__4Ga_viICk5YF1A5gNCR74Sr7aqhUE%3Areddit.com
 
 report of league edit affecting other league https://chat.reddit.com/room/!gPZoYICDvu6IznSGBE0uAuf37GI6rw9i-txqhVepeE0%3Areddit.com
@@ -616,16 +617,6 @@ store list of prior worker console commands https://discord.com/channels/2900135
 
 population rounding should be dynamic https://discord.com/channels/290013534023057409/331882115119448065/1353247122224451675
 
-If you go onto a team and start spam releasing players quickly (best way to do this is decrease window size) it will show a black error box saying you are not allowed to do this. also happens if you try to release a player twice before the game updates the ui https://discord.com/channels/290013534023057409/290015591216054273/1310075135444783164
-- happens in league with tons of free agents https://discord.com/channels/290013534023057409/290015591216054273/1352057685574684742
-- ideally should disable other release buttons while releasing
-  - maybe make it generic to computing contracts, send some signal to UI like it does when simming games
-  - should also affect bulk action buttons
-
-rolldown
-- prod build
-  - switch from timestamps in filename to hash
-
 hide least popular menu items
 - from GA, least popular main menu items are: player graphs, team graphs, and advanced player search
 
@@ -635,12 +626,6 @@ if a player comes back to your team for a 2nd stint but his jersey number is ret
 - what if 2 numbers are retired?
 - after implementing this, maybe the "Retire Jersey" button should be enabled for players still on your team, since they can keep their jersey number
 - retired jersey number should not block the player it was retired for, and instead they should favor it https://discord.com/channels/290013534023057409/331882115119448065/1434939012585488515
-
-if you download a spreadsheet of the most lopsided trades, the spreadsheet leaves out the "team" columns https://old.reddit.com/r/BasketballGM/comments/1ieujhu/monthly_suggestions_thread/mceee7x/
-
-update game screenshots
-
-intermittent "tid not found" error when starting real players league with all stats in 1977
 
 hype on league finances page https://discord.com/channels/290013534023057409/331882115119448065/1335735421145186440
 
@@ -654,8 +639,8 @@ add ability to export at any season/phase https://old.reddit.com/r/BasketballGM/
 - scheduled events
 
 starters should start the second half https://old.reddit.com/r/BasketballGM/comments/1hqsb4w/monthly_suggestions_thread/m7rpcrd/
-
-top padding bug https://discord.com/channels/290013534023057409/290015591216054273/1338025503390437478
+- make sure minutes played doesn't change too much
+- reset fatiuge too
 
 A more in depth head2head page that lets you look at 2 specific teams regular season and playoff series matchups in a list https://old.reddit.com/r/BasketballGM/comments/1hqsb4w/monthly_suggestions_thread/m6jm1pc/
 
@@ -672,30 +657,15 @@ allow selecting season ranges in more places
 more randomization settings
 - pick a range of seasons for random debuts modes https://old.reddit.com/r/BasketballGM/comments/1ie8oak/how_to_mix_up_historic_draft_classes/mafigb4/?context=3
 
-show # of teams in each division when making expansion draft https://old.reddit.com/r/BasketballGM/comments/1iingd3/i_added_a_bunch_of_expansion_teams_but_added_too/
-
 https://www.compart.com/en/unicode/U+1F3C6 rather than ring
 
-apply checkbox td hack to buttons too
-- should correctly handle hover state
-- bootstrap utility?
-
-show career totals per team at bottom of stats tables in player profile pages
-- add some extra option to playersPlus like careerStatsPerTeam
-
 more aggressively use closers in playoffs https://discord.com/channels/290013534023057409/290015591216054273/1332735406176735263
-
-in FBGM game sim, simming until the next change of position doesn't trigger when a team scores a TD but throws an incomplete pass on the 2-point conversion. It simply skips through the next possession as well
 
 in late game critical situations (like tied, 0 outs, bases loaded) there should never be a fielder's choice, should always try for out at home https://discord.com/channels/290013534023057409/290015591216054273/1333641668762796035
 
 zgmb should have more doubles and triples https://discord.com/channels/290013534023057409/944392892905037885/1332600467502661717
 
 bulk actions - tables should be aware that rows are players who have pids. add bulk/all/select operations at table-level through ... menu
-- some way in typescript to impose the type of metadata in a table - rows can only have one type of metadata (or no metadata in some rows is fine, like drafted players table) 
-  - if this was done, then most metadata type checks like `metadata.type === "player"` in BulkActions and ExportPlayers would not be needed, those are just for typescript
-  - something like this works, but is kind of annoying with the generic being needed in various places:
-    `type RowOfType<T extends RowMetadata["type"]> = T extends RowMetadata["type"] ? { metadata: Extract<RowMetadata, { type: T }>; other: string } : never;`
 - other places to use
   - re-signing player and free agents table - sign multiple players at the same time https://mail.google.com/mail/u/0/#inbox/FMfcgxwKkHjZVVXMJCrJkQVrDlmZjHph
     - button needs to be disabled if not allowed under the cap
@@ -744,11 +714,6 @@ for stat tables with gap placeholders (like on a player profile page, there's a 
 
 Add https://mail.google.com/mail/u/0/#inbox/FMfcgzQXKhJZvwmSjwbthGLcdXGfCrJH to rebuilding/contending strategy rewrite
 
-vector logo generation
-- https://www.recraft.ai/ai-image-vectorizer
-- https://sagipolaczek.github.io/NeuralSVG/
-- https://neosvg.com/
-
 counter proposals too jumpy, get rid of that extra iteration at the end maybe?
 - https://discord.com/channels/290013534023057409/569726303926878219/840367834965213194
 - https://discord.com/channels/290013534023057409/290015591216054273/854580914024480798
@@ -757,8 +722,6 @@ counter proposals too jumpy, get rid of that extra iteration at the end maybe?
 - try with and without overshooting (without meaning, don't add anyone worth more than the initial trade proposal) and if both work, pick the one with fewest assets
 - something about magnitude - no point in adding 20 shitty players when trading a star
 - only overshoot if # of players is not too much
-
-Change (or add an option for) the coin flip to be like the old NBA coin flip, which was between the worst teams in each conference, not the worst two teams overall. Alternatively add the ability to edit the teams in the lottery. Probably no one else cares, but I like to be accurate. https://discord.com/channels/290013534023057409/331882115119448065/1322397494335897692
 
 https://discord.com/channels/290013534023057409/331882115119448065/1320819951400910929
 - After completed trade, redirect to trading block OR roster. Highlight new additions.
@@ -770,24 +733,9 @@ add expiration year on trade proposals page https://discord.com/channels/2900135
 
 runner stealing base should only very rarely be caught in double play
 
-make player graphs remember selections https://old.reddit.com/r/BasketballGM/comments/1gplx7g/could_you_make_the_player_graphs_remember_what/
-- other pages?
-
-FBGM end of game penalties
--  declines penalty when it would have given untimed down in 4th quarter with a chance to win https://discord.com/channels/290013534023057409/290015591216054273/1313017959035179008 https://discord.com/channels/@me/778760871911751700/1481009499744763955
-- accepts penalty on a scoring play (made FG) that would have won the game in overtime https://discord.com/channels/290013534023057409/1448891925837910228/1448891925837910228
-
 condense develop0 and updateValues into a single function, mainly for worker console
 
 Injury "games missed" has some counting bug. I can't send league (on phone, hundreds of years, etc.) but with standard 82 game seasons... guy plays 6/82 in '65 and 74/82 in '66. But under injuries is listed as "2065: Torn ACL, 148 games" and "2066: Torn ACL, 122 games". So under most injured frivolity, says he missed 400 career games but that's definitely not right. Could at least cap with (team games played  - player games played) per season somewhere if the cross-day accounting is needed for playoffs or FA or something https://discord.com/channels/290013534023057409/290015591216054273/1310287379457900564
-
-scheduled events editor
-- see "scheduled-events-editor" branch, shit's complicated
-
-players just drafted should not count towards mood when traded away https://old.reddit.com/r/BasketballGM/comments/1gtj4dj/suggestion_for_core_updates_in_newsletter/
-
-too many non-shooting fouls in late game situations when defense is in the bonus - should be rare when tied or up 1-2 points
-- https://discord.com/channels/290013534023057409/331882115119448065/1304329744774336522
 
 hype should impact the magnitude of the home court advantage
 
@@ -956,10 +904,6 @@ drag and drop
     - https://github.com/clauderic/dnd-kit/blob/master/stories/2%20-%20Presets/Sortable/MultipleContainers.tsx
   - https://www.youtube.com/watch?v=RG-3R6Pu_Ik
 
-injured players in hockey shootouts https://discord.com/channels/@me/778760871911751700/1238301880489345184
-
-players switching numbers when they don't switch teams https://discord.com/channels/290013534023057409/290013534023057409/1239346257151918130
-
 support importing players from league file with non-augmented player objects https://discord.com/channels/@me/361954501365858304/1237815968147701760
 - need to do all of augmentPartialPlayer, not just name. cause we need ovr/pot too
 - should run augmentPartialPlayer after reading file in LeagueFileUpload but before showing in UI for ImportPlayers
@@ -1023,24 +967,12 @@ new achievements
   - Height Doesn't Matter: have a player under 6 feet tall win mvp
 - rebuild achievements before 1980 https://discord.com/channels/290013534023057409/290013534023057409/1513623237064528073
 
-offsetting penalties at end of half should lead to untimed down, same as defensive penalty https://discord.com/channels/290013534023057409/290015591216054273/1215714915550232646
-
-draft pick trade logic bug https://old.reddit.com/message/messages/274jbgt AI may value the picks by team record only, even when the better record team is in the lottery and the worse record team is not
-
 hockey: add offsides, icing, puck out of play https://discord.com/channels/@me/778760871911751700/1213624877345411162
 - improve stats: more faceoffs, more shifts
 - Offsides -> Just leads to another faceoff. Maybe frequency could be calculated by something about Possession Teams' OIQ vs The Defenses DIQ
 - Icing -> Team that iced puck cannot line change, leads to another faceoff. Would replace missed shots on Empty Nets. But Icing also happens during games.
 - Puck out of play -> Leads to faceoff
 - other stuff: https://discord.com/channels/@me/778760871911751700/1223414545234530425
-
-event log
-- make sure numbers look reasonable
-- offline support
-- add yearly prior data
-- add to website
-  - current value
-  - history
 
 FBGM snap counts https://discord.com/channels/@me/778760871911751700/1206814062621491233
 - by position?
@@ -1056,7 +988,6 @@ danger zone thing to change current season
 random debuts option to shuffle entire draft class years https://old.reddit.com/r/BasketballGM/comments/194kdbc/new_saved_trades_page_under_the_players_menu_save/koj2fg1/?context=3
 
 fix subscriptions
-- should not be possible to have multiple subscriptions active for same account
 - should be harder to have multiple subscriptions active for different accounts with same email
 - password recovery should handle multiple usernames for email
 
@@ -1119,17 +1050,6 @@ storing playByPlay
   - none (default)
 - don't include init
 
-unify processLiveGameEvents
-- make it a class, to more easily handle stuff like playersByPid
-  - after doing this, get rid of gid random.randInt hack in exhibitionGame.ts
-  - formatLiveGameStat could be simplified as a method
-
-FBGM move event text generation to UI
-- to fix after
-  - bold text
-  - is "clock" really needed in every PlayEvent? i think it's only needed in the actual clock ones. even scoring plays don't need it, they just use the snap time
-  - too many formatClock calls
-
 FBGM drive chart
 - later
   - would be nice to make "1st & 10" gray box have dynamic width in play log
@@ -1150,6 +1070,8 @@ scheduled events for roster size changes https://discord.com/channels/2900135340
 FBGM
 - some positions have weird heights, like really short OL/CB/LB
 - scorigami
+  - where to store data?
+  - notification if it happens - but this assumes some baseline of existing data, otherwise every game is a notification
 - hail mary as clock runs down
 - too many block in the back penalties? https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJGkWRpLHMglFTjVxwkhwRlrP?compose=DmwnWrRnZVhxHCNkTVdJSMmbHbGPgCRltRlKvmhtGwHmGsdBjvVRTGPpCVpwjFrcmmLvVZMKmdrl
 - for recovered onside kick, kick shows as 1st and goal in drive chart https://discord.com/channels/290013534023057409/290015591216054273/1270384918748200972
@@ -1170,9 +1092,7 @@ FBGM
 - blocked fg/xp
   - count as missed field goal
   - chance for either team to return (very slim for offense)
-- if you have 0 healthy kickers, go for 2 https://discord.com/channels/@me/778760871911751700/1160420973019934750
-  - it really should be based on probability of making XP and probability of making TP making TP
-  - similar for 4th down situations, like 4th and 1 on the 30 with a bad kicker, don't punt!
+- 4th down decisions should account for a bad kicker, like 4th and 1 on the 30 with a bad kicker, don't punt!
 - too much parity? https://old.reddit.com/r/Football_GM/comments/17fvo5h/i_love_this_game_but_the_level_of_parity_is_out/
 - maybe show turnovers in scoring summary https://old.reddit.com/message/messages/21g6koz
 - options to enable canadian/arena football, and then put that as a preset for new leagues
@@ -1193,7 +1113,6 @@ FBGM
   - breakaway runs, based on speed, similar to passes https://discord.com/channels/290013534023057409/569726303926878219/1467871533929070612
   - broken tackles leading to bigger chunks https://discord.com/channels/290013534023057409/569726303926878219/1467871533929070612
 - nerf yardage of RB catches https://discord.com/channels/290013534023057409/569726303926878219/1467870075309785219
-- XP/2P decision should depend on probability of making XP, in the case where the kicker is really bad or the league settings make XP hard https://discord.com/channels/@me/778760871911751700/1469061366810804448
 - FG/punt decision - example of a bad punt from 30 yard line with 2 minutes left https://discord.com/channels/290013534023057409/1371864894579937322/threads/1506654099385487370 mostly because it's not factoring in that a punt from the 30 yard line is not worth much
 
 wrong team abbrev various places
@@ -1209,13 +1128,6 @@ wrong team abbrev various places
   - remove teamInfoCache from DraftAbbrev when done
   - make tid and originalTid children of t and originalT
 - processPlayersHallOfFame returns legacyTid - should be a way to get legacyAbbrev, ideally not just based on tid but based on the most common abbrev over the range of years the player was on that team, or maybe weighted by WS
-- any use of disableAbbrevsCacheDatabaseAccess
-
-button to randomize all contracts as if a new league https://old.reddit.com/r/nba/comments/w8igiw/basketball_gm_is_ready_to_get_you_through_the/ihriglz/?context=3
-- handle contract history
-- option to have it ignore rookie contracts
-- put in danger zone
-- maybe build into fantasy draft too?
 
 Salary cap soft isn't deleted in scheduled events for league finance changes. The only way to delete it is to delete all scheduled future events. https://discord.com/channels/290013534023057409/290015591216054273/1165502045269282816
 
@@ -1249,10 +1161,6 @@ when adding team, check if there is already a team in that city, and if so copy 
   - relocation vote
   - relocation from UI
   - manual edit from UI
-
-ad ideas
-- remove bottom ads
-- no ads for first N minutes if 0 leagues
 
 settings for magnitude of budget effects https://old.reddit.com/r/Football_GM/comments/15scd9z/revert_to_version_v202308021178/
 
@@ -1404,19 +1312,11 @@ FBGM not kicking game tying field goal at end https://discord.com/channels/29001
 
 ai draft trading bug https://old.reddit.com/r/BasketballGM/comments/x75ekz/bug_ai_trading_justdrafted_players_for_a_later/
 
-FBGM AI should not decline penalties at end of game when time runs out if losing https://discord.com/channels/290013534023057409/290015591216054273/1023130922209509438
-
 fbgm scoring summary still shows entry for penalty overturned score until another score happens https://discord.com/channels/290013534023057409/290015591216054273/1020032451642409083
-
-relatives in imported draft class https://discord.com/channels/290013534023057409/290015591216054273/1019432648629829663
-- delete any outside of draft class
-- within draft class, rewrite pids on import
 
 Customize Teams
 - ui is kind of confusing. i can select teams with real players by clicking random players and clicking customize, but i can't do the same thing by clicking real players
   - maybe rename to "current or historical league" and "fictional league"
-
-hockey 4 factors bug - im finding where some of the 3/2 PP's come from, it was 2/2, penalty, they pulled the goalie, scored, and its 3/2 https://discord.com/channels/@me/778760871911751700/1016137649565749338
 
 exhibition game
 - later
@@ -1469,8 +1369,6 @@ take advantage of the ability to bring people back to life
 - play all-star game between all time players in league
 - torunament between all best teams in league
 
-derived variables in GOAT lab
-
 On Free Agents page, for players asking for more than my available cap space, add somewhere (maybe in the "asking for" column?) the amount of cap space I have to get rid to sign this player so I don't have to do the maths by myself https://discord.com/channels/290013534023057409/331882115119448065/979755636529168404
 - should be in another column, hidden by default
 
@@ -1485,7 +1383,6 @@ baseball bugs
 - high eye guys should get more BB https://old.reddit.com/r/ZenGMBaseball/comments/vi8eib/new_zengm_baseball_out_now/ide7b6a/
 - team ovr not very predictive
 - too many 3-0 swings?
-- ab missing in stat feats https://discord.com/channels/290013534023057409/290015591216054273/990008716466225153
 - not enough short players https://discord.com/channels/290013534023057409/290015591216054273/990044254803988480
 - every team rebuilding https://discord.com/channels/290013534023057409/290015591216054273/990123350623920128
 - injured pitcher doesn't update UI  on replacement https://discord.com/channels/290013534023057409/290015591216054273/990377723635593318
@@ -1542,8 +1439,6 @@ group ratings ranks into categories https://discord.com/channels/290013534023057
 - https://discord.com/channels/290013534023057409/331882115119448065/936680191936323624
 - and add that green/red feature from the team stats to that to ez compare to league
 
-put playoff/champ odds on power rankings https://old.reddit.com/r/BasketballGM/comments/rt7szv/monthly_suggestions_thread/hre8hl7/
-
 put position ranks (from power rankings) in roster composition block https://discord.com/channels/290013534023057409/331882115119448065/937446267859107870
 
 load real player info from url/file https://discord.com/channels/290013534023057409/290015591216054273/937276075841572874
@@ -1559,7 +1454,7 @@ refactor game sim
 rank column on player stats page https://discord.com/channels/290013534023057409/331882115119448065/932355745616371813
 
 minors
-- add "type" property to stats row, could be playoffs, minors, or undefind (regular season)
+- add "type" property to stats row, could be playoffs, minors, or undefined (regular season)
   - or, add a "minors" flag?
   - same idea for regularSeason and playoffs flags in playersPlus
 - configurable # of slots. default 0
@@ -1589,12 +1484,6 @@ hockey ovr revamp
 - ovrs for skater and goalie. determine skater positions like BBGM, including possibility of hybrid positions like F. cause there's really a fair amount of overlap in what players do
 
 for some fbgm penalties, don't allow the ball carrier to be called
-
-getCopy/getCopies dry
-- rename to idb.get/idb.getAll
-- share code
-- any place that uses this conditionally vs cache.get/getAll, use just getCopy and make sure it's no slower
-  - lookup of single primary key (such as season or xid) should look in cache first and short circuit if found there
 
 fbgm edge cases
 - half the distance to the goal should also happen for offensive penalties, except pass interference https://mail.google.com/mail/u/0/#inbox/FMfcgzGllMLKdrcDDZTrvJDDlgkNBFTl
@@ -2054,9 +1943,6 @@ centralize player action buttons
 - button group, or single button with dropdown
 - help popover in column explains stuff, and text on confirm windows
 
-No trades or other finance/roster moves while job offers
-- https://old.reddit.com/r/BasketballGM/comments/iz8bvk/exploit_1_get_job_offer_2_trade_all_of_your_stars/
-
 GM face in team history page
 - saved faces in account?
 - allow overriding for specific league, or linking to one from your account (requries sync)
@@ -2096,8 +1982,6 @@ ratings stats popover should be based on year and allow switching https://media.
 offseason recap page https://old.reddit.com/r/BasketballGM/comments/im6pfb/suggestion_offseason_recap_menu/
 
 injury notification in news feed should show ovr/pot drop
-
-play menu race condition @whitecow ~/Downloads/BBGM_Sim_Bug.mp4
 
 wordmarks on team history https://old.reddit.com/r/BasketballGM/comments/ik1kif/one_idea_for_use_of_the_secondary_wordmarks_for/
 
@@ -2146,44 +2030,13 @@ rebuilding/contending in the old days https://old.reddit.com/r/BasketballGM/comm
 
 option to lock ratings for all players, including future players
 
-built-in UI to load custom user files
-- UI in BBGM to create league
-  - api to list league files
-  - page in BBGM to list the league files, with links that go to the new league form pre-populated with that URL for a league file
-- limit users who can upload
-  - gwood
-- database table to store metadata
-  - id
-  - user_id
-  - sport
-  - name
-  - description
-  - num_leagues_created
-  - last_updated
-  - version (increment every update, keep in URL)
-- CRUD UI for people to upload/edit/delete league files
-
 gradually reveal progs mode
 - displayed ratings are f(t, current ratings, last year's ratings)
   - after like half the season, always just current ratings. prior to that, depends on phase and games played
   - reveal with some polynomial, like x^n, so it's not predictable if a small increase will lead to a big increase later
 
-DataTable
-- places to use sortValue (implemented) and searchValue (not implemented yet):
-  - ImportPlayers inputs
-  - Height/Weight in PlayerBios needs searchValue
-  - NegotiateButtons (search for negotiate/refuses)
-  - sorting by skills on draft history
-  - would allow sorting by checked/unchecked for trade and trading block
-  - get rid of awkward children stuff - PlayerNameLabels, mood, ...
-    - then get rid of react-addons-text-content
-
 allow user to cancel relocation if it's their team?
 - what about contraction, what would that imply for future events?
-
-contract formatting https://old.reddit.com/r/BasketballGM/comments/hotbbw/small_readability_issue_inconsistent_decimals_on/
-- always show 2 decimal places?
-- right align, and use tabular-nums so numbers are aligned?
 
 import/export players
 - maybe
@@ -2210,8 +2063,6 @@ from survey
 - people really like looking back at history
 - people really want better playing time control
 - team comparison should be better
-- better international name options
-- player mood revamp (bigger contract, ring-chasing, etc)
 
 fuzz/scouting revamp
 - prospects and young players only
@@ -2247,7 +2098,6 @@ FBGM
   - i can't reproduce this
 - 0 game injury persists after game https://discord.com/channels/@me/769709600353681429/779898060947587114
 - multiple QBs problem
-  - switch from top value to top change in team rating, for both draft and FA
   - https://github.com/nicidob/fbgm/blob/master/how_to_select.ipynb
     - https://discord.com/channels/290013534023057409/290015468939640832/805212769841446932
     - https://discord.com/channels/290013534023057409/290015468939640832/805215950516256779
@@ -2311,8 +2161,6 @@ relocation fun stuff
 ovr formula should change depending on game simulation settings, especially 3 point shooting
 
 what would it really cost to store all game sim results?
-
-way to bookmark trades
 
 player stats popover
 - stats relative to league average
@@ -2392,15 +2240,6 @@ more animations
 
 pages for each playoff series https://www.reddit.com/r/BasketballGM/comments/4qjahi/minor_suggestion_generate_separate_pages_for_each/
 
-login issues
-- DefinitelyNotDonaldTrump on discord can help debug
-  - from his debugging so far, the response from login.php is correct and the redirect to the account page happens, but local.username is still ""
-    - is it not working correctly, setting through localActions?
-    - or is it being overridden somewhere, like due to cross tab communication or the worker?
-  - also says it happens on both BBGM and FBGM, and that it happens regardless of how many windows are open
-  - console.log(document.cookie) - he says this returns an empty string, so i guess the cookie isn't being set somehow
-    - would explain things, if cookie was not being set somehow. but should also be checked on account.basketball-gm.com directly
-
 add toggle to table, to turn it into a heatmap showing which values are high or low. like think on a player stats table
 
 teams play better/worse when down/up
@@ -2442,11 +2281,6 @@ I should add easter eggs so that real historical figures sometimes appear in the
 FBGM rookie contract length
 - https://old.reddit.com/r/Football_GM/comments/eddhp1/fixing_ai_team_contract_logic/
 
-god mode options for tendencies
-- sport specific options, like shot tendencies, enabling/disabling 3 pointers, etc
-- have them as sliders, where 50 means "no effect", 0 means "never happens", and 100 means "always". then blend those rates with the default rates behind the scenes
-- maybe redo foulRateFactor this way
-
 illness @mattable#4273
 - pass to teammates or opponents
 - list of diseases, each with a different average length and probability to spread
@@ -2466,17 +2300,12 @@ team rating
 
 god mode options
 - population growth
-- inflation of other revenue/expenses
-- make them constant, or from a random distribution?
 
 hype revamp
 - make more transparent
 - YWT
 
 https://react-hook-form.com/ for forms
-
-more customize player options
-- fixed position
 
 football roster balance issues https://imgur.com/HmK00EF @Eddy
 
@@ -2512,7 +2341,6 @@ rookie contracts too high still?
 
 situationally aware play calling
 - pass or run, hurry up or milk the clock with lead
-- kneeling to run out clock
 - clocking ball to stop clock
 - hail mary as a separate play type?
   - needTouchdown
@@ -2530,10 +2358,6 @@ weight formula is not very good
 redo pot formulas?
 
 ---
-
-Add "All Seasons" option to various stat/ratings pages
-- Player Ratings
-- Team Stats
 
 injury later
 - injury history leads to chance of reinjury
@@ -2703,7 +2527,6 @@ Trade/Signing Negotiation Difficulty - Have from a scale of 1-100. 1 = Signing p
 
 ---
 
-Draft button on player pages https://www.reddit.com/r/BasketballGM/comments/53op85/feature_request/
 Trade Away button on your own players
 
 Draft
@@ -2712,9 +2535,6 @@ Draft
     https://www.reddit.com/message/messages/6ip35c
 
 ---
-
-filters on event log
-  tragic deaths https://www.reddit.com/r/BasketballGM/comments/52ljuy/would_it_be_possible_to_add_a_memorial_page/d7ou7ov?context=3
 
 substitutions fucked up in long games https://www.reddit.com/r/BasketballGM/comments/44nv0s/100000_minute_quarters/
 
@@ -2727,8 +2547,6 @@ delete most negotiation code
     get rid of negotiations object store
 
 Add 'Free Agents' to 'Teams' dropdown menu on 'Player Ratings' page. https://www.reddit.com/r/BasketballGM/comments/3t4kl6/suggestion_add_free_agents_to_teams_dropdown_menu/
-
-team dropdown in dashboard
 
 https://www.reddit.com/r/BasketballGM/comments/3gjqgd/lets_brainstorm_a_bit_about_this_30_seasons/
 
@@ -2824,10 +2642,8 @@ Eventually:
 CURRENT
 -------
 
-great ideas: http://www.reddit.com/r/BasketballGM/comments/2q9yn8/ideas_questions_and_feedback_feel_free_to_add/
 career ending "injuries" http://www.reddit.com/r/BasketballGM/comments/2oo32x/are_there_career_ending_injuries/
 "My Career" page with GM stats across teams http://www.reddit.com/r/BasketballGM/comments/2gc4sf/gm_page/
-+/- http://www.reddit.com/r/BasketballGM/comments/2cpdxg/both_individual_and_5man_units/
 account
   more pages
     account/:username (public profile showing achievements)
@@ -2875,7 +2691,6 @@ notification system
 BIG NEW FEATURES
 ----------------
 
-player stat summaries http://www.reddit.com/r/BasketballGM/comments/2bf4z0/functionality_of_the_game_vs_2k/cj5ir16
 display of relative ratings like https://mail.google.com/mail/u/0/#inbox/144a4a04330edf3d
 trade improvements
   refactor trade module with all the below in mind
@@ -2932,7 +2747,6 @@ MINOR FIXES
 
 documentation
   http://www.reddit.com/r/BasketballGM/comments/2agxoe/questions_and_suggestions_from_a_new_player/
-Add MVP and Titles columns to HoF table
 on team history, show counts of conf/league championships, hall of fame players, etc
 if a player refuses to resign, that decision should also be reflected in free agency (don't recalculate mood)
 add "drb" to usage so that good ball handlers shoot more (favor guards over bigs more)
@@ -2979,13 +2793,6 @@ export/import roster
   some way to specify startingSeason
   easily edit in excel?
 increase hype for big free agent signings
-how to handle aggregating stats for players who played for more than one team in a season? add them all up in ps in db.getPlayers
-  for roster, want just a player's stats with this team this season
-    this currently works, just pass a tid
-  for player stats view, want total among all teams for one season
-    no pass tid and you only get the latest row. need added logic to do sum
-  for player view, want separate and combined rows in careerStats without fucking up totals (including PER)
-    no pass tid and you get each team separately, but no merged stats as above
 if fouling out drops team below 5 active players, play fouled out players but add a FT each foul (technical)
 show old contracts on old roster view
 core.trade refactoring

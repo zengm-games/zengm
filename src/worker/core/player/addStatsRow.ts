@@ -1,7 +1,6 @@
 import stats from "./stats.ts";
 import { helpers } from "../../util/index.ts";
 import type { PlayerWithoutKey } from "../../../common/types.ts";
-import { isSport } from "../../../common/sportFunctions.ts";
 import { statsRowIsCurrent } from "./statsRowIsCurrent.ts";
 
 /**
@@ -20,7 +19,7 @@ const addStatsRow = (
 	season: number,
 	playoffs: boolean,
 ) => {
-	// Never add duplicate row, such as player beign signed as FA by team who released him
+	// Never add duplicate row, such as player being signed as FA by team who released him
 	const ps = p.stats.at(-1);
 	const hasStats = statsRowIsCurrent(ps, p.tid, playoffs);
 	if (hasStats) {
@@ -43,7 +42,7 @@ const addStatsRow = (
 	}
 
 	for (const key of stats.max) {
-		// Will be set to [max, gid] later. Needs to be null rather than undefined so it persists in JSON, otherwise playersPlus career totals will not know about these fields.
+		// Will be set to [max, gid] later. Needs to be null rather than undefined so it persists in JSON, otherwise player.formatAll career totals will not know about these fields.
 		statsRow[key] = null;
 	}
 
@@ -53,7 +52,7 @@ const addStatsRow = (
 			statsRow[key] = [];
 		}
 	}
-	if (isSport("baseball")) {
+	if (__SPORT === "baseball") {
 		statsRow.rfld = [];
 	}
 

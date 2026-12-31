@@ -23,7 +23,7 @@ import type {
 } from "../../common/types.ts";
 import useClickable from "../hooks/useClickable.tsx";
 import type { getDraftLotteryProbs } from "../../worker/core/draft/draftLottery.ts";
-import useStickyXX from "../components/DataTable/useStickyXX.ts";
+import { useStickyXX } from "../components/DataTable/useStickyXX.ts";
 import { range } from "../../common/utils.ts";
 import {
 	COLA_ALPHA,
@@ -35,6 +35,7 @@ import { PlayPauseNext } from "../components/PlayPauseNext.tsx";
 import { ResponsiveTableWrapper } from "../components/ResponsiveTableWrapper.tsx";
 import { DraftAbbrev } from "../components/DraftAbbrev.tsx";
 import { HelpPopover } from "../components/HelpPopover.tsx";
+import { alignClasses } from "../util/getColAlignClass.ts";
 
 type MyDraftType = DraftType | "dummy";
 export const getDraftTypeDescription = (
@@ -235,13 +236,14 @@ const Row = ({
 
 	let revealedPickNumber = null;
 	const pickCols = range(NUM_PICKS).map((j) => {
-		const prob = probs[i]![j]!;
+		const prob = probs[i]![j];
 		const pct = prob !== undefined ? `${(prob * 100).toFixed(1)}%` : undefined;
 
 		let highlighted = false;
 
 		if (pick !== undefined) {
 			highlighted = pick === j + 1;
+			// eslint-disable-next-line react-hooks/immutability -- https://github.com/react/react/issues/31569
 			revealedPickNumber = pick;
 		} else if (NUM_PICKS - 1 - j <= indRevealed) {
 			// Has this round been revealed?
@@ -256,7 +258,7 @@ const Row = ({
 
 		return (
 			<td
-				className={clsx({
+				className={clsx(alignClasses.right, {
 					"table-success": highlighted && !userTeam,
 					"table-info": highlighted && userTeam,
 				})}
@@ -279,7 +281,7 @@ const Row = ({
 					{
 						"table-info": userTeam,
 					},
-					"text-end",
+					alignClasses.right,
 				)}
 			>
 				{revealedPickNumber}
@@ -313,7 +315,7 @@ const Row = ({
 					</button>
 				)}
 			</td>
-			<td>
+			<td className={alignClasses.right}>
 				{usePts ? `${teams[originalTid]?.seasonAttrs.pts ?? 0} pts (` : null}
 				{helpers.formatRecord(
 					teams[originalTid]?.seasonAttrs ?? {
@@ -323,7 +325,7 @@ const Row = ({
 				)}
 				{usePts ? `)` : null}
 			</td>
-			<td>{chances}</td>
+			<td className={alignClasses.right}>{chances}</td>
 			{pickCols}
 		</tr>
 	);
@@ -361,7 +363,7 @@ const RowNonLottery = ({
 					{
 						"table-info": userTeam,
 					},
-					"text-end",
+					alignClasses.right,
 				)}
 			>
 				{dp.pick}
@@ -395,7 +397,7 @@ const RowNonLottery = ({
 					</button>
 				)}
 			</td>
-			<td>
+			<td className={alignClasses.right}>
 				{usePts ? `${t?.seasonAttrs.pts ?? 0} pts (` : null}
 				{helpers.formatRecord(
 					t?.seasonAttrs ?? {
@@ -509,7 +511,10 @@ const DraftLotteryTable = (props: Props) => {
 	const numLeftToReveal = useRef(0); // Like indRevealed
 	const revealState = useRef<State["revealState"]>("init");
 
-	const timeoutID = useRef<number | undefined>(undefined);
+	// ReturnType rather than number because bbgm-rosters type checks this with Node types
+	const timeoutID = useRef<ReturnType<typeof setTimeout> | undefined>(
+		undefined,
+	);
 
 	const [state, dispatch] = useReducer(reducer, {
 		draftLotteryResult: props.draftLotteryResult,
@@ -675,6 +680,7 @@ const DraftLotteryTable = (props: Props) => {
 				{otherDraftPicksToShow.map((dp, i) => {
 					const showRoundHeader = seenRound !== dp.round;
 					if (showRoundHeader) {
+						// eslint-disable-next-line react-hooks/immutability -- https://github.com/react/react/issues/31569
 						seenRound = dp.round;
 					}
 
@@ -722,13 +728,17 @@ const DraftLotteryTable = (props: Props) => {
 							</th>
 						</tr>
 						<tr>
-							<th title="Pick number">#</th>
+							<th className={alignClasses.right} title="Pick number">
+								#
+							</th>
 							<th>Team</th>
 							<th className={spectator ? "p-0" : undefined} />
-							<th>Record</th>
-							<th>Chances</th>
+							<th className={alignClasses.right}>Record</th>
+							<th className={alignClasses.right}>Chances</th>
 							{result.map((row, i) => (
-								<th key={i}>{helpers.ordinal(i + 1)}</th>
+								<th className={alignClasses.right} key={i}>
+									{helpers.ordinal(i + 1)}
+								</th>
 							))}
 						</tr>
 						<Rigged
@@ -771,10 +781,12 @@ const DraftLotteryTable = (props: Props) => {
 				>
 					<thead>
 						<tr>
-							<th title="Pick number">#</th>
+							<th className={alignClasses.right} title="Pick number">
+								#
+							</th>
 							<th>Team</th>
 							<th className={spectator ? "p-0" : undefined} />
-							<th>Record</th>
+							<th className={alignClasses.right}>Record</th>
 						</tr>
 					</thead>
 					<tbody>{otherDraftPickRows}</tbody>
@@ -924,7 +936,7 @@ const ColaTable = ({
 							It shows the exact current values. The table above shows either
 							the values from this season's completed draft lottery, or the
 							projected values for the upcoming draft lottery (possibly
-							including the projected {COLA_ALPHA} bonus lottery teams recieve
+							including the projected {COLA_ALPHA} bonus lottery teams receive
 							each year).
 						</li>
 					</ol>
@@ -933,12 +945,10 @@ const ColaTable = ({
 			<DataTable
 				className="mb-0"
 				cols={cols}
+				controls="menu"
 				defaultSort={[1, "desc"]}
-				hideAllControls
-				nonfluid
 				name="DraftLotteryCola"
 				rows={rows}
-				pagination={false}
 			/>
 		</div>
 	);
@@ -951,9 +961,11 @@ const DraftLottery = (props: Props) => {
 			: "Draft Lottery",
 		jumpTo: true,
 		jumpToSeason: props.season,
-		dropdownView: "draft_lottery",
-		dropdownFields: {
-			seasons: props.season,
+		dropdown: {
+			fields: [
+				{ key: "season", options: { type: "seasons" }, value: props.season },
+			],
+			view: "draftLottery",
 		},
 	});
 

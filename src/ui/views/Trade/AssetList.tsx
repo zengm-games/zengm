@@ -10,7 +10,8 @@ import {
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
 import type { HandleToggle } from "./index.tsx";
 import { range } from "../../../common/utils.ts";
-import { SafeHtml } from "../../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../../components/SafeHtml.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 type HandleBulk = (
 	type: "check" | "clear",
@@ -23,7 +24,7 @@ type UserOrOther = "user" | "other";
 
 type TradeProps = View<"trade">;
 type Stats = TradeProps["stats"];
-type Picks = TradeProps["userRoster"];
+type Picks = TradeProps["userPicks"];
 type Roster = TradeProps["otherRoster"];
 
 const genPlayerRows = (
@@ -37,29 +38,33 @@ const genPlayerRows = (
 		return {
 			key: p.pid,
 			data: [
-				<input
-					className="form-check-input"
-					type="checkbox"
-					title={p.untradableMsg}
-					checked={p.included}
-					disabled={p.untradable}
-					onChange={() => {
-						handleToggle(userOrOther, "player", "include", p.pid);
-					}}
-				/>,
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						aria-label={`Include ${p.firstName} ${p.lastName} in trade`}
+						title={p.untradableMsg}
+						checked={p.included}
+						disabled={p.untradable}
+						onChange={() => {
+							handleToggle(userOrOther, "player", "include", p.pid);
+						}}
+					/>,
+				),
 				{
-					title: p.untradableMsg ?? "Exclude this player from counter offers",
-					value: (
+					...wrappedActionCell(
 						<input
 							className="form-check-input"
 							type="checkbox"
+							aria-label={`Exclude ${p.firstName} ${p.lastName} from counter offers`}
 							checked={p.excluded || p.untradable}
 							disabled={p.untradable}
 							onChange={() => {
 								handleToggle(userOrOther, "player", "exclude", p.pid);
 							}}
-						/>
+						/>,
 					),
+					title: p.untradableMsg ?? "Exclude this player from counter offers",
 				},
 				wrappedPlayerNameLabels({
 					pid: p.pid,
@@ -96,29 +101,31 @@ const genPickRows = (
 		return {
 			key: pick.dpid,
 			data: [
-				<input
-					className="form-check-input"
-					name="other-dpids"
-					type="checkbox"
-					checked={pick.included}
-					onChange={() => {
-						handleToggle(userOrOther, "pick", "include", pick.dpid);
-					}}
-				/>,
-				<input
-					className="form-check-input"
-					type="checkbox"
-					title="Exclude this pick from counter offers"
-					checked={pick.excluded}
-					onChange={() => {
-						handleToggle(userOrOther, "pick", "exclude", pick.dpid);
-					}}
-				/>,
-				{
-					value: <SafeHtml dirty={pick.desc} />,
-					searchValue: pick.desc,
-					sortValue: pick.desc,
-				},
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						name="other-dpids"
+						type="checkbox"
+						aria-label="Include this pick in trade"
+						checked={pick.included}
+						onChange={() => {
+							handleToggle(userOrOther, "pick", "include", pick.dpid);
+						}}
+					/>,
+				),
+				wrappedActionCell(
+					<input
+						className="form-check-input"
+						type="checkbox"
+						aria-label="Exclude this pick from counter offers"
+						title="Exclude this pick from counter offers"
+						checked={pick.excluded}
+						onChange={() => {
+							handleToggle(userOrOther, "pick", "exclude", pick.dpid);
+						}}
+					/>,
+				),
+				wrappedSafeHtml(pick.desc),
 			],
 			classNames: {
 				"table-danger": pick.excluded && !pick.included,
@@ -226,6 +233,7 @@ const AssetList = ({
 					cols={playerCols}
 					defaultSort={[5, "desc"]}
 					defaultStickyCols={window.mobile ? 2 : 3}
+					fluid
 					name={`Trade:${userOrOtherKey}`}
 					rows={playerRows}
 				/>
@@ -269,8 +277,9 @@ const AssetList = ({
 				<DataTable
 					className="datatable-negative-margin-top"
 					cols={pickCols}
+					controls="menu"
 					defaultSort={[1, "asc"]}
-					hideAllControls
+					fluid
 					name={`Trade:Picks:${userOrOtherKey}`}
 					rows={pickRows}
 				/>

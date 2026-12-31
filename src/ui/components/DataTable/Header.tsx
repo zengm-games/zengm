@@ -2,15 +2,26 @@ import clsx from "clsx";
 import {
 	type SyntheticEvent,
 	type MouseEvent,
+	type ReactNode,
 	Fragment,
 	forwardRef,
 	useRef,
 	useLayoutEffect,
 } from "react";
-import type { Col, DataTableRow, Props, SortBy, SuperCol } from "./index.tsx";
+import type {
+	Col,
+	DataTableRow,
+	MetadataType,
+	Props,
+	SortBy,
+	SuperCol,
+} from "./index.tsx";
 import { range } from "../../../common/utils.ts";
 import { Dropdown } from "react-bootstrap";
+import { getFirstSortOrder, type SortEvent } from "./updateSortBys.ts";
+import { onEnterOrSpace } from "../../util/onEnterOrSpace.ts";
 import type { SelectedRows } from "./useBulkSelectRows.ts";
+import { getColAlignClass } from "../../util/getColAlignClass.ts";
 
 const FilterHeader = ({
 	colOrder,
@@ -39,6 +50,7 @@ const FilterHeader = ({
 					<th key={colIndex}>
 						{col.noSearch ? null : (
 							<input
+								aria-label={`Filter ${col.title}`}
 								className="datatable-filter-input"
 								onChange={(event) => handleFilterUpdate(event, colIndex)}
 								type="text"
@@ -151,19 +163,69 @@ const SuperCols = ({
 	);
 };
 
-export const getSortClassName = (sortBys: SortBy[], i: number) => {
-	let className = "sorting";
+// undefined if the column is not sorted
+const getSortOrder = (sortBys: SortBy[], i: number) => {
+	return sortBys.find((sortBy) => sortBy[0] === i)?.[1];
+};
 
-	for (const sortBy of sortBys) {
-		if (sortBy[0] === i) {
-			className = `sorting_highlight ${
-				sortBy[1] === "asc" ? "sorting_asc" : "sorting_desc"
-			}`;
-			break;
-		}
+export const getSortClassName = (sortBys: SortBy[], i: number) => {
+	const sortOrder = getSortOrder(sortBys, i);
+	if (sortOrder === undefined) {
+		return "sorting";
 	}
 
-	return className;
+	return `sorting_highlight ${sortOrder === "asc" ? "sorting_asc" : "sorting_desc"}`;
+};
+
+// Label of a sortable column header, with an arrow below it (see datatable.scss) for the current sort order, or for an unsorted column the order a click would sort by. The arrow is colored by whether that order is the column's first sort order, and when sorting by multiple columns it's numbered by priority.
+export const SortableHeaderLabel = ({
+	children,
+	col,
+	i,
+	sortBys,
+}: {
+	children: ReactNode;
+	col: Col;
+	i: number;
+	sortBys: SortBy[];
+}) => {
+	const firstSortOrder = getFirstSortOrder(col);
+	const sortOrder = getSortOrder(sortBys, i) ?? firstSortOrder;
+	const sortIndex = sortBys.findIndex((sortBy) => sortBy[0] === i);
+	const sortPriority =
+		sortBys.length > 1 && sortIndex >= 0 ? sortIndex + 1 : undefined;
+
+	return (
+		<span
+			className={clsx(
+				"sortable-header-label",
+				sortOrder !== firstSortOrder && "sort-order-reversed",
+			)}
+			data-sort-order={sortOrder}
+			data-sort-priority={sortPriority}
+		>
+			{children}
+		</span>
+	);
+};
+
+// Makes a sortable column header usable from the keyboard, and tells screen readers the current sort
+export const getSortableHeaderProps = (
+	sortBys: SortBy[],
+	i: number,
+	onSort: (event: SortEvent) => void,
+) => {
+	const primarySortBy = sortBys[0];
+	let ariaSort: "ascending" | "descending" | undefined;
+	if (primarySortBy?.[0] === i) {
+		ariaSort = primarySortBy[1] === "asc" ? "ascending" : "descending";
+	}
+
+	return {
+		"aria-sort": ariaSort,
+		tabIndex: 0,
+		onKeyDown: onEnterOrSpace(onSort),
+	};
 };
 
 type CheckboxState = "checked" | "unchecked" | "indeterminate";
@@ -220,9 +282,9 @@ const CustomToggle = forwardRef(
 
 type BulkSelectProps = {
 	disableBulkSelectKeys: Props["disableBulkSelectKeys"];
-	filteredRows: DataTableRow[];
-	filteredRowsPage: DataTableRow[];
-	selectedRows: SelectedRows;
+	filteredRows: DataTableRow<MetadataType>[];
+	filteredRowsPage: DataTableRow<MetadataType>[];
+	selectedRows: SelectedRows<MetadataType>;
 };
 
 const BulkSelectHeaderCheckbox = ({
@@ -269,7 +331,7 @@ const BulkSelectHeaderCheckbox = ({
 		}
 	};
 
-	const rowCanBeSelected = (row: DataTableRow) =>
+	const rowCanBeSelected = (row: DataTableRow<MetadataType>) =>
 		row.metadata &&
 		(!disableBulkSelectKeys || !disableBulkSelectKeys.has(row.key));
 
@@ -342,7 +404,7 @@ const Header = ({
 	cols: Col[];
 	enableFilters: boolean;
 	filters: string[];
-	handleColClick: (b: MouseEvent, a: number) => void;
+	handleColClick: (b: SortEvent, a: number) => void;
 	handleFilterUpdate: (b: SyntheticEvent<HTMLInputElement>, a: number) => void;
 	showBulkSelectCheckboxes: boolean;
 	showRowLabels: boolean | undefined;
@@ -366,30 +428,53 @@ const Header = ({
 				{showRowLabels ? <th className="p-0" /> : null}
 				{sortable ? <th className="p-0" /> : null}
 				{colOrder.map(({ colIndex }) => {
-					const { classNames, desc, sortSequence, title, titleReact, width } =
-						cols[colIndex]!;
+					const col = cols[colIndex]!;
+					const {
+						classNames,
+						desc,
+						minWidth,
+						sortSequence,
+						title,
+						titleReact,
+						width,
+					} = col;
 
+					const onSort = (event: SortEvent) => {
+						handleColClick(event, colIndex);
+					};
+
+					let label = titleReact ?? title;
 					let sortClassName;
+					let sortableHeaderProps;
 					if (
 						(sortSequence && sortSequence.length === 0) ||
 						sortBys === undefined
 					) {
 						sortClassName = undefined;
 					} else {
+						label = (
+							<SortableHeaderLabel col={col} i={colIndex} sortBys={sortBys}>
+								{label}
+							</SortableHeaderLabel>
+						);
 						sortClassName = getSortClassName(sortBys, colIndex);
+						sortableHeaderProps = getSortableHeaderProps(
+							sortBys,
+							colIndex,
+							onSort,
+						);
 					}
 
 					return (
 						<th
-							className={clsx(classNames, sortClassName)}
+							className={clsx(classNames, getColAlignClass(col), sortClassName)}
 							key={colIndex}
-							onClick={(event) => {
-								handleColClick(event, colIndex);
-							}}
+							onClick={onSort}
 							title={desc}
-							style={{ width }}
+							style={{ minWidth, width }}
+							{...sortableHeaderProps}
 						>
-							{titleReact ?? title}
+							{label}
 						</th>
 					);
 				})}

@@ -24,7 +24,7 @@ beforeEach(async () => {
 	// La sonde serveur est memoisee pour la session du worker : sans reset, un
 	// test « serveur absent » condamne les tests suivants (repli 60 s).
 	resetLayaServerStateForTests();
-	await resetCache();
+	await resetCache({});
 	// Serveur GM absent par defaut dans les tests : fetch echoue.
 	vi.stubGlobal(
 		"fetch",
@@ -44,7 +44,14 @@ const makePlayer = (pid: number, tid: number, ovr = 80, draftYear = 2010) => ({
 	born: { year: 1995, loc: "USA" },
 	ratings: [{ ovr, season: 2016, fuzz: 0, skills: [], potentials: [] }],
 	injury: { type: "Healthy", gamesRemaining: 0 },
-	contract: { amount: 5000, exp: 2017 },
+	contracts: [
+		{
+			type: "unknown",
+			start: 2016,
+			amounts: [5000, 5000],
+			payments: [],
+		},
+	],
 	draft: { year: draftYear },
 	watch: 0,
 });

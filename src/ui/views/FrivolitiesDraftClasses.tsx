@@ -3,11 +3,13 @@ import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
-import { frivolitiesMenu } from "./Frivolities.tsx";
+import { frivolitiesMenu } from "../util/frivolities.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useLocal } from "../util/local.ts";
+import { last } from "../../common/utils.ts";
+import { wrappedLink } from "../components/wrappedLink.tsx";
 
 const FrivolitiesDraftClasses = ({
 	draftClasses,
@@ -51,7 +53,7 @@ const FrivolitiesDraftClasses = ({
 		...stats.map((stat) => `stat:${stat}`),
 	]);
 
-	const rows: DataTableRow[] = draftClasses.map((draftClass, i) => {
+	const rows: DataTableRow<"player">[] = draftClasses.map((draftClass, i) => {
 		const p = draftClass.bestPlayer;
 		const showRatings = !challengeNoRatings || p.retiredYear !== Infinity;
 
@@ -65,9 +67,10 @@ const FrivolitiesDraftClasses = ({
 			},
 			data: [
 				i + 1,
-				<a href={helpers.leagueUrl(["draft_history", draftClass.season])}>
-					{draftClass.season}
-				</a>,
+				wrappedLink(
+					helpers.leagueUrl(["draft_history", draftClass.season]),
+					draftClass.season,
+				),
 				helpers.roundStat(
 					draftClass.value,
 					bySport({
@@ -96,7 +99,7 @@ const FrivolitiesDraftClasses = ({
 						"table-info": p.statsTids.includes(userTid),
 					},
 				},
-				p.ratings.at(-1).pos,
+				last(p.ratings).pos,
 				p.draft.round > 0 ? `${p.draft.round}-${p.draft.pick}` : "",
 				showRatings ? p.peakOvr : null,
 				...stats.map((stat) => helpers.roundStat(p.careerStats[stat], stat)),

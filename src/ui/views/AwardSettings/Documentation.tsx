@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { bySport } from "../../../common/sportFunctions.ts";
-import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import type { getVariables } from "../../../worker/api/awardSettings.ts";
 import { getCol } from "../../../common/getCol.ts";
@@ -19,7 +18,7 @@ const myGetCol = (stat: string) => {
 		return "Team total WS";
 	}
 	if (stat === "won") {
-		return "1 for winning team, 0 for losing team";
+		return "1 if player's team won (the series for playoff series awards, the title for other awards), 0 otherwise";
 	}
 	if (stat === "numWon") {
 		return (
@@ -236,20 +235,24 @@ export const Documentation = () => {
 						</p>
 					</div>
 					<div style={TEXT_MAX_WIDTH}>
-						<h3>Only in playoff series awards</h3>
-						<ul className="list-unstyled" style={ulStyle}>
-							{state.variables.playoffSeriesOnly.map((stat) => (
-								<li key={stat}>
-									<code>{stat}</code>: {myGetCol(stat)}
-								</li>
-							))}
-						</ul>
+						{state.variables.playoffSeriesOnly.length > 0 ? (
+							<>
+								<h3>Only in playoff series awards</h3>
+								<ul className="list-unstyled" style={ulStyle}>
+									{state.variables.playoffSeriesOnly.map((stat) => (
+										<li key={stat}>
+											<code>{stat}</code>: {myGetCol(stat)}
+										</li>
+									))}
+								</ul>
+							</>
+						) : null}
 						<h2>Achievements</h2>
 						<p>
 							You can edit award settings outside of God Mode because they don't
 							make the game any easier or harder. However, there are some{" "}
-							<a href={helpers.leagueUrl(["achievements"])}>achievements</a>{" "}
-							based on awards. Those are affected by your award settings.
+							<a href="/achievements">achievements</a> based on awards. Those
+							are affected by your award settings.
 						</p>
 						<p>
 							All of the award-based achievements mention specific awards (MVP,

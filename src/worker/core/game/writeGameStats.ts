@@ -14,7 +14,7 @@ import { headToHead, season } from "../index.ts";
 import getWinner from "../../../common/getWinner.ts";
 import formatScoreWithShootout from "../../../common/formatScoreWithShootout.ts";
 import { getBestPlayerBoxScore } from "../../../common/getBestPlayerBoxScore.ts";
-import { isSport } from "../../../common/sportFunctions.ts";
+import { isAllStarGame } from "../../../common/specialGames.ts";
 
 const allStarMVP = async (
 	game: Game,
@@ -24,7 +24,7 @@ const allStarMVP = async (
 	let mvp;
 
 	// Why special case for basketball? No real reason, but it was there before the other sports and seems to work better than getBestPlayer because efficiency gets factored into gmSc.
-	if (isSport("basketball")) {
+	if (__SPORT === "basketball") {
 		let maxScore = -Infinity;
 
 		for (const t of game.teams) {
@@ -179,12 +179,9 @@ const getPlayoffInfos = async (game: Game) => {
 		},
 	] as const;
 
-	const numGamesToWinSeries =
-		playoffSeries.currentRound === -1
-			? 1
-			: helpers.numGamesToWinSeries(
-					g.get("numGamesPlayoffSeries", "current")[playoffSeries.currentRound],
-				);
+	const numGamesToWinSeries = helpers.numGamesToWinRound(
+		playoffSeries.currentRound,
+	);
 
 	return {
 		currentRound: playoffSeries.currentRound,
@@ -246,7 +243,7 @@ export const gameSimToBoxScore = async (results: GameResults, att: number) => {
 		gameStats.playoffs = true;
 	}
 
-	const allStarGame = results.team[0].id === -1 && results.team[1].id === -2;
+	const allStarGame = isAllStarGame(results.team[0].id, results.team[1].id);
 	let allStars;
 
 	if (allStarGame) {
@@ -255,7 +252,7 @@ export const gameSimToBoxScore = async (results: GameResults, att: number) => {
 
 	for (const t of [0, 1] as const) {
 		for (const key of Object.keys(results.team[t].stat)) {
-			(gameStats.teams[t] as any)[key] = results.team[t].stat[key];
+			gameStats.teams[t][key] = results.team[t].stat[key];
 		}
 
 		if (results.team[t].playerFeat) {
@@ -264,7 +261,7 @@ export const gameSimToBoxScore = async (results: GameResults, att: number) => {
 
 		for (const p0 of results.team[t].player) {
 			// In basketball, players who didn't play are shown in box score. In other sports, they aren't. So only save box score stats for players who actually played
-			if (!isSport("basketball")) {
+			if (__SPORT !== "basketball") {
 				if (p0.stat.gp === 0) {
 					continue;
 				}
@@ -295,7 +292,7 @@ export const gameSimToBoxScore = async (results: GameResults, att: number) => {
 			}
 			p.jerseyNumber = p0.jerseyNumber;
 
-			if (isSport("baseball")) {
+			if (__SPORT === "baseball") {
 				p.seasonStats = p0.seasonStats;
 
 				// These are either integers or undefined
@@ -450,7 +447,7 @@ const writeGameStats = async (
 			},
 			conditions,
 		);
-	} else if (results.team[0].id === -1 && results.team[1].id === -2) {
+	} else if (isAllStarGame(results.team[0].id, results.team[1].id)) {
 		if (allStars) {
 			const text = `${allStars.teamNames[tw]} ${tied ? "tied" : "defeated"} ${
 				allStars.teamNames[tl]
@@ -614,8 +611,7 @@ const writeGameStats = async (
 						: g.get("numGamesPlayoffSeries", "current")[currentRound]!;
 
 				if (numGamesThisRound > 1) {
-					const numGamesToWinSeries =
-						helpers.numGamesToWinSeries(numGamesThisRound);
+					const numGamesToWinSeries = helpers.numGamesToWinRound(currentRound);
 					if (playoffInfos[indTeam].won === numGamesToWinSeries) {
 						endPart += `, winning the ${round}${
 							numGamesToWinSeries > 1

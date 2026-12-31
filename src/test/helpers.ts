@@ -1,27 +1,35 @@
-import { isSport } from "../common/sportFunctions.ts";
 import { Cache, idb } from "../worker/db/index.ts";
 import { STORES, type Store } from "../worker/db/Cache.ts";
 import { g, helpers } from "../worker/util/index.ts";
+import { getCurrentContract } from "../common/contracts.ts";
+import { addContract, createContract } from "../worker/core/contract/index.ts";
 import {
 	defaultGameAttributes,
 	footballOverrides,
 } from "../common/defaultGameAttributes.ts";
 
 export const mockIDBLeague = (): any => {
+	const queries = {
+		get() {
+			return undefined;
+		},
+		getAll() {
+			return [];
+		},
+		async *iterate() {},
+		async *[Symbol.asyncIterator]() {},
+	};
+
 	const store = {
+		...queries,
 		index() {
-			return {
-				getAll() {
-					return [];
-				},
-			};
+			return queries;
 		},
 	};
 
 	const league = {
-		getAll() {
-			return [];
-		},
+		get: queries.get,
+		getAll: queries.getAll,
 		transaction() {
 			return {
 				store,
@@ -56,13 +64,16 @@ export function numInArrayEqualTo<T>(array: T[], x: T): number {
 }
 
 export const resetCache = async (
-	data?: Partial<Record<Store, Readonly<any[]>>>,
+	data: Partial<Record<Store, Readonly<any[]>>>,
+	{ stubFlush = true }: { stubFlush?: boolean } = {},
 ) => {
 	idb.cache = new Cache(); // We want these to do nothing while testing, usually
 
 	idb.cache.fill = async () => {};
 
-	idb.cache.flush = async () => {};
+	if (stubFlush) {
+		idb.cache.flush = async () => {};
+	}
 
 	for (const store of STORES) {
 		// This stuff is all needed because a real Cache.fill is not called.
@@ -81,7 +92,24 @@ export const resetCache = async (
 	}
 
 	if (data.players) {
+		// Like at league creation, players on a team sign their contract demands
+		for (const p of data.players) {
+			if (p.tid >= 0 && p.contractDemand && !getCurrentContract(p)) {
+				addContract(
+					p,
+					createContract({
+						contract: p.contractDemand,
+						type: "unknown",
+					}),
+				);
+			}
+		}
+
 		await idb.cache.players.addAll(data.players);
+	}
+
+	if (data.schedule) {
+		await idb.cache.schedule.addAll(data.schedule);
 	}
 
 	if (data.teams) {
@@ -106,7 +134,7 @@ export const resetG = () => {
 	const teams = helpers.getTeamsDefault();
 	Object.assign(g, defaultGameAttributes);
 
-	if (isSport("football")) {
+	if (__SPORT === "football") {
 		Object.assign(g, footballOverrides);
 	}
 

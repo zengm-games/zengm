@@ -77,6 +77,23 @@ describe("formatCurrency", () => {
 		);
 	});
 
+	test("keep trailing 0s with fixedDecimals", () => {
+		const fixedDecimals = { fixedDecimals: true };
+		assert.strictEqual(
+			helpers.formatCurrencyBase(["$", ".", ""], 64.9, "M", 2, fixedDecimals),
+			"$64.90M",
+		);
+		assert.strictEqual(
+			helpers.formatCurrencyBase(["$", ".", ""], 64, "M", 2, fixedDecimals),
+			"$64.00M",
+		);
+		// Thousands never have decimals
+		assert.strictEqual(
+			helpers.formatCurrencyBase(["$", ".", ""], 0.6, "M", 2, fixedDecimals),
+			"$600k",
+		);
+	});
+
 	test("large numbers and scientific notation", () => {
 		assert.strictEqual(
 			helpers.formatCurrencyBase(["$", ".", ""], 64.363, "", 2),
@@ -228,24 +245,24 @@ describe("leagueUrlBase", () => {
 				url: "/l/123",
 			},
 			{
-				components: ["event_log"],
-				url: "/l/123/event_log",
+				components: ["player_feats"],
+				url: "/l/123/player_feats",
 			},
 			{
-				components: ["event_log", "ATL"],
-				url: "/l/123/event_log/ATL",
+				components: ["player_feats", "ATL"],
+				url: "/l/123/player_feats/ATL",
 			},
 			{
-				components: ["event_log", "ATL", 2015],
-				url: "/l/123/event_log/ATL/2015",
+				components: ["player_feats", "ATL", 2015],
+				url: "/l/123/player_feats/ATL/2015",
 			},
 			{
-				components: ["event_log", "ATL", undefined],
-				url: "/l/123/event_log/ATL",
+				components: ["player_feats", "ATL", undefined],
+				url: "/l/123/player_feats/ATL",
 			},
 			{
-				components: ["event_log", undefined],
-				url: "/l/123/event_log",
+				components: ["player_feats", undefined],
+				url: "/l/123/player_feats",
 			},
 		];
 		for (const { components, url } of scenarios) {
@@ -255,6 +272,6 @@ describe("leagueUrlBase", () => {
 
 	test("no undefined in the middle", () => {
 		// @ts-expect-error
-		const parts: LeagueUrlParts = ["event_log", undefined, 2015];
+		const parts: LeagueUrlParts = ["player_feats", undefined, 2015];
 	});
 });

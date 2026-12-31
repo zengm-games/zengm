@@ -12,19 +12,140 @@ import {
 	team,
 } from "../index.ts";
 import { idb } from "../../db/index.ts";
-import { g, helpers, local, logEvent, toUI } from "../../util/index.ts";
+import {
+	g,
+	helpers,
+	local,
+	logEvent,
+	toUI,
+	toUIWithoutWaiting,
+} from "../../util/index.ts";
 import type {
 	Conditions,
+	Contract,
 	PhaseReturn,
-	RealTeamInfo,
+	Player,
+	FlatContractInfo,
 	TeamSeason,
 } from "../../../common/types.ts";
 import { groupByUnique, maxBy } from "../../../common/utils.ts";
 import { applyRealTeamInfo } from "../../../common/applyRealTeamInfo.ts";
 import { defaultRealTeamInfo } from "../../../common/nbaTeams.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 import { choice, randInt, uniform } from "../../../common/random.ts";
 import { env } from "../../util/env.ts";
+import { getTeamInfoCache } from "../team/getTeamInfoCache.ts";
+import { getMetaAttribute } from "../../db/metaAttributes.ts";
+import {
+	addContract,
+	createContract,
+	setContractDemandFromCurrentContract,
+	truncateContractBefore,
+} from "../contract/index.ts";
+import {
+	getContractExp,
+	getCurrentContract,
+	getNearestContractAmount,
+} from "../../../common/contracts.ts";
+import { userControlsTeam } from "../../util/userControlsTeam.ts";
+
+// When a player changes teams or leaves his team at the start of a new season without a normal signing or release (repeat season, forced historical rosters), his contract just ends before this season
+const endContractBeforeNewSeason = (
+	p: Player,
+	contract: Contract,
+	newSeason: number,
+) => {
+	if (!truncateContractBefore(contract, newSeason)) {
+		p.contracts = p.contracts.filter((row) => row !== contract);
+	}
+};
+
+const toFreeAgent = (
+	p: Player,
+	newSeason: number,
+	contractDemand?: FlatContractInfo,
+) => {
+	const currentContract = getCurrentContract(p);
+	if (contractDemand) {
+		p.contractDemand = contractDemand;
+	} else {
+		setContractDemandFromCurrentContract(p);
+	}
+	if (currentContract) {
+		endContractBeforeNewSeason(p, currentContract, newSeason);
+	}
+	p.tid = PLAYER.FREE_AGENT;
+};
+
+// For repeat season, a player on a team has the same contract as when the repeated season started, with the same number of seasons remaining. Usually that's his current contract extended by a season. But if he signed a different contract (like re-signing at a new amount), that's replaced.
+const setRepeatSeasonContract = (
+	p: Player,
+	tid: number,
+	contract: FlatContractInfo,
+	newSeason: number,
+) => {
+	const currentContract = getCurrentContract(p);
+	p.tid = tid;
+
+	if (
+		currentContract &&
+		getContractExp(currentContract) >= newSeason - 1 &&
+		getNearestContractAmount(currentContract, newSeason) === contract.amount
+	) {
+		while (getContractExp(currentContract) < contract.exp) {
+			currentContract.amounts.push(contract.amount);
+		}
+		delete p.contractDemand;
+		return;
+	}
+
+	if (currentContract) {
+		endContractBeforeNewSeason(p, currentContract, newSeason);
+	}
+
+	addContract(
+		p,
+		createContract({
+			contract,
+			start: newSeason,
+			type: "unknown",
+		}),
+	);
+};
+
+// For forced historical rosters, a player moved to a team keeps his current contract if it covers this season, like in a trade. Otherwise he signs his contract demand if it covers this season, or a new contract.
+const setHistoricalRosterContract = (
+	p: Player,
+	tid: number,
+	newSeason: number,
+) => {
+	const currentContract = getCurrentContract(p);
+	p.tid = tid;
+
+	if (currentContract && getContractExp(currentContract) >= newSeason) {
+		return;
+	}
+
+	const contract =
+		p.contractDemand && p.contractDemand.exp >= newSeason
+			? p.contractDemand
+			: {
+					amount: player.genContract(p).amount,
+					exp:
+						newSeason -
+						1 +
+						randInt(g.get("minContractLength"), g.get("maxContractLength")),
+				};
+
+	addContract(
+		p,
+		createContract({
+			contract,
+			start: newSeason,
+			type: "unknown",
+		}),
+	);
+};
 
 const newPhasePreseason = async (
 	conditions: Conditions,
@@ -51,9 +172,7 @@ const newPhasePreseason = async (
 	const teamsByTid = groupByUnique(teams, "tid");
 
 	const realTeamInfo =
-		((await idb.meta.get("attributes", "realTeamInfo")) as
-			| RealTeamInfo
-			| undefined) ?? defaultRealTeamInfo;
+		(await getMetaAttribute("realTeamInfo")) ?? defaultRealTeamInfo;
 
 	const popInfo: Record<
 		string,
@@ -145,13 +264,10 @@ const newPhasePreseason = async (
 		// Only need scoutingLevel for the user's team to calculate fuzz when ratings are updated below.
 		// This is done BEFORE a new season row is added.
 		if (t.tid === g.get("userTid")) {
-			const teamSeasons = await idb.getCopies.teamSeasons(
-				{
-					tid: t.tid,
-					seasons: [newSeason - 3, newSeason - 1],
-				},
-				"noCopyCache",
-			);
+			const teamSeasons = await idb.merged.teamSeasons.getAll({
+				tid: t.tid,
+				seasons: [newSeason - 3, newSeason - 1],
+			});
 			scoutingLevel = await finances.getLevelLastThree("scouting", {
 				t,
 				teamSeasons,
@@ -192,11 +308,6 @@ const newPhasePreseason = async (
 
 		await idb.cache.teamSeasons.add(newTeamSeason);
 		await idb.cache.teamStats.add(team.genStatsRow(t.tid));
-
-		if (t.disabled) {
-			// Active teams are persisted below
-			await idb.cache.teams.put(t);
-		}
 	}
 
 	const activeTeams = teams.filter((t) => !t.disabled);
@@ -204,11 +315,7 @@ const newPhasePreseason = async (
 	for (const [t, popRank] of Iterator.zip([activeTeams, popRanks], {
 		mode: "strict",
 	})) {
-		if (
-			!g.get("userTids").includes(t.tid) ||
-			local.autoPlayUntil ||
-			g.get("spectator")
-		) {
+		if (!userControlsTeam(t.tid)) {
 			await team.resetTicketPrice(t, popRank);
 
 			// Sometimes update budget items for AI teams
@@ -227,21 +334,16 @@ const newPhasePreseason = async (
 			t.autoTicketPrice = true;
 			t.keepRosterSorted = true;
 			t.playThroughInjuries = DEFAULT_PLAY_THROUGH_INJURIES;
-
-			await idb.cache.teams.put(t);
+			t.restInGarbageTime = true;
 		}
+
+		// Persist all active teams, including user teams, for the t.pop and t.stadiumCapacity changes in the loop above
+		await idb.cache.teams.put(t);
 	}
 
 	if (updatedTeams) {
 		await league.setGameAttributes({
-			teamInfoCache: teams.map((t) => ({
-				abbrev: t.abbrev,
-				disabled: t.disabled,
-				imgURL: t.imgURL,
-				imgURLSmall: t.imgURLSmall,
-				name: t.name,
-				region: t.region,
-			})),
+			teamInfoCache: getTeamInfoCache(teams),
 		});
 	}
 
@@ -251,13 +353,10 @@ const newPhasePreseason = async (
 
 	const coachingLevels: Record<number, number> = {};
 	for (const t of teams) {
-		const teamSeasons = await idb.getCopies.teamSeasons(
-			{
-				tid: t.tid,
-				seasons: [newSeason - 3, newSeason - 1],
-			},
-			"noCopyCache",
-		);
+		const teamSeasons = await idb.merged.teamSeasons.getAll({
+			tid: t.tid,
+			seasons: [newSeason - 3, newSeason - 1],
+		});
 		coachingLevels[t.tid] = await finances.getLevelLastThree("coaching", {
 			t,
 			teamSeasons,
@@ -350,10 +449,10 @@ const newPhasePreseason = async (
 
 	// Loop through all non-retired players
 	for (const p of players) {
-		if (isSport("hockey") && p.numConsecutiveGamesG !== undefined) {
+		if (__SPORT === "hockey" && p.numConsecutiveGamesG !== undefined) {
 			p.numConsecutiveGamesG = 0;
 		}
-		if (isSport("baseball") && p.pFatigue !== undefined && p.pFatigue > 0) {
+		if (__SPORT === "baseball" && p.pFatigue !== undefined && p.pFatigue > 0) {
 			p.pFatigue = 0;
 		}
 
@@ -361,17 +460,19 @@ const newPhasePreseason = async (
 			if (repeatSeason.type === "playersAndRosters") {
 				const info = repeatSeason.players[p.pid];
 				if (info) {
-					p.tid = info.tid;
-					p.injury = helpers.deepCopy(info.injury);
-					p.contract = helpers.deepCopy(info.contract);
+					// Same contract as when the repeated season started, with the same number of seasons remaining
+					const contract = helpers.deepCopy(info.contract);
+					contract.exp += newSeason - repeatSeason.startingSeason;
 
-					p.contract.exp += newSeason - repeatSeason.startingSeason;
-					p.salaries.push({
-						season: p.contract.exp,
-						amount: p.contract.amount,
-					});
+					if (info.tid < 0) {
+						toFreeAgent(p, newSeason, contract);
+					} else {
+						setRepeatSeasonContract(p, info.tid, contract, newSeason);
+					}
+
+					p.injury = helpers.deepCopy(info.injury);
 				} else {
-					p.tid = PLAYER.FREE_AGENT;
+					toFreeAgent(p, newSeason);
 				}
 			}
 
@@ -381,6 +482,7 @@ const newPhasePreseason = async (
 			);
 			if (newRatings) {
 				newRatings.season += 1;
+				delete newRatings.godMode;
 				p.ratings.push(newRatings);
 			}
 
@@ -398,7 +500,7 @@ const newPhasePreseason = async (
 			p.tid !== PLAYER.RETIRED
 		) {
 			if (p.srID === undefined) {
-				p.tid = PLAYER.FREE_AGENT;
+				toFreeAgent(p, newSeason);
 			} else {
 				const playerActiveSeasons = await realRosters.getPlayerActiveSeasons();
 				let tid = playerActiveSeasons[p.srID]?.[newSeason];
@@ -410,16 +512,10 @@ const newPhasePreseason = async (
 					}
 				}
 
-				p.tid = tid ?? PLAYER.FREE_AGENT;
-
-				if (p.tid >= 0 && p.contract.exp < newSeason) {
-					p.contract = {
-						amount: player.genContract(p).amount,
-						exp:
-							newSeason -
-							1 +
-							randInt(g.get("minContractLength"), g.get("maxContractLength")),
-					};
+				if (tid === undefined) {
+					toFreeAgent(p, newSeason);
+				} else {
+					setHistoricalRosterContract(p, tid, newSeason);
 				}
 			}
 		}
@@ -511,7 +607,7 @@ const newPhasePreseason = async (
 
 	// No ads during multi season auto sim
 	if (env.enableLogging && !local.autoPlayUntil) {
-		toUI("showModal", [], conditions);
+		toUIWithoutWaiting("showModal", [], conditions);
 	}
 
 	return {

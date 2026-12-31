@@ -1,10 +1,26 @@
 import getSearchVal from "./getSearchVal.tsx";
-import getSortVal from "./getSortVal.tsx";
+import getSortVal, { getDraftPickSortVal } from "./getSortVal.tsx";
 import type { SortType } from "../../../common/types.ts";
 import { helpers } from "../../util/helpers.ts";
 import { normalizeIntl } from "../../../common/normalizeIntl.ts";
+import type { DataTableCell } from "./index.tsx";
 
 type Direction = ">" | "<" | "=" | undefined;
+
+// NaN if there's no numeric value, so it fails all numeric comparisons
+const getNumericVal = (
+	value: DataTableCell,
+	sortType: SortType | undefined,
+) => {
+	const sortVal = getSortVal(value, sortType);
+	if (typeof sortVal === "number") {
+		return sortVal;
+	}
+	if (typeof sortVal === "string") {
+		return helpers.localeParseFloat(sortVal);
+	}
+	return Number.NaN;
+};
 
 const evalFilter = (
 	{
@@ -21,11 +37,11 @@ const evalFilter = (
 		text: string;
 	},
 	sortType: SortType | undefined,
-	value: any,
+	value: DataTableCell,
 ) => {
 	if (not) {
 		const checkTextSearch = () => {
-			const searchVal = normalizeIntl(getSearchVal(value, false));
+			const searchVal = normalizeIntl(getSearchVal(value));
 
 			if (!exact && !searchVal.includes(text)) {
 				return true;
@@ -39,7 +55,7 @@ const evalFilter = (
 		};
 
 		if (typeof number === "number") {
-			const numericVal = helpers.localeParseFloat(getSortVal(value, sortType));
+			const numericVal = getNumericVal(value, sortType);
 
 			if (direction === ">" && numericVal <= number + Number.EPSILON) {
 				return true;
@@ -65,7 +81,7 @@ const evalFilter = (
 		}
 	} else {
 		const checkTextSearch = () => {
-			const searchVal = normalizeIntl(getSearchVal(value, false));
+			const searchVal = normalizeIntl(getSearchVal(value));
 
 			if (!exact && searchVal.includes(text)) {
 				return true;
@@ -79,7 +95,7 @@ const evalFilter = (
 		};
 
 		if (typeof number === "number") {
-			const numericVal = helpers.localeParseFloat(getSortVal(value, sortType));
+			const numericVal = getNumericVal(value, sortType);
 
 			if (direction === ">" && numericVal + Number.EPSILON >= number) {
 				return true;
@@ -124,7 +140,7 @@ const createFilterFunction = (
 		.filter((text) => text !== "")
 		.map((text) => {
 			let direction: Direction;
-			let number;
+			let number: number | undefined;
 
 			const not = text[0] === "!";
 			if (not) {
@@ -140,21 +156,25 @@ const createFilterFunction = (
 			text = normalizeIntl(text);
 
 			if (searchType === "number" || searchType === "draftPick") {
-				number = text.replace(/[^\d.<=>?-]/g, "");
-				if (number[0] === ">" || number[0] === "<" || number[0] === "=") {
-					direction = number[0];
-					number = number.slice(1); // Remove first char
+				let numberText = text.replace(/[^\d.<=>?-]/g, "");
+				if (
+					numberText[0] === ">" ||
+					numberText[0] === "<" ||
+					numberText[0] === "="
+				) {
+					direction = numberText[0];
+					numberText = numberText.slice(1); // Remove first char
 				}
 
 				if (searchType === "draftPick") {
 					if (direction) {
-						number = getSortVal(number, "draftPick");
+						number = getDraftPickSortVal(numberText);
 					} else {
 						// No direction? Just treat it like text search
 						number = undefined;
 					}
 				} else {
-					number = helpers.localeParseFloat(number);
+					number = helpers.localeParseFloat(numberText);
 				}
 			}
 
@@ -175,7 +195,7 @@ const createFilterFunction = (
 		});
 
 	// false - doesn't match. true - does match
-	return (value: any) => {
+	return (value: DataTableCell) => {
 		if (filters.length === 0) {
 			return true;
 		}

@@ -25,6 +25,9 @@
 .glyphicon-home:before {
 	content: "\e021";
 }
+.glyphicon-th-list:before {
+	content: "\e012";
+}
 .glyphicon-menu-left:before {
 	content: "\e257";
 }
@@ -33,6 +36,9 @@
 }
 .glyphicon-triangle-right:before {
 	content: "\e250";
+}
+.glyphicon-triangle-left:before {
+	content: "\e251";
 }
 .glyphicon-ok:before {
 	content: "\e013";
@@ -48,6 +54,9 @@
 }
 .glyphicon-stop:before {
 	content: "\e074";
+}
+.glyphicon-pushpin:before {
+	content: "\e146";
 }
 .glyphicon-question-sign:before {
 	content: "\e085";
@@ -90,9 +99,6 @@
 }
 .glyphicon-search:before {
 	content: "\e003";
-}
-.glyphicon-arrow-right:before {
-	content: "\e092";
 }
 .glyphicon-arrow-up:before {
 	content: "\e093";

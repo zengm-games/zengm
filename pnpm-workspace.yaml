@@ -1,4 +1,7 @@
 allowBuilds:
   unrs-resolver: false
 minimumReleaseAgeExclude:
-  - promise-worker-bi@6.0.1
+  - facesjs@5.0.5
+permissions:
+  "@tanstack/charts":
+    skills: false

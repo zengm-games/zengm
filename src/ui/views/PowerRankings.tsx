@@ -1,13 +1,19 @@
 import { useState } from "react";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
-import { POSITIONS, RATINGS } from "../../common/constants.ts";
-import { wrappedMovOrDiff } from "../components/MovOrDiff.tsx";
+import type { TeamOdds } from "../../worker/core/team/getTeamOdds.ts";
+import { TEAM_OVR_RANK_KEYS } from "../../common/constants.ts";
+import { formatOdds, getOddsSortValue } from "../../common/gamePrediction.ts";
+import { TextUnderlineBar } from "../components/TextUnderlineBar.tsx";
+import {
+	teamMovOrDiffStat,
+	wrappedTeamMovOrDiff,
+} from "../components/MovOrDiff.tsx";
 import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
-import { bySport, isSport } from "../../common/sportFunctions.ts";
 import { useLocal } from "../util/local.ts";
 
 const Other = ({
@@ -39,17 +45,28 @@ const PowerRankings = ({
 	season,
 	teams,
 	ties,
+	teamOdds,
+	teamOddsAvailable,
 	otl,
 }: View<"powerRankings">) => {
-	const dropdownFields = bySport({
-		basketball: { seasons: season, playoffs },
-		default: { seasons: season },
-	}) as { seasons: number; playoffs: string } | { seasons: number };
-
 	useTitleBar({
 		title: "Power Rankings",
-		dropdownView: "power_rankings",
-		dropdownFields,
+		dropdown: {
+			view: "powerRankings",
+			fields: [
+				{ key: "season", options: { type: "seasons" }, value: season },
+				...(__SPORT === "basketball"
+					? [
+							{
+								key: "playoffs",
+								label: "Regular season or playoffs",
+								options: dropdownOptions.playoffs,
+								value: playoffs,
+							} as const,
+						]
+					: []),
+			],
+		},
 	});
 
 	const {
@@ -61,20 +78,11 @@ const PowerRankings = ({
 	const [showHealthy, setShowHealthy] = useState(true);
 	const actualShowHealthy = showHealthy || currentSeason !== season;
 
-	const [otherKeys, otherKeysTitle, otherKeysPrefix] = bySport({
-		baseball: [
-			POSITIONS.filter((pos) => pos !== "DH"),
-			"Position Ranks",
-			"pos",
-		],
-		basketball: [RATINGS, "Rating Ranks", "rating"],
-		football: [
-			POSITIONS.filter((pos) => pos !== "KR" && pos !== "PR"),
-			"Position Ranks",
-			"pos",
-		],
-		hockey: [POSITIONS, "Position Ranks", "pos"],
-	});
+	const otherKeys = TEAM_OVR_RANK_KEYS;
+	const [otherKeysTitle, otherKeysPrefix] =
+		__SPORT === "basketball"
+			? ["Rating Ranks", "rating"]
+			: ["Position Ranks", "pos"];
 
 	const superCols = [
 		{
@@ -85,6 +93,7 @@ const PowerRankings = ({
 			title: "Team Rating",
 			colspan: 2,
 		},
+		...(teamOddsAvailable ? [{ title: "Odds", colspan: 2 }] : []),
 		{
 			title: "",
 			colspan: 5 + (ties ? 1 : 0) + (otl ? 1 : 0),
@@ -94,16 +103,15 @@ const PowerRankings = ({
 				<>
 					{otherKeysTitle}
 					{currentSeason === season ? (
-						<a
-							className="ms-2"
-							href=""
-							onClick={(event) => {
-								event.preventDefault();
+						<button
+							type="button"
+							className="btn btn-link p-0 border-0 align-baseline fw-bold ms-2"
+							onClick={() => {
 								setShowHealthy((val) => !val);
 							}}
 						>
 							{showHealthy ? "(Show with injuries)" : "(Show without injuries)"}
-						</a>
+						</button>
 					) : null}
 				</>
 			),
@@ -118,19 +126,24 @@ const PowerRankings = ({
 		"Division",
 		"Current",
 		"Healthy",
+		...(teamOddsAvailable ? ["Playoff Odds", "Title Odds"] : []),
 		"W",
 		"L",
 		...(otl ? ["OTL"] : []),
 		...(ties ? ["T"] : []),
 		"L10",
-		`stat:${isSport("basketball") ? "mov" : "diff"}`,
+		`stat:${teamMovOrDiffStat}`,
 		"AvgAge",
 		...otherKeys.map((key) => `${otherKeysPrefix}:${key}`),
 	];
 
-	const cols = getCols(colNames);
+	// The "Odds" super column already says what these are
+	const cols = getCols(colNames, {
+		"Playoff Odds": { title: "Playoffs" },
+		"Title Odds": { title: "Title" },
+	});
 
-	if (isSport("basketball")) {
+	if (__SPORT === "basketball") {
 		for (const [colName, col] of Iterator.zip([colNames, cols], {
 			mode: "strict",
 		})) {
@@ -139,6 +152,31 @@ const PowerRankings = ({
 			}
 		}
 	}
+
+	const getOddsCell = (
+		tid: number,
+		rank: number,
+		type: keyof TeamOdds[number],
+	) => {
+		const odds = teamOdds?.[tid]?.[type];
+		const text = odds ? formatOdds(odds.prob, odds.resolved) : "N/A";
+
+		return {
+			value: (
+				<TextUnderlineBar
+					barClassName="bg-success"
+					percent={(odds?.prob ?? 0) * 100}
+				>
+					{text}
+				</TextUnderlineBar>
+			),
+			searchValue: text,
+
+			// Rank is the tiebreaker. Teams with no odds sort below any real value.
+			sortValue:
+				(odds ? getOddsSortValue(odds.prob, odds.resolved) : -2) - rank * 1e-6,
+		};
+	};
 
 	const rows = teams.map((t) => {
 		const conf = confs.find((conf) => conf.cid === t.seasonAttrs.cid);
@@ -158,29 +196,32 @@ const PowerRankings = ({
 				),
 				conf ? conf.name.replace(" Conference", "") : null,
 				div ? div.name : null,
-				!challengeNoRatings ? (
-					t.powerRankings.ovr !== t.powerRankings.ovrCurrent ? (
-						<span className="text-danger">{t.powerRankings.ovrCurrent}</span>
-					) : (
-						t.powerRankings.ovrCurrent
-					)
-				) : null,
+				!challengeNoRatings
+					? t.powerRankings.ovr !== t.powerRankings.ovrCurrent
+						? {
+								value: (
+									<span className="text-danger">
+										{t.powerRankings.ovrCurrent}
+									</span>
+								),
+								searchValue: t.powerRankings.ovrCurrent,
+								sortValue: t.powerRankings.ovrCurrent,
+							}
+						: t.powerRankings.ovrCurrent
+					: null,
 				!challengeNoRatings ? t.powerRankings.ovr : null,
+				...(teamOddsAvailable
+					? [
+							getOddsCell(t.tid, t.powerRankings.rank, "playoffs"),
+							getOddsCell(t.tid, t.powerRankings.rank, "title"),
+						]
+					: []),
 				t.seasonAttrs.won,
 				t.seasonAttrs.lost,
 				...(otl ? [t.seasonAttrs.otl] : []),
 				...(ties ? [t.seasonAttrs.tied] : []),
 				t.seasonAttrs.lastTen,
-				wrappedMovOrDiff(
-					isSport("basketball")
-						? {
-								pts: t.stats.pts * t.stats.gp,
-								oppPts: t.stats.oppPts * t.stats.gp,
-								gp: t.stats.gp,
-							}
-						: t.stats,
-					isSport("basketball") ? "mov" : "diff",
-				),
+				wrappedTeamMovOrDiff(t.stats),
 				t.powerRankings.avgAge?.toFixed(1),
 				...otherKeys.map((key) => ({
 					value: (
@@ -211,7 +252,7 @@ const PowerRankings = ({
 				victory, and team rating. Team rating is based only on the ratings of
 				players on each team.
 			</p>
-			{playoffs === "playoffs" && isSport("basketball") ? (
+			{playoffs === "playoffs" && __SPORT === "basketball" ? (
 				<p>
 					In the playoffs, rotations get shorter and players play harder, so
 					some teams get higher or lower ratings.
@@ -222,8 +263,7 @@ const PowerRankings = ({
 				cols={cols}
 				defaultSort={[0, "asc"]}
 				defaultStickyCols={2}
-				name="PowerRankings"
-				nonfluid
+				name={teamOddsAvailable ? "PowerRankingsOdds" : "PowerRankings"}
 				rows={rows}
 				superCols={superCols}
 			/>

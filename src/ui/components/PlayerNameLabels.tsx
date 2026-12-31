@@ -1,9 +1,10 @@
 import { RatingsStatsPopover } from "./RatingsStatsPopover/index.tsx";
 import { SkillsBlock } from "./SkillsBlock.tsx";
+import { TeamAbbrevLink } from "./TeamAbbrevLink.tsx";
 import { helpers } from "../util/helpers.ts";
 import { toWorker } from "../util/toWorker.ts";
 import type { Player, PlayerInjury } from "../../common/types.ts";
-import { InjuryIcon } from "./InjuryIcon.tsx";
+import { InjuryIcon, showsInjuryIcon } from "./InjuryIcon.tsx";
 import { SeasonIcons } from "./SeasonIcons.tsx";
 import { CountryFlag } from "./CountryFlag.tsx";
 import { useEffect, useState } from "react";
@@ -41,6 +42,9 @@ type Props = {
 
 	// Allow overriding settings, for places where we're sure there is always room
 	fullNames?: boolean;
+
+	// Maybe this is confusing along with fullNames, which does more than affect names...
+	alwaysUseFirstNameShort?: boolean;
 
 	// Pass to override firstName and lastName
 	legacyName?: string;
@@ -94,6 +98,35 @@ const getFirstLastNames = (props: Props) => {
 	};
 };
 
+// Skill labels and the injury icon are about twice as wide as normal letters
+const SKILL_WIDTH = 2;
+const INJURY_WIDTH = 3;
+
+const getInjuryWidth = (injury: Props["injury"]) =>
+	injury && showsInjuryIcon(injury) ? INJURY_WIDTH : 0;
+
+// Approximate width of a player's name and the labels around it, in characters. Only pass the parts that will be visible.
+const estimateNameLabelsWidth = ({
+	abbrev,
+	firstName,
+	injury,
+	jerseyNumber,
+	lastName,
+	skills,
+}: Pick<Props, "abbrev" | "injury" | "jerseyNumber" | "skills"> & {
+	firstName: string;
+	lastName: string;
+}) => {
+	return (
+		(jerseyNumber?.length ?? 0) +
+		firstName.length +
+		lastName.length +
+		(skills?.length ?? 0) * SKILL_WIDTH +
+		getInjuryWidth(injury) +
+		(abbrev?.length ?? 0)
+	);
+};
+
 export const CountBadge = ({ count }: { count: number }) => {
 	if (count > 1) {
 		return (
@@ -140,6 +173,7 @@ export const PlayerNameLabels = (props: Props) => {
 
 	const {
 		abbrev,
+		alwaysUseFirstNameShort,
 		awards,
 		awardsSeason,
 		count,
@@ -164,13 +198,14 @@ export const PlayerNameLabels = (props: Props) => {
 	// See if we need to truncate skills
 	let numSkillsBeforeTruncate;
 	if (window.mobile && !fullNames && firstNameShort && skills) {
-		// Skills are about twice as wide as normal letters
-		const injuryLength = injury && injury.gamesRemaining > 0 ? 3 : 0;
-		const totalLength =
-			firstNameShort.length +
-			lastName.length +
-			injuryLength +
-			skills.length * 2;
+		// Jersey number is hidden on mobile. Team abbrev has never been counted here.
+		const injuryLength = getInjuryWidth(injury);
+		const totalLength = estimateNameLabelsWidth({
+			firstName: firstNameShort,
+			injury,
+			lastName,
+			skills,
+		});
 
 		const targetLength = 20;
 
@@ -183,7 +218,7 @@ export const PlayerNameLabels = (props: Props) => {
 						injuryLength -
 						firstNameShort.length -
 						lastName.length) /
-						2,
+						SKILL_WIDTH,
 				),
 			);
 		}
@@ -197,19 +232,34 @@ export const PlayerNameLabels = (props: Props) => {
 		}
 	}
 
-	const name = (
-		<>
-			{firstNameShort && !fullNames ? (
-				<>
-					<span className="d-inline-block d-sm-none">{firstNameShort}</span>
-					<span className="d-none d-sm-inline">{firstName}</span>
-				</>
-			) : (
-				firstName
-			)}{" "}
-			{lastName}
-		</>
-	);
+	let name;
+	if (firstNameShort && alwaysUseFirstNameShort) {
+		name = (
+			<span
+				title={
+					firstNameShort && alwaysUseFirstNameShort
+						? `${firstName} ${lastName}`
+						: undefined
+				}
+			>
+				{firstNameShort} {lastName}
+			</span>
+		);
+	} else {
+		name = (
+			<>
+				{firstNameShort && !fullNames ? (
+					<>
+						<span className="d-inline-block d-sm-none">{firstNameShort}</span>
+						<span className="d-none d-sm-inline">{firstName}</span>
+					</>
+				) : (
+					firstName
+				)}{" "}
+				{lastName}
+			</>
+		);
+	}
 
 	const nameLabelsBlock = (
 		<span style={style}>
@@ -241,14 +291,12 @@ export const PlayerNameLabels = (props: Props) => {
 					disableNameLink={disableNameLink}
 				/>
 			) : null}
-			{abbrev !== undefined && tid !== undefined ? (
-				<a
-					href={helpers.leagueUrl(["roster", `${abbrev}_${tid}`, season])}
-					className="ms-1"
-				>
-					{abbrev}
-				</a>
-			) : null}
+			<TeamAbbrevLink
+				tid={tid}
+				abbrev={abbrev}
+				season={season}
+				className="ms-1"
+			/>
 			{alwaysShowCountry && !neverShowCountry && pid !== undefined ? (
 				<CountryFlagPid pid={pid} className="ms-2" />
 			) : null}
@@ -291,5 +339,14 @@ export const wrappedPlayerNameLabels = (props: Props) => {
 		value: <PlayerNameLabels {...props} />,
 		sortValue: `${lastName} ${firstName}`,
 		searchValue: `${firstName} ${lastName}`,
+		// Includes the labels after the name, so the widest names in a table can be found
+		widthEstimate: estimateNameLabelsWidth({
+			abbrev: props.abbrev,
+			firstName,
+			injury: props.injury,
+			jerseyNumber: props.jerseyNumber,
+			lastName,
+			skills: props.skills,
+		}),
 	};
 };

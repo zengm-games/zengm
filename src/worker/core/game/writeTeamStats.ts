@@ -1,5 +1,10 @@
-import { PHASE } from "../../../common/constants.ts";
-import { season, team } from "../index.ts";
+import { payContracts } from "../contract/index.ts";
+import {
+	PHASE,
+	SALARY_CAP_SCALE,
+	SALARY_CAP_SCALE_LEGACY,
+} from "../../../common/constants.ts";
+import { player, season, team } from "../index.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers } from "../../util/index.ts";
 import type { GameResults } from "../../../common/types.ts";
@@ -11,10 +16,11 @@ import {
 import { levelToAmount } from "../../../common/budgetLevels.ts";
 import getWinner from "../../../common/getWinner.ts";
 import { getAdjustedTicketPrice } from "../../../common/getAdjustedTicketPrice.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
+import { isAllStarGame } from "../../../common/specialGames.ts";
 
 const writeTeamStats = async (results: GameResults) => {
-	const allStarGame = results.team[0].id === -1 && results.team[1].id === -2;
+	const allStarGame = isAllStarGame(results.team[0].id, results.team[1].id);
 
 	if (allStarGame) {
 		return g.get("defaultStadiumCapacity");
@@ -30,7 +36,6 @@ const writeTeamStats = async (results: GameResults) => {
 
 	for (const t1 of [0, 1] as const) {
 		const t2 = t1 === 1 ? 0 : 1;
-		const payroll = await team.getPayroll(results.team[t1].id);
 		const t = await idb.cache.teams.get(results.team[t1].id);
 		const teamSeasons = await idb.cache.teamSeasons.indexGetAll(
 			"teamSeasonsByTidSeason",
@@ -97,7 +102,8 @@ const writeTeamStats = async (results: GameResults) => {
 		if (g.get("phase") !== PHASE.PLAYOFFS) {
 			// All in [thousands of dollars]
 			const salaryCap = g.get("salaryCap");
-			salaryPaid = payroll / g.get("numGames");
+			// Also records the payment in each contract
+			salaryPaid = await payContracts(results.team[t1].id);
 			scoutingPaid =
 				levelToAmount(t.budget.scouting, salaryCap) / g.get("numGames");
 			coachingPaid =
@@ -107,21 +113,13 @@ const writeTeamStats = async (results: GameResults) => {
 			facilitiesPaid =
 				levelToAmount(t.budget.facilities, salaryCap) / g.get("numGames");
 
-			const salaryCapFactor =
-				salaryCap /
-				bySport({
-					// defaultGameAttributes.salaryCap, but frozen in time because otherwise various coefficients below would need to be updated when it changes
-					baseball: 175000,
-					basketball: 90000,
-					football: 200000,
-					hockey: 80000,
-				});
+			const salaryCapFactor = salaryCap / SALARY_CAP_SCALE;
 
 			// Only different for hockey
 			let salaryCapFactor2;
-			if (isSport("hockey")) {
+			if (__SPORT === "hockey") {
 				// Legacy, should probably adjust other params
-				salaryCapFactor2 = salaryCap / 90000;
+				salaryCapFactor2 = salaryCap / SALARY_CAP_SCALE_LEGACY;
 			} else {
 				salaryCapFactor2 = salaryCapFactor;
 			}
@@ -311,7 +309,7 @@ const writeTeamStats = async (results: GameResults) => {
 
 			teamStats[key] ??= 0;
 
-			if (isSport("football") && key.endsWith("Lng")) {
+			if (__SPORT === "football" && key.endsWith("Lng")) {
 				if (results.team[t1].stat[key] > teamStats[key]) {
 					teamStats[key] = results.team[t1].stat[key];
 				}
@@ -332,7 +330,7 @@ const writeTeamStats = async (results: GameResults) => {
 
 				// Deal with upgraded leagues, and some stats that don't have opp versions
 				if (teamStats[oppKey] !== undefined) {
-					if (isSport("football") && key.endsWith("Lng")) {
+					if (__SPORT === "football" && key.endsWith("Lng")) {
 						if (results.team[t2].stat[key] > teamStats[oppKey]) {
 							teamStats[oppKey] = results.team[t2].stat[key];
 						}
@@ -352,7 +350,7 @@ const writeTeamStats = async (results: GameResults) => {
 		}
 
 		// Track this separately, because a team can get a shutout with multiple goalies, and then there is no player shutout
-		if (isSport("hockey")) {
+		if (__SPORT === "hockey") {
 			if (results.team[t2].stat.pts === 0) {
 				teamStats.so += 1;
 			}
@@ -448,12 +446,11 @@ const writeTeamStats = async (results: GameResults) => {
 				"playersByTid",
 				teamSeason.tid,
 			);
-			const players = await idb.getCopies.playersPlus(playersRaw, {
-				attrs: ["pid", "injury", "value"],
+			const players = await player.formatAll(playersRaw, {
+				attrs: ["injury", "value"],
 				fuzz: true,
 				ratings: ["ovr", "pos", "ovrs"],
 				season: g.get("season"),
-				tid: teamSeason.tid,
 			});
 			teamSeason.ovrStart = team.ovr(players);
 		}

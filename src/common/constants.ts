@@ -1,4 +1,4 @@
-import type { SuperCol } from "../ui/components/DataTable/index.tsx";
+import type { SuperCol } from "./types.ts";
 import * as constantsBasketball from "./constants.basketball.ts";
 import type {
 	CompositeWeights,
@@ -6,6 +6,11 @@ import type {
 	DraftType,
 	MoodTrait,
 	Award,
+	PlayerRatingKey,
+	PlayerStatAttr,
+	PlayerStatsTables,
+	PlayerSummary,
+	RealDraftRatings,
 } from "./types.ts";
 
 export const ACCOUNT_API_URL =
@@ -20,9 +25,13 @@ export const DIFFICULTY = {
 	Insane: 1,
 };
 
-export const DRAFT_BY_TEAM_OVR: boolean = false;
+// Whether AI teams account for how a player fits their roster (his position and the depth there) in the draft and free agency. Not in basketball, where team ovr has no positions.
+export const ROSTER_FIT_BY_POSITION = false;
 
-export const LEAGUE_DATABASE_VERSION = 74;
+// Whether AI teams also account for roster fit in trades. Not in baseball, where players can count at several positions, so evaluating a roster means building a whole depth chart, which is too slow for how many times a trade is evaluated.
+export const ROSTER_FIT_IN_TRADES = false;
+
+export const LEAGUE_DATABASE_VERSION = 75;
 
 export const NO_LOTTERY_DRAFT_TYPES = new Set<DraftType>([
 	"freeAgents",
@@ -49,6 +58,14 @@ export const REMAINING_PLAYOFF_TEAMS_PHASES = new Set<Phase>([
 	PHASE.REGULAR_SEASON,
 	PHASE.AFTER_TRADE_DEADLINE,
 	PHASE.PLAYOFFS,
+]);
+
+export const PHASES_WHERE_TEAMS_CAN_BE_DISABLED = new Set<Phase>([
+	PHASE.PRESEASON,
+	PHASE.DRAFT_LOTTERY,
+	PHASE.AFTER_DRAFT,
+	PHASE.RESIGN_PLAYERS,
+	PHASE.FREE_AGENCY,
 ]);
 
 export const PLAYER = {
@@ -100,29 +117,20 @@ export const PLAYER_GAME_STATS: {
 	};
 } = constantsBasketball.PLAYER_GAME_STATS;
 
-export const PLAYER_SUMMARY: {
-	[key: string]: {
-		name: string;
-		onlyShowIf?: string[];
-		stats: string[];
-		superCols?: {
-			colspan: number;
-			desc: string;
-			title: string;
-		}[];
-	};
-} = constantsBasketball.PLAYER_SUMMARY;
+export const PLAYER_SUMMARY: PlayerSummary =
+	constantsBasketball.PLAYER_SUMMARY;
 
-export const PLAYER_STATS_TABLES: {
-	[key: string]: {
-		name: string;
-		onlyShowIf?: string[];
-		stats: string[];
-		superCols?: SuperCol[];
-	};
-} = constantsBasketball.PLAYER_STATS_TABLES;
+export const PLAYER_STATS_TABLES: PlayerStatsTables =
+	constantsBasketball.PLAYER_STATS_TABLES;
 
-export const RATINGS: any[] = constantsBasketball.RATINGS;
+// Stats from PLAYER_STATS_TABLES, without "pos" which is only a column in the table and not an actual stat
+export const getPlayerStatsTableStats = (
+	stats: PlayerStatsTables[string]["stats"],
+) => {
+	return stats.filter((stat): stat is PlayerStatAttr => stat !== "pos");
+};
+
+export const RATINGS: PlayerRatingKey[] = constantsBasketball.RATINGS;
 
 export const OVR_RESCALE_OFFSET = constantsBasketball.OVR_RESCALE_OFFSET;
 export const MAX_OVR = constantsBasketball.MAX_OVR;
@@ -154,6 +162,12 @@ export const DEFAULT_CONFS = constantsBasketball.DEFAULT_CONFS;
 
 export const DEFAULT_DIVS = constantsBasketball.DEFAULT_DIVS;
 
+// Formulas that scale with the salary cap were tuned for these values, which were defaultGameAttributes.salaryCap at the time. They're frozen, because otherwise those formulas would need to be retuned whenever the default changes.
+export const SALARY_CAP_SCALE = 90000;
+
+// Some older formulas use the basketball value for every sport
+export const SALARY_CAP_SCALE_LEGACY = 90000;
+
 export const DEFAULT_STADIUM_CAPACITY: number = 25000;
 
 export const COURT: string = "court";
@@ -175,15 +189,23 @@ export const REAL_PLAYERS_INFO = {
 	FIRST_SEASON_WITH_ALEXNOOB_ROSTERS: 2020,
 	MIN_SEASON: 1947,
 	MAX_SEASON: 2027,
-	MAX_PHASE: PHASE.PRESEASON as Phase,
+	MAX_PHASE: PHASE.REGULAR_SEASON as Phase,
 };
 
 export const WEBSITE_PLAY: string = "play.basketball-gm.com";
 
 export const WEBSITE_ROOT: string = "basketball-gm.com";
 
-// For subscribers who have not renewed yet, give them a 3 day grace period before showing ads again, because sometimes it takes a little extra tim for the payment to process
-export const GRACE_PERIOD = 60 * 60 * 24 * 3;
+export const REAL_DRAFT_RATINGS = [
+	"rookie",
+	"draft",
+	"peak",
+	"career",
+	"random",
+] as const;
+
+// Default for new leagues, and also used when the setting is undefined in an existing league
+export const DEFAULT_REAL_DRAFT_RATINGS: RealDraftRatings = "rookie";
 
 export const TIEBREAKERS = {
 	commonOpponentsRecord: "Common opponents record",
@@ -228,6 +250,8 @@ export const DAILY_SCHEDULE = `${
 export const ALL_STAR_GAME_ONLY: boolean = false;
 
 export const DEFAULT_PHASE_CHANGE_REDIRECTS = [1, 3, 4, 5, 7, 8] as Phase[];
+
+export const DEFAULT_GAME_PREDICTION = "probability";
 
 export const EXHIBITION_GAME_SETTINGS = [
 	"maxOvertimes",
@@ -302,11 +326,16 @@ export const EXHIBITION_GAME_SETTINGS = [
 	"twoPointConversions",
 	"footballOvertime",
 	"footballOvertimePlayoffs",
+	"ghostRunner",
+	"ghostRunnerPlayoffs",
 ] as const;
 
 export const MOBILE_AD_BOTTOM_MARGIN = 52;
 
 export const DEPTH_CHART_NAME: string | undefined = undefined;
+
+// Depth chart page shown when the URL has no pos
+export const DEPTH_CHART_DEFAULT_POS = "G";
 
 export const DEFAULT_TEAM_COLORS: [string, string, string] = [
 	"#000000",
@@ -338,6 +367,9 @@ export const NOT_REAL_POSITIONS = new Set<string>([]);
 // ...but getPosByGpF can return DH, so that can show up as a player's position some places, including awards
 export const NOT_REAL_POSITIONS_AWARDS = new Set<string>([]);
 
+// Teams are ranked by the parts of their team ovr from each of these, like on the Power Rankings page. In basketball positions don't matter much, so those parts come from individual ratings instead. Otherwise it's the positions with weights in team ovr, which includes DH in baseball even though it's never a player's main position, because DH is filled from the depth chart.
+export const TEAM_OVR_RANK_KEYS: string[] = RATINGS;
+
 export const COLA_ALPHA = 1000;
 export const COLA_OPT_OUT_PENALTY = 2000;
 
@@ -346,7 +378,7 @@ export const ERROR_MESSAGE_ONE_TAB =
 	"Your browser only supports opening a league in one tab at a time. If this league is not open in another tab, please wait a few seconds and reload.";
 export const ERROR_MESSAGE_UNDEFINED_SEASON =
 	"Undefined season - an error may have occurred while creating this league";
-export const ERROR_MESSSAGE_LEAGUE_NOT_FOUND = "League not found.";
+export const ERROR_MESSAGE_LEAGUE_NOT_FOUND = "League not found.";
 
 export const TEAM_AWARD_INFO:
 	| {

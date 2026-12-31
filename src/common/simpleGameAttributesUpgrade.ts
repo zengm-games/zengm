@@ -1,8 +1,7 @@
-import { isSport } from "./sportFunctions.ts";
 import type {
 	GameAttributeWithHistory,
 	GameAttributesLeagueWithHistory,
-	PlayerContract,
+	FlatContractInfo,
 	PlayerInjury,
 } from "./types.ts";
 
@@ -19,7 +18,7 @@ type ObsoleteGameAttributes = {
 			number,
 			{
 				tid: number;
-				contract: PlayerContract;
+				contract: FlatContractInfo;
 				injury: PlayerInjury;
 			}
 		>;
@@ -36,7 +35,7 @@ const simpleGameAttributesUpgrade = (
 		delete gameAttributes.hardCap;
 	}
 
-	if (!isSport("basketball") && (version === undefined || version <= 51)) {
+	if (__SPORT !== "basketball" && (version === undefined || version <= 51)) {
 		if (gameAttributes.pace === 100) {
 			gameAttributes.pace = 1;
 		}

@@ -12,24 +12,95 @@ import { useLocal } from "../util/local.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
-import { orderBy } from "../../common/utils.ts";
+import { last, orderBy } from "../../common/utils.ts";
 import { useSelectedRows } from "../components/DataTable/useBulkSelectRows.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { CurrencyInputGroup } from "../components/CurrencyInputGroup.tsx";
 import useLocalStorageState from "use-local-storage-state";
 import { LeagueFileUpload } from "../components/LeagueFileUpload.tsx";
 import { ActionButton } from "../components/ActionButton.tsx";
+import { showNotification } from "../util/showNotification.ts";
+import {
+	getContractAmount,
+	getContractExp,
+	getCurrentContract,
+	getNearestContractAmount,
+} from "../../common/contracts.ts";
+import type { Contract, Player } from "../../common/types.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
+import { Flag } from "../components/WatchBlock.tsx";
+
+// For a player from a player export (either the current format with embedded contracts, or the legacy format with contract and salaries), the contract he had in some season, to use as the default when importing him. undefined if unknown.
+const getExportedPlayerContract = (
+	p: {
+		contract?: { amount: number; exp: number };
+		contractDemand?: { amount: number; exp: number };
+		contracts?: Contract[];
+		ratings: { season: number }[];
+		salaries?: { amount: number; season: number }[];
+		tid: number;
+	},
+	season: number,
+): { amount: number; exp: number | undefined } | undefined => {
+	const latestSeason = p.ratings.at(-1)?.season === season;
+
+	if (p.contracts) {
+		if (latestSeason) {
+			if (p.contractDemand) {
+				return p.contractDemand;
+			}
+
+			const currentContract = getCurrentContract({
+				contracts: p.contracts,
+				tid: p.tid,
+			});
+			if (currentContract) {
+				return {
+					amount: getNearestContractAmount(currentContract, season),
+					exp: getContractExp(currentContract),
+				};
+			}
+		}
+
+		const contract = p.contracts.findLast(
+			(contract) => getContractAmount(contract, season) !== undefined,
+		);
+		if (contract) {
+			return {
+				amount: getContractAmount(contract, season)!,
+				exp: undefined,
+			};
+		}
+
+		return;
+	}
+
+	// Legacy format
+	if (p.contract && latestSeason) {
+		return p.contract;
+	}
+
+	const salaryRow = p.salaries?.find((row) => row.season === season);
+	if (salaryRow) {
+		return {
+			amount: salaryRow.amount,
+			exp: undefined,
+		};
+	}
+};
 
 export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 	const {
 		challengeNoRatings,
 		godMode,
+		numWatchColors,
 		phase,
 		season: currentSeason,
 		teamInfoCache,
 	} = useLocal([
 		"challengeNoRatings",
 		"godMode",
+		"numWatchColors",
 		"phase",
 		"season",
 		"teamInfoCache",
@@ -44,7 +115,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 	>();
 	const [players, setPlayers] = useState<
 		{
-			p: any;
+			p: Player;
 			contractAmount: string;
 			contractExp: string;
 			draftYear: string;
@@ -59,6 +130,11 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 			defaultValue: true,
 		},
 	);
+	const [addToWatchList, setAddToWatchList] = useState(false);
+	const [watchColor, setWatchColor] = useState(1);
+
+	// In case numWatchColors was decreased since watchColor was set
+	const actualWatchColor = Math.min(watchColor, numWatchColors);
 
 	const teams = [
 		{
@@ -81,7 +157,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 		),
 	];
 
-	const selectedRows = useSelectedRows();
+	const selectedRows = useSelectedRows<"row">();
 
 	const links = (
 		<MoreLinks
@@ -140,11 +216,11 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 
 	const disableButtons = status !== undefined && status !== "success";
 
-	const metadata: DataTableRow["metadata"] = {
+	const metadata: DataTableRow<"row">["metadata"] = {
 		type: "row",
 	};
 
-	const rows: DataTableRow[] = players.map((player, i) => {
+	const rows: DataTableRow<"row">[] = players.map((player, i) => {
 		const {
 			p,
 			contractAmount,
@@ -159,17 +235,12 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 
 		// const abbrev = helpers.getAbbrev(tid, teamInfoCache);
 
-		let ratings = p.ratings.at(-1);
-
-		for (let i = p.ratings.length - 1; i >= 0; i--) {
-			if (p.ratings[i].season + seasonOffset === season) {
-				ratings = p.ratings[i];
-				break;
-			}
-		}
+		const ratings =
+			p.ratings.findLast((pr) => pr.season + seasonOffset === season) ??
+			last(p.ratings);
 
 		const ratingsSeasons: number[] = Array.from(
-			new Set(p.ratings.map((ratings: any) => ratings.season)),
+			new Set(p.ratings.map((pr) => pr.season)),
 		);
 
 		const ages: {
@@ -196,35 +267,37 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 					firstName: p.firstName,
 					lastName: p.lastName,
 				}),
-				<button
-					className="btn btn-secondary btn-sm"
-					disabled={disableButtons}
-					onClick={() => {
-						const newPlayers = [...players];
-						newPlayers.splice(i, 0, helpers.deepCopy(player));
-						setPlayers(newPlayers);
+				wrappedActionCell(
+					<button
+						className="btn btn-secondary btn-sm"
+						disabled={disableButtons}
+						onClick={() => {
+							const newPlayers = [...players];
+							newPlayers.splice(i, 0, helpers.deepCopy(player));
+							setPlayers(newPlayers);
 
-						// Hacky! We're using row index as the primary key for the bulkSelect checkboxes, so we need to adjust that
-						const checked = [];
-						for (const key of selectedRows.map.keys()) {
-							let newKey = key as number;
-							if (newKey > i) {
-								newKey += 1;
+							// Hacky! We're using row index as the primary key for the bulkSelect checkboxes, so we need to adjust that
+							const checked = [];
+							for (const key of selectedRows.map.keys()) {
+								let newKey = key as number;
+								if (newKey > i) {
+									newKey += 1;
+								}
+								checked.push({ key: newKey, metadata });
 							}
-							checked.push({ key: newKey, metadata });
-						}
 
-						// If cloned row was checked, check the clone too
-						if (selectedRows.map.has(i)) {
-							checked.push({ key: i + 1, metadata });
-						}
+							// If cloned row was checked, check the clone too
+							if (selectedRows.map.has(i)) {
+								checked.push({ key: i + 1, metadata });
+							}
 
-						selectedRows.clear();
-						selectedRows.setAll(checked);
-					}}
-				>
-					Clone
-				</button>,
+							selectedRows.clear();
+							selectedRows.setAll(checked);
+						}}
+					>
+						Clone
+					</button>,
+				),
 				ratings.pos,
 				showRatings ? ratings.ovr : null,
 				showRatings ? ratings.pot : null,
@@ -245,6 +318,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 							})}
 						</select>
 					),
+					searchValue: undefined,
 					sortValue: age,
 				},
 				{
@@ -274,41 +348,40 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 							) : null}
 						</div>
 					),
+					searchValue: undefined,
 					sortValue: tid,
 				},
-				tid >= PLAYER.FREE_AGENT ? (
-					{
-						value: (
-							<CurrencyInputGroup displayUnit="M" style={{ minWidth: 180 }}>
+				tid >= PLAYER.FREE_AGENT
+					? {
+							value: (
+								<CurrencyInputGroup displayUnit="M" style={{ minWidth: 180 }}>
+									<input
+										type="text"
+										className="form-control"
+										onChange={handleChange("contractAmount", i)}
+										value={contractAmount}
+									/>
+								</CurrencyInputGroup>
+							),
+							searchValue: undefined,
+							sortValue: contractAmount,
+						}
+					: wrappedActionCell(<div style={{ minWidth: 180 }} />),
+				tid >= PLAYER.FREE_AGENT
+					? {
+							value: (
 								<input
 									type="text"
 									className="form-control"
-									onChange={handleChange("contractAmount", i)}
-									value={contractAmount}
+									onChange={handleChange("contractExp", i)}
+									style={{ minWidth: 60 }}
+									value={contractExp}
 								/>
-							</CurrencyInputGroup>
-						),
-						sortValue: contractAmount,
-					}
-				) : (
-					<div style={{ minWidth: 180 }} />
-				),
-				tid >= PLAYER.FREE_AGENT ? (
-					{
-						value: (
-							<input
-								type="text"
-								className="form-control"
-								onChange={handleChange("contractExp", i)}
-								style={{ minWidth: 60 }}
-								value={contractExp}
-							/>
-						),
-						sortValue: Number.parseInt(contractExp),
-					}
-				) : (
-					<div style={{ minWidth: 60 }} />
-				),
+							),
+							searchValue: undefined,
+							sortValue: Number.parseInt(contractExp),
+						}
+					: wrappedActionCell(<div style={{ minWidth: 60 }} />),
 			],
 		};
 	});
@@ -387,17 +460,11 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 
 								let contractAmount = 1;
 								let contractExp = season + 1;
-								if (p.contract && season === p.ratings.at(-1).season) {
-									// Exported the latest season for this player
-									contractAmount = p.contract.amount / 1000;
-									contractExp = p.contract.exp;
-								} else {
-									// Exported some historical season, try to figure out contract
-									const salaryRow = Array.isArray(p.salaries)
-										? p.salaries.find((row: any) => row.season === season)
-										: undefined;
-									if (salaryRow) {
-										contractAmount = salaryRow.amount / 1000;
+								const exportedContract = getExportedPlayerContract(p, season);
+								if (exportedContract) {
+									contractAmount = exportedContract.amount / 1000;
+									if (exportedContract.exp !== undefined) {
+										contractExp = exportedContract.exp;
 									}
 								}
 
@@ -429,36 +496,44 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 					onClick={async () => {
 						setStatus("loadingReal");
 
-						const players2 = await toWorker(
-							"main",
-							"importPlayersGetReal",
-							undefined,
-						);
+						try {
+							const players2 = await toWorker(
+								"main",
+								"importPlayersGetReal",
+								undefined,
+							);
 
-						const players = players2.map((p) => {
-							// Rookie season, not draft prospect season, when possible
-							const season = (p.ratings[1] ?? p.ratings[0]).season;
+							const players = players2.map((p) => {
+								// Rookie season, not draft prospect season, when possible
+								const season = (p.ratings[1] ?? p.ratings[0]).season;
 
-							const seasonOffset = currentSeason - season;
+								const seasonOffset = currentSeason - season;
 
-							return {
-								p,
-								checked: false,
-								contractAmount: String(p.contract.amount / 1000),
-								contractExp: String(p.contract.exp),
-								draftYear: String(
-									currentSeason + (phase >= PHASE.DRAFT ? 1 : 0),
-								),
-								season: season + seasonOffset,
-								seasonOffset,
-								tid: PLAYER.FREE_AGENT,
-							};
-						});
+								return {
+									p,
+									checked: false,
+									contractAmount: String(p.contractDemand.amount / 1000),
+									contractExp: String(p.contractDemand.exp),
+									draftYear: String(
+										currentSeason + (phase >= PHASE.DRAFT ? 1 : 0),
+									),
+									season: season + seasonOffset,
+									seasonOffset,
+									tid: PLAYER.FREE_AGENT,
+								};
+							});
 
-						selectedRows.clear();
-						setPlayers(players);
-						setLeagueFileVersion(LEAGUE_DATABASE_VERSION);
-						setStatus(undefined);
+							selectedRows.clear();
+							setPlayers(players);
+							setLeagueFileVersion(LEAGUE_DATABASE_VERSION);
+						} catch (error) {
+							showNotification({
+								type: "error",
+								text: error.message,
+							});
+						} finally {
+							setStatus(undefined);
+						}
 					}}
 					processing={status === "loadingReal"}
 					processingText="Loading..."
@@ -495,6 +570,32 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 							Include stats
 						</label>
 					</div>
+					<div className="form-check">
+						<label className="form-check-label">
+							<input
+								className="form-check-input"
+								onChange={() => {
+									setAddToWatchList((value) => !value);
+								}}
+								type="checkbox"
+								checked={addToWatchList}
+							/>
+							Add to watch list
+							{numWatchColors === 1 ? (
+								<Flag className="ms-1" watch={actualWatchColor} />
+							) : null}
+						</label>
+						{numWatchColors > 1 ? (
+							<Flag
+								className="ms-1"
+								onClick={() => {
+									setWatchColor((actualWatchColor % numWatchColors) + 1);
+								}}
+								title="Cycle watch list"
+								watch={actualWatchColor}
+							/>
+						) : null}
+					</div>
 
 					<ActionButton
 						className="my-3"
@@ -508,6 +609,7 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 									includeStats,
 									leagueFileVersion,
 									players: players.filter((p, i) => selectedRows.map.has(i)),
+									watch: addToWatchList ? actualWatchColor : 0,
 								});
 								setStatus("success");
 							} catch (error) {
@@ -549,7 +651,6 @@ export const ImportPlayersInner = ({ real }: { real: boolean }) => {
 const ImportPlayers = () => {
 	useTitleBar({
 		title: "Import Players",
-		dropdownView: "import_players",
 	});
 
 	return <ImportPlayersInner real={false} />;

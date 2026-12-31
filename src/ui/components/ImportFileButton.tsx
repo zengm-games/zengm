@@ -19,16 +19,18 @@ export const IMPORT_FILE_STYLE: CSSProperties = {
 // https://stackoverflow.com/a/35200633/786644
 export const ImportFileButton = ({
 	accept,
+	label = "Import",
 	variant = "secondary",
 	withFile,
 }: {
 	accept: string;
+	label?: string;
 	variant?: "primary" | "secondary" | "god-mode" | "danger" | "light-bordered";
 	withFile: (file: File) => void;
 }) => {
 	return (
 		<button className={`btn btn-${variant}`} style={IMPORT_BUTTON_STYLE}>
-			Import
+			{label}
 			<input
 				className="cursor-pointer"
 				type="file"

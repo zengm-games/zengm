@@ -1,11 +1,11 @@
-import type { Col } from "../ui/components/DataTable/index.tsx";
-import { bySport, isSport } from "./sportFunctions.ts";
+import type { Col } from "./types.ts";
+import { bySport } from "./sportFunctions.ts";
 
 type ColTemp = Omit<Col, "title"> & {
 	title?: string;
 };
 
-const gp = isSport("hockey") ? "GP" : "G";
+const gp = __SPORT === "hockey" ? "GP" : "G";
 
 const sportSpecificCols = bySport<{
 	[key: string]: ColTemp;
@@ -60,6 +60,11 @@ const sportSpecificCols = bySport<{
 			desc: "Right Fielder",
 			sortType: "number",
 			title: "RF",
+		},
+		"pos:DH": {
+			desc: "Designated Hitter",
+			sortType: "number",
+			title: "DH",
 		},
 		"rating:hpw": {
 			desc: "Hitting Power",
@@ -2957,13 +2962,34 @@ const sportSpecificCols = bySport<{
 		},
 	},
 });
+
+// For team scoring stats, like PS and PA
+const scoreUnit = bySport({
+	baseball: "Run",
+	hockey: "Goal",
+	default: "Point",
+});
+const scoredTitle = bySport({
+	baseball: "RS",
+	hockey: "GF",
+	default: undefined,
+});
+const againstWord = bySport({ baseball: "Allowed", default: "Against" });
+const againstTitle = bySport({
+	baseball: "RA",
+	hockey: "GA",
+	default: undefined,
+});
+
 const cols: {
 	[key: string]: ColTemp;
 } = {
 	"": {
 		sortSequence: ["desc", "asc"],
 	},
-	"#": {},
+	"#": {
+		sortType: "number",
+	},
 	"@": {
 		desc: "Home or Away",
 	},
@@ -3058,6 +3084,7 @@ const cols: {
 		title: "Age",
 	},
 	Awards: {
+		align: "left",
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 	},
@@ -3069,6 +3096,7 @@ const cols: {
 		sortType: "number",
 	},
 	Cap: {
+		align: "left",
 		desc: "Salary Cap Issue",
 		sortType: "number",
 		width: "1px",
@@ -3103,6 +3131,12 @@ const cols: {
 		sortSequence: [],
 	},
 	Conference: {},
+	"Conf Record": {
+		desc: "Conference Record",
+		sortSequence: ["desc", "asc"],
+		sortType: "record",
+		title: "Conf",
+	},
 	Contract: {
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
@@ -3115,6 +3149,8 @@ const cols: {
 		sortType: "country",
 	},
 	Created: {
+		// Relative time like "3 days ago", which is text, even though it sorts as a number
+		align: "left",
 		desc: "Created Date",
 		searchType: "string",
 		sortSequence: ["desc", "asc"],
@@ -3144,6 +3180,7 @@ const cols: {
 		sortType: "number",
 	},
 	Diff: {
+		desc: `${scoreUnit} Differential`,
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 	},
@@ -3151,6 +3188,12 @@ const cols: {
 		sortSequence: ["desc", "asc"],
 	},
 	Division: {},
+	"Div Record": {
+		desc: "Division Record",
+		sortSequence: ["desc", "asc"],
+		sortType: "record",
+		title: "Div",
+	},
 	Draft: {
 		noSearch: true,
 		sortSequence: [],
@@ -3237,6 +3280,12 @@ const cols: {
 	Home: {
 		desc: "Home Team",
 	},
+	"Home Record": {
+		desc: "Home Record",
+		sortSequence: ["desc", "asc"],
+		sortType: "record",
+		title: "Home",
+	},
 	Injury: {},
 	L: {
 		desc: "Losses",
@@ -3253,6 +3302,8 @@ const cols: {
 		sortType: "number",
 	},
 	"Last Played": {
+		// Relative time like "3 days ago", which is text, even though it sorts as a number
+		align: "left",
 		desc: "Last Played Date",
 		sortSequence: ["desc", "asc"],
 		searchType: "string",
@@ -3277,6 +3328,8 @@ const cols: {
 		sortType: "number",
 	},
 	Mood: {
+		// Sorts by a number, but displays a button that fills the cell
+		align: "left",
 		desc: "Player Mood",
 		width: "1px",
 		sortSequence: ["desc", "asc"],
@@ -3303,7 +3356,9 @@ const cols: {
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 	},
-	Note: {},
+	Note: {
+		minWidth: "200px",
+	},
 	Odds: {
 		desc: "Pre-lottery odds of getting this pick",
 		sortSequence: ["desc", "asc"],
@@ -3327,28 +3382,28 @@ const cols: {
 		sortType: "number",
 	},
 	PA: {
-		desc: `${isSport("hockey") ? "Goals" : "Points"} Against`,
+		desc: `${scoreUnit}s ${againstWord}`,
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
-		title: isSport("hockey") ? "GA" : undefined,
+		title: againstTitle,
 	},
 	PS: {
-		desc: `${isSport("hockey") ? "Goals" : "Points"} Scored`,
+		desc: `${scoreUnit}s Scored`,
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
-		title: isSport("hockey") ? "GF" : undefined,
+		title: scoredTitle,
 	},
 	"PA/g": {
-		desc: `${isSport("hockey") ? "Goals" : "Points"} Against Per Game`,
+		desc: `${scoreUnit}s ${againstWord} Per Game`,
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
-		title: isSport("hockey") ? "GA" : undefined,
+		title: againstTitle ? `${againstTitle}/g` : undefined,
 	},
 	"PS/g": {
-		desc: `${isSport("hockey") ? "Goals" : "Points"} Scored Per Game`,
+		desc: `${scoreUnit}s Scored Per Game`,
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
-		title: isSport("hockey") ? "GF" : undefined,
+		title: scoredTitle ? `${scoredTitle}/g` : undefined,
 	},
 	Payroll: {
 		sortSequence: ["desc", "asc"],
@@ -3377,7 +3432,9 @@ const cols: {
 		sortType: "number",
 	},
 	"Playing Through?": {
-		desc: "Playing Through Injuyr?",
+		// Checkmark, even though it sorts as a number
+		align: "left",
+		desc: "Playing Through Injury?",
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 	},
@@ -3386,6 +3443,11 @@ const cols: {
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 		title: "Playoffs",
+	},
+	"Playoff Odds": {
+		desc: "Chance of Making the Playoffs",
+		sortSequence: ["desc", "asc"],
+		sortType: "number",
 	},
 	Playoffs: {},
 	Pos: {
@@ -3406,6 +3468,9 @@ const cols: {
 		desc: "Pre-lottery rank",
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
+	},
+	"Prev Team": {
+		desc: "Previous Team",
 	},
 	Prog: {
 		desc: "Progression From Previous Season",
@@ -3453,6 +3518,12 @@ const cols: {
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 	},
+	"Road Record": {
+		desc: "Road Record",
+		sortSequence: ["desc", "asc"],
+		sortType: "record",
+		title: "Road",
+	},
 	"Rookie Ovr": {
 		desc: "Rookie Overall Rating",
 		sortSequence: ["desc", "asc"],
@@ -3461,6 +3532,7 @@ const cols: {
 	"Roster Spots": {
 		desc: "Number of Open Roster Spots",
 		sortSequence: ["desc", "asc"],
+		sortType: "number",
 	},
 	"Rounds Lost": {
 		desc: "Playoff Rounds Lost",
@@ -3497,6 +3569,11 @@ const cols: {
 		sortType: "number",
 	},
 	Strategy: {},
+	// Text like "Won 3", right aligned so the numbers line up
+	Streak: {
+		align: "right",
+		desc: "Current Streak",
+	},
 	T: {
 		desc: "Ties",
 		sortSequence: ["desc", "asc"],
@@ -3526,6 +3603,11 @@ const cols: {
 	},
 	"Three-Point Winner": {
 		desc: "Three-Point Contest Winner",
+	},
+	"Title Odds": {
+		desc: "Chance of Winning the Title",
+		sortSequence: ["desc", "asc"],
+		sortType: "number",
 	},
 	Titles: {
 		desc: "Championships Won",
@@ -3615,10 +3697,10 @@ const cols: {
 		title: "#",
 	},
 	"stat:min": {
-		desc: isSport("hockey") ? "Time On Ice" : "Minutes",
+		desc: __SPORT === "hockey" ? "Time On Ice" : "Minutes",
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
-		title: isSport("hockey") ? "TOI" : "MP",
+		title: __SPORT === "hockey" ? "TOI" : "MP",
 	},
 	"stat:mov": {
 		desc: "Average Margin of Victory",
@@ -3627,7 +3709,7 @@ const cols: {
 		title: "MOV",
 	},
 	"stat:diff": {
-		desc: "Point Differential",
+		desc: `${scoreUnit} Differential`,
 		sortSequence: ["desc", "asc"],
 		sortType: "number",
 		title: "Diff",
@@ -3677,6 +3759,7 @@ const cols: {
 	Chances: {
 		desc: "Lottery Chances",
 		sortSequence: ["desc", "asc"],
+		sortType: "number",
 	},
 	...sportSpecificCols,
 };

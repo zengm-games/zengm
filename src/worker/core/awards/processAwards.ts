@@ -9,6 +9,7 @@ import {
 	omit,
 	orderBy,
 	range,
+	assertDefined,
 } from "../../../common/utils.ts";
 import { pruneEmptyWinners, showStatsByType } from "../../../common/awards.ts";
 import type {
@@ -26,7 +27,7 @@ import {
 	type StatOverridesByMatchup,
 	getPlayers,
 } from "./getPlayers.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 import helpers from "../../util/helpers.ts";
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 import g from "../../util/g.ts";
@@ -84,7 +85,7 @@ const filterPlayersForAward = (
 		const seasonForRookieCheck =
 			g.get("repeatSeason")?.startingSeason ?? season;
 
-		if (isSport("baseball")) {
+		if (__SPORT === "baseball") {
 			const defaultNumGames = defaultGameAttributes.numGames[0].value;
 			const statRange = award.statRange ?? "regularSeason";
 
@@ -210,7 +211,7 @@ const getInvalidVariablesErrorMessageVariablesPart = (
 			AWARD_STATS_ALL.includes(variable),
 		);
 		if (variablesThatWouldHaveBeenValid.length > 0) {
-			return `. ${variables.length === 1 ? "This variable is" : "These variables are"} available only for regular season, playoffs, or combined stat ranges, not for playoff seasons${variables.length === variablesThatWouldHaveBeenValid.length ? "" : `: ${variablesThatWouldHaveBeenValid.join(", ")}`}.`;
+			return `. ${variables.length === 1 ? "This variable is" : "These variables are"} available only for regular season, playoffs, or combined stat ranges, not for playoff series${variables.length === variablesThatWouldHaveBeenValid.length ? "" : `: ${variablesThatWouldHaveBeenValid.join(", ")}`}.`;
 		}
 	}
 	return "";
@@ -240,7 +241,7 @@ export class FormulaEvaluators {
 			playoffSeries: new Set<string>(extraStats),
 		};
 
-		if (isSport("baseball")) {
+		if (__SPORT === "baseball") {
 			// Needed for baseball rookie stuff - these might already be picked up elsewhere, but let's be sure
 			this.variables.normal.add("ab");
 			this.variables.normal.add("outs");
@@ -451,7 +452,7 @@ export const processAwards = async ({
 
 							return ps.min * ps.gp >= minCutoff / 2;
 						})
-						.map((ps: any) => {
+						.map((ps) => {
 							// This is needed for numWon and some other things that are on currentStats but not raw stats rows - hacky and kind of incorrect, but probably nobody wants to be doing it anyway, so just don't error at least
 							const mergedStats = { ...currentStats, ...ps };
 
@@ -495,33 +496,9 @@ export const processAwards = async ({
 					Awards["awards"][number],
 					"winner"
 				>[];
-				if (baseAward.group === "conf") {
-					const confs = g.get("confs", season);
-					expandedAwards = confs.map((conf) => {
-						return {
-							...baseAward,
-							group: {
-								type: "conf",
-								cid: conf.cid,
-							},
-						};
-					});
-				} else if (baseAward.group === "div") {
-					const divs = g.get("divs", season);
-					expandedAwards = divs.map((div) => {
-						return {
-							...baseAward,
-							group: {
-								type: "div",
-								did: div.did,
-							},
-						};
-					});
-				} else if (typeof baseAward.statRange === "number") {
-					const playoffSeries = await idb.getCopy.playoffSeries(
-						{ season },
-						"noCopyCache",
-					);
+				// Check playoff series first, since conf/div grouping is ignored for playoff series awards
+				if (typeof baseAward.statRange === "number") {
+					const playoffSeries = await idb.merged.playoffSeries.get(season);
 					const roundSeries =
 						playoffSeries?.series.at(baseAward.statRange) ?? [];
 					expandedAwards = roundSeries
@@ -552,6 +529,28 @@ export const processAwards = async ({
 							},
 						];
 					}
+				} else if (baseAward.group === "conf") {
+					const confs = g.get("confs", season);
+					expandedAwards = confs.map((conf) => {
+						return {
+							...baseAward,
+							group: {
+								type: "conf",
+								cid: conf.cid,
+							},
+						};
+					});
+				} else if (baseAward.group === "div") {
+					const divs = g.get("divs", season);
+					expandedAwards = divs.map((div) => {
+						return {
+							...baseAward,
+							group: {
+								type: "div",
+								did: div.did,
+							},
+						};
+					});
 				} else {
 					expandedAwards = [omit(baseAward, ["group"])];
 				}
@@ -680,9 +679,7 @@ export const processAwards = async ({
 									}
 								}
 
-								if (tid === undefined) {
-									throw new Error("Should never happen");
-								}
+								assertDefined(tid);
 
 								return {
 									pid: p.pid,
@@ -706,7 +703,7 @@ export const processAwards = async ({
 							const playersByPos: Record<string, typeof players> = {};
 
 							// In baseball, have to do special stuff to handle if the DH setting is enabled or not
-							if (isSport("baseball")) {
+							if (__SPORT === "baseball") {
 								const dhOrPIndex = positions.indexOf("DH_OR_P");
 								const dhIfExistsIndex = positions.indexOf("DH_IF_EXISTS");
 
@@ -806,9 +803,7 @@ export const processAwards = async ({
 										return { pos };
 									}
 									const tid = p.currentStats[statRange]?.tid;
-									if (tid === undefined) {
-										throw new Error("Should never happen");
-									}
+									assertDefined(tid);
 									return { pid: p.pid, pos, tid };
 								});
 							});
@@ -827,9 +822,7 @@ export const processAwards = async ({
 									.filter((p) => p.currentStats[statRange])
 									.map((p) => {
 										const tid = p.currentStats[statRange]?.tid;
-										if (tid === undefined) {
-											throw new Error("Should never happen");
-										}
+										assertDefined(tid);
 
 										return {
 											pid: p.pid,
@@ -860,7 +853,7 @@ export const processAwards = async ({
 		)
 	).map(pruneEmptyWinners);
 
-	if (hasOpoy && isSport("football")) {
+	if (hasOpoy && __SPORT === "football") {
 		const flatRealizedAwards = realizedAwards.flat();
 		for (const opoyAward of flatRealizedAwards) {
 			if (

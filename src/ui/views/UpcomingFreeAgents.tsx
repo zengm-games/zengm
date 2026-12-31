@@ -8,8 +8,10 @@ import { useLocal } from "../util/local.ts";
 import type { View } from "../../common/types.ts";
 import { wrappedMood } from "../components/Mood.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedCurrency } from "../components/wrappedCurrency.ts";
+import { wrappedContractAmount } from "../components/contract.tsx";
 
 const UpcomingFreeAgents = ({
 	players,
@@ -19,8 +21,12 @@ const UpcomingFreeAgents = ({
 }: View<"upcomingFreeAgents">) => {
 	useTitleBar({
 		title: "Upcoming Free Agents",
-		dropdownView: "upcoming_free_agents",
-		dropdownFields: { seasonsUpcoming: season },
+		dropdown: {
+			fields: [
+				{ key: "season", options: { type: "upcomingSeasons" }, value: season },
+			],
+			view: "upcomingFreeAgents",
+		},
 	});
 
 	const {
@@ -62,7 +68,7 @@ const UpcomingFreeAgents = ({
 	cols[6 + stats.length]!.title = "Your Team";
 	cols[7 + stats.length]!.title = "Current Team";
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		return {
 			key: p.pid,
 			metadata: {
@@ -83,9 +89,7 @@ const UpcomingFreeAgents = ({
 					lastName: p.lastName,
 				}),
 				p.ratings.pos,
-				<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`])}>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev }),
 				p.age,
 				!challengeNoRatings ? p.ratings.ovr : null,
 				!challengeNoRatings ? p.ratings.pot : null,
@@ -100,9 +104,7 @@ const UpcomingFreeAgents = ({
 					maxWidth: true,
 					p,
 				}),
-				...(phase === PHASE.RESIGN_PLAYERS
-					? []
-					: [wrappedCurrency(p.contract.amount, "M")]),
+				...(phase === PHASE.RESIGN_PLAYERS ? [] : [wrappedContractAmount(p)]),
 				wrappedCurrency(p.contractDesired.amount, "M"),
 			],
 			classNames: {

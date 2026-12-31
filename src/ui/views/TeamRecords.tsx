@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
@@ -20,6 +21,7 @@ const teamLink = (t: View<"teamRecords">["teams"][number]) => {
 				{t.region} {t.name}
 			</span>
 		),
+		searchValue: `${t.region} ${t.name}`,
 		sortValue: t.sortValue,
 	};
 };
@@ -42,8 +44,23 @@ const TeamRecords = ({
 
 	useTitleBar({
 		title: "Team Records",
-		dropdownView: "team_records",
-		dropdownFields: { teamRecordType: byType, teamRecordsFilter: filter },
+		dropdown: {
+			fields: [
+				{
+					key: "byType",
+					label: "Group by",
+					options: dropdownOptions.teamRecordType,
+					value: byType,
+				},
+				{
+					key: "filter",
+					label: "Teams",
+					options: dropdownOptions.teamRecordsFilter,
+					value: filter,
+				},
+			],
+			view: "teamRecords",
+		},
 	});
 	const { userTid } = useLocal(["userTid"]);
 
@@ -156,7 +173,6 @@ const TeamRecords = ({
 				defaultSort={[0, "asc"]}
 				defaultStickyCols={1}
 				name="TeamRecords"
-				nonfluid
 				rows={rows}
 			/>
 		</>

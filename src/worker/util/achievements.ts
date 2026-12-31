@@ -21,8 +21,9 @@ import {
 	defaultAwardsHockey,
 	defaultGameAttributes,
 } from "../../common/defaultGameAttributes.ts";
-import { bySport, isSport } from "../../common/sportFunctions.ts";
+import { bySport } from "../../common/sportFunctions.ts";
 import { formatList } from "../../common/formatList.ts";
+import { team } from "../core/index.ts";
 
 const findAwards = <
 	Input extends AwardSettingIndividual | AwardSettingTeam,
@@ -137,13 +138,10 @@ const trustTheProcessCutoff = bySport({
 });
 
 const checkDynasty = async (titles: number, years: number) => {
-	const teamSeasons = await idb.getCopies.teamSeasons(
-		{
-			tid: g.get("userTid"),
-			seasons: [g.get("season") - (years - 1), Infinity],
-		},
-		"noCopyCache",
-	);
+	const teamSeasons = await idb.merged.teamSeasons.getAll({
+		tid: g.get("userTid"),
+		seasons: [g.get("season") - (years - 1), Infinity],
+	});
 
 	let titlesFound = 0;
 	for (let i = 0; i < years; i++) {
@@ -166,14 +164,11 @@ const checkDynasty = async (titles: number, years: number) => {
 };
 
 const checkMoneyball = async (maxPayroll: number) => {
-	const t = await idb.getCopy.teamsPlus(
-		{
-			seasonAttrs: ["expenses", "playoffRoundsWon"],
-			season: g.get("season"),
-			tid: g.get("userTid"),
-		},
-		"noCopyCache",
-	);
+	const t = await team.getFormatted({
+		seasonAttrs: ["expenses", "playoffRoundsWon"],
+		season: g.get("season"),
+		tid: g.get("userTid"),
+	});
 	return !!(
 		t &&
 		t.seasonAttrs.playoffRoundsWon ===
@@ -184,15 +179,12 @@ const checkMoneyball = async (maxPayroll: number) => {
 };
 
 const checkExpansion = async (numSeasons: number) => {
-	const t = await idb.getCopy.teamsPlus(
-		{
-			attrs: ["firstSeasonAfterExpansion"],
-			seasonAttrs: ["playoffRoundsWon"],
-			season: g.get("season"),
-			tid: g.get("userTid"),
-		},
-		"noCopyCache",
-	);
+	const t = await team.getFormatted({
+		attrs: ["firstSeasonAfterExpansion"],
+		seasonAttrs: ["playoffRoundsWon"],
+		season: g.get("season"),
+		tid: g.get("userTid"),
+	});
 	return !!(
 		t &&
 		t.seasonAttrs.playoffRoundsWon ===
@@ -203,14 +195,11 @@ const checkExpansion = async (numSeasons: number) => {
 };
 
 const checkSmallMarket = async (popCutoff: number) => {
-	const t = await idb.getCopy.teamsPlus(
-		{
-			seasonAttrs: ["playoffRoundsWon", "pop"],
-			season: g.get("season"),
-			tid: g.get("userTid"),
-		},
-		"noCopyCache",
-	);
+	const t = await team.getFormatted({
+		seasonAttrs: ["playoffRoundsWon", "pop"],
+		season: g.get("season"),
+		tid: g.get("userTid"),
+	});
 	return !!(
 		t &&
 		t.seasonAttrs.playoffRoundsWon ===
@@ -220,14 +209,11 @@ const checkSmallMarket = async (popCutoff: number) => {
 };
 
 const userWonTitle = async (season = g.get("season")) => {
-	const t = await idb.getCopy.teamsPlus(
-		{
-			seasonAttrs: ["playoffRoundsWon"],
-			season,
-			tid: g.get("userTid"),
-		},
-		"noCopyCache",
-	);
+	const t = await team.getFormatted({
+		seasonAttrs: ["playoffRoundsWon"],
+		season,
+		tid: g.get("userTid"),
+	});
 	return t
 		? t.seasonAttrs.playoffRoundsWon ===
 				g.get("numGamesPlayoffSeries", season).length
@@ -363,12 +349,9 @@ const checkAroundTheWorld = async (target: number) => {
 	) {
 		const tid = g.get("userTid", season);
 		if (tid >= 0) {
-			const teamSeason = await idb.getCopy.teamSeasons(
-				{
-					tid,
-					season,
-				},
-				"noCopyCache",
+			const teamSeason = await idb.merged.teamSeasons.getByTidSeason(
+				tid,
+				season,
 			);
 			if (
 				teamSeason?.playoffRoundsWon ===
@@ -393,12 +376,7 @@ const checkAroundTheWorld = async (target: number) => {
 };
 
 const getUserSeed = async () => {
-	const playoffSeries = await idb.getCopy.playoffSeries(
-		{
-			season: g.get("season"),
-		},
-		"noCopyCache",
-	);
+	const playoffSeries = await idb.merged.playoffSeries.get(g.get("season"));
 
 	if (!playoffSeries || playoffSeries.series.length === 0) {
 		return;
@@ -417,12 +395,7 @@ const getUserSeed = async () => {
 
 const checkSevenGameFinals = async () => {
 	// Confirm 4-3 finals
-	const playoffSeries = await idb.getCopy.playoffSeries(
-		{
-			season: g.get("season"),
-		},
-		"noCopyCache",
-	);
+	const playoffSeries = await idb.merged.playoffSeries.get(g.get("season"));
 
 	const matchup = playoffSeries?.series.at(-1)?.[0];
 
@@ -707,13 +680,10 @@ const achievements: Achievement[] = [
 
 			const NUM_SEASONS = 108;
 
-			const teamSeasons = await idb.getCopies.teamSeasons(
-				{
-					tid: g.get("userTid"),
-					seasons: [g.get("season") - NUM_SEASONS, g.get("season") - 1],
-				},
-				"noCopyCache",
-			);
+			const teamSeasons = await idb.merged.teamSeasons.getAll({
+				tid: g.get("userTid"),
+				seasons: [g.get("season") - NUM_SEASONS, g.get("season") - 1],
+			});
 
 			if (teamSeasons.length < NUM_SEASONS) {
 				// Not enough seasons played
@@ -904,13 +874,10 @@ const achievements: Achievement[] = [
 		category: "Playoffs",
 
 		async check() {
-			const teamSeasons = await idb.getCopies.teamSeasons(
-				{
-					tid: g.get("userTid"),
-					seasons: [g.get("season") - 3, g.get("season")],
-				},
-				"noCopyCache",
-			);
+			const teamSeasons = await idb.merged.teamSeasons.getAll({
+				tid: g.get("userTid"),
+				seasons: [g.get("season") - 3, g.get("season")],
+			});
 			let count = 0;
 
 			for (const teamSeason of teamSeasons) {
@@ -1386,7 +1353,7 @@ const achievements: Achievement[] = [
 		category: "Playoffs",
 
 		async check() {
-			if (!isSport("football")) {
+			if (__SPORT !== "football") {
 				const sevenGameFinals = await checkSevenGameFinals();
 
 				if (!sevenGameFinals) {
@@ -1414,7 +1381,7 @@ const achievements: Achievement[] = [
 		category: "Playoffs",
 
 		async check() {
-			if (!isSport("football")) {
+			if (__SPORT !== "football") {
 				const sevenGameFinals = await checkSevenGameFinals();
 
 				if (!sevenGameFinals) {
@@ -1506,7 +1473,7 @@ const achievements: Achievement[] = [
 	},
 ];
 
-if (isSport("hockey") || isSport("basketball")) {
+if (__SPORT === "hockey" || __SPORT === "basketball") {
 	achievements.push(
 		{
 			slug: "fo_fo_fo",
@@ -1604,14 +1571,11 @@ if (isSport("hockey") || isSport("basketball")) {
 			category: "Season",
 
 			async check() {
-				const t = await idb.getCopy.teamsPlus(
-					{
-						seasonAttrs: ["won"],
-						season: g.get("season"),
-						tid: g.get("userTid"),
-					},
-					"noCopyCache",
-				);
+				const t = await team.getFormatted({
+					seasonAttrs: ["won"],
+					season: g.get("season"),
+					tid: g.get("userTid"),
+				});
 				return !!(
 					t &&
 					t.seasonAttrs.won / g.get("numGames") >=
@@ -1660,14 +1624,11 @@ if (isSport("hockey") || isSport("basketball")) {
 					return false;
 				}
 
-				const t = await idb.getCopy.teamsPlus(
-					{
-						seasonAttrs: ["won", "lost", "tied", "otl"],
-						season: g.get("season"),
-						tid: g.get("userTid"),
-					},
-					"noCopyCache",
-				);
+				const t = await team.getFormatted({
+					seasonAttrs: ["won", "lost", "tied", "otl"],
+					season: g.get("season"),
+					tid: g.get("userTid"),
+				});
 
 				return !!(
 					t &&
@@ -1712,9 +1673,12 @@ if (isSport("hockey") || isSport("basketball")) {
 					return false;
 				}
 
-				const playersAll = await idb.cache.players.getAll();
+				const playersAll = await idb.cache.players.indexGetAll("playersByTid", [
+					0,
+					Infinity,
+				]);
 				const countUSA = playersAll.filter((p) => {
-					if (isSport("hockey")) {
+					if (__SPORT === "hockey") {
 						return (
 							helpers.getCountry(p.born.loc) === "Canada" ||
 							helpers.isAmerican(p.born.loc)
@@ -1735,7 +1699,7 @@ if (isSport("hockey") || isSport("basketball")) {
 				);
 
 				for (const p of players) {
-					if (isSport("hockey")) {
+					if (__SPORT === "hockey") {
 						if (
 							helpers.getCountry(p.born.loc) === "Canada" ||
 							helpers.isAmerican(p.born.loc)
@@ -1820,14 +1784,11 @@ if (isSport("hockey") || isSport("basketball")) {
 
 			async check() {
 				// Confirm lost finals
-				const t = await idb.getCopy.teamsPlus(
-					{
-						seasonAttrs: ["playoffRoundsWon"],
-						season: g.get("season"),
-						tid: g.get("userTid"),
-					},
-					"noCopyCache",
-				);
+				const t = await team.getFormatted({
+					seasonAttrs: ["playoffRoundsWon"],
+					season: g.get("season"),
+					tid: g.get("userTid"),
+				});
 
 				if (
 					!t ||
@@ -1866,14 +1827,11 @@ if (isSport("hockey") || isSport("basketball")) {
 
 			async check() {
 				// Confirm lost in first round
-				const t = await idb.getCopy.teamsPlus(
-					{
-						seasonAttrs: ["playoffRoundsWon"],
-						season: g.get("season"),
-						tid: g.get("userTid"),
-					},
-					"noCopyCache",
-				);
+				const t = await team.getFormatted({
+					seasonAttrs: ["playoffRoundsWon"],
+					season: g.get("season"),
+					tid: g.get("userTid"),
+				});
 
 				if (!t || t.seasonAttrs.playoffRoundsWon !== 0) {
 					return false;
@@ -1888,7 +1846,7 @@ if (isSport("hockey") || isSport("basketball")) {
 	);
 }
 
-if (isSport("basketball")) {
+if (__SPORT === "basketball") {
 	achievements.push(
 		{
 			slug: "brick_wall",
@@ -2296,7 +2254,7 @@ if (isSport("basketball")) {
 	}
 }
 
-if (isSport("football")) {
+if (__SPORT === "football") {
 	const footballCheckLivingDangerously = async (
 		pointDifferentialLimit: number,
 	) => {
@@ -2332,14 +2290,11 @@ if (isSport("football")) {
 				const wonTitle = await userWonTitle();
 
 				if (wonTitle) {
-					const t = await idb.getCopy.teamsPlus(
-						{
-							seasonAttrs: ["won", "lost"],
-							season: g.get("season"),
-							tid: g.get("userTid"),
-						},
-						"noCopyCache",
-					);
+					const t = await team.getFormatted({
+						seasonAttrs: ["won", "lost"],
+						season: g.get("season"),
+						tid: g.get("userTid"),
+					});
 
 					if (t && t.seasonAttrs.won >= 16 && t.seasonAttrs.lost === 0) {
 						return true;

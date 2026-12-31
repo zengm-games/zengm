@@ -1,5 +1,5 @@
 import { LazyMotion } from "framer-motion";
-import { memo, useCallback, useEffect } from "react";
+import { memo, useCallback, useEffect, type ReactNode } from "react";
 import { localActions, useLocal } from "../../util/local.ts";
 import { CommandPalette } from "../CommandPalette/index.tsx";
 import { Footer } from "./Footer.tsx";
@@ -13,9 +13,9 @@ import { SideBar } from "./SideBar.tsx";
 import { Skyscraper } from "./Skyscraper.tsx";
 import { TitleBar } from "./TitleBar.tsx";
 import { useViewData } from "../../util/viewManager.tsx";
-import { isSport } from "../../../common/sportFunctions.ts";
 import api from "../../api/index.ts";
 import { ErrorBoundary } from "../ErrorBoundary.tsx";
+import { MAIN_CONTENT_ID } from "../../util/mainContent.ts";
 
 const loadFramerMotionFeatures = () =>
 	import("../../util/framerMotionFeatures.ts").then((res) => res.default);
@@ -31,7 +31,7 @@ const minWidth0 = {
 };
 
 type KeepPreviousRenderWhileUpdatingProps = {
-	children: any;
+	children: ReactNode;
 	updating: boolean;
 };
 const KeepPreviousRenderWhileUpdating = memo(
@@ -79,7 +79,7 @@ export const Controller = () => {
 		idLoaded,
 		inLeague,
 		loading: updating,
-		scrollToTop,
+		scrollToTopCount,
 	} = state;
 
 	// Optimistically use idLoading before it renders, for UI responsiveness in the sidebar
@@ -94,14 +94,15 @@ export const Controller = () => {
 	const immersiveLive =
 		isLiveModuleView(sidebarPageID) || (isLiveModuleView(idLoaded) && updating);
 
-	const pathname = isSport("baseball") ? document.location.pathname : undefined;
+	const pathname =
+		__SPORT === "baseball" ? document.location.pathname : undefined;
 
-	// Scroll to top if this load came from user clicking a link to a new page
+	// Scroll to top each time a load says it should, see ViewManager.processUpdate
 	useEffect(() => {
-		if (scrollToTop) {
-			window.scrollTo(window.pageXOffset, 0);
+		if (scrollToTopCount > 0) {
+			window.scrollTo(window.scrollX, 0);
 		}
-	}, [idLoaded, scrollToTop]);
+	}, [scrollToTopCount]);
 
 	if (immersiveLive) {
 		const showLiveComponent =
@@ -135,7 +136,7 @@ export const Controller = () => {
 						<div className="d-flex" style={minHeight100}>
 							<div className="w-100 d-flex flex-column" style={minWidth0}>
 								<Header />
-								<main id="actual-actual-content" className="clearfix">
+								<main id={MAIN_CONTENT_ID} className="clearfix">
 									<ErrorBoundary key={idLoaded}>
 										{Component ? (
 											<KeepPreviousRenderWhileUpdating updating={updating}>

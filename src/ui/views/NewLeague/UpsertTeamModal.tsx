@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { applyRealTeamInfos } from "./index.tsx";
 import {
 	DEFAULT_JERSEY,
@@ -19,13 +19,17 @@ import { Modal } from "../../components/Modal.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { showNotification } from "../../util/showNotification.ts";
 import { toWorker } from "../../util/toWorker.ts";
-import { type ExhibitionLeagueWithSeasons } from "../Exhibition.tsx";
-import TeamForm from "../ManageTeams/TeamForm.tsx";
+import {
+	corruptedLeagueMessage,
+	type ExhibitionLeagueWithSeasons,
+} from "../Exhibition/index.tsx";
+import TeamForm, { getNumTeamsByDid } from "../ManageTeams/TeamForm.tsx";
 import type { AddEditTeamInfo } from "./CustomizeTeams.tsx";
 import type { NewLeagueTeamWithoutRank } from "./types.ts";
 import { TeamsSplitNorthAmericaWorld } from "../../components/TeamsSplitNorthAmericaWorld.tsx";
 import { orderBy, range } from "../../../common/utils.ts";
 import { choice, randInt } from "../../../common/random.ts";
+import { setTeamFormValue } from "../ManageTeams/teamFormValues.ts";
 
 export const getGodModeWarnings = ({
 	is,
@@ -133,6 +137,7 @@ const SelectTeam = ({
 		| undefined
 	>();
 	const [loadingTeams, setLoadingTeams] = useState(false);
+	const [noUsableLeagues, setNoUsableLeagues] = useState(false);
 
 	const season =
 		addEditTeamInfo.type === "add" && addEditTeamInfo.addType === "real"
@@ -222,16 +227,14 @@ const SelectTeam = ({
 				seasonEnd: REAL_PLAYERS_INFO!.MAX_SEASON,
 			};
 		} else {
-			const { seasonStart, seasonEnd } = await toWorker(
-				"exhibitionGame",
-				"getSeasons",
-				lid,
-			);
+			const seasons = await toWorker("exhibitionGame", "getSeasons", lid);
+			if (!seasons) {
+				return;
+			}
 			newLeague = {
 				type: "league",
 				lid,
-				seasonStart,
-				seasonEnd,
+				...seasons,
 			};
 		}
 
@@ -240,52 +243,70 @@ const SelectTeam = ({
 		return newLeague;
 	};
 
-	useEffect(() => {
-		const run = async () => {
-			if (addEditTeamInfo.addType === "random") {
-				const availableAbbrevs = getUnusedAbbrevs([]);
-				const param = availableAbbrevs.map((abbrev) => ({
-					tid: -1,
-					cid: -1,
-					did: -1,
-					abbrev,
-				}));
-				setAllTeams(
-					orderBy(
-						getTeamInfos(param).map((t) => ({
-							...t,
-							popRank: -1,
-						})),
-						["region", "name"],
-					),
-				);
-			} else if (addEditTeamInfo.addType === "real") {
-				const league = await loadLeague("real");
+	const loadInitialTeams = useEffectEvent(async () => {
+		if (addEditTeamInfo.addType === "random") {
+			const availableAbbrevs = getUnusedAbbrevs([]);
+			const param = availableAbbrevs.map((abbrev) => ({
+				tid: -1,
+				cid: -1,
+				did: -1,
+				abbrev,
+			}));
+			setAllTeams(
+				orderBy(
+					getTeamInfos(param).map((t) => ({
+						...t,
+						popRank: -1,
+					})),
+					["region", "name"],
+				),
+			);
+		} else if (addEditTeamInfo.addType === "real") {
+			const league = await loadLeague("real");
+			if (league) {
 				await loadTeams(league, addEditTeamInfo.seasonReal);
-			} else if (addEditTeamInfo.addType === "league") {
-				const allLeagues = await toWorker(
-					"exhibitionGame",
-					"getLeagues",
-					undefined,
-				);
-				setLeagues(allLeagues);
-				if (allLeagues[0]) {
-					const lid = addEditTeamInfo.lid ?? allLeagues[0].lid;
-					const league = await loadLeague(lid);
-					await loadTeams(
-						league,
-						addEditTeamInfo.seasonLeague ?? league.seasonEnd,
-					);
-				} else {
-					// If no leagues found, at least show something
-					onChange({ ...CUSTOM_TEAM });
+			}
+		} else if (addEditTeamInfo.addType === "league") {
+			const allLeagues = await toWorker(
+				"exhibitionGame",
+				"getLeagues",
+				undefined,
+			);
+			setLeagues(allLeagues);
+
+			// Try the previously selected league first, then fall back to the first league that loads, skipping any with missing/corrupted data
+			const lids = allLeagues
+				.map((league) => league.lid)
+				.filter((lid) => lid !== addEditTeamInfo.lid);
+			if (addEditTeamInfo.lid !== undefined) {
+				lids.unshift(addEditTeamInfo.lid);
+			}
+			for (const lid of lids) {
+				const league = await loadLeague(lid);
+				if (league) {
+					setAddEditTeamInfo((info) => ({
+						...info,
+						lid,
+					}));
+					const seasonToLoad =
+						lid === addEditTeamInfo.lid &&
+						addEditTeamInfo.seasonLeague !== undefined
+							? addEditTeamInfo.seasonLeague
+							: league.seasonEnd;
+					await loadTeams(league, seasonToLoad);
+					return;
 				}
 			}
-		};
 
-		run();
-		// We only want this to run when changing the type
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+			// If no usable leagues found, at least show something
+			setNoUsableLeagues(true);
+			onChange({ ...CUSTOM_TEAM });
+		}
+	});
+
+	// We only want this to run when changing the type
+	useEffect(() => {
+		loadInitialTeams();
 	}, [addEditTeamInfo.type, addEditTeamInfo.addType]);
 
 	if (addEditTeamInfo.type !== "add") {
@@ -306,6 +327,13 @@ const SelectTeam = ({
 
 	const actualDisabled =
 		disabled || (addEditTeamInfo.addType !== "random" && !league);
+
+	let noLeaguesMessage;
+	if (leagues?.length === 0) {
+		noLeaguesMessage = "No leagues found";
+	} else if (noUsableLeagues) {
+		noLeaguesMessage = "Unable to load any leagues";
+	}
 
 	return (
 		<>
@@ -331,19 +359,26 @@ const SelectTeam = ({
 					<option value="league">Team from existing league</option>
 				</select>
 				{addEditTeamInfo.addType === "league" ? (
-					leagues?.length === 0 ? (
-						<div className="text-danger ms-2">No leagues found</div>
+					noLeaguesMessage !== undefined ? (
+						<div className="text-danger ms-2">{noLeaguesMessage}</div>
 					) : (
 						<select
 							className="form-select ms-2"
 							value={addEditTeamInfo.lid}
 							onChange={async (event) => {
 								const lid = Number.parseInt(event.target.value);
+								const league = await loadLeague(lid);
+								if (!league) {
+									showNotification({
+										type: "error",
+										text: corruptedLeagueMessage,
+									});
+									return;
+								}
 								setAddEditTeamInfo((info) => ({
 									...info,
 									lid,
 								}));
-								const league = await loadLeague(lid);
 								setSeason(league.seasonEnd);
 								await loadTeams(league, league.seasonEnd);
 							}}
@@ -365,7 +400,8 @@ const SelectTeam = ({
 					)
 				) : null}
 			</div>
-			{addEditTeamInfo.addType === "league" && leagues?.length === 0 ? null : (
+			{addEditTeamInfo.addType === "league" &&
+			noLeaguesMessage !== undefined ? null : (
 				<>
 					<div className="input-group mt-3" style={{ maxWidth: 508 }}>
 						{addEditTeamInfo.addType !== "random" ? (
@@ -616,6 +652,18 @@ const UpsertTeamModal = ({
 		onSave(edited);
 	};
 
+	// Use the division from the form for the team being added or edited
+	const dids = teams
+		.filter(
+			(t) =>
+				addEditTeamInfo.type !== "edit" || t.tid !== addEditTeamInfo.tidEdit,
+		)
+		.map((t) => t.did);
+	if (controlledTeam) {
+		dids.push(Number.parseInt(controlledTeam.did));
+	}
+	const numTeamsByDid = getNumTeamsByDid(dids);
+
 	// See comments in ColorPicker explaining why this is needed
 	const enforceFocus = false;
 
@@ -671,33 +719,23 @@ const UpsertTeamModal = ({
 								confs={confs}
 								divs={divs}
 								handleInputChange={(field, event) => {
-									if (field.startsWith("colors")) {
-										const ind = Number.parseInt(field.replace("colors", ""));
-										if (ind >= 0 && ind <= 2) {
-											const colors = [...controlledTeam.colors] as [
-												string,
-												string,
-												string,
-											];
-											colors[ind] = event.target.value;
-											setControlledTeam({
-												...controlledTeam,
-												colors,
-											});
-										}
-									} else if (field === "usePlayers") {
+									if (field === "usePlayers") {
 										setControlledTeam({
 											...controlledTeam,
 											usePlayers: !controlledTeam.usePlayers,
 										});
 									} else {
-										setControlledTeam({
-											...controlledTeam,
-											[field]: event.target.value,
-										});
+										setControlledTeam(
+											setTeamFormValue(
+												controlledTeam,
+												field,
+												event.target.value,
+											),
+										);
 									}
 								}}
 								hideStatus
+								numTeamsByDid={numTeamsByDid}
 								t={controlledTeam}
 								showPlayers={!!controlledTeam.players}
 							/>

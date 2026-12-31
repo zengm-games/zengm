@@ -1,11 +1,14 @@
 import { PHASE } from "../../../common/constants.ts";
 import { player, league, team } from "../index.ts";
 import getRookieSalaries from "./getRookieSalaries.ts";
+import { getRookieSalary } from "./getRookieSalary.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers, local, logEvent } from "../../util/index.ts";
-import type { DraftPick } from "../../../common/types.ts";
+import type { DraftPick, FlatContractInfo } from "../../../common/types.ts";
+import { addContract, createContract } from "../contract/index.ts";
 import getRookieContractLength from "./getRookieContractLength.ts";
 import { last } from "../../../common/utils.ts";
+import { canBeDrafted } from "./canBeDrafted.ts";
 
 /**
  * Select a player for the current drafting team.
@@ -15,9 +18,9 @@ import { last } from "../../../common/utils.ts";
  * @memberOf core.draft
  * @param {object} dp Pick object, like from getOrder, that contains information like the team, round, etc.
  * @param {number} pid Integer player ID for the player to be drafted.
- * @return {Promise}
+ * @return {Promise<boolean>} false if the player is not available to be drafted, like if the user double clicked on a player who was already picked.
  */
-const selectPlayer = async (dp: DraftPick, pid: number) => {
+export const selectPlayer = async (dp: DraftPick, pid: number) => {
 	if (dp.pick <= 0) {
 		console.log(dp);
 		throw new Error(`Invalid draft pick number "${dp.pick}"`);
@@ -27,6 +30,12 @@ const selectPlayer = async (dp: DraftPick, pid: number) => {
 	if (!p) {
 		throw new Error("Invalid pid");
 	}
+	if (!canBeDrafted(p)) {
+		return false;
+	}
+
+	local.undoLog.invalidate("transaction");
+
 	const prevTid = p.tid;
 	p.tid = dp.tid;
 
@@ -73,36 +82,45 @@ const selectPlayer = async (dp: DraftPick, pid: number) => {
 	}
 
 	// Contract
-	if (!fantasyOrExpansionDraft) {
+	if (fantasyOrExpansionDraft) {
+		// Players who were free agents before a fantasy draft sign their contract demand. Everyone else keeps his contract.
+		if (p.contractDemand) {
+			addContract(
+				p,
+				createContract({
+					contract: p.contractDemand,
+					type: "unknown",
+				}),
+			);
+		}
+	} else {
 		if (!g.get("draftPickAutoContract")) {
-			// Make it an expiring contract, so player immediately becomes a free agent
-			player.setContract(
-				p,
-				{
-					amount: g.get("minContract"),
-					exp: g.get("season"),
-				},
-				true,
-			);
+			// No contract yet, just an expiring contract demand, so he will have to sign a contract in the re-signing phase
+			player.setContractDemand(p, {
+				amount: g.get("minContract"),
+				exp: g.get("season"),
+			});
 		} else {
-			const rookieSalaries = getRookieSalaries();
-			const i = dp.pick - 1 + g.get("numActiveTeams") * (dp.round - 1);
+			const contractDemand: FlatContractInfo = {
+				amount: getRookieSalary(dp, getRookieSalaries()),
+				exp: g.get("season"),
+				rookie: true,
+			};
 
-			let exp = g.get("season");
-			if (g.get("salaryCapType") !== "hard") {
-				// Auto sign in soft/no cap. Otherwise (hard) leave exp set to current season so player will have to manually sign contract, in case it would go over the cap
-				exp += getRookieContractLength(dp.round);
+			if (g.get("salaryCapType") === "hard") {
+				// In a hard cap, he will have to sign a contract in the re-signing phase, in case it would go over the cap
+				player.setContractDemand(p, contractDemand);
+			} else {
+				// Auto sign in soft/no cap
+				contractDemand.exp += getRookieContractLength(dp.round);
+				addContract(
+					p,
+					createContract({
+						contract: contractDemand,
+						type: "rookie",
+					}),
+				);
 			}
-
-			player.setContract(
-				p,
-				{
-					amount: rookieSalaries[i]!,
-					exp,
-					rookie: true,
-				},
-				true,
-			);
 		}
 	}
 
@@ -205,6 +223,6 @@ const selectPlayer = async (dp: DraftPick, pid: number) => {
 		const onlyNewPlayers = t ? !t.keepRosterSorted : false;
 		await team.rosterAutoSort(dp.tid, onlyNewPlayers);
 	}
-};
 
-export default selectPlayer;
+	return true;
+};

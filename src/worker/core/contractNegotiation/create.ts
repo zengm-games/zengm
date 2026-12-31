@@ -1,7 +1,8 @@
-import { PHASE, PLAYER } from "../../../common/constants.ts";
+import { PLAYER } from "../../../common/constants.ts";
 import { player } from "../index.ts";
 import { idb } from "../../db/index.ts";
-import { g, helpers, lock } from "../../util/index.ts";
+import { g, helpers, sim } from "../../util/index.ts";
+import { canSignFreeAgentsInPhase } from "../../../common/transactionPhases.ts";
 
 /**
  * Start a new contract negotiation with a player.
@@ -17,16 +18,12 @@ const create = async (
 	resigning: boolean,
 	tid: number = g.get("userTid"),
 ) => {
-	if (
-		g.get("phase") > PHASE.AFTER_TRADE_DEADLINE &&
-		g.get("phase") <= PHASE.RESIGN_PLAYERS &&
-		!resigning
-	) {
+	if (!resigning && !canSignFreeAgentsInPhase(g.get("phase"))) {
 		return "You're not allowed to sign free agents now.";
 	}
 
-	if (lock.get("gameSim")) {
-		return "You cannot initiate a new negotiaion while game simulation is in progress.";
+	if (sim.isActive()) {
+		return "You cannot initiate a new negotiation while game simulation is in progress.";
 	}
 
 	if (g.get("phase") < 0) {

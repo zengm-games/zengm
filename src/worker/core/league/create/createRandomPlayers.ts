@@ -8,7 +8,7 @@ import {
 import { groupByUnique, orderBy } from "../../../../common/utils.ts";
 import type {
 	PlayerWithoutKey,
-	PlayerContract,
+	FlatContractInfo,
 	Team,
 } from "../../../../common/types.ts";
 import { g } from "../../../util/index.ts";
@@ -19,7 +19,7 @@ export const getNumPlayersPerTeam = () => {
 	return Math.max(g.get("maxRosterSize") - 2, g.get("minRosterSize"));
 };
 
-const createRandomPlayers = async ({
+export const createRandomPlayers = async ({
 	activeTids,
 	onlyFreeAgents,
 	scoutingLevel,
@@ -121,7 +121,7 @@ const createRandomPlayers = async ({
 
 			if (round === 0) {
 				// Guaranteed contracts for undrafted players are overwritten below
-				p.contract.exp = -Infinity;
+				p.contractDemand!.exp = -Infinity;
 			} else {
 				let years;
 				if (g.get("draftPickAutoContract")) {
@@ -131,17 +131,17 @@ const createRandomPlayers = async ({
 					years = Math.min(4 - round, 2);
 				}
 
-				const contract: PlayerContract = {
-					amount: rookieSalaries[i]!,
+				const contract: FlatContractInfo = {
+					amount: draft.getRookieSalary({ round, pick }, rookieSalaries),
 					exp: g.get("season") - numYearsAgo + years,
 				};
 				if (g.get("draftPickAutoContract")) {
 					contract.rookie = true;
 				}
 
-				player.setContract(p, contract, false);
+				player.setContractDemand(p, contract);
 			}
-			p.contract.temp = true;
+			p.contractDemand!.temp = true;
 
 			keptPlayers.push(p);
 		}
@@ -157,7 +157,7 @@ const createRandomPlayers = async ({
 		(activeTids.length / 3) * g.get("maxRosterSize"),
 	); // 150 for basketball
 
-	// Needed for sorting the keptPlayers array and inside getBest (only if DRAFT_BY_TEAM_OVR)
+	// Needed for sorting the keptPlayers array and inside getBest (only if ROSTER_FIT_BY_POSITION)
 	for (const p of keptPlayers) {
 		p.value = player.value(p, {
 			ovrMean: 47 + OVR_RESCALE_OFFSET,
@@ -202,8 +202,11 @@ const createRandomPlayers = async ({
 		}
 
 		// Keep rookie contract, or no?
-		if (p.contract.exp >= g.get("season") && g.get("draftPickAutoContract")) {
-			delete p.contract.temp;
+		if (
+			p.contractDemand!.exp >= g.get("season") &&
+			g.get("draftPickAutoContract")
+		) {
+			delete p.contractDemand!.temp;
 		}
 
 		players.push(p);
@@ -242,7 +245,7 @@ const createRandomPlayers = async ({
 	};
 
 	// Drafted players kept with own team, with some probability
-	const playersStayedOnOwnTeam = new Set();
+	const playersStayedOnOwnTeam = new Set<PlayerWithoutKey>();
 	for (let i = 0; i < numPlayerPerTeam * activeTids.length; i++) {
 		const p = keptPlayers[i]!;
 
@@ -301,16 +304,16 @@ const createRandomPlayers = async ({
 			// So half will be eligible to retire after the first season
 			p.yearsFreeAgent = Math.random() > 0.5 ? 1 : 0;
 
-			player.setContract(
+			player.setContractDemand(p, {
+				amount: g.get("minContract"),
+				exp: g.get("season"),
+				temp: true,
+			});
+			player.addToFreeAgents(
 				p,
-				{
-					amount: g.get("minContract"),
-					exp: g.get("season"),
-				},
-				false,
+				numPlayersTradedAwayNormalized,
+				"noContractToEnd",
 			);
-			p.contract.temp = true;
-			player.addToFreeAgents(p, numPlayersTradedAwayNormalized);
 			players.push(p);
 		}
 	};
@@ -347,5 +350,3 @@ const createRandomPlayers = async ({
 
 	return players;
 };
-
-export default createRandomPlayers;

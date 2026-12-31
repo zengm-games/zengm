@@ -4,12 +4,13 @@ import type {
 	Game,
 	ScheduleGameWithoutKey,
 	TeamFiltered,
-	UpdateEvents,
 } from "../../common/types.ts";
 import { groupByUnique, maxBy, orderBy } from "../../common/utils.ts";
-import { season } from "../core/index.ts";
+import { season, team } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import { g } from "../util/index.ts";
+import { defineView } from "../util/defineView.ts";
+import { isAllStarGame, isTradeDeadline } from "../../common/specialGames.ts";
 
 export const formatScheduleForEditor = (
 	scheduleRaw: ScheduleGameWithoutKey[],
@@ -39,16 +40,14 @@ export const formatScheduleForEditor = (
 				};
 			}),
 		...scheduleRaw.map((game) => {
-			const isAllStarGame = game.homeTid === -1 && game.awayTid === -2;
-			if (isAllStarGame) {
+			if (isAllStarGame(game.homeTid, game.awayTid)) {
 				return {
 					type: "allStarGame" as const,
 					...game,
 				};
 			}
 
-			const isTradeDeadline = game.homeTid === -3 && game.awayTid === -3;
-			if (isTradeDeadline) {
+			if (isTradeDeadline(game.homeTid, game.awayTid)) {
 				return {
 					type: "tradeDeadline" as const,
 					...game,
@@ -75,71 +74,62 @@ export const formatScheduleForEditor = (
 	return schedule2;
 };
 
-const updateScheduleEditor = async (
-	inputs: void,
-	updateEvents: UpdateEvents,
-) => {
-	if (
-		updateEvents.includes("firstRun") ||
-		updateEvents.includes("gameSim") ||
-		updateEvents.includes("newPhase")
-	) {
-		const scheduleRaw = await season.getSchedule();
+export default defineView({
+	id: "scheduleEditor",
+	load: async ({ updateEvents }) => {
+		if (
+			updateEvents.has("firstRun") ||
+			updateEvents.has("gameSim") ||
+			updateEvents.has("newPhase")
+		) {
+			const scheduleRaw = await season.getSchedule();
 
-		const teams = await idb.getCopies.teamsPlus(
-			{
+			const teams = await team.getFormattedAll({
 				attrs: ["tid"],
-				seasonAttrs: ["abbrev", "region", "name", "tid", "cid", "did"],
+				seasonAttrs: ["abbrev", "region", "name", "cid", "did"],
 				season: g.get("season"),
 				active: true,
-			},
-			"noCopyCache",
-		);
+			});
 
-		let canRegenerateSchedule = g.get("phase") === PHASE.REGULAR_SEASON;
-		if (canRegenerateSchedule) {
-			const teams = await idb.getCopies.teamsPlus(
-				{
-					attrs: ["tid"],
+			let canRegenerateSchedule = g.get("phase") === PHASE.REGULAR_SEASON;
+			if (canRegenerateSchedule) {
+				const teams = await team.getFormattedAll({
 					stats: ["gp"],
 					season: g.get("season"),
-				},
-				"noCopyCache",
-			);
+				});
 
-			for (const t of teams) {
-				if (t.stats.gp !== 0) {
-					canRegenerateSchedule = false;
-					break;
+				for (const t of teams) {
+					if (t.stats.gp !== 0) {
+						canRegenerateSchedule = false;
+						break;
+					}
 				}
 			}
+
+			const games = await idb.cache.games.getAll();
+			const allStars = await idb.cache.allStars.get(g.get("season"));
+			const allStarGameAlreadyHappened = !!allStars;
+
+			const maxDayAlreadyPlayed = maxBy(games, "day")?.day ?? 0;
+
+			const schedule = formatScheduleForEditor(scheduleRaw, teams, games);
+
+			if (schedule.length === 0) {
+				schedule.push({
+					type: "placeholder",
+					day: maxDayAlreadyPlayed + 1,
+				});
+			}
+
+			return {
+				allStarGame: g.get("allStarGame"),
+				allStarGameAlreadyHappened,
+				canRegenerateSchedule,
+				maxDayAlreadyPlayed,
+				schedule,
+				teams: orderBy(teams, [(t) => t.seasonAttrs.abbrev]),
+				tradeDeadline: g.get("tradeDeadline"),
+			};
 		}
-
-		const games = await idb.cache.games.getAll();
-		const allStars = await idb.cache.allStars.get(g.get("season"));
-		const allStarGameAlreadyHappened = !!allStars;
-
-		const maxDayAlreadyPlayed = maxBy(games, "day")?.day ?? 0;
-
-		const schedule = formatScheduleForEditor(scheduleRaw, teams, games);
-
-		if (schedule.length === 0) {
-			schedule.push({
-				type: "placeholder",
-				day: maxDayAlreadyPlayed + 1,
-			});
-		}
-
-		return {
-			allStarGame: g.get("allStarGame"),
-			allStarGameAlreadyHappened,
-			canRegenerateSchedule,
-			maxDayAlreadyPlayed,
-			schedule,
-			teams: orderBy(teams, [(t) => t.seasonAttrs.abbrev]),
-			tradeDeadline: g.get("tradeDeadline"),
-		};
-	}
-};
-
-export default updateScheduleEditor;
+	},
+});

@@ -6,7 +6,7 @@ import {
 } from "react";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { helpers } from "../util/helpers.ts";
-import { showNotification } from "../util/showNotification.ts";
+import { useAction } from "../util/useAction.ts";
 import { toWorker } from "../util/toWorker.ts";
 import type { View, ExpansionDraftSetupTeam } from "../../common/types.ts";
 import {
@@ -15,16 +15,18 @@ import {
 	DEFAULT_TEAM_COLORS,
 	PHASE,
 } from "../../common/constants.ts";
-import TeamForm from "./ManageTeams/TeamForm.tsx";
+import TeamForm, { getNumTeamsByDid } from "./ManageTeams/TeamForm.tsx";
 import { getGodModeWarnings } from "./NewLeague/UpsertTeamModal.tsx";
 import { TeamsSplitNorthAmericaWorld } from "../components/TeamsSplitNorthAmericaWorld.tsx";
 import { last } from "../../common/utils.ts";
 import { useLocal } from "../util/local.ts";
+import { setTeamFormValue } from "./ManageTeams/teamFormValues.ts";
 
 // Hacky, but it's in a <option> so what can you do
 const BLANK_TEAM_ABBREV = "_BLANK_TEAM_ABBREV_";
 
 const ExpansionDraft = ({
+	activeTeamDids,
 	builtInTeams,
 	confs,
 	defaultNumProtectedPlayers,
@@ -56,7 +58,7 @@ const ExpansionDraft = ({
 		takeControl: false,
 	};
 
-	const [saving, setSaving] = useState(false);
+	const { busy: saving, run } = useAction();
 	const [teams, setTeams2] = useState<ExpansionDraftSetupTeam[]>(initialTeams);
 	const [numProtectedPlayers, setNumProtectedPlayers2] = useState(
 		initialNumProtectedPlayers,
@@ -64,22 +66,27 @@ const ExpansionDraft = ({
 	const [numPerTeam, setNumPerTeam2] = useState(initialNumPerTeam);
 	const [addTeamAbbrev, setAddTeamAbbrev] = useState(BLANK_TEAM_ABBREV);
 
+	const numTeamsByDid = getNumTeamsByDid([
+		...activeTeamDids,
+		...teams.map((t) => Number.parseInt(t.did)),
+	]);
+
 	const setNumProtectedPlayers = async (newNum: string) => {
 		setNumProtectedPlayers2(newNum);
-		setSaving(true);
-		await toWorker("main", "updateExpansionDraftSetup", {
-			numProtectedPlayers: newNum,
-		});
-		setSaving(false);
+		await run(() =>
+			toWorker("main", "updateExpansionDraftSetup", {
+				numProtectedPlayers: newNum,
+			}),
+		);
 	};
 
 	const setNumPerTeam = async (newNum: string) => {
 		setNumPerTeam2(newNum);
-		setSaving(true);
-		await toWorker("main", "updateExpansionDraftSetup", {
-			numPerTeam: newNum,
-		});
-		setSaving(false);
+		await run(() =>
+			toWorker("main", "updateExpansionDraftSetup", {
+				numPerTeam: newNum,
+			}),
+		);
 	};
 
 	const setTeams = async (newTeams: ExpansionDraftSetupTeam[]) => {
@@ -96,13 +103,13 @@ const ExpansionDraft = ({
 		setTeams2(newTeams);
 		setNumProtectedPlayers2(newNumProtectedPlayers);
 		setNumPerTeam2(newNumPerTeam);
-		setSaving(true);
-		await toWorker("main", "updateExpansionDraftSetup", {
-			numProtectedPlayers: newNumProtectedPlayers,
-			numPerTeam: newNumPerTeam,
-			teams: newTeams,
-		});
-		setSaving(false);
+		await run(() =>
+			toWorker("main", "updateExpansionDraftSetup", {
+				numProtectedPlayers: newNumProtectedPlayers,
+				numPerTeam: newNumPerTeam,
+				teams: newTeams,
+			}),
+		);
 	};
 
 	useTitleBar({ title: "Expansion Draft" });
@@ -124,21 +131,8 @@ const ExpansionDraft = ({
 		async (field: string, event: { target: { value: string } }) => {
 			const value = event.target.value;
 
-			const t: any = {
-				...teams[i],
-			};
-
-			if (field.startsWith("colors")) {
-				const ind = Number.parseInt(field.replace("colors", ""));
-				if (ind >= 0 && ind <= 2) {
-					t.colors[ind] = value;
-				}
-			} else {
-				t[field] = value;
-			}
-
 			const newTeams = [...teams];
-			newTeams[i] = t;
+			newTeams[i] = setTeamFormValue(teams[i]!, field, value);
 			await setTeams(newTeams);
 		};
 
@@ -167,21 +161,20 @@ const ExpansionDraft = ({
 			return;
 		}
 
-		setSaving(true);
+		await run(
+			async () => {
+				const errors = await toWorker(
+					"main",
+					"advanceToPlayerProtection",
+					undefined,
+				);
 
-		const errors = await toWorker(
-			"main",
-			"advanceToPlayerProtection",
-			undefined,
+				if (errors) {
+					throw new Error(`- ${errors.join("<br>- ")}`);
+				}
+			},
+			{ keepProcessingOnSuccess: true },
 		);
-
-		if (errors) {
-			showNotification({
-				type: "error",
-				text: `- ${errors.join("<br>- ")}`,
-			});
-			setSaving(false);
-		}
 	};
 
 	const handleTakeControl =
@@ -246,6 +239,7 @@ const ExpansionDraft = ({
 							? []
 							: getGodModeWarnings({ t, godModeLimits });
 						if (godModeWarnings.length > 0) {
+							// eslint-disable-next-line react-hooks/immutability -- https://github.com/react/react/issues/31569
 							godModeWarning = true;
 						}
 
@@ -272,6 +266,7 @@ const ExpansionDraft = ({
 												divs={divs}
 												handleInputChange={handleInputChange(i)}
 												hideStatus
+												numTeamsByDid={numTeamsByDid}
 												t={t}
 											/>
 										</div>
@@ -309,7 +304,7 @@ const ExpansionDraft = ({
 											<div className="alert alert-danger mb-0 mt-3">
 												You cannot set {godModeWarnings.join(" or ")} unless you
 												enable{" "}
-												<a href={helpers.leagueUrl(["godMode"])}>God Mode</a>.
+												<a href={helpers.leagueUrl(["god_mode"])}>God Mode</a>.
 											</div>
 										) : null}
 									</div>

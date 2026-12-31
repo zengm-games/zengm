@@ -1,23 +1,42 @@
-import { useState } from "react";
-import type { PlayerAward, View } from "../../../common/types.ts";
+import { useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import useLocalStorageState from "use-local-storage-state";
+import type {
+	PlayerAward,
+	PlayerStatAttr,
+	PlayerStatsTables,
+	View,
+} from "../../../common/types.ts";
 import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
-import { isSport } from "../../../common/sportFunctions.ts";
-import { highlightLeaderText, MaybeBold, SeasonLink } from "./common.tsx";
-import { formatStatGameHigh } from "../PlayerStats.tsx";
-import { SeasonIcons } from "../../components/SeasonIcons.tsx";
+import {
+	highlightLeaderText,
+	SeasonLink,
+	wrappedMaybeBold,
+} from "./common.tsx";
+import { wrappedStatGameHigh } from "../PlayerStats.tsx";
+import {
+	SeasonIcons,
+	seasonWithIconsCol,
+} from "../../components/SeasonIcons.tsx";
 import HideableSection from "../../components/HideableSection.tsx";
 import { DataTable } from "../../components/DataTable/index.tsx";
-import clsx from "clsx";
+import clsx, { type ClassValue } from "clsx";
 import { useRangeFooter } from "./useRangeFooter.ts";
 import type { FooterRow } from "../../components/DataTable/Footer.tsx";
 import { wrappedTeamAbbrevLink } from "../../components/TeamAbbrevLink.tsx";
 import type { SuperCol } from "../../components/DataTable/index.tsx";
 import { wrappedSeasonAwards } from "./SeasonAwards.tsx";
+import { hasNonZeroStat } from "../../../common/statValue.ts";
+import { useLocal } from "../../util/local.ts";
+import CollapseArrow from "../../components/CollapseArrow.tsx";
 
 const hasStats = (
-	careerStats: View<"player">["player"]["careerStats"],
-	onlyShowIf: string[] | undefined,
+	careerStats: View<"player">["player"][
+		| "careerStats"
+		| "careerStatsPlayoffs"
+		| "careerStatsCombined"],
+	onlyShowIf: PlayerStatAttr[] | undefined,
 ) => {
 	// For careerStatPlayoffs gp is undefined if there are no stats rows, ugh
 	if (careerStats.gp === 0 || careerStats.gp === undefined) {
@@ -26,11 +45,7 @@ const hasStats = (
 
 	if (onlyShowIf !== undefined) {
 		for (const stat of onlyShowIf) {
-			if (
-				careerStats[stat]! > 0 ||
-				(Array.isArray(careerStats[stat]) &&
-					(careerStats[stat] as any).length > 0)
-			) {
+			if (hasNonZeroStat(careerStats[stat])) {
 				return true;
 			}
 		}
@@ -41,8 +56,41 @@ const hasStats = (
 	return true;
 };
 
+// Shows or hides the footer rows after the career totals, which is a single setting for all stats tables. The button covers its whole cell, which needs the stretched-link-cell class.
+const ExtraRowsToggle = ({
+	label,
+	open,
+	setOpen,
+}: {
+	label: ReactNode;
+	open: boolean;
+	setOpen: (open: boolean) => void;
+}) => (
+	<div className="d-flex align-items-center justify-content-between gap-2">
+		{label}
+		<button
+			aria-expanded={open}
+			className="btn btn-link p-0 border-0 text-reset stretched-link"
+			onClick={(event) => {
+				// This also changes the tables above this one, which would move the button, so scroll to keep it in the same place on screen. This is just needed for the case where two tables are visible on the screen, otherwise browsers handle it fine if there's only one visible.
+				const button = event.currentTarget;
+				const prevTop = button.getBoundingClientRect().top;
+				flushSync(() => {
+					setOpen(!open);
+				});
+				window.scrollBy(0, button.getBoundingClientRect().top - prevTop);
+			}}
+			title={open ? "Hide more career totals" : "Show more career totals"}
+			type="button"
+		>
+			<CollapseArrow closedDirection="left" open={open} />
+		</button>
+	</div>
+);
+
 export const StatsTable = ({
 	awardsBySeason,
+	careerStatsScaled,
 	name,
 	onlyShowIf,
 	p,
@@ -51,13 +99,25 @@ export const StatsTable = ({
 	leaders,
 }: {
 	awardsBySeason: Map<number, PlayerAward[]>;
+	careerStatsScaled:
+		| View<"player">["player"]["careerStatsScaled"][string]
+		| undefined;
 	name: string;
-	onlyShowIf?: string[];
+	onlyShowIf?: PlayerStatAttr[];
 	p: View<"player">["player"];
-	stats: string[];
+	stats: PlayerStatsTables[string]["stats"];
 	superCols?: SuperCol[];
 	leaders: View<"player">["leaders"];
 }) => {
+	const { numGames } = useLocal(["numGames"]);
+
+	const [showExtraRows, setShowExtraRows] = useLocalStorageState(
+		"show-player-stats-extra-footer-rows",
+		{
+			defaultValue: true,
+		},
+	);
+
 	const hasRegularSeasonStats = hasStats(p.careerStats, onlyShowIf);
 	const hasPlayoffStats = hasStats(p.careerStatsPlayoffs, onlyShowIf);
 
@@ -74,13 +134,20 @@ export const StatsTable = ({
 		setPlayoffs(true);
 	}
 
-	const playerStats = p.stats.filter((ps) => ps.playoffs === playoffs);
+	let playerStats = p.stats.filter((ps) => ps.playoffs === playoffs);
 
 	const rangeFooter = useRangeFooter(p.pid, playerStats);
 
 	if (!hasRegularSeasonStats && !hasPlayoffStats) {
 		return null;
 	}
+
+	const seasonType =
+		playoffs === "combined"
+			? "combined"
+			: playoffs === true
+				? "playoffs"
+				: "regularSeason";
 
 	const careerStats =
 		playoffs === "combined"
@@ -89,17 +156,20 @@ export const StatsTable = ({
 				? p.careerStatsPlayoffs
 				: p.careerStats;
 
-	const cols = getCols([
-		"Year",
-		"Team",
-		"Age",
-		...stats.map((stat) =>
-			stat === "pos"
-				? "Pos"
-				: `stat:${stat.endsWith("Max") ? stat.replace("Max", "") : stat}`,
-		),
-		"Awards",
-	]);
+	const cols = getCols(
+		[
+			"Year",
+			"Team",
+			"Age",
+			...stats.map((stat) =>
+				stat === "pos"
+					? "Pos"
+					: `stat:${stat.endsWith("Max") ? stat.replace("Max", "") : stat}`,
+			),
+			"Awards",
+		],
+		{ Year: seasonWithIconsCol },
+	);
 
 	if (superCols) {
 		superCols = helpers.deepCopy(superCols);
@@ -110,24 +180,79 @@ export const StatsTable = ({
 		}
 	}
 
-	if (isSport("basketball") && name === "Shot Locations") {
+	if (__SPORT === "basketball" && name === "Shot Locations") {
 		cols.at(-3)!.title = "M";
 		cols.at(-2)!.title = "A";
 		cols.at(-1)!.title = "%";
 	}
 
+
+	const careerLabel = `${rangeFooter.state.seasons.length} ${helpers.plural("year", rangeFooter.state.seasons.length)}`;
+
+	// Label spanning the year, team, and age columns
+	const spanningLabel = (
+		label: ReactNode,
+		classNames?: ClassValue,
+	): FooterRow["data"] => [
+		{ value: label, classNames, colspan: 3 },
+		null,
+		null,
+	];
+
 	let footer: FooterRow[];
-	{
+		const getFooterRow = (
+			label: FooterRow["data"],
+			row: Record<string, unknown>,
+		): FooterRow => ({
+			data: [
+				...label,
+				...stats.map((stat) => wrappedStatGameHigh(row, stat)),
+				null,
+			],
+		});
+
+		// Rows after the career totals, which can be hidden
+		const extraRows: FooterRow[] = [];
+
+		if (careerStatsScaled) {
+			extraRows.push(
+				getFooterRow(
+					spanningLabel(`${numGames} game avg`),
+					careerStatsScaled[seasonType],
+				),
+			);
+		}
+
+		// Totals for each team are redundant with the career totals if there is only one team
+		const careerStatsByTeam = p.careerStatsByTeam[seasonType];
+		if (careerStatsByTeam.length > 1) {
+			for (const team of careerStatsByTeam) {
+				extraRows.push(
+					getFooterRow(
+						spanningLabel(
+							`${team.abbrev} (${team.numSeasons} ${helpers.plural("year", team.numSeasons)})`,
+						),
+						team.stats,
+					),
+				);
+			}
+		}
+
 		footer = [
-			{
-				data: [
-					"Career",
-					null,
-					null,
-					...stats.map((stat) => formatStatGameHigh(careerStats, stat)),
-					null,
-				],
-			},
+			getFooterRow(
+				extraRows.length > 0
+					? spanningLabel(
+							<ExtraRowsToggle
+								label={careerLabel}
+								open={showExtraRows}
+								setOpen={setShowExtraRows}
+							/>,
+							"stretched-link-cell",
+						)
+					: spanningLabel(careerLabel),
+				careerStats,
+			),
+			...(showExtraRows ? extraRows : []),
 		];
 
 		const rangeFooterState = rangeFooter.state;
@@ -191,7 +316,7 @@ export const StatsTable = ({
 							: rangeFooterState.p.careerStats;
 
 				rangeStatsValues.push(
-					...stats.map((stat) => formatStatGameHigh(rangeStats, stat)),
+					...stats.map((stat) => wrappedStatGameHigh(rangeStats, stat)),
 				);
 			}
 
@@ -203,28 +328,18 @@ export const StatsTable = ({
 				data: rangeStatsValues,
 			});
 		}
-	}
-
-	const leadersType =
-		playoffs === "combined"
-			? "combined"
-			: playoffs === true
-				? "playoffs"
-				: "regularSeason";
 
 	let hasLeader = false;
-	if (leadersType) {
-		LEADERS_LOOP: for (const row of Object.values(leaders)) {
-			if (row?.attrs.has("age")) {
-				hasLeader = true;
-				break;
-			}
+	LEADERS_LOOP: for (const row of Object.values(leaders)) {
+		if (row?.attrs.has("age")) {
+			hasLeader = true;
+			break;
+		}
 
-			for (const stat of stats) {
-				if (row?.[leadersType].has(stat)) {
-					hasLeader = true;
-					break LEADERS_LOOP;
-				}
+		for (const stat of stats) {
+			if (row?.[seasonType].has(stat)) {
+				hasLeader = true;
+				break LEADERS_LOOP;
 			}
 		}
 	}
@@ -287,20 +402,19 @@ export const StatsTable = ({
 					season: ps.season,
 					tid: ps.tid,
 				}),
-				<MaybeBold bold={leaders[ps.season]?.attrs.has("age")}>
-					{ps.age}
-				</MaybeBold>,
-				...stats.map((stat) => (
-					<MaybeBold
-						bold={!ps.hasTot && leaders[ps.season]?.[leadersType].has(stat)}
-					>
-						{formatStatGameHigh(ps, stat)}
-					</MaybeBold>
-				)),
-				wrappedSeasonAwards({
-					awards: awardsBySeason.get(ps.season),
-					season: ps.season,
-				}),
+				wrappedMaybeBold(leaders[ps.season]?.attrs.has("age"), ps.age),
+				...stats.map((stat) =>
+					wrappedMaybeBold(
+						!ps.hasTot && leaders[ps.season]?.[seasonType].has(stat),
+						wrappedStatGameHigh(ps, stat),
+					),
+				),
+				ps.hasTot
+					? undefined
+					: wrappedSeasonAwards({
+							awards: awardsBySeason.get(ps.season),
+							season: ps.season,
+						}),
 			],
 			classNames: className,
 		});
@@ -317,10 +431,10 @@ export const StatsTable = ({
 			<DataTable
 				classNameWrapper={showSelectSeasonRangeButton ? "mb-2" : "mb-3"}
 				cols={cols}
+				controls="menu"
 				defaultSort={[0, "asc"]}
 				defaultStickyCols={2}
 				footer={footer}
-				hideAllControls
 				name={`Player:${name}`}
 				rows={rows}
 				superCols={superCols}

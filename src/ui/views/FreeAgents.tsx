@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { PHASE, PHASE_TEXT } from "../../common/constants.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
@@ -21,12 +22,14 @@ import {
 	type DataTableRow,
 } from "../components/DataTable/index.tsx";
 import { NegotiateButtons } from "../components/NegotiateButtons.tsx";
-import { RosterComposition } from "../components/RosterComposition.tsx";
+import { InlineRosterComposition } from "../components/InlineRosterComposition.tsx";
 import { RosterSalarySummary } from "../components/RosterSalarySummary.tsx";
 import {
 	NegotiationModal,
-	useNegotiaionModal,
+	useNegotiationModal,
 } from "../components/NegotiationModal.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
+import { canSignFreeAgentsInPhase } from "../../common/transactionPhases.ts";
 
 const useSeasonsFreeAgents = () => {
 	const { phase, season, startingSeason } = useLocal([
@@ -45,22 +48,22 @@ const useSeasonsFreeAgents = () => {
 		minFreeAgencySeason,
 		maxFreeAgencySeason + 1,
 	).map((freeAgencySeason) => {
-		let value;
+		let label;
 		if (freeAgencySeason >= -10 && freeAgencySeason < 10) {
-			value = `${freeAgencySeason}-${freeAgencySeason + 1}`;
+			label = `${freeAgencySeason}-${freeAgencySeason + 1}`;
 		} else {
-			value = `${freeAgencySeason}-${String((freeAgencySeason + 1) % 100).padStart(2)}`;
+			label = `${freeAgencySeason}-${String((freeAgencySeason + 1) % 100).padStart(2, "0")}`;
 		}
 
 		return {
 			key: freeAgencySeason,
-			value,
+			label,
 		};
 	});
 
 	options.push({
 		key: "current",
-		value: "Current",
+		label: "Current",
 	});
 
 	options.reverse();
@@ -86,6 +89,8 @@ const signedFreeAgentWrapped = (
 		rosterSeason = freeAgencySeason + 1;
 	}
 
+	const text = `${freeAgentTransaction.abbrev}, ${PHASE_TEXT[freeAgentTransaction.phase]}`;
+
 	return {
 		value: (
 			<>
@@ -101,7 +106,8 @@ const signedFreeAgentWrapped = (
 				, {PHASE_TEXT[freeAgentTransaction.phase]}
 			</>
 		),
-		searchValue: `${freeAgentTransaction.abbrev}, ${PHASE_TEXT[freeAgentTransaction.phase]}`,
+		searchValue: text,
+		sortValue: text,
 	};
 };
 
@@ -121,10 +127,23 @@ const FreeAgents = ({
 
 	useTitleBar({
 		title: "Free Agents",
-		dropdownView: "free_agents",
-		dropdownFields: { typeFreeAgents: type, seasonsFreeAgents: season },
-		dropdownCustomOptions: {
-			seasonsFreeAgents,
+		dropdown: {
+			fields: [
+				{
+					key: "type",
+					label: "Free agent status",
+					options: dropdownOptions.typeFreeAgents,
+					value: type,
+				},
+				{
+					key: "season",
+					label: "Season",
+					options: seasonsFreeAgents,
+					value: season,
+					buttons: "reverse",
+				},
+			],
+			view: "freeAgents",
 		},
 	});
 
@@ -147,14 +166,9 @@ const FreeAgents = ({
 	const [dataTableHandle, setDataTableHandle] =
 		useState<DataTableHandle | null>(null);
 
-	const negotiationModal = useNegotiaionModal();
+	const negotiationModal = useNegotiationModal();
 
-	if (
-		((phase > PHASE.AFTER_TRADE_DEADLINE && phase <= PHASE.RESIGN_PLAYERS) ||
-			phase === PHASE.FANTASY_DRAFT ||
-			phase === PHASE.EXPANSION_DRAFT) &&
-		season === "current"
-	) {
+	if (!canSignFreeAgentsInPhase(phase) && season === "current") {
 		return (
 			<div>
 				<MoreLinks type="freeAgents" page="free_agents" />
@@ -174,6 +188,7 @@ const FreeAgents = ({
 		"Age",
 		"Ovr",
 		"Pot",
+		"Prev Team",
 		...stats.map((stat) => `stat:${stat}`),
 		"Mood",
 		askingForText,
@@ -188,7 +203,7 @@ const FreeAgents = ({
 
 	const showShowPlayersAffordButton = salaryCapType !== "none";
 
-	// These are used in showAffordablePlayersFilterApplied calculation every render, and then also in toggleShowAfforablePlayers when that is called
+	// These are used in showAffordablePlayersFilterApplied calculation every render, and then also in toggleShowAffordablePlayers when that is called
 	let askingForIndex = -1;
 	let askingForFilter = "";
 
@@ -209,7 +224,7 @@ const FreeAgents = ({
 		}
 	}
 
-	const toggleShowAfforablePlayers = () => {
+	const toggleShowAffordablePlayers = () => {
 		if (dataTableHandle) {
 			const enableFilters = dataTableHandle.getEnableFilters();
 
@@ -239,7 +254,7 @@ const FreeAgents = ({
 		freeAgencySeason +
 		(season === "current" && phase < PHASE.FREE_AGENCY ? 1 : 0);
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		return {
 			key: p.pid,
 			metadata: {
@@ -264,6 +279,13 @@ const FreeAgents = ({
 				p.age,
 				!challengeNoRatings ? p.ratings.ovr : null,
 				!challengeNoRatings ? p.ratings.pot : null,
+				p.prevTeam
+					? wrappedTeamAbbrevLink({
+							tid: p.prevTeam.tid,
+							abbrev: p.prevTeam.abbrev,
+							season: p.prevTeam.season,
+						})
+					: "None",
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
 				p.freeAgentType === "available"
 					? wrappedMood({
@@ -296,6 +318,7 @@ const FreeAgents = ({
 								searchValue: p.mood.user.willing
 									? "Negotiate Sign"
 									: "Refuses!",
+								sortValue: p.mood.user.willing ? "Negotiate Sign" : "Refuses!",
 							}
 					: signedFreeAgentWrapped(
 							p.freeAgentTransaction,
@@ -309,29 +332,29 @@ const FreeAgents = ({
 
 	return (
 		<>
-			{season === "current" ? (
-				<RosterComposition className="float-end mb-3" players={userPlayers} />
-			) : null}
 			<MoreLinks type="freeAgents" page="free_agents" />
 			{season === "current" ? (
-				<>
-					<RosterSalarySummary
-						capSpace={capSpace}
-						numRosterSpots={numRosterSpots}
-						payroll={payroll}
-					/>
+				<div className="d-flex gap-5">
+					<div>
+						<RosterSalarySummary
+							capSpace={capSpace}
+							numRosterSpots={numRosterSpots}
+							payroll={payroll}
+						/>
 
-					{showShowPlayersAffordButton ? (
-						<button
-							className="btn btn-secondary mb-3"
-							onClick={toggleShowAfforablePlayers}
-						>
-							{showAffordablePlayersFilterApplied
-								? "Show players with any asking price"
-								: "Show players you can afford now"}
-						</button>
-					) : null}
-				</>
+						{showShowPlayersAffordButton ? (
+							<button
+								className="btn btn-secondary mb-3"
+								onClick={toggleShowAffordablePlayers}
+							>
+								{showAffordablePlayersFilterApplied
+									? "Show players with any asking price"
+									: "Show players you can afford now"}
+							</button>
+						) : null}
+					</div>
+					<InlineRosterComposition players={userPlayers} userTeam />
+				</div>
 			) : null}
 
 			{gameSimInProgress && !spectator ? (

@@ -1,10 +1,10 @@
 import { draft, player } from "../index.ts";
-import { PLAYER } from "../../../common/constants.ts";
+import type { FaceConfig } from "facesjs";
 import type {
 	PlayerWithoutKey,
 	RealPlayerPhotos,
 } from "../../../common/types.ts";
-import { g } from "../../util/index.ts";
+import { g, helpers } from "../../util/index.ts";
 import type { PreProcessParams } from "./createStream.ts";
 
 export const applyRealPlayerPhotos = (
@@ -13,6 +13,7 @@ export const applyRealPlayerPhotos = (
 		draft: {
 			year: number;
 		};
+		face?: FaceConfig;
 	} & (
 			| {
 					name?: string;
@@ -30,24 +31,24 @@ export const applyRealPlayerPhotos = (
 		// Do this before augment so it doesn't need to create a face
 		// p.imgURL check means creating a league with specified images does not get overwritten
 		if (p.srID && (!p.imgURL || p.imgURL === "/img/blank-face.png")) {
-			const realPlayerPhoto = realPlayerPhotos[p.srID];
-			if (realPlayerPhoto !== undefined) {
-				p.imgURL = realPlayerPhoto;
-			} else {
+			let realPlayerPhoto = realPlayerPhotos[p.srID];
+			if (realPlayerPhoto === undefined) {
 				const name = (p.name ?? `${p.firstName} ${p.lastName}`)
 					.replaceAll(" ", "_")
 					.toLowerCase();
 
 				// Keep in sync with bbgm-rosters
-				const key = `dp_${p.draft.year}_${name}`;
-				if (realPlayerPhotos[key] !== undefined) {
-					p.imgURL = realPlayerPhotos[key];
-				} else {
-					const key = `dp_${name}`;
-					if (realPlayerPhotos[key] !== undefined) {
-						p.imgURL = realPlayerPhotos[key];
-					}
-				}
+				realPlayerPhoto =
+					realPlayerPhotos[`dp_${p.draft.year}_${name}`] ??
+					realPlayerPhotos[`dp_${name}`];
+			}
+
+			if (typeof realPlayerPhoto === "string") {
+				p.imgURL = realPlayerPhoto;
+			} else if (realPlayerPhoto !== undefined) {
+				// Empty imgURL so the face is displayed rather than the blank face image
+				p.imgURL = "";
+				p.face = helpers.deepCopy(realPlayerPhoto);
 			}
 		}
 	}
@@ -79,15 +80,16 @@ const processPlayerNewLeague = async ({
 		scoutingLevel,
 		version,
 	);
-	if (!p.contract) {
-		p2.contract.temp = true;
-		if (!p.salaries) {
-			p2.salaries = [];
-		}
+
+	// No current contract or contract demand in the file, so augmentPartialPlayer gave him a placeholder contract demand (see repairContracts), which needs to be normalized. Then for players on a team, that will become their contract. Past contracts don't matter, like for a real player with no contract data for this season.
+	const noContractInfo =
+		!p.contract && !p.contractDemand && p2.contractDemand !== undefined;
+	if (noContractInfo && p2.contractDemand) {
+		p2.contractDemand.temp = true;
 	}
 
 	// Impute rookie contract status if there is no contract for this player, or if the entire league file has no rookie contracts. Don't check draftPickAutoContract here because we want all rookie contracts to be labeled as such, not just rookie scale contracts.
-	if (p2.tid >= 0 && (!p.contract || !hasRookieContracts)) {
+	if (p2.tid >= 0 && (noContractInfo || !hasRookieContracts)) {
 		const rookieContractLength = draft.getRookieContractLength(p2.draft.round);
 		const rookieContractExp = p2.draft.year + rookieContractLength;
 
@@ -97,7 +99,8 @@ const processPlayerNewLeague = async ({
 	}
 
 	if (p2.tid >= 0 && !activeTids.includes(p2.tid)) {
-		p2.tid = PLAYER.FREE_AGENT;
+		// His team was removed from the league
+		player.addToFreeAgents(p2, {}, undefined);
 	}
 
 	if (noStartingInjuries && p.injury) {

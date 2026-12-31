@@ -3,6 +3,7 @@ import teamInfos from "./teamInfos.ts";
 // export for bbgm-rosters
 export const noSmallLogo = new Set(["LAE", "VAN"]);
 
+// Old abbrevs that are now a different abbrev in teamInfos
 export const abbrevRewrites: Record<string, string> = {
 	LAC: "LAE",
 	LAL: "LA",

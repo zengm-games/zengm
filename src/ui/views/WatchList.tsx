@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import { Dropdown } from "react-bootstrap";
 import { PHASE, PLAYER } from "../../common/constants.ts";
 import useTitleBar from "../hooks/useTitleBar.tsx";
@@ -6,6 +6,7 @@ import { helpers } from "../util/helpers.ts";
 import { toWorker } from "../util/toWorker.ts";
 import { getCols } from "../../common/getCols.ts";
 import { useLocal } from "../util/local.ts";
+import { useAction } from "../util/useAction.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { Phase, View } from "../../common/types.ts";
@@ -15,6 +16,7 @@ import {
 	wrappedContractExp,
 } from "../components/contract.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { Flag, WatchBlock } from "../components/WatchBlock.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import Note from "./Player/Note.tsx";
@@ -27,7 +29,7 @@ const ClearButton = ({
 	processing,
 }: {
 	onClick: (type: "all" | number) => void;
-	players: any[];
+	players: View<"watchList">["players"];
 	processing: boolean;
 }) => {
 	const { numWatchColors } = useLocal(["numWatchColors"]);
@@ -125,7 +127,7 @@ export const getWatchListColsAndRows = ({
 		},
 	);
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		let contract;
 		let exp = null;
 		if (p.tid === PLAYER.RETIRED) {
@@ -170,9 +172,7 @@ export const getWatchListColsAndRows = ({
 				}),
 				p.ratings.pos,
 				wrappedAgeAtDeath(p.age, p.ageAtDeath),
-				<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`])}>
-					{p.abbrev}
-				</a>,
+				wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev }),
 				showRatings ? p.ratings.ovr : null,
 				showRatings ? p.ratings.pot : null,
 				contract,
@@ -219,14 +219,26 @@ const WatchList = ({
 	statType,
 	stats,
 }: View<"watchList">) => {
-	const [clearing, setClearing] = useState(false);
+	const { busy: clearing, run } = useAction();
 
 	useTitleBar({
 		title: "Watch List",
-		dropdownView: "watch_list",
-		dropdownFields: {
-			statTypes: statType,
-			playoffsCombined: playoffs,
+		dropdown: {
+			fields: [
+				{
+					key: "statType",
+					label: "Stat type",
+					options: dropdownOptions.statTypesStrict,
+					value: statType,
+				},
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffsCombined,
+					value: playoffs,
+				},
+			],
+			view: "watchList",
 		},
 	});
 
@@ -284,13 +296,13 @@ const WatchList = ({
 			<ClearButton
 				players={players}
 				onClick={async (type) => {
-					setClearing(true);
-					const undoKey = await toWorker("main", "clearWatchList", type);
-					setClearing(false);
+					await run(async () => {
+						const undoKey = await toWorker("main", "clearWatchList", type);
 
-					showUndoNotification({
-						undoKey,
-						title: `Cleared watch list${type === "all" ? "" : ` ${type}`}`,
+						showUndoNotification({
+							undoKey,
+							title: `Cleared watch list${type === "all" ? "" : ` ${type}`}`,
+						});
 					});
 				}}
 				processing={clearing}

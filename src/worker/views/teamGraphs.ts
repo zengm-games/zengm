@@ -4,19 +4,60 @@ import {
 	RATINGS,
 	TEAM_STATS_TABLES,
 } from "../../common/constants.ts";
-import { idb } from "../db/index.ts";
-import { g, helpers } from "../util/index.ts";
-import type {
-	TeamFiltered,
-	TeamSeasonAttr,
-	TeamStatAttr,
-	UpdateEvents,
-	ViewInput,
-} from "../../common/types.ts";
-import { season } from "../core/index.ts";
+import { g, helpers, toUI } from "../util/index.ts";
+import type { TeamFiltered, TeamSeasonAttr } from "../../common/types.ts";
+import { defineView, type ViewArgs } from "../util/defineView.ts";
+import type { TeamStatAttr } from "../../common/types.ts";
+import { season, team } from "../core/index.ts";
 import { addPowerRankingsStuffToTeams } from "./powerRankings.ts";
-import { isSport } from "../../common/sportFunctions.ts";
 import { choice } from "../../common/random.ts";
+import type { RouteParams } from "../../ui/router/types.ts";
+import { validatePlayoffs, validateSeason } from "../util/processInputs.ts";
+
+const processInputs = (params: RouteParams<"teamGraphs">) => {
+	const seasonX = validateSeason(params.seasonX);
+	const seasonY = validateSeason(params.seasonY);
+
+	return {
+		seasonX,
+		seasonY,
+		playoffsX: validatePlayoffs(params.playoffsX),
+		playoffsY: validatePlayoffs(params.playoffsY),
+
+		// True if opened with no parameters in the URL, in which case the remembered parameters are used, if there are any
+		isBareUrl: params.statTypeX === undefined,
+
+		// Defaults to random stat if undefined
+		statTypeX: params.statTypeX,
+		statTypeY: params.statTypeY,
+		statX: params.statX,
+		statY: params.statY,
+	};
+};
+
+// If the page was opened with no parameters in the URL, use the ones remembered by the UI, except for the season
+const withRememberedInputs = async (
+	inputs: ReturnType<typeof processInputs>,
+) => {
+	if (!inputs.isBareUrl) {
+		return inputs;
+	}
+
+	const remembered = await toUI("getRememberedGraphParams", ["teamGraphs"]);
+	if (!remembered) {
+		return inputs;
+	}
+
+	return {
+		...inputs,
+		statTypeX: remembered.statTypeX,
+		statTypeY: remembered.statTypeY,
+		statX: remembered.statX,
+		statY: remembered.statY,
+		playoffsX: validatePlayoffs(remembered.playoffsX),
+		playoffsY: validatePlayoffs(remembered.playoffsY),
+	};
+};
 
 export const statTypes = [
 	"standings",
@@ -104,7 +145,7 @@ export const getStats = (statTypePlus: string, seasons: [number, number]) => {
 			stats.push("ovr", "ovrCurrent");
 		}
 
-		if (isSport("basketball")) {
+		if (__SPORT === "basketball") {
 			for (const rating of RATINGS) {
 				stats.push(`rank_${rating}`, `rankCurrent_${rating}`);
 			}
@@ -138,7 +179,7 @@ export const getStats = (statTypePlus: string, seasons: [number, number]) => {
 		}
 
 		// Remove pos for fielding stats
-		if (isSport("baseball")) {
+		if (__SPORT === "baseball") {
 			return statsTable.stats.filter((stat) => stat !== "pos");
 		}
 
@@ -152,7 +193,7 @@ const getTeamStats = async (
 	playoffs: "playoffs" | "regularSeason",
 	seasons: [number, number],
 ) => {
-	// This is the value form the form/URL (or a random one), which confusingly is not the same as statType passed to playersPlus
+	// This is the value form the form/URL (or a random one), which confusingly is not the same as statType passed to player.formatAll
 	const statTypePlus =
 		statTypeInput !== undefined && statTypes.includes(statTypeInput)
 			? statTypeInput
@@ -189,17 +230,14 @@ const getTeamStats = async (
 	const teamsPlayoffs =
 		playoffs === "playoffs" && statTypePlus !== "powerRankings";
 
-	let teams = await idb.getCopies.teamsPlus(
-		{
-			attrs: ["tid", "playThroughInjuries", "abbrev"],
-			seasonAttrs,
-			stats: statKeys as TeamStatAttr[],
-			season,
-			playoffs: teamsPlayoffs,
-			regularSeason: !teamsPlayoffs,
-		},
-		"noCopyCache",
-	);
+	let teams = await team.getFormattedAll({
+		attrs: ["tid", "playThroughInjuries", "abbrev"],
+		seasonAttrs,
+		stats: statKeys as TeamStatAttr[],
+		season,
+		playoffs: teamsPlayoffs,
+		regularSeason: !teamsPlayoffs,
+	});
 
 	if (statTypePlus === "powerRankings") {
 		teams = await addPowerRankingsStuffToTeams(
@@ -211,7 +249,7 @@ const getTeamStats = async (
 
 	// HACKY! Sum up fielding stats, rather than by position
 	if (
-		isSport("baseball") &&
+		__SPORT === "baseball" &&
 		(statTypePlus === "fielding" || statTypePlus === "oppFielding")
 	) {
 		for (const t of teams) {
@@ -243,22 +281,19 @@ const getTeamStats = async (
 
 const updateTeams = async (
 	axis: "X" | "Y",
-	inputs: ViewInput<"teamGraphs">,
-	updateEvents: UpdateEvents,
-	state: any,
+	{ inputs, updateEvents, prevInputs }: ViewArgs<typeof processInputs>,
 ) => {
 	const season = `season${axis}` as const;
 	const statType = `statType${axis}` as const;
 	const playoffs = `playoffs${axis}` as const;
 	if (
-		updateEvents.includes("firstRun") ||
+		updateEvents.has("firstRun") ||
 		(inputs[season] === g.get("season") &&
-			(updateEvents.includes("gameSim") ||
-				updateEvents.includes("playerMovement"))) ||
+			(updateEvents.has("gameSim") || updateEvents.has("playerMovement"))) ||
 		// Purposely skip checking statX, statY - those are only used client side, they in the URL for usability
-		inputs[season] !== state[season] ||
-		inputs[statType] !== state[statType] ||
-		inputs[playoffs] !== state[playoffs]
+		inputs[season] !== prevInputs?.[season] ||
+		inputs[statType] !== prevInputs?.[statType] ||
+		inputs[playoffs] !== prevInputs?.[playoffs]
 	) {
 		const statForAxis = await getTeamStats(
 			inputs[statType],
@@ -294,12 +329,14 @@ type Team = TeamFiltered<
 >;
 
 const updateClientSide = (
-	inputs: ViewInput<"teamGraphs">,
-	state: any,
+	{ inputs, prevInputs }: ViewArgs<typeof processInputs>,
 	x: Awaited<ReturnType<typeof updateTeams>>,
 	y: Awaited<ReturnType<typeof updateTeams>>,
 ) => {
-	if (inputs.statX !== state.statX || inputs.statY !== state.statY) {
+	if (
+		inputs.statX !== prevInputs?.statX ||
+		inputs.statY !== prevInputs?.statY
+	) {
 		// Check x and y for statX and statY in case they were already specified there, such as randomly selecting from statForAxis
 		return {
 			statX: x?.statX ?? inputs.statX,
@@ -322,13 +359,14 @@ const updateClientSide = (
 	}
 };
 
-export default async (
-	inputs: ViewInput<"teamGraphs">,
-	updateEvents: UpdateEvents,
-	state: any,
-) => {
-	const x = await updateTeams("X", inputs, updateEvents, state);
-	const y = await updateTeams("Y", inputs, updateEvents, state);
+export default defineView({
+	id: "teamGraphs",
+	processInputs,
+	load: async (args) => {
+		const args2 = { ...args, inputs: await withRememberedInputs(args.inputs) };
+		const x = await updateTeams("X", args2);
+		const y = await updateTeams("Y", args2);
 
-	return Object.assign({}, x, y, updateClientSide(inputs, state, x, y));
-};
+		return Object.assign({}, x, y, updateClientSide(args2, x, y));
+	},
+});

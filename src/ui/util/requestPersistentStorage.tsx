@@ -2,10 +2,14 @@ import { useState } from "react";
 import { WEBSITE_ROOT } from "../../common/constants.ts";
 import { showNotification } from "./showNotification.ts";
 
-const PersistentStorageNotification = () => {
-	const [status, setStatus] = useState<"init" | "waiting" | "success" | "fail">(
-		"init",
-	);
+type Status = "init" | "waiting" | "success" | "fail";
+
+const PersistentStorageNotification = ({
+	initialStatus,
+}: {
+	initialStatus: Status;
+}) => {
+	const [status, setStatus] = useState(initialStatus);
 
 	let contents;
 	if (status === "success") {
@@ -63,39 +67,53 @@ const PersistentStorageNotification = () => {
 	);
 };
 
-export const requestPersistentStorage = async () => {
-	if (
-		navigator.storage &&
-		navigator.storage.persist &&
-		navigator.storage.persisted
-	) {
-		let persisted = await navigator.storage.persisted();
-
-		if (!persisted) {
-			try {
-				if (navigator.permissions && navigator.permissions.query) {
-					const permission = await navigator.permissions.query({
-						name: "persistent-storage",
-					});
-
-					// If possible to get persistent storage without prompting the user, do it!
-					if (permission.state === "granted") {
-						persisted = await navigator.storage.persist();
-					}
-
-					if (!persisted || permission.state === "prompt") {
-						await showNotification({
-							extraClass: "",
-							type: "info",
-							text: <PersistentStorageNotification />,
-							persistent: true,
-						});
-					}
-				}
-			} catch (error) {
-				// Old browsers might error if they don't recognize the "persistent-storage" permission, but who cares
-				console.error(error);
-			}
-		}
+// Safari supports navigator.storage.persist but not the "persistent-storage" permission, in which case query throws an error
+const getPermissionState = async () => {
+	try {
+		const permission = await navigator.permissions.query({
+			name: "persistent-storage",
+		});
+		return permission.state;
+	} catch {
+		return "unsupported";
 	}
+};
+
+// Always tries to enable persistent storage if that's possible without prompting the user. If that doesn't work, `notify` controls whether to bother the user about it.
+export const requestPersistentStorage = async ({
+	notify,
+}: {
+	notify: boolean;
+}) => {
+	if (!navigator.storage?.persist || !navigator.storage.persisted) {
+		return;
+	}
+
+	if (await navigator.storage.persisted()) {
+		return;
+	}
+
+	const permissionState = await getPermissionState();
+
+	// If possible to get persistent storage without prompting the user, do it! Safari never prompts, it just decides on its own.
+	const canRequestSilently =
+		permissionState === "granted" || permissionState === "unsupported";
+	if (canRequestSilently && (await navigator.storage.persist())) {
+		return;
+	}
+
+	if (!notify) {
+		return;
+	}
+
+	showNotification({
+		extraClass: "",
+		type: "info",
+		text: (
+			<PersistentStorageNotification
+				initialStatus={canRequestSilently ? "fail" : "init"}
+			/>
+		),
+		persistent: true,
+	});
 };

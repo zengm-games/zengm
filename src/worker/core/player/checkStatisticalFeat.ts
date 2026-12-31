@@ -9,9 +9,11 @@ import type {
 } from "../../../common/types.ts";
 import getWinner from "../../../common/getWinner.ts";
 import formatScoreWithShootout from "../../../common/formatScoreWithShootout.ts";
+import { isAllStarGame } from "../../../common/specialGames.ts";
+
 const checkPlayer = checkStatisticalFeatBasketball;
 
-const checkStatisticalFeat = (
+const checkStatisticalFeat = async (
 	pid: number,
 	tid: number,
 	p: GamePlayer,
@@ -24,10 +26,12 @@ const checkStatisticalFeat = (
 		return;
 	}
 
+	const allStarGame = isAllStarGame(results.team[0].id, results.team[1].id);
+
 	const logFeat = async (text: string, score: number) => {
 		let allStars;
 
-		if (tid < 0 && results.team[0].id === -1 && results.team[1].id === -2) {
+		if (allStarGame) {
 			allStars = await idb.cache.allStars.get(g.get("season"));
 		}
 
@@ -56,13 +60,13 @@ const checkStatisticalFeat = (
 		);
 	};
 
+	const [i, j] =
+		results.team[0].id === tid ? ([0, 1] as const) : ([1, 0] as const);
+
 	const { score, feats } = checkPlayer(p);
-	const allStarGame = results.team[0].id === -1 && results.team[1].id === -2;
 
 	const winner = getWinner([results.team[0].stat, results.team[1].stat]);
 	if (feats) {
-		const [i, j] =
-			results.team[0].id === tid ? ([0, 1] as const) : ([1, 0] as const);
 		const won = winner === i;
 		const tied = winner === -1;
 		const featTextArr = Object.keys(feats).map((stat) => {
@@ -110,11 +114,11 @@ const checkStatisticalFeat = (
 			results.team[i].stat.pts.toString().charAt(0) === "8" ? "an" : "a"
 		} ${scoreText} ${endPart}.`;
 
-		logFeat(featText, score);
+		await logFeat(featText, score);
 
 		const result = tied ? "T" : won ? "W" : "L";
 
-		idb.cache.playerFeats.add({
+		await idb.cache.playerFeats.add({
 			pid,
 			name: p.name,
 			pos: p.pos,

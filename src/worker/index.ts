@@ -7,6 +7,10 @@ import * as util from "./util/index.ts";
 import * as random from "../common/random.ts";
 import { promiseWorker } from "./util/promiseWorker.ts";
 import { registerGlobal } from "../common/registerGlobal.ts";
+import { getCopies, getCopy } from "./db/deprecatedConsoleApi.ts";
+
+// Old functions that people used from the console. They are added to the idb object itself so bbgm.idb.league etc. still work, but they are not in the type of idb, so the app can't use them.
+Object.assign(db.idb, { getCopies, getCopy });
 
 registerGlobal({
 	...common,
@@ -31,7 +35,7 @@ promiseWorker.register(([type, name, param]: any, hostID) => {
 	// @ts-expect-error
 	if (!api[type] || !Object.hasOwn(api[type], name)) {
 		throw new Error(
-			`API call to nonexistant worker function "${type}.${name}"`,
+			`API call to nonexistent worker function "${type}.${name}"`,
 		);
 	}
 

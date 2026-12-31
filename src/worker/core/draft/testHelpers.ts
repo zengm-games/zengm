@@ -16,16 +16,14 @@ const getDraftTids = async () => {
 
 const loadTeamSeasons = async () => {
 	resetG();
-	await resetCache();
+	await resetCache({});
 
 	const teamsToSave = [];
 	const teamSeasonsToSave: TeamSeasonWithoutKey[] = [];
 
 	for (const st of sampleTiebreakers) {
 		const copied = helpers.deepCopy(st);
-		// @ts-expect-error
-		delete copied.stats;
-		const { seasons, ...partialT } = copied;
+		const { seasons, stats, ...partialT } = copied;
 
 		const t = {
 			...partialT,

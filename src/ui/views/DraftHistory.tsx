@@ -6,15 +6,17 @@ import { helpers } from "../util/helpers.ts";
 import { toWorker } from "../util/toWorker.ts";
 import { getCols } from "../../common/getCols.ts";
 import { useLocal } from "../util/local.ts";
+import { useAction } from "../util/useAction.ts";
 import type { View } from "../../common/types.ts";
 import { PLAYER } from "../../common/constants.ts";
 import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import { orderBy } from "../../common/utils.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { wrappedDraftAbbrev } from "../components/DraftAbbrev.tsx";
 import { downloadFile } from "../util/downloadFile.ts";
-import { SkillsBlock } from "../components/SkillsBlock.tsx";
+import { wrappedSkillsBlock } from "../components/SkillsBlock.tsx";
 import { getCol } from "../../common/getCol.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 
@@ -39,7 +41,7 @@ const Summary = ({
 
 	const mostStat = orderBy(
 		players,
-		(p) => p.careerStats[summaryStat],
+		(p) => p.careerStats[summaryStat] ?? -Infinity,
 		"desc",
 	).slice(0, 3);
 
@@ -132,7 +134,10 @@ const Summary = ({
 	for (const { key, title } of awards) {
 		const filtered = orderBy(
 			players.filter((p) => p.awardCounts[key] > 0),
-			[(p) => p.awardCounts[key], (p) => p.careerStats[summaryStat]],
+			[
+				(p) => p.awardCounts[key],
+				(p) => p.careerStats[summaryStat] ?? -Infinity,
+			],
 			["desc", "desc"],
 		);
 		const count = filtered.length;
@@ -159,15 +164,15 @@ const Summary = ({
 					{excess > 0 ? (
 						<>
 							,{" "}
-							<a
-								href="#"
-								onClick={(event) => {
-									event.preventDefault();
+							<button
+								type="button"
+								className="btn btn-link p-0 border-0 align-baseline"
+								onClick={() => {
 									setExpanded([...expanded, key]);
 								}}
 							>
 								{excess} more
-							</a>
+							</button>
 						</>
 					) : null}
 				</>,
@@ -194,21 +199,21 @@ const Summary = ({
 };
 
 const ExportButton = ({ season }: { season: number }) => {
-	const [exporting, setExporting] = useState(false);
+	const { busy: exporting, run } = useAction();
 	return (
 		<button
 			className="btn btn-secondary"
 			disabled={exporting}
-			onClick={async () => {
-				setExporting(true);
-
-				const { filename, json } = await toWorker("main", "exportDraftClass", {
-					season,
-				});
-				downloadFile(filename, json, "application/json");
-
-				setExporting(false);
-			}}
+			onClick={() =>
+				run(async () => {
+					const { filename, json } = await toWorker(
+						"main",
+						"exportDraftClass",
+						{ season },
+					);
+					downloadFile(filename, json, "application/json");
+				})
+			}
 		>
 			Export draft class
 		</button>
@@ -235,8 +240,16 @@ const DraftHistory = ({
 		title: noDraft ? "Prospects History" : "Draft History",
 		jumpTo: true,
 		jumpToSeason: season,
-		dropdownView: "draft_history",
-		dropdownFields: { seasonsAndOldDrafts: season },
+		dropdown: {
+			fields: [
+				{
+					key: "season",
+					options: { type: "seasons", pastDrafts: true },
+					value: season,
+				},
+			],
+			view: "draftHistory",
+		},
 	});
 
 	const superCols = [
@@ -283,7 +296,7 @@ const DraftHistory = ({
 		...stats.map((stat) => `stat:${stat}`),
 	]);
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		const showRatings = !challengeNoRatings || p.currentTid === PLAYER.RETIRED;
 
 		return {
@@ -321,29 +334,25 @@ const DraftHistory = ({
 				p.draft.age,
 				showRatings ? p.draft.ovr : null,
 				showRatings ? p.draft.pot : null,
-				<span className="skills-alone">
-					<SkillsBlock skills={p.draft.skills} />
-				</span>,
-				<a
-					href={helpers.leagueUrl([
-						"roster",
-						`${p.currentAbbrev}_${p.currentTid}`,
-					])}
-				>
-					{p.currentAbbrev}
-				</a>,
+				wrappedSkillsBlock({
+					className: "skills-alone",
+					skills: p.draft.skills,
+				}),
+				wrappedTeamAbbrevLink({
+					tid: p.currentTid,
+					abbrev: p.currentAbbrev,
+				}),
 				wrappedAgeAtDeath(p.currentAge, p.ageAtDeath),
 				showRatings ? p.currentOvr : null,
 				showRatings ? p.currentPot : null,
-				<span className="skills-alone">
-					<SkillsBlock skills={p.currentSkills} />
-				</span>,
+				wrappedSkillsBlock({
+					className: "skills-alone",
+					skills: p.currentSkills,
+				}),
 				p.peakAge,
 				showRatings ? p.peakOvr : null,
 				showRatings ? p.peakPot : null,
-				<span className="skills-alone">
-					<SkillsBlock skills={p.peakSkills} />
-				</span>,
+				wrappedSkillsBlock({ className: "skills-alone", skills: p.peakSkills }),
 				...stats.map((stat) => helpers.roundStat(p.careerStats[stat], stat)),
 			],
 			classNames: {

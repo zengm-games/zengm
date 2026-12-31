@@ -4,7 +4,6 @@ import type {
 	DraftLotteryResultArray,
 	DraftType,
 } from "../../../common/types.ts";
-import helpers from "../../util/helpers.ts";
 
 // This just came from testing on my machine to see where it gets slower than 1 second to generate the probabilities. nba2027 basically never triggers this because numEquivalenceClasses is low
 const draftLotteryProbsTooSlow = (
@@ -242,9 +241,7 @@ const monteCarloLotteryProbs = (
 		for (let j = 0; j < result.length; j++) {
 			const k = result[j]!;
 			probs[k] ??= [];
-			probs[k][j] ??= 0;
-			// @ts-expect-error
-			probs[k][j] += 1 / ITERATIONS;
+			probs[k][j] = (probs[k][j] ?? 0) + 1 / ITERATIONS;
 		}
 	}
 
@@ -256,7 +253,7 @@ const monteCarloLotteryProbs = (
 			? 0
 			: row.chances,
 	);
-	const firstPickChancesSum = helpers.sum(firstPickChances);
+	const firstPickChancesSum = Math.sumPrecise(firstPickChances);
 	for (const [i, chances] of firstPickChances.entries()) {
 		if (chances > 0) {
 			probs[i]![0] = chances / firstPickChancesSum;
@@ -403,9 +400,9 @@ export const getDraftLotteryProbs = (
 		lastKey = key;
 		const mapKey = key + equivalenceClassIdx;
 
-		const existinEquivalence = equivalenceMap.get(mapKey);
-		if (existinEquivalence) {
-			existinEquivalence.teamIndices.push(i);
+		const existingEquivalence = equivalenceMap.get(mapKey);
+		if (existingEquivalence) {
+			existingEquivalence.teamIndices.push(i);
 		} else {
 			equivalenceMap.set(mapKey, {
 				chances,
@@ -493,12 +490,9 @@ export const getDraftLotteryProbs = (
 
 				// Place all remaining undrawn teams into the remaining slots in strict standings order
 				let skippedPicksByPriorClasses = 0;
-				for (const [equivalenceClass, skipSize] of Iterator.zip(
-					[equivalenceClasses, skipped],
-					{
-						mode: "strict",
-					},
-				)) {
+				for (let i = 0; i < equivalenceClasses.length; i++) {
+					const equivalenceClass = equivalenceClasses[i]!;
+					const skipSize = skipped[i]!;
 					const classSize = equivalenceClass.teamIndices.length;
 					const probNotPicked = (classSize - skipSize) / classSize;
 
@@ -605,12 +599,10 @@ export const getDraftLotteryProbs = (
 			}
 
 			// Use the first active team per class
-			for (const [equivalenceClass, activeTeams, classProb] of Iterator.zip(
-				[equivalenceClasses, activeTeamsPerClass, classProbs],
-				{
-					mode: "strict",
-				},
-			)) {
+			for (let i = 0; i < equivalenceClasses.length; i++) {
+				const equivalenceClass = equivalenceClasses[i]!;
+				const activeTeams = activeTeamsPerClass[i]!;
+				const classProb = classProbs[i]!;
 				const repTeamIdx = activeTeams[0];
 				if (repTeamIdx === undefined) {
 					continue;

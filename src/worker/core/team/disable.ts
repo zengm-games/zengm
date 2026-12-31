@@ -12,6 +12,7 @@ import deleteUnreadMessages from "./deleteUnreadMessages.ts";
 import { actualPhase } from "../../util/actualPhase.ts";
 import { getNumPlayersTradedAwayNormalizedAll } from "../player/getNumPlayersTradedAwayNormalized.ts";
 import { choice } from "../../../common/random.ts";
+import { getTeamInfoCache } from "./getTeamInfoCache.ts";
 
 const disable = async (tid: number) => {
 	const t = await idb.cache.teams.get(tid);
@@ -69,7 +70,7 @@ const disable = async (tid: number) => {
 	const numPlayersTradedAwayNormalized =
 		await getNumPlayersTradedAwayNormalizedAll();
 	for (const p of players) {
-		player.addToFreeAgents(p, numPlayersTradedAwayNormalized);
+		player.addToFreeAgents(p, numPlayersTradedAwayNormalized, undefined);
 		logEvent({
 			text: `The <a href="${helpers.leagueUrl([
 				"roster",
@@ -97,10 +98,10 @@ const disable = async (tid: number) => {
 			[t.tid, g.get("season")],
 		);
 		if (teamSeason) {
-			idb.cache.teamSeasons.delete(teamSeason.rid);
+			await idb.cache.teamSeasons.delete(teamSeason.rid);
 		}
 
-		const teamStats = await idb.cache.teamSeasons.indexGet(
+		const teamStats = await idb.cache.teamStats.indexGet(
 			"teamStatsByPlayoffsTid",
 			[false, t.tid],
 		);
@@ -115,14 +116,7 @@ const disable = async (tid: number) => {
 	await league.setGameAttributes({
 		numActiveTeams: allTeams.filter((t) => !t.disabled).length,
 		numTeams: allTeams.length,
-		teamInfoCache: allTeams.map((t) => ({
-			abbrev: t.abbrev,
-			disabled: t.disabled,
-			imgURL: t.imgURL,
-			imgURLSmall: t.imgURLSmall,
-			name: t.name,
-			region: t.region,
-		})),
+		teamInfoCache: getTeamInfoCache(allTeams),
 	});
 
 	logEvent({

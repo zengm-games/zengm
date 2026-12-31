@@ -19,6 +19,9 @@ $popover-body-padding-x: 0.75rem;
 $form-select-indicator-padding: 1.1rem;
 $form-select-bg-position: right 0.15rem center;
 
+// Horizontal padding of table-sm cells, which is most tables. Default is 0.25rem. This is a CSS variable so it can increase on larger screens, see --table-cell-padding-x-sm below. Tables in ResponsiveTableWrapper override it to fit the available width, see useFitTablePadding.
+$table-cell-padding-x-sm: var(--table-cell-padding-x-sm);
+
 // Default is 1.5rem, but this saves a bit of space
 $grid-gutter-width: 1rem; // Needs to decrease too, or it overflows
 
@@ -180,22 +183,12 @@ h5 {
 	// Not sure why, but without this it's 35.5px which screws up alignment of the dropdowns and the border
 	height: 35px;
 
-	img {
+	.logo-spinner {
 		vertical-align: -3px;
 	}
 
-	span {
+	.logo-text {
 		padding-left: 5px;
-	}
-}
-
-.spin {
-	animation: spin 4s linear infinite;
-}
-
-@keyframes spin {
-	100% {
-		transform: rotate(360deg);
 	}
 }
 
@@ -352,11 +345,6 @@ a.god-mode.active {
 	}
 }
 
-.dashboard-controls {
-	padding-top: 0 !important;
-	padding-bottom: 0 !important;
-}
-
 .dashboard-play-loading {
 	animation: oscillate-bg 1.5s infinite;
 }
@@ -375,12 +363,12 @@ a.god-mode.active {
 	}
 }
 
-.negotiation-team-years {
-	width: 110px;
-}
-
-.negotiation-team-amount {
-	width: 180px;
+// A <button> that looks like the bare icon inside it. Defined before .help-icon and .watch so their colors take precedence.
+.icon-button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
 }
 
 .help-icon {
@@ -390,6 +378,21 @@ a.god-mode.active {
 
 table {
 	white-space: nowrap;
+}
+
+// Padding at each screen size, for tables not in ResponsiveTableWrapper. The smallest value is also in useFitTablePadding.
+:root {
+	--table-cell-padding-x-sm: 4px;
+}
+@include media-breakpoint-up(md) {
+	:root {
+		--table-cell-padding-x-sm: 6px;
+	}
+}
+@include media-breakpoint-up(xl) {
+	:root {
+		--table-cell-padding-x-sm: 8px;
+	}
 }
 
 .table {
@@ -449,12 +452,12 @@ table {
 	}
 }
 
-// Make table not stretch to 100% width automatically
+// Make table not stretch to 100% width automatically. Width is auto rather than something tiny like 1px, so a column with wrapping text (like a note) gets as much width as its text needs before it wraps, up to the available width.
 .table-nonfluid {
 	max-width: 100%;
 	width: unset;
 	.table {
-		width: 1px;
+		width: auto;
 	}
 }
 
@@ -516,7 +519,6 @@ $jersey-number-width: 15px;
 .watch,
 .watch:hover {
 	color: $gray-500;
-	cursor: pointer;
 	margin-left: 4px;
 	text-decoration: none;
 }
@@ -956,19 +958,18 @@ tr.table-warning:hover > td {
 	top: 42px;
 	left: 20px;
 }
-.chart-line {
-	fill: none;
-}
-.fill-white {
-	fill: $white;
-}
-.fill-yellow {
-	fill: $yellow;
+
+// Text drawn inside charts (stars, labels, axes) is not selectable, which also stops the cursor from turning into a text cursor over it
+.ts-chart-host svg text {
+	-webkit-user-select: none;
+	user-select: none;
 }
 
-.cursor-default {
-	cursor: default;
+// No focus outline when clicking a chart, only when reaching it with the keyboard
+.ts-chart-host svg:focus:not(:focus-visible) {
+	outline: none;
 }
+
 .cursor-pointer {
 	cursor: pointer;
 }
@@ -1042,7 +1043,8 @@ tr.table-warning:hover > td {
 	font-size: 13px;
 
 	option {
-		color: #000;
+		background-color: $white;
+		color: $black;
 	}
 }
 @include media-breakpoint-up(md) {
@@ -1080,9 +1082,6 @@ $league-top-bar-toggle-width: 15px;
 			height: 0 !important;
 		}
 	}
-}
-.league-top-bar-safari {
-	margin-right: $league-top-bar-toggle-width + 8px;
 }
 .league-top-bar-toggle {
 	border-top-right-radius: 0 !important;
@@ -1349,13 +1348,6 @@ button.fast-forward {
 	background-color: var(--bs-alert-bg);
 }
 
-a.anchor {
-	display: block;
-	position: relative;
-	top: -60px;
-	visibility: hidden;
-}
-
 .settings-wrapper {
 	display: flex;
 	flex-direction: column-reverse;
@@ -1403,13 +1395,6 @@ a.anchor {
 	// override inline styles in JS file
 	margin-bottom: 0 !important;
 	height: 52px;
-}
-
-.SortableHelper {
-	display: flex;
-}
-.SortableHelper button {
-	white-space: nowrap;
 }
 
 @include media-breakpoint-up(sm) {
@@ -1549,11 +1534,13 @@ $sticky-cols: (
 );
 
 @each $class, $col-num in $sticky-cols {
+	// .sticky-divider is for a footer cell spanning multiple columns, ending with the last sticky column
 	table.#{$class} {
 		// Add space for box-shadow - $table-cell-padding-x + 2px
 		tr {
 			td:nth-child(#{$col-num}),
-			th:nth-child(#{$col-num}) {
+			th:nth-child(#{$col-num}),
+			th.sticky-divider {
 				padding-right: 10px;
 			}
 		}
@@ -1561,7 +1548,8 @@ $sticky-cols: (
 		// :before because :after conflicts with sort arrows from datatable.scss
 		tr {
 			td:nth-child(#{$col-num}),
-			th:nth-child(#{$col-num}) {
+			th:nth-child(#{$col-num}),
+			th.sticky-divider {
 				&:before {
 					box-shadow: 0px 0px 0px 1px $border-color;
 					content: " ";
@@ -1575,11 +1563,12 @@ $sticky-cols: (
 	}
 
 	table.#{$class}.table-sm {
-		// Add space for box-shadow - $table-cell-padding-x + 2px
+		// Add space for box-shadow
 		tr {
 			td:nth-child(#{$col-num}),
-			th:nth-child(#{$col-num}) {
-				padding-right: 6px;
+			th:nth-child(#{$col-num}),
+			th.sticky-divider {
+				padding-right: calc($table-cell-padding-x-sm + 2px);
 			}
 		}
 	}
@@ -1591,7 +1580,8 @@ $sticky-cols: (
 					td:nth-child(#{$i}),
 					th:nth-child(#{$i}) {
 						position: sticky;
-						// left: 157px; will be set by JS
+						// Set by useStickyXX
+						left: var(--sticky-left-#{$i});
 						z-index: 10;
 
 						// Not sure why this was needed, but it broke sortable handle background colors
@@ -1640,6 +1630,11 @@ table.sticky-iv {
 			background-color: inherit !important;
 		}
 	}
+}
+
+// Table cell containing a .stretched-link. :where() keeps the specificity low, so sticky columns still get position: sticky, which also contains the stretched link.
+:where(td, th).stretched-link-cell {
+	position: relative;
 }
 
 .standings-name {
@@ -1691,6 +1686,9 @@ tr.text-body-secondary {
 	cursor: pointer;
 
 	display: block;
+	width: 100%;
+	background: none;
+	border: 0;
 	font-weight: 500;
 	color: $black;
 

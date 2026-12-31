@@ -11,7 +11,9 @@ import {
 	type ReactNode,
 	type SetStateAction,
 } from "react";
-import getSortVal from "../../components/DataTable/getSortVal.tsx";
+import getSortVal, {
+	type SortVal,
+} from "../../components/DataTable/getSortVal.tsx";
 import { groupByUnique } from "../../../common/utils.ts";
 import PlayersForm from "./PlayersForm.tsx";
 import CollapseArrow from "../../components/CollapseArrow.tsx";
@@ -43,36 +45,50 @@ const getAllAwardsGrouped = (players: PlayerInfoAndLegend[]) => {
 	return groupAwards(allAwards, true);
 };
 
+// Values are only sorted (to highlight the best and worst) if there is a sortType, which requires primitive values
+type InfoRowValues =
+	| {
+			sortAsc?: boolean;
+			sortType: SortType;
+			values: (string | number | null | undefined)[];
+	  }
+	| {
+			sortAsc?: boolean;
+			sortType?: undefined;
+			values: ReactNode[];
+	  };
+
 const InfoRow = ({
 	col,
-	values,
-	sortAsc,
-	sortType,
+	...props
 }: {
 	col: {
 		desc?: string | undefined;
 		title: string;
 	};
-	values: any[];
-	sortAsc?: boolean;
-	sortType?: SortType;
-}) => {
+} & InfoRowValues) => {
+	const { sortAsc, values } = props;
+
 	let bestSortValue = -Infinity;
 	let worstSortValue = Infinity;
-	let sortValues: any[] | undefined;
+	let sortValues: SortVal[] | undefined;
 
-	if (sortType !== undefined) {
-		sortValues = values.map((value) => getSortVal(value, sortType));
+	if (props.sortType !== undefined) {
+		const { sortType } = props;
+		sortValues = props.values.map((value) => getSortVal(value, sortType));
 		for (let i = 0; i < sortValues.length; i++) {
-			if (values[i] === "legend") {
+			const sortValue = sortValues[i];
+
+			// Only numeric values are highlighted
+			if (values[i] === "legend" || typeof sortValue !== "number") {
 				continue;
 			}
 
-			if (sortValues[i] > bestSortValue) {
-				bestSortValue = sortValues[i];
+			if (sortValue > bestSortValue) {
+				bestSortValue = sortValue;
 			}
-			if (sortValues[i] < worstSortValue) {
-				worstSortValue = sortValues[i];
+			if (sortValue < worstSortValue) {
+				worstSortValue = sortValue;
 			}
 		}
 	}
@@ -138,23 +154,25 @@ const HeaderRow = ({
 	return (
 		<tr>
 			<th colSpan={colSpan} className="table-info p-0">
-				<a
+				<button
+					type="button"
 					className="compare-players-heading"
-					onClick={(event) => {
-						event.preventDefault();
+					aria-expanded={open}
+					onClick={() => {
 						setOpen((prev) => !prev);
 					}}
 				>
 					<CollapseArrow open={open} /> {children}
-				</a>
+				</button>
 			</th>
 		</tr>
 	);
 };
 
-const playersToValues = (
+const playersToValues = <T,>(
 	players: PlayerInfoAndLegend[],
-	toValue: (p: PlayerInfoAndLegend["p"], i: number) => any,
+	// Not called for the legend column
+	toValue: (p: PlayerInfo["p"], i: number) => T,
 ) => {
 	return players.map(({ p }, i) => (p === "legend" ? "legend" : toValue(p, i)));
 };

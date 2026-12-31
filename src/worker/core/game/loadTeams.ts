@@ -8,8 +8,12 @@ import {
 	PHASE,
 } from "../../../common/constants.ts";
 import playThroughInjuriesFactor from "../../../common/playThroughInjuriesFactor.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
-import { last } from "../../../common/utils.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
+import { last, assertDefined } from "../../../common/utils.ts";
+import {
+	ALL_STAR_GAME_TIDS,
+	isAllStarTid,
+} from "../../../common/specialGames.ts";
 import type { TeamTactics } from "../../../common/tactics.ts";
 import { autoTacticsForRoster } from "../team/autoTactics.ts";
 
@@ -80,7 +84,7 @@ export const getNumConsecutiveGamesGFactor = (
 };
 
 let playerStats: Record<string, number | number[]>;
-let teamStats: Record<string, number>;
+let teamStats: Record<string, number | number[]>;
 
 export const getActualPlayThroughInjuries = (
 	t: { tid: number; playThroughInjuries: [number, number] } | "default",
@@ -94,6 +98,18 @@ export const getActualPlayThroughInjuries = (
 	}
 
 	return DEFAULT_PLAY_THROUGH_INJURIES;
+};
+
+// Only user-controlled teams can turn this off
+const getActualRestInGarbageTime = (t: {
+	tid: number;
+	restInGarbageTime?: boolean;
+}) => {
+	if (g.get("spectator") || !g.get("userTids").includes(t.tid)) {
+		return true;
+	}
+
+	return t.restInGarbageTime !== false;
 };
 
 const SEASON_STATS_KEYS = bySport({
@@ -129,13 +145,14 @@ const SEASON_STATS_KEYS = bySport({
 		"defFmbFrc",
 	],
 	hockey: ["shG", "evG", "ppG", "shA", "evA", "ppA"],
-});
+} as const);
 
 export const processTeam = async (
 	teamInput: {
 		tid: number;
 		playThroughInjuries: [number, number];
-		depth?: any;
+		restInGarbageTime?: boolean;
+		depth?: unknown;
 		tactics?: TeamTactics;
 	},
 	teamSeason: {
@@ -147,31 +164,37 @@ export const processTeam = async (
 		did: number;
 	},
 	players: Player[],
-	exhibitionGame?: boolean,
 ) => {
 	if (!playerStats) {
-		playerStats = {};
-		for (const key of player.stats.raw) {
-			if (!SKIP_PLAYER_STATS.has(key) && !key.startsWith("opp")) {
-				playerStats[key] = 0;
-			}
-		}
+		playerStats = Object.fromEntries([
+			...player.stats.raw
+				.filter((key) => !SKIP_PLAYER_STATS.has(key) && !key.startsWith("opp"))
+				.map((key) => [key, 0]),
+
+			// Placeholders, replaced with a new array for each player below. Including them here avoids adding new properties to the object, which is slow
+			...(player.stats.byPos ?? []).map((key) => [key, []]),
+		]);
 	}
 
 	if (!teamStats) {
-		teamStats = {};
-		for (const key of team.stats.raw) {
-			if (!key.startsWith("opp")) {
-				teamStats[key] = 0;
-			}
-		}
-		if (isSport("basketball")) {
+		// Same idea as playerStats above
+		teamStats = Object.fromEntries([
+			...team.stats.raw
+				.filter((key) => !key.startsWith("opp"))
+				.map((key) => [key, 0]),
+
 			// ba is still recorded as a player stat for some reason, but not a team stat, so we need to add it here so it gets tracked for the box score correctly
-			teamStats.ba = 0;
-		}
+			...(__SPORT === "basketball" ? [["ba", 0]] : []),
+
+			["pts", 0],
+			["ptsQtrs", []],
+			...(team.stats.byPos ?? [])
+				.filter((key) => !key.startsWith("opp"))
+				.map((key) => [key, []]),
+		]);
 	}
 
-	const allStarGame = teamInput.tid === -1 || teamInput.tid === -2;
+	const allStarGame = isAllStarTid(teamInput.tid);
 
 	if (!allStarGame) {
 		players.sort((a, b) => a.rosterOrder - b.rosterOrder);
@@ -180,7 +203,7 @@ export const processTeam = async (
 	// Initialize team composite rating object
 	const compositeRating: any = {};
 
-	if (isSport("basketball")) {
+	if (__SPORT === "basketball") {
 		for (const rating of Object.keys(COMPOSITE_WEIGHTS)) {
 			compositeRating[rating] = 0;
 		}
@@ -214,6 +237,7 @@ export const processTeam = async (
 
 	const t: any = {
 		id: teamInput.tid,
+		restInGarbageTime: getActualRestInGarbageTime(teamInput),
 		pace: 0,
 		won: teamSeason.won,
 		lost: teamSeason.lost,
@@ -238,16 +262,15 @@ export const processTeam = async (
 	let game6EliminationGameOrGame7: boolean | undefined;
 	const compositeWeights = Object.entries(COMPOSITE_WEIGHTS);
 
-	let seasonStatsByPid: Map<number, Record<string, number>> | undefined;
+	let seasonStatsByPid;
 	if (SEASON_STATS_KEYS !== undefined) {
 		// Only look at regular season stats for All-Star Game, in case All-Star Game is in playoffs
 		const regularSeason = allStarGame || g.get("phase") < PHASE.PLAYOFFS;
-		const rows = await idb.getCopies.playersPlus(players, {
+		const rows = await player.formatAll(players, {
 			attrs: ["pid"],
 			stats: SEASON_STATS_KEYS,
 			season: g.get("season"),
-			regularSeason,
-			playoffs: !regularSeason,
+			seasonType: regularSeason ? "regularSeason" : "playoffs",
 			mergeStats: "totOnly",
 		});
 		seasonStatsByPid = new Map(rows.map((p) => [p.pid, p.stats]));
@@ -258,7 +281,7 @@ export const processTeam = async (
 
 		// p.jerseyNumber fallback is for exhibition game players for the current season with no stats
 		const jerseyNumber =
-			p.stats.length > 0 ? p.stats.at(-1).jerseyNumber : p.jerseyNumber;
+			p.stats.length > 0 ? p.stats.at(-1)!.jerseyNumber : p.jerseyNumber;
 
 		const rating = last(p.ratings);
 		const playerCompositeRatings: any = {};
@@ -282,6 +305,9 @@ export const processTeam = async (
 			jerseyNumber,
 			ptModifier: p.ptModifier,
 			ovrs: rating.ovrs,
+
+			// GameSim state, not stats, so it's not part of the box score
+			energy: 1,
 		};
 
 		// Reset ptModifier for AI teams. This should not be necessary since it should always be 1, but let's be safe.
@@ -300,7 +326,7 @@ export const processTeam = async (
 					false,
 				) * injuryFactor;
 
-			if (isSport("hockey") && k === "goalkeeping") {
+			if (__SPORT === "hockey" && k === "goalkeeping") {
 				const numConsecutiveGamesG = p.numConsecutiveGamesG ?? 0;
 
 				if (p.numConsecutiveGamesG !== undefined) {
@@ -315,7 +341,7 @@ export const processTeam = async (
 						);
 					}
 
-					p2.compositeRating[k] *= await getNumConsecutiveGamesGFactor(
+					p2.compositeRating[k] *= getNumConsecutiveGamesGFactor(
 						numConsecutiveGamesG,
 						playoffs,
 						game6EliminationGameOrGame7,
@@ -324,7 +350,7 @@ export const processTeam = async (
 			}
 		}
 
-		if (isSport("basketball")) {
+		if (__SPORT === "basketball") {
 			p2.compositeRating.usage = p2.compositeRating.usage ** 1.9;
 		}
 		if (SEASON_STATS_KEYS !== undefined) {
@@ -334,18 +360,17 @@ export const processTeam = async (
 			}
 			(p2 as any).seasonStats = seasonStats;
 		}
-		if (isSport("baseball")) {
+		if (__SPORT === "baseball") {
 			(p2 as any).pFatigue = p.pFatigue ?? 0;
 		}
-
-		p2.stat = {
-			...playerStats,
-
+		if (__SPORT === "basketball") {
 			// Starters will play at least 3 minutes before being subbed out, after that the default here doesn't matter
-			courtTime: -3,
-			benchTime: 0,
-			energy: 1,
-		};
+			(p2 as any).courtTime = -3;
+			(p2 as any).benchTime = 0;
+		}
+
+		// playerStats is created with Object.fromEntries and contains all properties, so that this spread is fast and produces an object with fast properties. Otherwise, with a lot of stats (like in ZGMB), it's slow to create and the object is slow to use in GameSim
+		p2.stat = { ...playerStats };
 
 		if (player.stats.byPos) {
 			for (const key of player.stats.byPos) {
@@ -356,7 +381,7 @@ export const processTeam = async (
 		t.player.push(p2);
 	}
 
-	if (isSport("basketball")) {
+	if (__SPORT === "basketball") {
 		t.pace = 0;
 
 		let numPlayers = 0;
@@ -381,7 +406,8 @@ export const processTeam = async (
 		}
 	}
 
-	t.stat = { ...teamStats, pts: 0, ptsQtrs: isSport("baseball") ? [] : [0] };
+	t.stat = { ...teamStats };
+	t.stat.ptsQtrs = __SPORT === "baseball" ? [] : [0];
 
 	if (team.stats.byPos) {
 		for (const key of team.stats.byPos) {
@@ -412,12 +438,10 @@ const loadTeams = async (tids: number[], conditions: Conditions) => {
 		number,
 		undefined | Awaited<ReturnType<typeof processTeam>>
 	> = {};
-	if (tids.length === 2 && tids.includes(-1) && tids.includes(-2)) {
+	if (tids.length === 2 && tids.every(isAllStarTid)) {
 		// All-Star Game
 		const allStars = await allStar.getOrCreate(g.get("season"));
-		if (!allStars) {
-			throw new Error("Should never happen");
-		}
+		assertDefined(allStars);
 		if (!allStars.finalized) {
 			await allStar.draftAll();
 		}
@@ -439,7 +463,7 @@ const loadTeams = async (tids: number[], conditions: Conditions) => {
 		}
 
 		for (const tid of tids) {
-			const allStarsTeamInd = tid === -1 ? 0 : 1;
+			const allStarsTeamInd = tid === ALL_STAR_GAME_TIDS[0] ? 0 : 1;
 			const players = [];
 			for (const { pid } of allStars.teams[allStarsTeamInd]) {
 				const p = await idb.cache.players.get(pid);

@@ -1,10 +1,10 @@
 import BoxScoreBasketball from "./BoxScore.basketball.tsx";
 
 export const BoxScore = (props: {
-	boxScore: any;
-	Row: any;
+	boxScore: unknown;
+	Row: unknown;
 	forceRowUpdate: boolean;
-	sportState?: any;
+	sportState?: unknown;
 }) => {
 	return BoxScoreBasketball(props);
 };

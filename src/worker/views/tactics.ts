@@ -5,22 +5,20 @@ import {
 	normalizeTeamTactics,
 } from "../../common/tactics.ts";
 import { last } from "../../common/utils.ts";
-import type { UpdateEvents } from "../../common/types.ts";
 import { player } from "../core/index.ts";
 import { autoTacticsForRoster } from "../core/team/autoTactics.ts";
 import { idb } from "../db/index.ts";
 import { g } from "../util/index.ts";
+import { defineView } from "../util/defineView.ts";
 
-const updateTactics = async (
-	_inputs: unknown,
-	updateEvents: UpdateEvents,
-	prevData: any,
-) => {
+export default defineView({
+	id: "tactics",
+	load: async ({ updateEvents }) => {
 	if (
-		updateEvents.includes("firstRun") ||
-		updateEvents.includes("team") ||
-		updateEvents.includes("playerMovement") ||
-		updateEvents.includes("gameAttributes")
+		updateEvents.has("firstRun") ||
+		updateEvents.has("team") ||
+		updateEvents.has("playerMovement") ||
+		updateEvents.has("gameAttributes")
 	) {
 		const tid = g.get("userTid");
 		const t = await idb.cache.teams.get(tid);
@@ -67,6 +65,5 @@ const updateTactics = async (
 			roles: PLAYER_ROLES,
 		};
 	}
-};
-
-export default updateTactics;
+	},
+});

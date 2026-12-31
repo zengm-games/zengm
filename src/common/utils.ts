@@ -107,44 +107,42 @@ export const countBy = <T>(
 };
 
 // Rather than just `keyof Item` it should only be a key whose property is a number or string
-type OrderByKey<Item> = keyof Item | ((item: Item) => number | string);
+type OrderByKey<Item> =
+	| keyof Item
+	| ((item: Item) => number | string | undefined);
 type AscDesc = "asc" | "desc";
 
-const createSortFunction = <Item, Key extends OrderByKey<Item>>(
-	keys: Key | Key[],
-	orders?: AscDesc | AscDesc[],
+type SortValue = number | string;
+
+const compareSortValues = (
+	valuesA: SortValue[],
+	valuesB: SortValue[],
+	orders: AscDesc[] | undefined,
 ) => {
-	const keysArray = Array.isArray(keys) ? keys : [keys];
-	const ordersArray = typeof orders === "string" ? [orders] : orders;
+	for (let i = 0; i < valuesA.length; i++) {
+		const valueA = valuesA[i]!;
+		const valueB = valuesB[i]!;
 
-	return (a: Item, b: Item) => {
-		for (const [i, key] of keysArray.entries()) {
-			const order = ordersArray?.[i];
+		const descending = orders?.[i] === "desc";
 
-			const valueA = getValueByIteratee(key, a) ?? Infinity;
-			const valueB = getValueByIteratee(key, b) ?? Infinity;
-
-			const descending = order === "desc";
-
-			const typeA = typeof valueA;
-			const typeB = typeof valueB;
-			if (typeA === "number" && typeB === "string") {
-				return descending ? -1 : 1;
-			}
-			if (typeA === "string" && typeB === "number") {
-				return descending ? 1 : -1;
-			}
-
-			if (valueA < valueB) {
-				return descending ? 1 : -1;
-			}
-
-			if (valueA > valueB) {
-				return descending ? -1 : 1;
-			}
+		const typeA = typeof valueA;
+		const typeB = typeof valueB;
+		if (typeA === "number" && typeB === "string") {
+			return descending ? -1 : 1;
 		}
-		return 0;
-	};
+		if (typeA === "string" && typeB === "number") {
+			return descending ? 1 : -1;
+		}
+
+		if (valueA < valueB) {
+			return descending ? 1 : -1;
+		}
+
+		if (valueA > valueB) {
+			return descending ? -1 : 1;
+		}
+	}
+	return 0;
 };
 
 export const orderBy = <Item, Key extends OrderByKey<Item>>(
@@ -157,9 +155,22 @@ export const orderBy = <Item, Key extends OrderByKey<Item>>(
 		return [];
 	}
 
-	const copied = Array.isArray(items) ? items.slice() : Array.from(items);
+	const keysArray = Array.isArray(keys) ? keys : [keys];
+	const ordersArray = typeof orders === "string" ? [orders] : orders;
 
-	return copied.sort(createSortFunction(keys, orders));
+	// Sort values are computed once per item, not on every comparison, because key functions can be expensive (like in DataTable)
+	const rows: { item: Item; values: SortValue[] }[] = [];
+	for (const item of items) {
+		const values: SortValue[] = [];
+		for (const key of keysArray) {
+			values.push((getValueByIteratee(key, item) ?? Infinity) as SortValue);
+		}
+		rows.push({ item, values });
+	}
+
+	rows.sort((a, b) => compareSortValues(a.values, b.values, ordersArray));
+
+	return rows.map((row) => row.item);
 };
 
 type OrderByParams = Parameters<typeof orderBy>;
@@ -177,4 +188,23 @@ export const chunk = <T>(array: T[], chunkSize: number): T[][] => {
 // This is because I couldn't figure out how to make NonEmptyArray.at(-1) always return T rather than T | undefined
 export const last = <T>(array: NonEmptyArray<T>) => {
 	return array.at(-1)!;
+};
+
+export function assertDefined<T>(value: T): asserts value is NonNullable<T> {
+	if (value === undefined || value === null) {
+		throw new Error("Should never happen");
+	}
+}
+
+export const arraysEqual = (x: number[], y: number[]) => {
+	if (x.length !== y.length) {
+		return false;
+	}
+
+	for (let i = 0; i < x.length; i++) {
+		if (x[i] !== y[i]) {
+			return false;
+		}
+	}
+	return true;
 };

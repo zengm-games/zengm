@@ -1,16 +1,18 @@
+import clsx from "clsx";
 import { useState, type CSSProperties } from "react";
-import { OverlayTrigger, Popover } from "react-bootstrap";
+import { ClickPopover } from "../../components/ClickPopover.tsx";
 import { RecordAndPlayoffs } from "../../components/RecordAndPlayoffs.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
 import InstructionsAndSortButtons from "./InstructionsAndSortButtons.tsx";
 import PlayThroughInjurySliders from "./PlayThroughInjuriesSliders.tsx";
+import { RestInGarbageTime } from "./RestInGarbageTime.tsx";
 import { type LocalStateUI, type View } from "../../../common/types.ts";
-import { bySport } from "../../../common/sportFunctions.ts";
 import Note from "../Player/Note.tsx";
-import { RosterComposition } from "../../components/RosterComposition.tsx";
+import { InlineRosterComposition } from "../../components/InlineRosterComposition.tsx";
 import { PlusMinus } from "../../components/PlusMinus.tsx";
 import { useLocal } from "../../util/local.ts";
+import { getTeamMov } from "../../components/MovOrDiff.tsx";
 
 const fontSizeLarger = { fontSize: "larger" };
 
@@ -35,13 +37,14 @@ const TeamRating = ({
 
 	return (
 		<>
-			<a
-				className="cursor-pointer"
+			<button
+				type="button"
+				className="btn btn-link p-0 border-0 align-baseline"
 				title={title}
 				onClick={() => setShowCurrent(!showCurrent)}
 			>
 				<span className={className}>{rating}</span>/100
-			</a>
+			</button>
 		</>
 	);
 };
@@ -68,75 +71,62 @@ const PayrollAndPenalties = ({
 	}
 
 	return (
-		<OverlayTrigger
-			trigger="click"
-			placement="auto"
-			overlay={
-				<Popover>
-					<Popover.Body>
-						{isCurrentSeason ? (
-							<>
-								{luxuryTaxAmount > 0 ? (
-									<p>
-										Payroll is over the luxury tax limit of{" "}
-										{helpers.formatCurrency(luxuryPayroll, "M")}. Projected
-										penalty:{" "}
-										<span className="text-danger">
-											{helpers.formatCurrency(luxuryTaxAmount, "M")}
-										</span>
-									</p>
-								) : null}
-								{minPayrollAmount > 0 ? (
-									<p>
-										Payroll is under the minimum payroll limit of{" "}
-										{helpers.formatCurrency(minPayroll, "M")}. Projected
-										penalty:{" "}
-										<span className="text-danger">
-											{helpers.formatCurrency(minPayrollAmount, "M")}
-										</span>
-									</p>
-								) : null}
-							</>
-						) : (
-							<>
-								{luxuryTaxAmount > 0 ? (
-									<p>
-										Luxury tax paid:{" "}
-										<span className="text-danger">
-											{helpers.formatCurrency(luxuryTaxAmount, "M")}
-										</span>
-									</p>
-								) : null}
-								{minPayrollAmount > 0 ? (
-									<p>
-										Minimum payroll tax paid:{" "}
-										<span className="text-danger">
-											{helpers.formatCurrency(minPayrollAmount, "M")}
-										</span>
-									</p>
-								) : null}
-							</>
-						)}
-					</Popover.Body>
-				</Popover>
-			}
-			rootClose
+		<ClickPopover
+			renderTarget={({ onClick }) => (
+				<button
+					onClick={onClick}
+					className="btn btn-link p-0 border-0 align-baseline text-danger"
+				>
+					{payrollString}
+				</button>
+			)}
 		>
-			<button
-				className="btn btn-link p-0 border-0 text-danger"
-				style={{
-					// Without this, alignment is a bit off compared to the text version
-					verticalAlign: "baseline",
-				}}
-			>
-				{payrollString}
-			</button>
-		</OverlayTrigger>
+			{isCurrentSeason ? (
+				<>
+					{luxuryTaxAmount > 0 ? (
+						<p>
+							Payroll is over the luxury tax limit of{" "}
+							{helpers.formatCurrency(luxuryPayroll, "M")}. Projected penalty:{" "}
+							<span className="text-danger">
+								{helpers.formatCurrency(luxuryTaxAmount, "M")}
+							</span>
+						</p>
+					) : null}
+					{minPayrollAmount > 0 ? (
+						<p>
+							Payroll is under the minimum payroll limit of{" "}
+							{helpers.formatCurrency(minPayroll, "M")}. Projected penalty:{" "}
+							<span className="text-danger">
+								{helpers.formatCurrency(minPayrollAmount, "M")}
+							</span>
+						</p>
+					) : null}
+				</>
+			) : (
+				<>
+					{luxuryTaxAmount > 0 ? (
+						<p>
+							Luxury tax paid:{" "}
+							<span className="text-danger">
+								{helpers.formatCurrency(luxuryTaxAmount, "M")}
+							</span>
+						</p>
+					) : null}
+					{minPayrollAmount > 0 ? (
+						<p>
+							Minimum payroll tax paid:{" "}
+							<span className="text-danger">
+								{helpers.formatCurrency(minPayrollAmount, "M")}
+							</span>
+						</p>
+					) : null}
+				</>
+			)}
+		</ClickPopover>
 	);
 };
 
 const TopStuff = ({
-	abbrev,
 	currentSeason,
 	editable,
 	luxuryTaxAmount,
@@ -154,7 +144,6 @@ const TopStuff = ({
 	usePts,
 }: Pick<
 	View<"roster">,
-	| "abbrev"
 	| "editable"
 	| "luxuryTaxAmount"
 	| "minPayrollAmount"
@@ -205,7 +194,6 @@ const TopStuff = ({
 			<>
 				Record:{" "}
 				<RecordAndPlayoffs
-					abbrev={abbrev}
 					season={season}
 					won={t.seasonAttrs.won}
 					lost={t.seasonAttrs.lost}
@@ -213,28 +201,13 @@ const TopStuff = ({
 					tied={t.seasonAttrs.tied}
 					roundsWonText={t.roundsWonText}
 					option="noSeason"
-					tid={tid}
 				/>
 			</>
 		) : (
 			"Season not found"
 		);
 
-	let marginOfVictory = 0;
-	if (
-		bySport({
-			baseball: true,
-			basketball: false,
-			football: true,
-			hockey: true,
-		})
-	) {
-		if (t.stats.gp !== 0) {
-			marginOfVictory = (t.stats.pts - t.stats.oppPts) / t.stats.gp;
-		}
-	} else {
-		marginOfVictory = t.stats.pts - t.stats.oppPts;
-	}
+	const marginOfVictory = getTeamMov(t.stats);
 
 	const isCurrentSeason = season === currentSeason;
 
@@ -339,16 +312,23 @@ const TopStuff = ({
 					</div>
 				</div>
 				<div
-					className="d-flex flex-wrap"
+					className={clsx(
+						"d-flex",
+						// For other teams, the God Mode button goes below the roster composition
+						tid === userTid ? "flex-wrap" : "flex-column align-items-start",
+					)}
 					style={{
 						gap: "1rem 3rem",
 					}}
 				>
 					{isCurrentSeason ? (
 						<>
-							<div className="d-flex flex-column gap-3">
-								<RosterComposition players={players} />
-								{godMode && tid !== userTid ? (
+							<InlineRosterComposition
+								players={players}
+								userTeam={tid === userTid}
+							/>
+							{godMode && tid !== userTid ? (
+								<div>
 									<button
 										className="btn btn-god-mode"
 										onClick={async () => {
@@ -357,11 +337,14 @@ const TopStuff = ({
 									>
 										Take control of this team
 									</button>
-								) : null}
-							</div>
+								</div>
+							) : null}
 							{showTradingBlock ? (
 								<div>
 									<PlayThroughInjurySliders key={tid} t={t} />
+									<div className="mt-3">
+										<RestInGarbageTime t={t} />
+									</div>
 								</div>
 							) : null}
 						</>

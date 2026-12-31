@@ -35,10 +35,9 @@ type ParamsForView<R extends Record<string, string>, V extends R[keyof R]> =
 
 type RouteInfos = typeof routeInfos;
 
-export type RouteParams<V extends RouteInfos[keyof RouteInfos]> = ParamsForView<
-	RouteInfos,
-	V
->;
+export type ViewId = RouteInfos[keyof RouteInfos];
+
+export type RouteParams<V extends ViewId> = ParamsForView<RouteInfos, V>;
 
 type PathWildcard = string | number;
 
@@ -60,10 +59,32 @@ type LinkParts<R extends Record<string, string>> = {
 	[P in keyof R]: P extends string ? LeaguePathParts<P> : never;
 }[keyof R];
 
-type MakeWildcardOptional<T, U = T> = T extends [...infer Init, PathWildcard]
-	? Extract<U, Init> extends never
-		? T
-		: [...Init, PathWildcard | undefined]
+// A trailing wildcard can be left out (passed as undefined) if the route without it also exists. This checks that the last part really is a wildcard, because a literal last part like "standings" is assignable to PathWildcard, and treating it as one would widen it to any string.
+type MakeWildcardOptional<T, U = T> = T extends [...infer Init, infer Last]
+	? PathWildcard extends Last
+		? Extract<U, Init> extends never
+			? T
+			: [...Init, PathWildcard | undefined]
+		: T
 	: T;
 
 export type LeagueUrlParts = MakeWildcardOptional<LinkParts<RouteInfos>>;
+// Param names of each league route of view V, as a union with one tuple per route, so the names of different routes don't merge into one union
+type RouteParamNameSets<V extends ViewId> =
+	PathsForView<RouteInfos, V> extends infer P
+		? P extends string
+			? [Exclude<keyof PathParams<P>, "lid">]
+			: never
+		: never;
+
+type IsExactlyOneOf<Key, Sets> = Sets extends [infer Names]
+	? [Key] extends [Names]
+		? [Names] extends [Key]
+			? true
+			: never
+		: never
+	: never;
+
+// Whether a route of view V has exactly the params named in Key
+export type MatchesRouteParams<V extends ViewId, Key extends string> =
+	true extends IsExactlyOneOf<Key, RouteParamNameSets<V>> ? true : false;

@@ -53,8 +53,8 @@ const Injuries = ({
 		<DataTable
 			className="datatable-negative-margin-top mb-3"
 			cols={cols}
+			controls="menu"
 			defaultSort={[0, "asc"]}
-			hideAllControls
 			name="Player:Injuries"
 			rows={injuries.map((injury, i) => {
 				return {

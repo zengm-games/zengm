@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { dropdownOptions } from "../../hooks/useDropdownOptions.tsx";
 import { arrayMove } from "@dnd-kit/sortable";
 import { PLAYER, WEBSITE_ROOT } from "../../../common/constants.ts";
 import { DataTable } from "../../components/DataTable/index.tsx";
@@ -11,11 +12,7 @@ import { getCols } from "../../../common/getCols.ts";
 import { useLocal } from "../../util/local.ts";
 import PlayingTime, { ptModifiers } from "./PlayingTime.tsx";
 import TopStuff from "./TopStuff.tsx";
-import type {
-	GameAttributesLeague,
-	Phase,
-	View,
-} from "../../../common/types.ts";
+import type { Phase, View } from "../../../common/types.ts";
 import { wrappedContract } from "../../components/contract.tsx";
 import type {
 	DataTableRow,
@@ -23,70 +20,57 @@ import type {
 } from "../../components/DataTable/index.tsx";
 import { wrappedPlayerNameLabels } from "../../components/PlayerNameLabels.tsx";
 import { wrappedMood } from "../../components/Mood.tsx";
-import { wrappedRatingWithChange } from "../../components/RatingWithChange.tsx";
+import {
+	ratingWithChangeCol,
+	wrappedRatingWithChange,
+} from "../../components/RatingWithChange.tsx";
 import type { BulkAction } from "../../components/DataTable/BulkActions.tsx";
 import { groupByUnique } from "../../../common/utils.ts";
 import { CountryFlag } from "../../components/CountryFlag.tsx";
-import { SafeHtml } from "../../components/SafeHtml.tsx";
+import { wrappedSafeHtml } from "../../components/SafeHtml.tsx";
 import { HelpPopover } from "../../components/HelpPopover.tsx";
-import { confirm } from "../../util/confirm.tsx";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { showUndoNotification } from "../../components/UndoNotification.tsx";
+import { bySport } from "../../../common/sportFunctions.ts";
+import { AsyncButton } from "../../components/AsyncButton.tsx";
+import { wrappedActionCell } from "../../components/wrappedActionCell.ts";
 
 const handleRelease = async (
 	p: View<"roster">["players"][number],
 	phase: Phase,
 	season: number,
-	gender: GameAttributesLeague["gender"],
 ) => {
-	const wasPlayerJustDrafted = helpers.justDrafted(p, phase, season);
+	const justDrafted = helpers.justDrafted(p, phase, season);
 
-	let releaseMessage;
-	if (wasPlayerJustDrafted) {
-		releaseMessage = `Are you sure you want to release ${p.firstName} ${
-			p.lastName
-		}? ${helpers.pronoun(
-			gender,
-			"He",
-		)} will become a free agent and no longer take up a roster spot on your team. Because you just drafted ${helpers.pronoun(
-			gender,
-			"him",
-		)} and the regular season has not started yet, you will not have to pay ${helpers.pronoun(
-			gender,
-			"his",
-		)} contract.`;
-	} else {
-		releaseMessage = `Are you sure you want to release ${p.firstName} ${
-			p.lastName
-		}? ${helpers.pronoun(
-			gender,
-			"He",
-		)} will become a free agent and no longer take up a roster spot on your team, but you will still have to pay ${helpers.pronoun(
-			gender,
-			"his",
-		)} salary (and have it count against the salary cap) until ${helpers.pronoun(
-			gender,
-			"his",
-		)} contract expires in ${p.contract.exp}.`;
-	}
-
-	const proceed = await confirm(releaseMessage, {
-		okText: "Release player",
+	const response = await toWorker("main", "releasePlayer", {
+		pids: [p.pid],
 	});
-	if (proceed) {
-		const errorMsg = await toWorker("main", "releasePlayer", {
-			pids: [p.pid],
+	if (typeof response === "string") {
+		showNotification({
+			type: "error",
+			text: response,
 		});
-		if (errorMsg) {
-			showNotification({
-				type: "error",
-				text: errorMsg,
-			});
-		}
+	} else if (typeof response === "number") {
+		showUndoNotification({
+			actionName: "release",
+			undoKey: response,
+			title: (
+				<>
+					Released {p.firstName} {p.lastName}
+					<br />
+					{justDrafted ? (
+						<span className="text-success">Non-guaranteed rookie contract</span>
+					) : (
+						<span className="text-danger">
+							Owed money through {p.contract.exp}
+						</span>
+					)}
+				</>
+			),
+		});
 	}
 };
 
 const Roster = ({
-	abbrev,
 	editable,
 	luxuryTaxAmount,
 	maxRosterSize,
@@ -126,13 +110,19 @@ const Roster = ({
 
 	useTitleBar({
 		title: "Roster",
-		dropdownView: "roster",
-		dropdownFields: {
-			teams: abbrev,
-			seasons: season,
-			playoffsCombined: playoffs,
+		dropdown: {
+			fields: [
+				{ key: "team", options: { type: "teams" }, value: tid },
+				{ key: "season", options: { type: "seasons" }, value: season },
+				{
+					key: "playoffs",
+					label: "Regular season or playoffs",
+					options: dropdownOptions.playoffsCombined,
+					value: playoffs,
+				},
+			],
+			view: "roster",
 		},
-		moreInfoAbbrev: abbrev,
 		moreInfoSeason: season,
 		moreInfoTid: tid,
 	});
@@ -164,7 +154,7 @@ const Roster = ({
 			"Age",
 			"Ovr",
 			"Pot",
-			...(season === currentSeason ? ["Contract"] : []),
+			"Contract",
 			"stat:yearsWithTeam",
 			"Country",
 			...stats.map((stat) => `stat:${stat}`),
@@ -179,6 +169,12 @@ const Roster = ({
 				title: "",
 				desc: "Country",
 			},
+			// Left aligned to match its neighbors Pos and Ovr
+			Age: {
+				align: "left",
+			},
+			Ovr: ratingWithChangeCol,
+			Pot: ratingWithChangeCol,
 			PT: {
 				titleReact: (
 					<>
@@ -257,8 +253,9 @@ const Roster = ({
 	// Sort by pos for non-basketball sports
 	const defaultSortCol = 1;
 
-	const rows: DataTableRow[] = playersSorted.map((p, i) => {
+	const rows: DataTableRow<"player">[] = playersSorted.map((p, i) => {
 		const showRatings = !challengeNoRatings || p.tid === PLAYER.RETIRED;
+		const nextPlayer = playersSorted[i + 1];
 
 		return {
 			key: p.pid,
@@ -271,17 +268,17 @@ const Roster = ({
 			classNames: ({ isDragged, isFiltered, sortBys }) => ({
 				separator:
 					!isDragged &&
-					(!isFiltered || !isSport("basketball")) &&
+					(!isFiltered || __SPORT !== "basketball") &&
 					(sortBys === undefined ||
-						(!isSport("basketball") &&
+						(__SPORT !== "basketball" &&
 							sortBys.length === 1 &&
 							sortBys[0]![0] === defaultSortCol)) &&
-					((isSport("basketball") &&
+					((__SPORT === "basketball" &&
 						i === numPlayersOnCourt - 1 &&
 						season === currentSeason) ||
-						(!isSport("basketball") &&
-							playersSorted[i + 1] &&
-							p.ratings.pos !== playersSorted[i + 1].ratings.pos)),
+						(__SPORT !== "basketball" &&
+							nextPlayer !== undefined &&
+							p.ratings.pos !== nextPlayer.ratings.pos)),
 				"table-danger": p.hof,
 				"table-info": p.tid === tid && season !== currentSeason,
 			}),
@@ -307,7 +304,7 @@ const Roster = ({
 				showRatings
 					? wrappedRatingWithChange(p.ratings.pot, p.ratings.dpot)
 					: null,
-				...(season === currentSeason ? [wrappedContract(p)] : []),
+				p.contract.amount > 0 ? wrappedContract(p, { season }) : null,
 				playoffs === "playoffs" ? null : p.stats.yearsWithTeam,
 				{
 					value: (
@@ -328,7 +325,9 @@ const Roster = ({
 					searchValue: p.born.loc,
 				},
 				...stats.map((stat) => helpers.roundStat(p.stats[stat], stat)),
-				...(editable ? [<PlayingTime p={p} userTid={userTid} />] : []),
+				...(editable
+					? [wrappedActionCell(<PlayingTime p={p} userTid={userTid} />)]
+					: []),
 				...(showMood
 					? [
 							wrappedMood({
@@ -340,55 +339,48 @@ const Roster = ({
 					: []),
 				...(showRelease
 					? [
-							<button
-								className="btn btn-light-bordered btn-xs"
-								disabled={!p.canRelease}
-								onClick={() => handleRelease(p, phase, currentSeason, gender)}
-							>
-								Release
-							</button>,
+							wrappedActionCell(
+								<AsyncButton
+									className="btn btn-light-bordered btn-xs"
+									disabled={!p.canRelease}
+									onClick={() => handleRelease(p, phase, currentSeason)}
+								>
+									Release
+								</AsyncButton>,
+							),
 						]
 					: []),
 				...(showTradeFor || showTradingBlock
 					? [
-							<button
-								className="btn btn-light-bordered btn-xs"
-								disabled={p.untradable}
-								onClick={() => {
-									if (showTradeFor) {
-										toWorker("actions", "tradeFor", { pid: p.pid });
-									} else {
-										toWorker("actions", "addToTradingBlock", {
-											pids: [p.pid],
-										});
-									}
-								}}
-							>
-								{showTradeFor ? "Trade for" : "Trade away"}
-							</button>,
+							wrappedActionCell(
+								<button
+									className="btn btn-light-bordered btn-xs"
+									disabled={p.untradable}
+									onClick={() => {
+										if (showTradeFor) {
+											toWorker("actions", "tradeFor", { pid: p.pid });
+										} else {
+											toWorker("actions", "addToTradingBlock", {
+												pids: [p.pid],
+											});
+										}
+									}}
+								>
+									{showTradeFor ? "Trade for" : "Trade away"}
+								</button>,
+							),
 						]
 					: []),
-				{
-					value: <SafeHtml dirty={p.latestTransaction} />,
-					sortValue: p.latestTransaction,
-					searchValue: p.latestTransaction,
-				},
+				wrappedSafeHtml(p.latestTransaction),
 			],
 		};
 	});
 
 	return (
 		<>
-			<MoreLinks
-				type="team"
-				page="roster"
-				abbrev={abbrev}
-				tid={tid}
-				season={season}
-			/>
+			<MoreLinks type="team" page="roster" tid={tid} season={season} />
 
 			<TopStuff
-				abbrev={abbrev}
 				currentSeason={currentSeason}
 				editable={editable}
 				luxuryTaxAmount={luxuryTaxAmount}
@@ -418,45 +410,42 @@ const Roster = ({
 					basketball: "disableSort",
 					default: [defaultSortCol, "asc"],
 				})}
-				defaultStickyCols={window.mobile ? 0 : isSport("basketball") ? 2 : 1}
+				defaultStickyCols={window.mobile ? 0 : __SPORT === "basketball" ? 2 : 1}
 				extraBulkActions={[
 					...(showRelease
 						? ([
 								{
 									onClick: async (selectedRows) => {
-										const proceed = await confirm(
-											`Are you sure you want to release ${helpers.numberWithCommas(selectedRows.map.size)} ${helpers.plural("player", selectedRows.map.size)}?`,
-											{
-												okText: helpers.plural(
-													"Release player",
-													selectedRows.map.size,
-												),
+										const pids = Array.from(selectedRows.map.values()).map(
+											(metadata) => {
+												return metadata.pid;
 											},
 										);
-										if (proceed) {
-											const pids = Array.from(selectedRows.map.values())
-												.filter((metadata) => metadata.type === "player")
-												.map((metadata) => {
-													return metadata.pid;
-												});
-											const errorMsg = await toWorker("main", "releasePlayer", {
-												pids,
+										const response = await toWorker("main", "releasePlayer", {
+											pids,
+										});
+										if (typeof response === "string") {
+											showNotification({
+												type: "error",
+												text: response,
 											});
-											if (errorMsg) {
-												showNotification({
-													type: "error",
-													text: errorMsg,
+										} else {
+											if (typeof response === "number") {
+												showUndoNotification({
+													actionName: "release",
+													undoKey: response,
+													title: `Released ${pids.length} ${helpers.plural("player", pids.length)}`,
 												});
-											} else {
-												// Clear because the selected players are no longer on this team!
-												selectedRows.clear();
 											}
+
+											// Clear because the selected players are no longer on this team!
+											selectedRows.clear();
 										}
 									},
 									text: "Release",
 									textLong: "Release players",
 								},
-							] as BulkAction[])
+							] as BulkAction<"player">[])
 						: []),
 					...(showTradeFor || showTradingBlock
 						? ([
@@ -466,12 +455,11 @@ const Roster = ({
 
 										const playersByPid = groupByUnique(players, "pid");
 										const pids = Array.from(selectedRows.map.values())
-											.filter((metadata) => metadata.type === "player")
 											.map((metadata) => {
 												return metadata.pid;
 											})
 											.filter((pid) => {
-												if (playersByPid[pid].untradable) {
+												if (playersByPid[pid]?.untradable) {
 													numUntradeable += 1;
 													return false;
 												}
@@ -505,13 +493,11 @@ const Roster = ({
 										? "Trade for players"
 										: "Trade away players",
 								},
-							] as BulkAction[])
+							] as BulkAction<"player">[])
 						: []),
 				]}
 				name="Roster"
 				rows={rows}
-				hideAllControls={editable}
-				nonfluid
 				sortableRows={
 					editable
 						? {
@@ -526,9 +512,14 @@ const Roster = ({
 									await toWorker("main", "reorderRosterDrag", newSortedPids);
 								},
 								onSwap: async (index1, index2) => {
+									const player1 = players[index1];
+									const player2 = players[index2];
+									if (!player1 || !player2) {
+										throw new Error("Invalid index");
+									}
 									const newSortedPids = players.map((p) => p.pid);
-									newSortedPids[index1] = players[index2].pid;
-									newSortedPids[index2] = players[index1].pid;
+									newSortedPids[index1] = player2.pid;
+									newSortedPids[index2] = player1.pid;
 									setSortedPids(newSortedPids);
 									await toWorker("main", "reorderRosterDrag", newSortedPids);
 								},

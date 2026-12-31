@@ -1,15 +1,20 @@
 import { player, season, team } from "../core/index.ts";
 import { idb } from "../db/index.ts";
 import { g } from "../util/index.ts";
-import type {
-	UpdateEvents,
-	ViewInput,
-	Game,
-} from "../../common/types.ts";
+import type { Game } from "../../common/types.ts";
 import { groupByUnique, last, orderBy } from "../../common/utils.ts";
 import { getActualPlayThroughInjuries } from "../core/game/loadTeams.ts";
 import { bySport } from "../../common/sportFunctions.ts";
 import { getProcessedGames } from "../util/getProcessedGames.ts";
+import { defineView, keepType, type ViewArgs } from "../util/defineView.ts";
+import type { RouteParams } from "../../ui/router/types.ts";
+import { validateTeam } from "../util/processInputs.ts";
+import { isAllStarGame, isTradeDeadline } from "../../common/specialGames.ts";
+
+const processInputs = (params: RouteParams<"schedule">) => {
+	const tid = validateTeam(params.team);
+	return { tid };
+};
 
 export const getUpcoming = async ({
 	cid,
@@ -44,8 +49,8 @@ export const getUpcoming = async ({
 
 		cidFilter = ({ awayTid, homeTid }) => {
 			return (
-				(homeTid === -1 && awayTid === -2) ||
-				(homeTid === -3 && awayTid === -3) ||
+				isAllStarGame(homeTid, awayTid) ||
+				isTradeDeadline(homeTid, awayTid) ||
 				tids.has(awayTid) ||
 				tids.has(homeTid)
 			);
@@ -58,8 +63,8 @@ export const getUpcoming = async ({
 			(tid === undefined ||
 				tid === game.homeTid ||
 				tid === game.awayTid ||
-				(game.homeTid === -1 && game.awayTid === -2) ||
-				(game.homeTid === -3 && game.awayTid === -3)) &&
+				isAllStarGame(game.homeTid, game.awayTid) ||
+				isTradeDeadline(game.homeTid, game.awayTid)) &&
 			(day === undefined || game.day === day) &&
 			(!onlyOneGame || !keptOneGame) &&
 			(!cidFilter || cidFilter(game));
@@ -75,23 +80,32 @@ export const getUpcoming = async ({
 		return [];
 	}
 
-	const teams = await idb.getCopies.teamsPlus(
-		{
-			attrs: ["playThroughInjuries", "tid"],
-			seasonAttrs: ["won", "lost", "tied", "otl"],
-			season: g.get("season"),
-			active: true,
-		},
-		"noCopyCache",
-	);
+	const teams = await team.getFormattedAll({
+		attrs: ["playThroughInjuries", "tid"],
+		seasonAttrs: ["won", "lost", "tied", "otl"],
+		season: g.get("season"),
+		active: true,
+	});
 	const teamsByTid = groupByUnique(teams, "tid");
 
-	const playersRaw = await idb.cache.players.indexGetAll("playersByTid", [
-		0, // Active players have tid >= 0
-		Infinity,
-	]);
-	const players = await idb.getCopies.playersPlus(playersRaw, {
-		attrs: ["injury", "pid", "value", "tid"],
+	// Only load players on teams that are actually needed, since often this is just for one game (such as updating the user's next game after every day of the regular season). Active players have tid >= 0
+	const tidsNeeded = new Set<number>();
+	for (const game of filteredSchedule) {
+		if (game.homeTid >= 0) {
+			tidsNeeded.add(game.homeTid);
+		}
+		if (game.awayTid >= 0) {
+			tidsNeeded.add(game.awayTid);
+		}
+	}
+	const playersRaw = [];
+	for (const tid of tidsNeeded) {
+		playersRaw.push(
+			...(await idb.cache.players.indexGetAll("playersByTid", tid)),
+		);
+	}
+	const players = await player.formatAll(playersRaw, {
+		attrs: ["injury", "value", "tid"],
 		ratings: ["ovr", "pos", "ovrs"],
 		season: g.get("season"),
 		fuzz: true,
@@ -106,9 +120,14 @@ export const getUpcoming = async ({
 		: undefined;
 
 	const getTeam = (tid: number, day: number) => {
+		// All-Star Game or trade deadline
+		if (tid < 0) {
+			return { tid };
+		}
+
 		const t = teamsByTid[tid];
 
-		// For basketball this is fast, but for other sports it's a bit slow. Could cache sometimes, depending on which players are injured (if nobody is in playThroughInjuries window). This would apply by default in the regualr season, which is what matters, since the default is 0
+		// For basketball this is fast, but for other sports it's a bit slow. Could cache sometimes, depending on which players are injured (if nobody is in playThroughInjuries window). This would apply by default in the regular season, which is what matters, since the default is 0
 		const ovr = team.ovr(playersByTid.get(tid) ?? [], {
 			accountForInjuredPlayers: {
 				numDaysInFuture: day - todayDay,
@@ -118,10 +137,6 @@ export const getUpcoming = async ({
 			// This is better than checking g.get("phase"), because g.get("phase") will still show up as regular season when this is called (via setSchedule) from newDayPlayoffSeries
 			playoffs: !!roundSeries,
 		});
-
-		if (tid < 0) {
-			return { tid };
-		}
 
 		if (!t) {
 			throw new Error(`No team found for tid ${tid}`);
@@ -191,7 +206,7 @@ export const getTopPlayers = async <T extends any[]>(
 	// On daily schedule, for baseball SP calculation, we don't need to look at any games beyond the requested day
 	targetDay?: number,
 ) => {
-	const playersPlusOptions = (tid: number) => {
+	const formatOptions = (tid: number) => {
 		return {
 			attrs: ["pid", "name", "injury", "abbrev", "tid"],
 			ratings: ["ovr", "pos"],
@@ -201,15 +216,15 @@ export const getTopPlayers = async <T extends any[]>(
 				basketball: ["pts", "trb", "ast"],
 				football: undefined, // football keyStats is too long
 				hockey: ["keyStats"],
-			}),
+			} as const),
 			showNoStats: true,
 			showRookies: true,
 			tid,
 			fuzz: true,
-		};
+		} as const;
 	};
 
-{
+	{
 		const topPlayers: Record<number, T> = {};
 
 		const teamInfoCache = g.get("teamInfoCache");
@@ -231,10 +246,7 @@ export const getTopPlayers = async <T extends any[]>(
 				.slice(0, numPerTeam)
 				.reverse();
 
-			const players = await idb.getCopies.playersPlus(
-				playersRaw,
-				playersPlusOptions(tid),
-			);
+			const players = await player.formatAll(playersRaw, formatOptions(tid));
 
 			topPlayers[tid] = players as T;
 		}
@@ -246,17 +258,17 @@ export const getTopPlayers = async <T extends any[]>(
 	}
 };
 
-const updateUpcoming = async (
-	inputs: ViewInput<"schedule">,
-	updateEvents: UpdateEvents,
-	state: any,
-) => {
+const updateUpcoming = async ({
+	inputs,
+	updateEvents,
+	prevInputs,
+}: ViewArgs<typeof processInputs>) => {
 	if (
-		updateEvents.includes("firstRun") ||
-		updateEvents.includes("gameAttributes") ||
-		updateEvents.includes("gameSim") ||
-		updateEvents.includes("newPhase") ||
-		inputs.abbrev !== state.abbrev
+		updateEvents.has("firstRun") ||
+		updateEvents.has("gameAttributes") ||
+		updateEvents.has("gameSim") ||
+		updateEvents.has("newPhase") ||
+		inputs.tid !== prevInputs?.tid
 	) {
 		const upcoming = await getUpcoming({
 			tid: inputs.tid,
@@ -274,7 +286,6 @@ const updateUpcoming = async (
 		const topPlayers = await getTopPlayers<[any, any]>(inputs.tid, 2);
 
 		return {
-			abbrev: inputs.abbrev,
 			canLiveSimFirstGame,
 			elam: g.get("elam"),
 			elamASG: g.get("elamASG"),
@@ -286,16 +297,18 @@ const updateUpcoming = async (
 	}
 };
 
+const keepPrevOutput = {
+	completed: keepType<Game[]>(),
+};
+
 // Based on views.gameLog.updateGamesList
-const updateCompleted = async (
-	inputs: ViewInput<"schedule">,
-	updateEvents: UpdateEvents,
-	state: {
-		abbrev: string;
-		completed: Game[];
-	},
-) => {
-	if (updateEvents.includes("firstRun") || inputs.abbrev !== state.abbrev) {
+const updateCompleted = async ({
+	inputs,
+	updateEvents,
+	prevInputs,
+	prevOutput,
+}: ViewArgs<typeof processInputs, typeof keepPrevOutput>) => {
+	if (updateEvents.has("firstRun") || inputs.tid !== prevInputs?.tid) {
 		// Load all games in list
 		const completed = await getProcessedGames({
 			tid: inputs.tid,
@@ -308,14 +321,14 @@ const updateCompleted = async (
 		};
 	}
 
-	if (updateEvents.includes("gameSim")) {
+	if (updateEvents.has("gameSim")) {
 		// Partial update of only new games
-		const completed = Array.isArray(state.completed) ? state.completed : [];
+		const completed = prevOutput.completed ?? [];
 
 		const games = await getProcessedGames({
 			tid: inputs.tid,
 			season: g.get("season"),
-			loadedGames: state.completed,
+			loadedGames: prevOutput.completed,
 			includeAllStarGame: true,
 		});
 
@@ -329,14 +342,15 @@ const updateCompleted = async (
 	}
 };
 
-export default async (
-	inputs: ViewInput<"schedule">,
-	updateEvents: UpdateEvents,
-	state: any,
-) => {
-	return Object.assign(
-		{},
-		await updateUpcoming(inputs, updateEvents, state),
-		await updateCompleted(inputs, updateEvents, state),
-	);
-};
+export default defineView({
+	id: "schedule",
+	processInputs,
+	keepPrevOutput,
+	load: async (args) => {
+		return Object.assign(
+			{},
+			await updateUpcoming(args),
+			await updateCompleted(args),
+		);
+	},
+});

@@ -1,38 +1,52 @@
 import { MoreLinks } from "../components/MoreLinks.tsx";
+import { dropdownOptions } from "../hooks/useDropdownOptions.tsx";
 import useTitleBar from "../hooks/useTitleBar.tsx";
 import { helpers } from "../util/helpers.ts";
 import type { View } from "../../common/types.ts";
 import { SafeHtml } from "../components/SafeHtml.tsx";
 
 const Transactions = ({
-	abbrev,
 	eventType,
 	events,
 	season,
-	tid,
+	team,
 }: View<"transactions">) => {
 	useTitleBar({
 		title: "Transactions",
-		dropdownView: "transactions",
-		dropdownFields: {
-			teamsAndAll: abbrev,
-			seasonsAndAll: season,
-			eventType,
+		dropdown: {
+			fields: [
+				{
+					key: "team",
+					options: { type: "teams", all: true, watch: true },
+					value: team,
+				},
+				{
+					key: "season",
+					options: { type: "seasons", all: true },
+					value: season,
+				},
+				{
+					key: "eventType",
+					label: "Transaction type",
+					options: dropdownOptions.eventType,
+					value: eventType,
+				},
+			],
+			view: "transactions",
 		},
 	});
 
 	const moreLinks =
-		abbrev !== "all" ? (
+		typeof team === "number" ? (
 			<MoreLinks
 				type="team"
-				page="depth"
-				abbrev={abbrev}
-				tid={tid}
+				page="transactions"
+				tid={team}
 				season={season !== "all" ? season : undefined}
 			/>
 		) : (
 			<p>
-				More: <a href={helpers.leagueUrl(["news", "all", season])}>News Feed</a>
+				More: <a href={helpers.leagueUrl(["news", team, season])}>News Feed</a>
 			</p>
 		);
 

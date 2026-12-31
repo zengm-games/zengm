@@ -9,9 +9,11 @@ import { DataTable } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
+import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { useSelectedRows } from "../components/DataTable/useBulkSelectRows.ts";
 import { ActionButton } from "../components/ActionButton.tsx";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 // For seasonsByPid, key is pid and value is season. No support for exporting the same player from multiple seasons
 export const exportPlayers = async (
@@ -92,12 +94,14 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 
 	useTitleBar({
 		title: "Export Players",
-		dropdownView: "export_players",
-		dropdownFields: { seasons: season },
+		dropdown: {
+			fields: [{ key: "season", options: { type: "seasons" }, value: season }],
+			view: "exportPlayers",
+		},
 	});
 
-	const selectedRows = useSelectedRows();
-	const selectedRows2 = useSelectedRows();
+	const selectedRows = useSelectedRows<"player">();
+	const selectedRows2 = useSelectedRows<"player">();
 
 	// When we switch to a new season of players, clear any checkboxes because some might not exist in the new season
 	// clearSelectedRows is for eslint
@@ -135,9 +139,7 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			}),
 			p.ratings.pos,
 			p.age,
-			<a href={helpers.leagueUrl(["roster", `${p.abbrev}_${p.tid}`, season])}>
-				{p.abbrev}
-			</a>,
+			wrappedTeamAbbrevLink({ tid: p.tid, abbrev: p.abbrev, season }),
 			showRatings ? p.ratings.ovr : null,
 			showRatings ? p.ratings.pot : null,
 		];
@@ -145,7 +147,7 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 
 	const selectedPids = new Set(selected.map(({ p }) => p.pid));
 
-	const rows: DataTableRow[] = players.map((p) => {
+	const rows: DataTableRow<"player">[] = players.map((p) => {
 		return {
 			key: p.pid,
 			metadata: {
@@ -156,22 +158,24 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			},
 			data: [
 				...commonRows(p),
-				<button
-					className="btn btn-xs btn-primary"
-					disabled={exporting || selectedPids.has(p.pid)}
-					onClick={() => {
-						setSelected([...selected, { p, season }]);
-						selectedRows.delete(p.pid);
-					}}
-					title="Add player to export"
-				>
-					Add
-				</button>,
+				wrappedActionCell(
+					<button
+						className="btn btn-xs btn-primary"
+						disabled={exporting || selectedPids.has(p.pid)}
+						onClick={() => {
+							setSelected([...selected, { p, season }]);
+							selectedRows.delete(p.pid);
+						}}
+						title="Add player to export"
+					>
+						Add
+					</button>,
+				),
 			],
 		};
 	});
 
-	const rows2: DataTableRow[] = selected.map(({ p }, i) => {
+	const rows2: DataTableRow<"player">[] = selected.map(({ p }, i) => {
 		return {
 			key: p.pid,
 			metadata: {
@@ -183,16 +187,18 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 			data: [
 				i + 1,
 				...commonRows(p),
-				<button
-					className="btn btn-xs btn-primary"
-					disabled={exporting}
-					onClick={() => {
-						setSelected(selected.filter((row) => row.p.pid !== p.pid));
-					}}
-					title="Remove player from export"
-				>
-					Remove
-				</button>,
+				wrappedActionCell(
+					<button
+						className="btn btn-xs btn-primary"
+						disabled={exporting}
+						onClick={() => {
+							setSelected(selected.filter((row) => row.p.pid !== p.pid));
+						}}
+						title="Remove player from export"
+					>
+						Remove
+					</button>,
+				),
 			],
 		};
 	});
@@ -239,7 +245,6 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 								);
 								const newSelectedPids = new Set(
 									Array.from(selectedRows.map.values())
-										.filter((metadata) => metadata.type === "player")
 										.filter((p) => !currentSelectedPids.has(p.pid))
 										.map((p) => p.pid),
 								);
@@ -324,9 +329,7 @@ const ExportPlayers = ({ players, season }: View<"exportPlayers">) => {
 									className="btn btn-secondary"
 									onClick={() => {
 										const pidsToRemove = new Set(
-											Array.from(selectedRows2.map.values())
-												.filter((metadata) => metadata.type === "player")
-												.map((p) => p.pid),
+											Array.from(selectedRows2.map.values()).map((p) => p.pid),
 										);
 										setSelected(
 											selected.filter((p) => !pidsToRemove.has(p.p.pid)),

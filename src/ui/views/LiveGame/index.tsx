@@ -72,12 +72,14 @@ const Match2D = bySport<typeof Match2DComponent | undefined>({
 });
 
 type PlayerRowProps = {
+	colAlignClasses: (string | undefined)[];
 	exhibition?: boolean;
 	forceUpdate?: boolean;
 	i: number;
 	liveGameInProgress?: boolean;
 	p: any;
 	season: number;
+	stats: string[];
 };
 
 class PlayerRow extends Component<PlayerRowProps> {
@@ -529,7 +531,7 @@ export const LiveGame = (props: LiveGameProps) => {
 	// lequel le rendu se fige a chaque arret (voir liveGamePace.ts).
 	const initialResumePace = resume
 		? (initialPaceFromSchedule(
-				(props.events ?? []).slice(resume.consumedEvents),
+				((props.events ?? []) as any[]).slice(resume.consumedEvents),
 				speedToMs(speedRef.current || DEFAULT_SPEED),
 			) ??
 			resume.pace ??

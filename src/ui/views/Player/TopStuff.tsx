@@ -1,12 +1,16 @@
+import { last } from "../../../common/utils.ts";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 import { WatchBlock } from "../../components/WatchBlock.tsx";
+import { ContractAmount } from "../../components/contract.tsx";
 import { helpers } from "../../util/helpers.ts";
 import { toWorker } from "../../util/toWorker.ts";
+import { useAction } from "../../util/useAction.ts";
 import type {
 	GameAttributesLeague,
 	Phase,
 	Player,
+	PlayerStatAttr,
 	View,
 } from "../../../common/types.ts";
 import { PHASE, PLAYER } from "../../../common/constants.ts";
@@ -26,12 +30,13 @@ import { Weight } from "../../components/Weight.tsx";
 import { confirm } from "../../util/confirm.tsx";
 import { realtimeUpdate } from "../../util/realtimeUpdate.ts";
 import { getCols } from "../../../common/getCols.ts";
-import { bySport, isSport } from "../../../common/sportFunctions.ts";
+import { bySport } from "../../../common/sportFunctions.ts";
 import {
 	NegotiationModal,
-	useNegotiaionModal,
+	useNegotiationModal,
 } from "../../components/NegotiationModal.tsx";
 import { useLocal } from "../../util/local.ts";
+import { ButtonWithTitle } from "../../components/ButtonWithTitle.tsx";
 
 const Relatives = ({
 	gender,
@@ -65,7 +70,7 @@ const Relatives = ({
 			{numToHide > 0 ? (
 				<>
 					<button
-						className="btn btn-link p-0 m-0 border-0"
+						className="btn btn-link p-0 m-0 border-0 align-baseline"
 						onClick={() => {
 							setShowAll(true);
 						}}
@@ -100,7 +105,7 @@ const StatsSummary = ({
 	position: string;
 	currentSeason: number;
 	season?: number;
-	stats: string[];
+	stats: PlayerStatAttr[];
 }) => {
 	if (onlyShowIf !== undefined) {
 		if (!onlyShowIf.includes(position)) {
@@ -206,7 +211,7 @@ const StatsSummary = ({
 											"table-separator-left": separatorAfter.includes(i),
 										})}
 									>
-										{helpers.roundStat((ps as any)[stat], stat)}
+										{helpers.roundStat(ps[stat], stat)}
 									</td>
 								);
 							})}
@@ -226,7 +231,7 @@ const StatsSummary = ({
 										"table-separator-left": separatorAfter.includes(i),
 									})}
 								>
-									{helpers.roundStat(p.careerStats[stat]!, stat)}
+									{helpers.roundStat(p.careerStats[stat], stat)}
 								</td>
 							);
 						})}
@@ -280,7 +285,9 @@ const ComparePlayerButton = ({
 
 const TopStuff = ({
 	bestPos,
+	canChangeProgs,
 	currentSeason,
+	draftStatus,
 	jerseyNumberInfos,
 	player,
 	randomDebutsForeverPids,
@@ -296,6 +303,8 @@ const TopStuff = ({
 }: Pick<
 	View<"player">,
 	| "bestPos"
+	| "canChangeProgs"
+	| "draftStatus"
 	| "jerseyNumberInfos"
 	| "player"
 	| "randomDebutsForeverPids"
@@ -340,10 +349,10 @@ const TopStuff = ({
 				<a
 					href={helpers.leagueUrl([
 						"draft_team_history",
-						`${player.draft.abbrev}_${player.draft.tid}`,
+						`${player.draftAbbrev}_${player.draft.tid}`,
 					])}
 				>
-					{player.draft.abbrev}
+					{player.draftAbbrev}
 				</a>
 				<br />
 			</>
@@ -360,22 +369,14 @@ const TopStuff = ({
 		);
 	}
 
+	// For a past season, player.contract is the contract he had then, if any
+	const pastSeason = season !== undefined && season !== currentSeason;
 	let contractInfo: ReactNode = null;
-	if (season !== undefined || showContract) {
-		let amount;
-		let exp;
-		if (season === undefined || season === currentSeason) {
-			amount = player.contract.amount;
-			exp = player.contract.exp;
-		} else {
-			amount = player.salaries.findLast((row) => row.season === season)?.amount;
-		}
-
+	if (pastSeason ? player.contract.amount > 0 : showContract) {
 		contractInfo = (
 			<>
-				{freeAgent ? "Asking for" : "Contract"}:{" "}
-				{amount !== undefined ? helpers.formatCurrency(amount, "M") : "???"}/yr
-				{exp !== undefined ? ` thru ${exp}` : null}
+				{freeAgent && !pastSeason ? "Asking for" : "Contract"}:{" "}
+				<ContractAmount p={player} /> thru {player.contract.exp}
 				<br />
 			</>
 		);
@@ -398,7 +399,7 @@ const TopStuff = ({
 			skills = player.ratings.find((row) => row.season === season)?.skills;
 		}
 		if (!skills) {
-			skills = player.ratings.at(-1)!.skills;
+			skills = last(player.ratings).skills;
 		}
 
 		statusInfo = (
@@ -440,12 +441,14 @@ const TopStuff = ({
 	const college =
 		player.college && player.college !== "" ? player.college : "None";
 
-	const negotiationModal = useNegotiaionModal();
+	const negotiationModal = useNegotiationModal();
+
+	const { busy: drafting, run } = useAction();
 
 	const buttonsAvailableOutsideGodMode = (
 		<>
 			{!spectator && (showTradeFor || showTradingBlock) ? (
-				<button
+				<ButtonWithTitle
 					className="btn btn-light-bordered"
 					disabled={player.untradable}
 					onClick={() => {
@@ -458,10 +461,10 @@ const TopStuff = ({
 					title={player.untradableMsg}
 				>
 					{showTradeFor ? "Trade for" : "Add to trading block"}
-				</button>
+				</ButtonWithTitle>
 			) : null}
 			{!spectator && freeAgent ? (
-				<button
+				<ButtonWithTitle
 					className="btn btn-light-bordered"
 					disabled={!willingToSign}
 					onClick={async () => {
@@ -474,12 +477,24 @@ const TopStuff = ({
 					}
 				>
 					Negotiate contract
-				</button>
+				</ButtonWithTitle>
+			) : null}
+			{!spectator && draftStatus ? (
+				<ButtonWithTitle
+					className="btn btn-primary"
+					disabled={!draftStatus.usersTurn || drafting}
+					onClick={() => run(() => toWorker("main", "draftUser", player.pid))}
+					title={
+						draftStatus.usersTurn ? undefined : "It's not your turn to draft"
+					}
+				>
+					Draft player
+				</ButtonWithTitle>
 			) : null}
 			<ComparePlayerButton
 				pid={player.pid}
 				randomDebutsForeverPids={randomDebutsForeverPids}
-				season={retired ? "career" : player.ratings.at(-1)!.season}
+				season={retired ? "career" : last(player.ratings).season}
 			/>
 		</>
 	);
@@ -573,7 +588,7 @@ const TopStuff = ({
 								relatives={player.relatives}
 							/>
 							{draftInfo}
-							{isSport("hockey") && college === "None" ? null : (
+							{__SPORT === "hockey" && college === "None" ? null : (
 								<>
 									College:{" "}
 									<a
@@ -602,18 +617,19 @@ const TopStuff = ({
 					</div>
 
 					<div className="d-flex gap-2 mt-2">
+						{!godMode ? buttonsAvailableOutsideGodMode : null}
 						<a
 							href={helpers.leagueUrl(["customize_player", player.pid])}
 							className={clsx(
 								"btn",
-								godMode ? "btn-outline-god-mode" : "btn-light-bordered",
+								godMode ? "btn-god-mode" : "btn-light-bordered",
 							)}
 						>
 							Edit
 						</a>
 						{godMode ? (
 							<button
-								className="btn btn-outline-god-mode"
+								className="btn btn-god-mode"
 								onClick={async () => {
 									const proceed = await confirm(
 										`Are you sure you want to delete ${player.name}?`,
@@ -638,14 +654,14 @@ const TopStuff = ({
 									player.pid,
 									"clone",
 								])}
-								className="btn btn-outline-god-mode"
+								className="btn btn-god-mode"
 							>
 								Clone
 							</a>
 						) : null}
 						{godMode && injured ? (
 							<button
-								className="btn btn-outline-god-mode"
+								className="btn btn-god-mode"
 								onClick={async () => {
 									await toWorker("main", "clearInjuries", [player.pid]);
 								}}
@@ -653,7 +669,6 @@ const TopStuff = ({
 								Heal injury
 							</button>
 						) : null}
-						{!godMode ? buttonsAvailableOutsideGodMode : null}
 					</div>
 					{godMode ? (
 						<div className="mt-2">
@@ -669,7 +684,7 @@ const TopStuff = ({
 									key={name}
 									name={name}
 									onlyShowIf={onlyShowIf}
-									position={player.ratings.at(-1)!.pos}
+									position={last(player.ratings).pos}
 									phase={phase}
 									currentSeason={currentSeason}
 									season={season}
@@ -683,7 +698,15 @@ const TopStuff = ({
 
 				<div className="mt-3 mt-sm-0 text-nowrap overflow-auto small-scrollbar">
 					{showRatingsOverview ? (
-						<RatingsOverview ratings={player.ratings} season={season} />
+						<RatingsOverview
+							changeProgsPid={
+								godMode && canChangeProgs && !pastSeason
+									? player.pid
+									: undefined
+							}
+							ratings={player.ratings}
+							season={season}
+						/>
 					) : null}
 					{jerseyNumberInfos.length > 0 ? (
 						<div

@@ -3,12 +3,15 @@ import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
 import { DataTable } from "../components/DataTable/index.tsx";
 import type { View } from "../../common/types.ts";
-import { frivolitiesMenu } from "./Frivolities.tsx";
+import { frivolitiesMenu } from "../util/frivolities.ts";
 import { getValue } from "./Most/index.tsx";
-import { isSport } from "../../common/sportFunctions.ts";
-import { wrappedMovOrDiff } from "../components/MovOrDiff.tsx";
+import {
+	teamMovOrDiffStat,
+	wrappedTeamMovOrDiff,
+} from "../components/MovOrDiff.tsx";
 import { TeamLogoInline } from "../components/TeamLogoInline.tsx";
 import { useLocal } from "../util/local.ts";
+import { wrappedActionCell } from "../components/wrappedActionCell.ts";
 
 const FrivolitiesTeamSeasons = ({
 	description,
@@ -33,7 +36,7 @@ const FrivolitiesTeamSeasons = ({
 		...(otl ? ["OTL"] : []),
 		...(ties ? ["T"] : []),
 		...(usePts ? ["PTS", "PTS%"] : ["%"]),
-		`stat:${isSport("basketball") ? "mov" : "diff"}`,
+		`stat:${teamMovOrDiffStat}`,
 		"Ovr",
 		...extraCols.map((x) => x.colName),
 		"Links",
@@ -72,16 +75,7 @@ const FrivolitiesTeamSeasons = ({
 				...(usePts
 					? [Math.round(ts.standingsPts), helpers.roundWinp(ts.ptsPct)]
 					: [helpers.roundWinp(ts.winp)]),
-				wrappedMovOrDiff(
-					isSport("basketball")
-						? {
-								pts: ts.pts * ts.gp,
-								oppPts: ts.oppPts * ts.gp,
-								gp: ts.gp,
-							}
-						: ts,
-					isSport("basketball") ? "mov" : "diff",
-				),
+				wrappedTeamMovOrDiff(ts),
 				ts.ovr,
 				...extraCols.map((x) => {
 					let value = getValue(ts, x.key);
@@ -99,10 +93,12 @@ const FrivolitiesTeamSeasons = ({
 					}
 					return value;
 				}),
-				<>
-					<a href={helpers.leagueUrl(["standings", ts.season])}>Standings</a> |{" "}
-					<a href={helpers.leagueUrl(["playoffs", ts.season])}>Playoffs</a>
-				</>,
+				wrappedActionCell(
+					<>
+						<a href={helpers.leagueUrl(["standings", ts.season])}>Standings</a>{" "}
+						| <a href={helpers.leagueUrl(["playoffs", ts.season])}>Playoffs</a>
+					</>,
+				),
 			],
 			classNames: {
 				"table-info": ts.tid === userTid,
@@ -118,7 +114,6 @@ const FrivolitiesTeamSeasons = ({
 				cols={cols}
 				defaultSort={[0, "asc"]}
 				name={`FrivolitiesTeamSeasons_${type}`}
-				nonfluid
 				rows={rows}
 			/>
 		</>

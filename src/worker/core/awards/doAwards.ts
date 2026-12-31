@@ -7,31 +7,19 @@ import {
 	getLeagueLeaderAwards,
 	updatePlayerAwards,
 } from "./awardsByPlayer.ts";
-import { orderTeams } from "../../util/orderTeams.ts";
+import {
+	ORDER_TEAMS_SEASON_ATTRS,
+	ORDER_TEAMS_STATS,
+	orderTeams,
+} from "../../util/orderTeams.ts";
 import { leaderAwardCategories } from "../../../common/awards.ts";
+import { team } from "../index.ts";
 
 const teamAwards = async (
 	teamsUnsorted: TeamFiltered<
 		["tid"],
-		[
-			"winp",
-			"pts",
-			"won",
-			"lost",
-			"tied",
-			"otl",
-			"wonDiv",
-			"lostDiv",
-			"tiedDiv",
-			"otlDiv",
-			"wonConf",
-			"lostConf",
-			"tiedConf",
-			"otlConf",
-			"cid",
-			"did",
-		],
-		["pts", "oppPts", "gp"],
+		typeof ORDER_TEAMS_SEASON_ATTRS,
+		typeof ORDER_TEAMS_STATS,
 		number
 	>[],
 ) => {
@@ -78,37 +66,13 @@ const NUM_PLAYERS_TO_STORE_PER_INDIVIDUAL_AWARD = 5;
 export const doAwards = async (conditions: Conditions) => {
 	const season = g.get("season");
 
-	const teams = await idb.getCopies.teamsPlus(
-		{
-			attrs: ["tid"],
-			seasonAttrs: [
-				"won",
-				"lost",
-				"tied",
-				"otl",
-				"wonDiv",
-				"lostDiv",
-				"tiedDiv",
-				"otlDiv",
-				"wonConf",
-				"lostConf",
-				"tiedConf",
-				"otlConf",
-				"winp",
-				"pts",
-				"playoffRoundsWon",
-				"abbrev",
-				"region",
-				"name",
-				"cid",
-				"did",
-			],
-			stats: ["pts", "oppPts", "gp"],
-			season,
-			showNoStats: true,
-		},
-		"noCopyCache",
-	);
+	const teams = await team.getFormattedAll({
+		attrs: ["tid"],
+		seasonAttrs: ORDER_TEAMS_SEASON_ATTRS,
+		stats: ORDER_TEAMS_STATS,
+		season,
+		showNoStats: true,
+	});
 	const bestRecords = await teamAwards(teams);
 
 	const { players, realizedAwards } = await processAwards({

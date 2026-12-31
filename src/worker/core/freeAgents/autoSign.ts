@@ -2,11 +2,12 @@ import { PLAYER } from "../../../common/constants.ts";
 import type { LayaRotation } from "../../../common/layaGm.ts";
 import { player, team } from "../index.ts";
 import getBest from "./getBest.ts";
+import { getContractDemand } from "../contract/index.ts";
 import { idb } from "../../db/index.ts";
-import { g, local } from "../../util/index.ts";
+import { g } from "../../util/index.ts";
 import { orderBy } from "../../../common/utils.ts";
-import { isSport } from "../../../common/sportFunctions.ts";
 import { shuffle } from "../../../common/random.ts";
+import { userControlsTeam } from "../../util/userControlsTeam.ts";
 
 /**
  * AI teams sign free agents.
@@ -35,11 +36,7 @@ const autoSign = async (gmRotationHints?: Record<number, LayaRotation>) => {
 
 	for (const t of teams) {
 		// Skip the user's team
-		if (
-			g.get("userTids").includes(t.tid) &&
-			!local.autoPlayUntil &&
-			!g.get("spectator")
-		) {
+		if (userControlsTeam(t.tid)) {
 			continue;
 		}
 
@@ -48,7 +45,7 @@ const autoSign = async (gmRotationHints?: Record<number, LayaRotation>) => {
 		}
 
 		let probSkip;
-		if (isSport("basketball")) {
+		if (__SPORT === "basketball") {
 			probSkip = t.strategy === "rebuilding" ? 0.9 : 0.75;
 		} else {
 			probSkip = 0.5;
@@ -91,7 +88,7 @@ const autoSign = async (gmRotationHints?: Record<number, LayaRotation>) => {
 			// Remove from list of free agents
 			playersSorted = playersSorted.filter((p2) => p2 !== p);
 
-			await player.sign(p, t.tid, p.contract, g.get("phase"));
+			await player.sign(p, t.tid, getContractDemand(p), g.get("phase"));
 			await idb.cache.players.put(p);
 			await team.rosterAutoSort(t.tid);
 		}

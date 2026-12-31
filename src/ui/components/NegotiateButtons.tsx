@@ -1,3 +1,4 @@
+import { AsyncButton } from "./AsyncButton.tsx";
 import { showNotification } from "../util/showNotification.ts";
 import { toWorker } from "../util/toWorker.ts";
 import { showUndoNotification } from "./UndoNotification.tsx";
@@ -12,7 +13,7 @@ export const showSignUndo = ({
 	showUndoNotification({
 		actionName: "signing",
 		undoKey,
-		title: `You signed ${name}`,
+		title: `Signed ${name}`,
 	});
 };
 
@@ -34,7 +35,13 @@ export const NegotiateButtons = ({
 	minContract: number;
 	onNegotiate: () => void;
 	spectator: boolean;
-	p: any;
+	p: {
+		pid: number;
+		firstName: string;
+		lastName: string;
+		contract: { exp: number };
+		mood: { user: { contractAmount: number } };
+	};
 	willingToNegotiate: boolean;
 }) => {
 	if (spectator) {
@@ -61,7 +68,7 @@ export const NegotiateButtons = ({
 			>
 				Negotiate
 			</button>
-			<button
+			<AsyncButton
 				className="btn btn-light-bordered btn-xs"
 				disabled={signDisabled}
 				onClick={async () => {
@@ -85,7 +92,7 @@ export const NegotiateButtons = ({
 				}}
 			>
 				Sign
-			</button>
+			</AsyncButton>
 		</>
 	);
 };

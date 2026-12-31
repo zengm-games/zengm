@@ -58,6 +58,7 @@ This finds the tendency settings for every NBA season, by changing them until th
 - `--real` uses the real player ratings from the `data` folder, so run it again when those change.
 - Shot locations are only available since 1998, so before that it assumes teams took as many mid-range shots as in 1998-2007.
 - The NBA didn't count turnovers before 1971, or steals, blocks, and offensive rebounds before 1974. For those it uses the settings from the first 3 seasons that have them.
+- `fatigueFactor` matches the minutes per game of the players who play the most, one for every 3 teams. Starters played more in the past, so it's lower for old seasons. That needs nearly full seasons, so it's only found with `--real`, and random players leagues use the same values. So run `--real` first. The NBA didn't record minutes before 1952.
 - Free throws are matched, but not fouls. From 1973 to 1985 there were about 2-4.5 more fouls per game in the NBA.
 
 ## Player value

@@ -783,6 +783,7 @@ export type GameAttributesLeague = {
 	threePointers: boolean;
 	threePointTendencyFactor: number;
 	midRangeTendencyFactor: number;
+	fatigueFactor: number;
 	threePointAccuracyFactor: number;
 	twoPointAccuracyFactor: number;
 	ftAccuracyFactor: number;

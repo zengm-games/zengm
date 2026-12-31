@@ -1,8 +1,8 @@
 import type { PlayerWithoutKey } from "../../../common/types.ts";
 
 // A typical player's PER is PER_SLOPE * ovr + PER_INTERCEPT, for ovr on the same scale as in value.ts. These numbers come from analysis/game-sim-basketball/value.ts.
-const PER_SLOPE = 0.341;
-const PER_INTERCEPT = -3.81;
+const PER_SLOPE = 0.43;
+const PER_INTERCEPT = -8.77;
 
 // PER says very little about how good a player is that ovr doesn't, so don't count it too much
 const STATS_WEIGHT = 0.12;

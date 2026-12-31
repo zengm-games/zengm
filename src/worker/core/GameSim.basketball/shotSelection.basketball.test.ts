@@ -216,18 +216,9 @@ describe("getRelativeTypeFraction", () => {
 });
 
 describe("getPasserWeight", () => {
-	const getIncrease = (passing: number) =>
-		getPasserWeight(passing + 0.1, 1) / getPasserWeight(passing, 1);
-
-	test("the best passers still get a lot more assists by improving", () => {
-		assert(getIncrease(0.8) > getIncrease(0.5));
-	});
-
-	test("bad passers still get some assists", () => {
-		assert(getPasserWeight(0, 1) / getPasserWeight(0.5, 1) > 0.2);
-	});
-
-	test("players who shoot a lot get more assists", () => {
-		assert(getPasserWeight(0.5, 2) > getPasserWeight(0.5, 1));
+	test("players who shoot twice as much get more assists, but not twice as many", () => {
+		const increase = getPasserWeight(0.5, 2) / getPasserWeight(0.5, 1);
+		assert(increase > 1);
+		assert(increase < 2);
 	});
 });

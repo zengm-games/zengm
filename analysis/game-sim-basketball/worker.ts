@@ -1,5 +1,6 @@
 import { parentPort } from "node:worker_threads";
 import { getAdvancedStats } from "./advancedStats.ts";
+import { getLeaderMinutes } from "./metrics.ts";
 import {
 	emptyStats,
 	PLAYER_STATS,
@@ -1083,14 +1084,32 @@ const tendencies = async ({
 	const total: Record<string, number> = Object.fromEntries(
 		TENDENCIES_STATS.map((key) => [key, 0]),
 	);
+
+	const minutes = new Map<number, { gp: number; min: number }>();
 	for (const [home, away] of genMatchups(numTeams, numGames)) {
 		for (const t of simGame(getTeam(home), getTeam(away))) {
 			for (const key of TENDENCIES_STATS) {
 				total[key]! += key === "gp" ? 1 : t.stat[key];
 			}
+
+			for (const p of t.player) {
+				if (p.stat.min > 0) {
+					const row = minutes.get(p.id) ?? { gp: 0, min: 0 };
+					minutes.set(p.id, {
+						gp: row.gp + 1,
+						min: row.min + p.stat.min,
+					});
+				}
+			}
 		}
 	}
-	return total as TendenciesResult;
+	return {
+		...total,
+		leaderMinutes: getLeaderMinutes(
+			[...minutes.values()].map((row) => ({ ...row, teamGp: numGames })),
+			numTeams,
+		),
+	} as TendenciesResult;
 };
 
 const TASKS: Record<Task["type"], (task: any) => Promise<unknown>> = {

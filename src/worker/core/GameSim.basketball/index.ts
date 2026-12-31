@@ -41,6 +41,13 @@ import {
 	SHOT_TYPE_INFO,
 	type ShotSelectionType,
 } from "./shotSelection.ts";
+import {
+	getPlayFactor,
+	getRestFactor,
+	isExhausted,
+	updateEnergy,
+} from "./energy.ts";
+import { PICK_PLAYER_POWERS } from "./pickPlayerPowers.ts";
 import { getRebounderWeight } from "./rebounding.ts";
 import { getTurnoverWeights } from "./turnovers.ts";
 import {
@@ -254,7 +261,7 @@ class GameSim extends GameSimBase {
 
 	elamTarget: number;
 
-	fatigueFactor: number;
+	playoffs: boolean;
 	intensity: typeof PLAYOFF_INTENSITY;
 
 	numPlayersOnCourt: number;
@@ -334,10 +341,10 @@ class GameSim extends GameSimBase {
 			threePointTendencyFactor: g.get("threePointTendencyFactor"),
 		});
 
-		this.intensity =
-			g.get("phase") === PHASE.PLAYOFFS
-				? PLAYOFF_INTENSITY
-				: { pace: 1, foulRate: 1, assist: 1, turnover: 1, openness: 0 };
+		this.playoffs = g.get("phase") === PHASE.PLAYOFFS;
+		this.intensity = this.playoffs
+			? PLAYOFF_INTENSITY
+			: { pace: 1, foulRate: 1, assist: 1, turnover: 1, openness: 0 };
 
 		this.paceFactor = (this.intensity.pace * g.get("pace")) / 100;
 		this.paceFactor +=
@@ -384,12 +391,6 @@ class GameSim extends GameSimBase {
 		this.elamActive = false;
 		this.elamDone = false;
 		this.elamTarget = 0;
-
-		this.fatigueFactor = 0.055;
-
-		if (g.get("phase") === PHASE.PLAYOFFS) {
-			this.fatigueFactor /= 1.85;
-		}
 
 		if (!neutralSite) {
 			this.homeCourtAdvantage(homeCourtFactor);
@@ -919,28 +920,14 @@ class GameSim extends GameSimBase {
 	}
 
 	/**
-	 * Convert energy into fatigue, which can be multiplied by a rating to get a fatigue-adjusted value.
-	 *
-	 * @param {number} energy A player's energy level, from 0 to 1 (0 = lots of energy, 1 = none).
-	 * @return {number} Fatigue, from 0 to 1 (0 = lots of fatigue, 1 = none).
+	 * How much does winning right now matter more than rest? See getRestFactor. This is why tired starters come back in at the end of a game.
 	 */
-	fatigue(energy: number, skip?: boolean): number {
-		energy += 0.016;
-
-		if (energy > 1) {
-			energy = 1;
-		}
-		if (skip) {
-			return energy;
+	getUrgency() {
+		if (!this.isLateGame()) {
+			return 0;
 		}
 
-		// Late in games, or in OT, fatigue matters less
-		if (this.isLateGame()) {
-			const factor = this.elamActive ? 2 : 6 - this.t / 60;
-			return (energy + factor) / (1 + factor);
-		}
-
-		return energy;
+		return this.elamActive ? 2 : 6 - this.t / 60;
 	}
 
 	getFoulTroubleLimit() {
@@ -1002,6 +989,7 @@ class GameSim extends GameSimBase {
 	} = {}) {
 		let substitutions = false;
 		const lateGame = this.isLateGame();
+		const urgency = this.getUrgency();
 
 		const foulsNeededToFoulOut = this.foulsNeededToFoulOut;
 
@@ -1011,7 +999,7 @@ class GameSim extends GameSimBase {
 			const players = this.team[t].player;
 
 			const getOvrs = (includeFouledOut: boolean) => {
-				// Overall values scaled by fatigue, etc. Same order as players, which is faster than a Map keyed by pid.
+				// Overall values scaled by how much rest he needs, etc. Same order as players, which is faster than a Map keyed by pid.
 				const ovrs: number[] = [];
 				let numEligiblePlayers = 0;
 
@@ -1032,7 +1020,7 @@ class GameSim extends GameSimBase {
 					} else {
 						let ovr =
 							p.valueNoPot *
-							this.fatigue(p.energy) *
+							getRestFactor(p.energy, urgency) *
 							(!lateGame ? uniform(0.9, 1.1) : 1);
 
 						if (!this.allStarGame) {
@@ -1142,7 +1130,7 @@ class GameSim extends GameSimBase {
 							(numG < cutoff && numPG === 0) ||
 							(numF < cutoff && numC === 0)
 						) {
-							if (this.fatigue(p.energy) > 0.728 && !onCourtIsIneligible) {
+							if (!isExhausted(p.energy) && !onCourtIsIneligible) {
 								// Exception for ridiculously tired players, so really unbalanced teams won't play starters whole game
 								continue;
 							}
@@ -1233,7 +1221,7 @@ class GameSim extends GameSimBase {
 			);
 			this.team[t].synergy = synergy;
 
-			// How likely is each player to take each type of shot, before accounting for things that change during the game like fatigue and the defense?
+			// How likely is each player to take each type of shot, before accounting for things that change during the game like energy and the defense?
 			this.team[t].shotWeights = players.map((p, i) => {
 				let shotWeights = this.shotWeightsCache.get(p);
 				if (!shotWeights) {
@@ -1271,7 +1259,7 @@ class GameSim extends GameSimBase {
 			let rebounding = 0;
 			for (const p of players) {
 				rebounding +=
-					p.compositeRating.rebounding * this.fatigue(p.energy) * perfFactor;
+					p.compositeRating.rebounding * getPlayFactor(p.energy) * perfFactor;
 			}
 			ratings.rebounding = rebounding / 5 + synergy.rebounding;
 
@@ -1280,7 +1268,7 @@ class GameSim extends GameSimBase {
 				const dribbling: number[] = [];
 				const passing: number[] = [];
 				for (const p of players) {
-					const factor = this.fatigue(p.energy) * perfFactor;
+					const factor = getPlayFactor(p.energy) * perfFactor;
 					dribbling.push(p.compositeRating.dribbling * factor);
 					passing.push(p.compositeRating.passing * factor);
 				}
@@ -1303,7 +1291,7 @@ class GameSim extends GameSimBase {
 					const pf = p.stat.pf;
 					const foulLimitFactor =
 						pf === foulLimit ? 0.9 : pf > foulLimit ? 0.75 : 1;
-					const factor = this.fatigue(p.energy) * perfFactor * foulLimitFactor;
+					const factor = getPlayFactor(p.energy) * perfFactor * foulLimitFactor;
 
 					defenseInterior.push(p.compositeRating.defenseInterior * factor);
 					blocking.push(p.compositeRating.blocking * factor);
@@ -1347,7 +1335,8 @@ class GameSim extends GameSimBase {
 
 			// Update minutes (overall, court, and bench)
 			for (const p of this.team[t].player) {
-				if (playersOnCourt.includes(p)) {
+				const onCourt = playersOnCourt.includes(p);
+				if (onCourt) {
 					p.stat.min += min;
 					this.team[t].stat.min += min;
 					if (this.playByPlay.active) {
@@ -1355,22 +1344,17 @@ class GameSim extends GameSimBase {
 					}
 
 					p.courtTime += min;
-
-					// This used to be 0.04. Increase more to lower PT
-					p.energy +=
-						-min * this.fatigueFactor * (1 - p.compositeRating.endurance);
-
-					if (p.energy < 0) {
-						p.energy = 0;
-					}
 				} else {
 					p.benchTime += min;
-					p.energy += min * 0.094;
-
-					if (p.energy > 1) {
-						p.energy = 1;
-					}
 				}
+
+				p.energy = updateEnergy(p.energy, {
+					endurance: p.compositeRating.endurance,
+					fatigueFactor: g.get("fatigueFactor"),
+					minutes: min,
+					onCourt,
+					playoffs: this.playoffs,
+				});
 			}
 		}
 	}
@@ -1643,7 +1627,11 @@ class GameSim extends GameSimBase {
 			}
 
 			if (inBonus) {
-				const shooter = this.pickPlayer("usage", this.o, 1.25);
+				const shooter = this.pickPlayer(
+					"usage",
+					this.o,
+					PICK_PLAYER_POWERS.usage,
+				);
 				this.doPf({ t: this.d, type: "pfBonus", shooter });
 				return this.doFt(shooter, 2);
 			}
@@ -1683,13 +1671,13 @@ class GameSim extends GameSimBase {
 		const { dribbling, passing } = this.team[this.o].compositeRating;
 		const { stealing } = this.team[this.d].compositeRating;
 
-		// Everything is relative to an average team, which has 0.535 stealing and 0.585 dribbling and passing
+		// Everything is relative to an average team, which has about 0.557 stealing and 0.609 dribbling and passing
 		return boundProb(
 			this.intensity.turnover *
 				g.get("turnoverFactor") *
 				0.113 *
-				(stealing / 0.535) ** 1.3 *
-				(0.585 / (0.5 * (dribbling + passing))),
+				(stealing / 0.557) ** 1.3 *
+				(0.609 / (0.5 * (dribbling + passing))),
 		);
 	}
 
@@ -1701,13 +1689,13 @@ class GameSim extends GameSimBase {
 			playersOnCourt,
 			getTurnoverWeights(
 				playersOnCourt.map((p, i) => {
-					const fatigue = this.fatigue(p.energy);
+					const playFactor = getPlayFactor(p.energy);
 					const playerShotWeights = shotWeights![i]!.map(
-						(weight) => weight * fatigue * fatigue,
+						(weight) => weight * playFactor,
 					);
 					return {
 						passerWeight: getPasserWeight(
-							p.compositeRating.passing * fatigue,
+							p.compositeRating.passing,
 							helpers.sum(playerShotWeights),
 						),
 						shotWeights: playerShotWeights,
@@ -1774,7 +1762,7 @@ class GameSim extends GameSimBase {
 			this.isClockRunning = false;
 		}
 
-		const p = this.pickPlayer("stealing", this.d, 4);
+		const p = this.pickPlayer("stealing", this.d, PICK_PLAYER_POWERS.stealing);
 		this.recordStat(this.d, p, "stl");
 		this.playByPlay.logEvent({
 			type: "stl",
@@ -1806,12 +1794,12 @@ class GameSim extends GameSimBase {
 		const shotWeightsPlayers = this.team[this.o].shotWeights!;
 		const numTypes = SHOT_SELECTION_TYPES.length;
 
-		const fatigue: number[] = [];
+		const playFactors: number[] = [];
 		const passing: number[] = [];
 		for (let i = 0; i < this.numPlayersOnCourt; i++) {
 			const p = playersOnCourt[i]!;
-			fatigue.push(this.fatigue(p.energy));
-			passing.push(p.compositeRating.passing * fatigue[i]!);
+			playFactors.push(getPlayFactor(p.energy));
+			passing.push(p.compositeRating.passing * playFactors[i]!);
 		}
 		const sortedPassing = sortDescending([...passing]);
 
@@ -1825,8 +1813,7 @@ class GameSim extends GameSimBase {
 			passingHelp.push(getPassingHelp(sortedPassing, passing[i]!));
 
 			// Same for all types of shots. Tired players shoot less.
-			const factor =
-				Math.exp(passingHelp[i]! / SHOT_NOISE) * fatigue[i]! * fatigue[i]!;
+			const factor = Math.exp(passingHelp[i]! / SHOT_NOISE) * playFactors[i]!;
 
 			const shotWeights = shotWeightsPlayers[i]!;
 			let playerWeight = 0;
@@ -1902,7 +1889,7 @@ class GameSim extends GameSimBase {
 	/**
 	 * Pick who gets the assist, if the shot goes in.
 	 *
-	 * @param playerWeights How much each player on the court shoots, from pickShot.
+	 * @param playerWeights How much each player on the court shoots, from pickShot. This includes that tired players do less.
 	 */
 	pickPasser(shooter: PlayerGameSim, playerWeights: number[]) {
 		const playersOnCourt = this.playersOnCourt[this.o];
@@ -1913,10 +1900,7 @@ class GameSim extends GameSimBase {
 		const weights = playersOnCourt.map((p, i) =>
 			p === shooter
 				? 0
-				: getPasserWeight(
-						p.compositeRating.passing * this.fatigue(p.energy),
-						playerWeights[i]!,
-					),
+				: getPasserWeight(p.compositeRating.passing, playerWeights[i]!),
 		);
 		return choice(playersOnCourt, weights);
 	}
@@ -2062,7 +2046,7 @@ class GameSim extends GameSimBase {
 					this.team[this.d].shotDefense![
 						SHOT_SELECTION_TYPES.indexOf(defenseType)
 					]!.probMake) *
-					this.fatigue(p.energy) +
+					getPlayFactor(p.energy) +
 				shotQuality;
 
 			// Adjust probMake for end of quarter situations, where shot quality will be lower without much time
@@ -2098,9 +2082,14 @@ class GameSim extends GameSimBase {
 		if (putBack) {
 			// Whoever got the last offensive rebound
 			pTipInOrPutBack =
-				this.lastOrbPlayer ?? this.pickPlayer("usage", this.o, 1.25);
+				this.lastOrbPlayer ??
+				this.pickPlayer("usage", this.o, PICK_PLAYER_POWERS.usage);
 		} else if (tipInFromOutOfBounds && this.numPlayersOnCourt > 1) {
-			pTipInOrPutBack = this.pickPlayer("usage", this.o, 1.25);
+			pTipInOrPutBack = this.pickPlayer(
+				"usage",
+				this.o,
+				PICK_PLAYER_POWERS.usage,
+			);
 			passerTipIn = this.pickPlayer("passing", this.o, 10, pTipInOrPutBack);
 		}
 
@@ -2334,7 +2323,7 @@ class GameSim extends GameSimBase {
 			this.recordStat(this.o, p, "tpa");
 		}
 
-		const p2 = this.pickPlayer("blocking", this.d, 10);
+		const p2 = this.pickPlayer("blocking", this.d, PICK_PLAYER_POWERS.blocking);
 		this.recordStat(this.d, p2, "blk");
 		let blockLogType: BlockType | undefined;
 		if (type === "tipIn") {
@@ -2384,7 +2373,7 @@ class GameSim extends GameSimBase {
 
 		let fouler;
 		if (andOne) {
-			fouler = this.pickPlayer("fouling", this.d, 1.25);
+			fouler = this.pickPlayer("fouling", this.d, PICK_PLAYER_POWERS.fouling);
 		}
 
 		let fgMakeLogType: FgMakeType | undefined;
@@ -2773,7 +2762,8 @@ class GameSim extends GameSimBase {
 			  },
 	) {
 		const t = info.t;
-		const p = info.fouler ?? this.pickPlayer("fouling", t, 1.25);
+		const p =
+			info.fouler ?? this.pickPlayer("fouling", t, PICK_PLAYER_POWERS.fouling);
 		this.recordStat(t, p, "pf");
 
 		// pfAndOne is handled in the shot event
@@ -2839,9 +2829,9 @@ class GameSim extends GameSimBase {
 		}
 
 		if (
-			(0.75 * (0.8 + this.team[this.d].compositeRating.rebounding)) /
+			(0.75 * (0.835 + this.team[this.d].compositeRating.rebounding)) /
 				(g.get("orbFactor") *
-					(0.8 + this.team[this.o].compositeRating.rebounding)) >
+					(0.835 + this.team[this.o].compositeRating.rebounding)) >
 			Math.random()
 		) {
 			p = this.pickRebounder(this.d, "drb");
@@ -2871,11 +2861,10 @@ class GameSim extends GameSimBase {
 		const playersOnCourt = this.playersOnCourt[t];
 		return choice(
 			playersOnCourt,
-			playersOnCourt.map((p) =>
-				getRebounderWeight(
-					p.compositeRating.rebounding * this.fatigue(p.energy),
-					type,
-				),
+			playersOnCourt.map(
+				(p) =>
+					getRebounderWeight(p.compositeRating.rebounding, type) *
+					getPlayFactor(p.energy),
 			),
 		);
 	}
@@ -2914,7 +2903,12 @@ class GameSim extends GameSimBase {
 				}
 			}
 
-			const value = (compositeRating * this.fatigue(p.energy)) ** power;
+			let value = compositeRating ** power;
+
+			// Tired players do less of everything, but that doesn't include fouls
+			if (rating !== "fouling") {
+				value *= getPlayFactor(p.energy);
+			}
 
 			array[i] = value;
 			total += value;

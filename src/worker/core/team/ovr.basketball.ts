@@ -19,12 +19,12 @@ const getNumPlayersOnCourt = () =>
 // From analysis/game-sim-basketball/ovr.ts
 const getCoefficients = (playoffs: boolean) => {
 	if (playoffs) {
-		return { a: 0.3063, b: -0.116, k: 108.26 };
+		return { a: 0.3886, b: -0.232, k: 98.32 };
 	}
-	return { a: 0.2623, b: -0.076, k: 106.35 };
+	return { a: 0.3553, b: -0.2, k: 97.68 };
 };
 
-const TYPICAL_STARTER_OVR = 50;
+const TYPICAL_STARTER_OVR = 52;
 
 // Players who count towards team ovr, best first. With fewer players on the court, the first coefficients are used for them and the normal bench coefficients for the bench.
 const getCounted = <P extends Player>(players: P[]) => {

@@ -1501,6 +1501,9 @@ export const generateJsonSchema = (sport: Sport | "test") => {
 					midRangeTendencyFactor: {
 						type: "number",
 					},
+					fatigueFactor: {
+						type: "number",
+					},
 					threePointAccuracyFactor: {
 						type: "number",
 					},

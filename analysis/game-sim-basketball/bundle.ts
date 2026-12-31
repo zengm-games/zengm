@@ -37,6 +37,7 @@ export { getDefaultSettings } from "${src}/worker/views/newLeague.ts";
 // What's needed to make ratings for real players in bbgm-rosters
 const getRealRatingsCode = (src: string) => `
 export * from "${src}/worker/core/GameSim.basketball/shotSelection.ts";
+export { PICK_PLAYER_POWERS } from "${src}/worker/core/GameSim.basketball/pickPlayerPowers.ts";
 export { getRebounderWeight } from "${src}/worker/core/GameSim.basketball/rebounding.ts";
 export { getTurnoverWeights } from "${src}/worker/core/GameSim.basketball/turnovers.ts";
 export { getChangeDistribution } from "${src}/worker/core/player/developSeason.basketball.ts";

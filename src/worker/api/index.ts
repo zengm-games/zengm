@@ -1194,6 +1194,7 @@ const deleteScheduledEvents = async (type: string) => {
 						"pace",
 						"threePointTendencyFactor",
 						"midRangeTendencyFactor",
+						"fatigueFactor",
 						"threePointAccuracyFactor",
 						"twoPointAccuracyFactor",
 						"ftAccuracyFactor",

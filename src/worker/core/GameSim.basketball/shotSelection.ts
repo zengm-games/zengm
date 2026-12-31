@@ -1,4 +1,5 @@
 import { helpers } from "../../util/index.ts";
+import { getSkillWeight } from "./skillWeight.ts";
 import { getRankedAverage, RANK_WEIGHTS } from "./synergy.ts";
 
 /**
@@ -27,8 +28,8 @@ export const SHOT_NOISE = 0.5;
 
 // How much of SHOT_NOISE is being open (which makes it easier to score), as opposed to things that don't matter for making the shot? This is what makes players less efficient when they take more shots, or when they take more of the same type of shot.
 //
-// The player one is fit to what happens to NBA players when their teammates change, and they have to shoot more or less than the previous season. If it's too high, then stars with high usage are too inefficient, and don't matter enough.
-const PLAYER_OPENNESS_FRACTION = 0.3;
+// The player one is from two things in the NBA: what happens to players when their teammates change, so they have to shoot more or less than the previous season, and how efficient the best scorers are. If it's too high, then stars with high usage are too inefficient, and don't matter enough. If it's too low, then there are too many superstars.
+const PLAYER_OPENNESS_FRACTION = 0.4;
 const TYPE_OPENNESS_FRACTION = 0.45;
 
 // Beyond this, players who rarely shoot do not get any more open
@@ -42,7 +43,7 @@ const MID_RANGE_AVERAGE_FRACTION = 0.16;
 const PASSING_HELP = 0.35;
 
 // Go to scorers more than expected just from the value of their shots. This gets multiplied by the log of the usage composite rating.
-const USAGE_FACTOR = 0.48;
+const USAGE_FACTOR = 0.44;
 
 // How much do players stick to the types of shots they're good at? Higher means more specialists, such as shooters who only take 3s.
 const SPECIALIZATION = 1.5;
@@ -59,15 +60,15 @@ const SHOT_SELECTION_TYPE = 1.5;
 // How much more do good scorers shoot than bad scorers? This is from the value of their shots, so 3 point shooting only matters in leagues where teams take a lot of 3s.
 const SCORER_VOLUME = 0.9;
 
-// The defense can focus on one great scorer, so there's a limit to how much he can shoot. This is the highest possible sum of a player's shot weights. For an average starter it's about 8, so with average teammates, nobody takes more than about half of his team's shots. The highest ever in the NBA is around 40%. With a higher power, players who are not close to the limit are less affected by it.
-const VOLUME_MAX = 29;
-const VOLUME_LIMIT_POWER = 4;
+// The defense can focus on one great scorer, so there's a limit to how much he can shoot. This is the highest possible sum of a player's shot weights. For an average starter it's about 8, so with average teammates, nobody takes more than about 41% of his team's shots. The highest ever in the NBA is around 40%. With a higher power, players who are not close to the limit are less affected by it.
+const VOLUME_MAX = 22;
+const VOLUME_LIMIT_POWER = 3;
 
 // How much does shotSelection (oiq) affect how much a player shoots? With high shotSelection, good scorers shoot more and bad scorers shoot less. With low shotSelection, there is less difference between them.
 const SHOT_SELECTION_VOLUME = 1.1;
 
 // [points] Total value of the shots of an average starter. Players above this are good scorers and players below this are bad scorers.
-const AVERAGE_TOTAL_VALUE = 1.95;
+const AVERAGE_TOTAL_VALUE = 1.91;
 
 // Good ball handlers can beat their man off the dribble, so they get closer to the basket. Everybody else still gets inside without the ball, so there's no penalty for bad ball handlers. This is how many points per shot more they like those shots than expected from their value, for each point of dribbling above average.
 const DRIBBLING_INSIDE = 2;
@@ -117,66 +118,66 @@ export const SHOT_TYPE_INFO: Record<ShotSelectionType, ShotTypeInfo> = {
 	atRim: {
 		pts: 2,
 		averageFraction: 0.24,
-		probMake: 0.379,
-		probMakeSkill: 1.1,
+		probMake: 0.41,
+		probMakeSkill: 0.972,
 		probAndOne: 0.25,
 		probMissAndFoul: 0.37,
 		availability: -0.87,
-		averageValue: 1.64,
+		averageValue: 1.6,
 		inside: true,
 		assisted: 0.65,
-		defense: 0.43,
+		defense: 0.413,
 		defenseInteriorFraction: 0.9,
-		defenseAverage: 0.602,
-		block: 0.312,
+		defenseAverage: 0.626,
+		block: 0.29,
 	},
 	lowPost: {
 		pts: 2,
 		averageFraction: 0.22,
-		probMake: 0.389,
+		probMake: 0.363,
 		probMakeSkill: 0.68,
 		probAndOne: 0.15,
 		probMissAndFoul: 0.33,
 		availability: -0.34,
-		averageValue: 1.13,
+		averageValue: 1.1,
 		inside: true,
 		assisted: -0.1,
-		defense: 0.52,
+		defense: 0.499,
 		defenseInteriorFraction: 0.75,
-		defenseAverage: 0.595,
-		block: 0.291,
+		defenseAverage: 0.619,
+		block: 0.271,
 	},
 	midRange: {
 		pts: 2,
 		averageFraction: 0.15,
-		probMake: 0.234,
-		probMakeSkill: 0.65,
+		probMake: 0.252,
+		probMakeSkill: 0.574,
 		probAndOne: 0.05,
 		probMissAndFoul: 0.07,
 		availability: -0.18,
-		averageValue: 0.93,
+		averageValue: 0.9,
 		inside: false,
 		assisted: 0.2,
-		defense: 0.3,
+		defense: 0.288,
 		defenseInteriorFraction: 0.25,
-		defenseAverage: 0.575,
-		block: 0.098,
+		defenseAverage: 0.598,
+		block: 0.091,
 	},
 	threePointer: {
 		pts: 3,
 		averageFraction: 0.39,
-		probMake: 0.277,
-		probMakeSkill: 0.39,
+		probMake: 0.282,
+		probMakeSkill: 0.344,
 		probAndOne: 0.01,
 		probMissAndFoul: 0.02,
 		availability: -0.02,
-		averageValue: 1.05,
+		averageValue: 1.01,
 		inside: false,
 		assisted: 1.95,
-		defense: 0.15,
+		defense: 0.144,
 		defenseInteriorFraction: 0,
-		defenseAverage: 0.564,
-		block: 0.0296,
+		defenseAverage: 0.587,
+		block: 0.0275,
 	},
 };
 
@@ -273,8 +274,8 @@ export const getProbFt = (compositeRating: CompositeRatings) =>
 	Math.min(0.95, compositeRating.shootingFT! * 0.6 + 0.45);
 
 // The best players at drawing fouls really stand out, like in the NBA. A lot of the efficiency of high scorers comes from free throws. But there is a limit, because even the best ones can't get fouled on every shot. Without that, a player with great ratings would shoot 30 free throws per game. Stars like Giannis Antetokounmpo are around 0.65, so the limit only matters for players who are even better.
-const FOUL_FACTOR_MAX = 1.94;
-const FOUL_SKILL = 10;
+const FOUL_FACTOR_MAX = 1.88;
+const FOUL_SKILL = 8;
 const FOUL_MIDPOINT = 0.567;
 
 /**
@@ -428,22 +429,24 @@ export const getPassingHelp = (sortedPassing: number[], passing: number) => {
 
 	return (
 		PASSING_HELP *
-		(getRankedAverage(sortedPassing, RANK_WEIGHTS.Ps, passing) - 0.55)
+		(getRankedAverage(sortedPassing, RANK_WEIGHTS.Ps, passing) - 0.573)
 	);
 };
 
-// Who gets the assist? Everybody gets some from simple passes. Besides that, each point of passing multiplies how many a player gets by the same amount, no matter how good he already is. These are fit to how NBA players' assists are distributed.
-const SIMPLE_PASSES = 0.4;
-const PASSING_SKILL = 10;
+// Who gets the assist? These are fit to how NBA players' assists are distributed.
+const PASSER_INFO = { luck: 0.3, skill: 9, slowDown: 0.64 };
+
+// Players who shoot a lot have the ball a lot, so they also get more assists. But some of that time goes to their shots, so somebody who shoots twice as much doesn't get twice as many assists. This is from how NBA players' assists change when they start shooting more or less.
+const SHOOTING_POWER = 0.75;
 
 /**
  * Relative probability of getting the assist when a teammate scores.
  *
  * @param passing Passing composite rating.
- * @param playerWeight Sum of all shot weights for this player. Players who shoot a lot have the ball a lot, so they also get more assists.
+ * @param playerWeight Sum of all shot weights for this player, which is how much he shoots.
  */
 export const getPasserWeight = (passing: number, playerWeight: number) =>
-	(SIMPLE_PASSES + Math.exp(PASSING_SKILL * (passing - 0.5))) * playerWeight;
+	getSkillWeight(passing, PASSER_INFO) * playerWeight ** SHOOTING_POWER;
 
 /**
  * What fraction of a player's shots are this type, compared to other players in his league? This is on the scale of default settings, so it can be a bit lower than 0. If the settings make everybody take more of this type of shot, that shouldn't also make those shots harder.

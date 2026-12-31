@@ -257,4 +257,7 @@ export const TENDENCIES_STATS = [...PLAYER_STATS, "fgaMidRange"] as const;
 export type TendenciesStats = Record<(typeof TENDENCIES_STATS)[number], number>;
 
 // Total for all teams in the league
-export type TendenciesResult = TendenciesStats;
+export type TendenciesResult = TendenciesStats & {
+	// From getLeaderMinutes
+	leaderMinutes: number;
+};

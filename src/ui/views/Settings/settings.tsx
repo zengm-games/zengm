@@ -2309,6 +2309,15 @@ export const settings: Setting[] = (
 		},
 		{
 			category: "Tendencies",
+			key: "fatigueFactor",
+			name: "Fatigue Factor",
+			godModeRequired: "always",
+			type: "float",
+			description:
+				"How fast players get tired is multiplied by this number. With lower values, starters play more minutes.",
+		},
+		{
+			category: "Tendencies",
 			key: "hitFactor",
 			name: "Hit Factor",
 			godModeRequired: "always",

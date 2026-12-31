@@ -814,3 +814,21 @@ export const getTypeMetrics = (nba: LeagueSeason[], random: LeagueSeason[]) => {
 		),
 	};
 };
+
+// Players who missed more games than this can't be league leaders
+const LEADER_MIN_GAMES = 0.4;
+
+const TEAMS_PER_LEADER = 3;
+
+// Average minutes per game of the players who play the most. There are fewer of them in smaller leagues, so it's the same kind of players in every season.
+export const getLeaderMinutes = (
+	players: { gp: number; min: number; teamGp: number }[],
+	numTeams: number,
+) =>
+	mean(
+		players
+			.filter(({ gp, teamGp }) => gp >= LEADER_MIN_GAMES * teamGp)
+			.map(({ gp, min }) => min / gp)
+			.toSorted((a, b) => b - a)
+			.slice(0, Math.round(numTeams / TEAMS_PER_LEADER)),
+	);

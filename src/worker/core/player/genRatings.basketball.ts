@@ -26,32 +26,44 @@ const genHeight = () => {
 	return truncGauss(AVERAGE, spread, MIN, MAX);
 };
 
+// About 6'10"
+const TALL = 60;
+
 /**
  * For each rating of a 19 year old draft prospect:
  *
  * - average: Average for a player with a hgt rating of 50, which is between 6'7" and 6'8".
  * - hgt: How much the average changes for each point of hgt.
+ * - tall: How much more the average changes for each point of hgt above TALL.
  * - spread: Standard deviation, for players of the same height.
  * - inside: Some players play more inside than others, regardless of height. This is what makes shooters who never go inside, big men who never shoot, and everything in between.
  */
 const RATING_INFO: Record<
 	RatingKeyNotHgt,
-	{ average: number; hgt: number; spread: number; inside: number }
+	{
+		average: number;
+		hgt: number;
+		tall?: number;
+		spread: number;
+		inside: number;
+	}
 > = {
-	stre: { average: 41, hgt: 0.22, spread: 7, inside: 0.3 },
-	spd: { average: 49, hgt: -0.4, spread: 7, inside: 0 },
-	jmp: { average: 48, hgt: -0.3, spread: 7.5, inside: 0 },
-	endu: { average: 35, hgt: -0.1, spread: 6.5, inside: 0 },
-	ins: { average: 35, hgt: 0.2, spread: 11, inside: 0.6 },
-	dnk: { average: 46, hgt: 0.25, spread: 9, inside: 0.5 },
-	ft: { average: 39, hgt: -0.4, spread: 8.5, inside: -0.3 },
-	fg: { average: 36, hgt: -0.35, spread: 9.5, inside: -0.2 },
-	tp: { average: 35.5, hgt: -0.45, spread: 11, inside: -0.7 },
-	oiq: { average: 32, hgt: -0.1, spread: 9.5, inside: 0 },
-	diq: { average: 35, hgt: 0.05, spread: 7, inside: 0 },
-	drb: { average: 45, hgt: -0.42, spread: 6, inside: -0.2 },
-	pss: { average: 42, hgt: -0.38, spread: 6.5, inside: -0.1 },
-	reb: { average: 45, hgt: 0.35, spread: 7.5, inside: 0.4 },
+	stre: { average: 41, hgt: 0.22, spread: 6.4, inside: 0.3 },
+	spd: { average: 49, hgt: -0.4, spread: 6.4, inside: 0 },
+	jmp: { average: 48, hgt: -0.3, spread: 6.9, inside: 0 },
+	endu: { average: 35, hgt: -0.1, spread: 6, inside: 0 },
+	ins: { average: 35, hgt: 0.2, spread: 10.1, inside: 0.6 },
+	dnk: { average: 46, hgt: 0.25, spread: 8.3, inside: 0.5 },
+	ft: { average: 39, hgt: -0.4, spread: 7.8, inside: -0.3 },
+	fg: { average: 36, hgt: -0.35, spread: 8.7, inside: -0.2 },
+	tp: { average: 35.5, hgt: -0.45, spread: 10.1, inside: -0.7 },
+	oiq: { average: 32, hgt: -0.1, spread: 8.7, inside: 0 },
+	diq: { average: 35, hgt: 0.05, spread: 6.4, inside: 0 },
+	drb: { average: 45, hgt: -0.42, spread: 5.5, inside: -0.2 },
+	pss: { average: 42, hgt: -0.38, spread: 6, inside: -0.1 },
+
+	// Without tall, players over 7'2" would get way too many rebounds, because hgt also counts directly for that. In the NBA, they don't get more than other big men.
+	reb: { average: 45, hgt: 0.35, tall: -0.6, spread: 6.9, inside: 0.4 },
 };
 
 // How similar a player's ratings are to each other. See genRatingLuck. With a higher OVERALL_CORRELATION, more prospects are good or bad at everything, so it's easier to tell who will be a star, and there are fewer late bloomers.
@@ -103,7 +115,10 @@ const genRatings = (
 			info.inside * insideLuck + Math.sqrt(1 - info.inside ** 2) * luck[key];
 
 		return limitRating(
-			info.average + info.hgt * (hgt - 50) + info.spread * totalLuck,
+			info.average +
+				info.hgt * (hgt - 50) +
+				(info.tall ?? 0) * Math.max(0, hgt - TALL) +
+				info.spread * totalLuck,
 		);
 	};
 

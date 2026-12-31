@@ -13,7 +13,7 @@ import { coachingEffect } from "../../../common/budgetLevels.ts";
  * Standard deviation of the change in each rating. Young players are less predictable.
  */
 const LUCK_AGES = [20, 35];
-const LUCK = [2.8, 2];
+const LUCK = [2.6, 1.85];
 
 // How much ratings change together. See genRatingLuck
 const OVERALL_CORRELATION = 0.2;

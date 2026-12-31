@@ -7,8 +7,14 @@ const RATING_GROUPS = {
 	athleticism: ["stre", "spd", "jmp", "endu"],
 	inside: ["ins", "dnk"],
 	shooting: ["ft", "fg", "tp"],
-	ballSkills: ["oiq", "drb", "pss"],
-	defense: ["diq", "reb"],
+	ballSkills: ["drb", "pss"],
+
+	// Not in ballSkills, because good passers in the NBA aren't more efficient scorers than others of the same height. And all 3 of these matter for assists, so the best passers would get too many.
+	offensiveInstincts: ["oiq"],
+	defense: ["diq"],
+
+	// Not in defense, because the best rebounders in the NBA are often not that good at anything else. Otherwise too many of them would be stars who play a lot.
+	rebounding: ["reb"],
 } satisfies Record<string, RatingKeyNotHgt[]>;
 
 const groups = Object.values(RATING_GROUPS);

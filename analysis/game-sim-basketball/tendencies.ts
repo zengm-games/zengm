@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { mean } from "./metrics.ts";
+import { getLeaderMinutes, mean } from "./metrics.ts";
 import { DEFAULT_NUM_THREADS, type Pool, root, usePool } from "./pool.ts";
 import {
 	FIRST_SEASON_THREE_POINTERS,
@@ -117,6 +117,9 @@ const getMidRangePercent = (season: number) => {
 	return MID_RANGE_PERCENT[lastSeason]!;
 };
 
+// The NBA didn't keep track of minutes before this
+const FIRST_SEASON_MINUTES = 1952;
+
 // Teams who never shoot 3s on purpose still take about this many per game, when time is running out
 const DESPERATION_THREES = 1;
 
@@ -125,14 +128,17 @@ type Tendency = {
 	digits: number;
 
 	// The setting should make this the same in the sim and the NBA
-	get: (stats: TendenciesStats) => number;
+	get: (stats: TendenciesResult) => number;
 
 	// How many percent does that change when the setting changes by 1%? This doesn't have to be exact, because there are many steps.
-	getEffect?: (stats: TendenciesStats) => number;
+	getEffect?: (stats: TendenciesResult) => number;
 
 	// The NBA didn't keep track of some stats at first. Use the average setting from the first few seasons for everything before that.
 	firstSeason?: number;
 	averageSeasons?: number;
+
+	// Only find this with real players, and then use the same setting for random players
+	onlyReal?: boolean;
 };
 
 const TENDENCIES: Tendency[] = [
@@ -213,6 +219,18 @@ const TENDENCIES: Tendency[] = [
 		digits: 3,
 		get: (stats) => stats.ast / stats.fg,
 	},
+	{
+		key: "fatigueFactor",
+		digits: 3,
+		get: (stats) => stats.leaderMinutes,
+		// The more someone already plays, the less it matters
+		getEffect: (stats) =>
+			-Math.max(0.05, 0.17 - 0.015 * (stats.leaderMinutes - 36)),
+		firstSeason: FIRST_SEASON_MINUTES,
+		averageSeasons: 3,
+		// There are too few games in RANDOM_GAMES to know who the leaders are
+		onlyReal: true,
+	},
 ];
 
 const getDefaults = (): Settings =>
@@ -231,19 +249,39 @@ const emptyStats = () =>
 		TENDENCIES_STATS.map((key) => [key, 0]),
 	) as TendenciesStats;
 
+type PlayerRow = {
+	abbrev: string;
+	gp: number;
+	min?: number;
+	playoffs?: boolean;
+	season: number;
+};
+
 // League totals for every season that's over
 const loadNba = async () => {
-	const output = new Map<number, TendenciesStats>();
-	for (const name of ["past", "current"]) {
-		const { teamStats } = JSON.parse(
-			await readFile(
-				path.join(root, `data/real-player-stats-${name}.basketball.json`),
-				"utf8",
+	const files: {
+		stats: Record<string, PlayerRow[]>;
+		teamStats: Record<string, Record<string, any>>;
+	}[] = await Promise.all(
+		["past", "current"].map(async (name) =>
+			JSON.parse(
+				await readFile(
+					path.join(root, `data/real-player-stats-${name}.basketball.json`),
+					"utf8",
+				),
 			),
-		);
-		for (const [season, teams] of Object.entries<Record<string, any>>(
-			teamStats,
-		)) {
+		),
+	);
+	const playerRows = Map.groupBy(
+		files
+			.flatMap(({ stats }) => Object.values(stats).flat())
+			.filter((row) => !row.playoffs),
+		(row) => row.season,
+	);
+
+	const output = new Map<number, TendenciesResult>();
+	for (const { teamStats } of files) {
+		for (const [season, teams] of Object.entries(teamStats)) {
 			const rows = Object.values(teams);
 			if (rows.every((row) => !row.playoffs)) {
 				continue;
@@ -254,7 +292,21 @@ const loadNba = async () => {
 			}
 			stats.fgaMidRange =
 				(getMidRangePercent(Number(season)) / 100) * (stats.fga - stats.tpa);
-			output.set(Number(season), stats);
+			output.set(Number(season), {
+				...stats,
+				leaderMinutes: getLeaderMinutes(
+					playerRows
+						.get(Number(season))!
+						// In 1955 there was a team that folded
+						.filter(({ abbrev }) => teams[abbrev] !== undefined)
+						.map(({ abbrev, gp, min }) => ({
+							gp,
+							min: min ?? 0,
+							teamGp: teams[abbrev].regularSeason.gp,
+						})),
+					rows.length,
+				),
+			});
 		}
 	}
 	return output;
@@ -306,6 +358,10 @@ const parseSeasons = (nbaSeasons: number[]) => {
 type League = {
 	file: TendencyFile;
 	lastSeason: number;
+
+	// Settings that are already known, so they don't change here
+	known: Map<number, Settings>;
+
 	simulate: (
 		season: number,
 		settings: Record<string, unknown>,
@@ -318,9 +374,20 @@ const getSeed = (step: number, i: number) =>
 
 const scaleUp = (value: number) => Math.ceil(value * Number(args.scale));
 
-const randomPlayersLeague = (pool: Pool, defaultSeason: number): League => ({
+const randomPlayersLeague = async (pool: Pool): Promise<League> => ({
 	file: presetsFile,
-	lastSeason: defaultSeason - 1,
+	lastSeason: (await readDefaultTendenciesSeason()) - 1,
+	known: new Map(
+		Array.from(await realPlayersFile.read(), ([season, settings]) => [
+			season,
+			Object.fromEntries(
+				TENDENCIES.filter(({ onlyReal }) => onlyReal).map(({ key }) => [
+					key,
+					settings[key]!,
+				]),
+			),
+		]),
+	),
 	simulate: (_season, settings, step) =>
 		Promise.all(
 			Array.from({ length: scaleUp(RANDOM_LEAGUES) }, (_, i) =>
@@ -346,6 +413,7 @@ const realPlayersLeague = async (pool: Pool): Promise<League> => {
 	return {
 		file: realPlayersFile,
 		lastSeason: Infinity,
+		known: new Map(),
 		simulate: async (season, settings, step) => [
 			await pool.run<TendenciesResult>({
 				type: "tendencies",
@@ -363,8 +431,8 @@ const main = async (pool: Pool) => {
 
 	const league = args.real
 		? await realPlayersLeague(pool)
-		: randomPlayersLeague(pool, await readDefaultTendenciesSeason());
-	const { file, lastSeason } = league;
+		: await randomPlayersLeague(pool);
+	const { file, known, lastSeason } = league;
 	const seasons = parseSeasons(
 		[...nba.keys()].filter(
 			(season) => season >= FIRST_SEASON && season <= lastSeason,
@@ -375,8 +443,10 @@ const main = async (pool: Pool) => {
 	}
 	const previous = await file.read();
 
-	const settings = new Map(
-		seasons.map((season) => [season, getDefaults()] as const),
+	const settings = new Map<number, Settings>(
+		seasons.map(
+			(season) => [season, { ...getDefaults(), ...known.get(season) }] as const,
+		),
 	);
 
 	// For seasons when the NBA didn't have some stats, use the settings from the first seasons that did
@@ -390,7 +460,7 @@ const main = async (pool: Pool) => {
 				return (settings.get(season) ?? previous.get(season))?.[key];
 			}).filter((value) => value !== undefined);
 			for (const season of seasons) {
-				if (season < firstSeason) {
+				if (season < firstSeason && known.get(season)?.[key] === undefined) {
 					settings.get(season)![key] =
 						key === "threePointTendencyFactor"
 							? 0
@@ -415,7 +485,10 @@ const main = async (pool: Pool) => {
 		for (const result of results) {
 			addStats(stats, result);
 		}
-		return stats;
+		return {
+			...stats,
+			leaderMinutes: mean(results.map((result) => result.leaderMinutes)),
+		};
 	};
 
 	for (const [step, size] of STEPS.entries()) {
@@ -425,7 +498,10 @@ const main = async (pool: Pool) => {
 				const stats = await simulate(season, step);
 				const row = settings.get(season)!;
 				for (const { firstSeason, get, getEffect, key } of TENDENCIES) {
-					if (firstSeason !== undefined && season < firstSeason) {
+					if (
+						(firstSeason !== undefined && season < firstSeason) ||
+						known.get(season)?.[key] !== undefined
+					) {
 						continue;
 					}
 					const effect = getEffect?.(stats) ?? 1;
@@ -437,7 +513,7 @@ const main = async (pool: Pool) => {
 	}
 	fillMissing();
 
-	const show = (stats: TendenciesStats) => {
+	const show = (stats: TendenciesResult) => {
 		const perGame = (key: keyof TendenciesStats) =>
 			(stats[key] / stats.gp).toFixed(1).padStart(5);
 		const percent = (value: number) => (100 * value).toFixed(1).padStart(5);
@@ -454,10 +530,11 @@ const main = async (pool: Pool) => {
 			perGame("stl"),
 			perGame("blk"),
 			perGame("pf"),
+			stats.leaderMinutes.toFixed(1).padStart(5),
 		].join(" ");
 	};
 	console.log(
-		"               PTS   FGA   2P%   3PA   3P%   FTA   ORB   AST   TOV   STL   BLK    PF",
+		"               PTS   FGA   2P%   3PA   3P%   FTA   ORB   AST   TOV   STL   BLK    PF   MIN",
 	);
 	const finalStats = await Promise.all(
 		seasons.map((season) => simulate(season, STEPS.length)),

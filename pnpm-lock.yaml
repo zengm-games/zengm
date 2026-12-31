@@ -72,8 +72,8 @@ importers:
         specifier: 10.66.0
         version: 10.66.0
       facesjs:
-        specifier: 5.0.4
-        version: 5.0.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 5.0.5
+        version: 5.0.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       fast-deep-equal:
         specifier: 3.1.3
         version: 3.1.3
@@ -2909,8 +2909,8 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  facesjs@5.0.4:
-    resolution: {integrity: sha512-8vG1T5iawfeAV07WV0zXlC3v48PCxhCC0ati2PlsrZTJ17phc3txtyJKSd+VGFmDu2U3y95QgEbB6tvc0UpMnw==}
+  facesjs@5.0.5:
+    resolution: {integrity: sha512-50yD3z3DsciUrwSdD4ZqI6EnMO9g7kA/NZPdBMQDDXcb1LMJOqSR7081qBTNBGzCFBUK1XKU2+0xie9Ni4xCzg==}
     hasBin: true
     peerDependencies:
       react: '>=18.0.0'
@@ -7536,7 +7536,7 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  facesjs@5.0.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  facesjs@5.0.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       dlv: 1.1.3
       dset: 3.1.4

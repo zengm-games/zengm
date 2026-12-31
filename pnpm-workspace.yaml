@@ -1,5 +1,7 @@
 allowBuilds:
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - facesjs@5.0.5
 permissions:
   "@tanstack/charts":
     skills: false

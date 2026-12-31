@@ -7,7 +7,7 @@ import {
 import { g, helpers, toUI } from "../util/index.ts";
 import type { TeamFiltered, TeamSeasonAttr } from "../../common/types.ts";
 import { defineView, type ViewArgs } from "../util/defineView.ts";
-import type { TeamStatAttr } from "../../common/types.baseball.ts";
+import type { TeamStatAttr } from "../../common/types.ts";
 import { season, team } from "../core/index.ts";
 import { addPowerRankingsStuffToTeams } from "./powerRankings.ts";
 import { choice } from "../../common/random.ts";

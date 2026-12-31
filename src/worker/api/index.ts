@@ -30,6 +30,10 @@ import leagueFileUpload, {
 	parseJSON,
 } from "./leagueFileUpload.ts";
 import {
+	normalizeTeamTactics,
+	type TeamTactics,
+} from "../../common/tactics.ts";
+import {
 	allStar,
 	contractNegotiation,
 	draft,
@@ -45,6 +49,10 @@ import {
 	season,
 } from "../core/index.ts";
 import { idb } from "../db/index.ts";
+import layaBridge, {
+	type LayaLogResult,
+	type LayaLogSnapshot,
+} from "../core/gm/layaBridge.ts";
 import { getActiveSeasonSelector } from "../db/merged/players.ts";
 import {
 	achievement,
@@ -123,7 +131,6 @@ import {
 	normalizeScheduledEventsAfterChange,
 	upsertScheduledEvent,
 } from "./scheduledEvents.ts";
-import statsBaseball from "../core/team/stats.baseball.ts";
 import { extraRatings } from "../views/playerRatings.ts";
 import {
 	groupByUnique,
@@ -1465,22 +1472,9 @@ const exportPlayerAveragesCsv = async (season: number | "all") => {
 	for (const table of Object.values(PLAYER_STATS_TABLES)) {
 		if (table) {
 			stats.push(
-				...getPlayerStatsTableStats(table.stats).filter((stat) => {
-					if (stat.endsWith("Max")) {
-						return false;
-					}
-
-					if (__SPORT === "baseball") {
-						if (
-							statsBaseball.byPos &&
-							statsBaseball.byPos.includes(stat as any)
-						) {
-							return false;
-						}
-					}
-
-					return true;
-				}),
+				...getPlayerStatsTableStats(table.stats).filter(
+					(stat) => !stat.endsWith("Max"),
+				),
 			);
 		}
 	}
@@ -2021,6 +2015,18 @@ const getLeagueName = () => {
 
 const getLeagues = () => {
 	return idb.meta.getAll("leagues");
+};
+
+/**
+ * Journal des decisions GM Laya (voir core/gm/layaLog.ts). Renvoie un journal
+ * vide pour les sports sans couche GM vivants.
+ */
+const getLayaGmLog = (): LayaLogResult => {
+	const log: LayaLogSnapshot = layaBridge
+		? layaBridge.getLog()
+		: { passes: [], notices: [] };
+
+	return { ...log, enabled: g.get("laya") === "on" };
 };
 
 const getNegotiationProps = async (pid: number) => {
@@ -4516,6 +4522,25 @@ const updatePlayThroughInjuries = async ({
 	}
 };
 
+const updateTeamTactics = async ({
+	tid,
+	tactics,
+}: {
+	tid: number;
+	tactics: TeamTactics;
+}) => {
+	if (!g.get("userTids").includes(tid)) {
+		throw new Error("Tactics can only be updated for your team");
+	}
+	const t = await idb.cache.teams.get(tid);
+	if (!t) {
+		throw new Error("Team not found");
+	}
+	t.tactics = normalizeTeamTactics(tactics);
+	await idb.cache.teams.put(t);
+	await toUI("realtimeUpdate", [["team"]]);
+};
+
 const updatePlayerWatch = async ({
 	pid,
 	watch,
@@ -5714,6 +5739,7 @@ const api = {
 		getDefaultTragicDeaths,
 		getDiamondInfo,
 		getJerseyNumberConflict,
+		getLayaGmLog,
 		getLeagueInfo,
 		getLeagueName,
 		getLeagues,
@@ -5811,6 +5837,7 @@ const api = {
 		updatePlayoffTeams,
 		updateRestInGarbageTime,
 		updateTeamInfo,
+		updateTeamTactics,
 		updateTrade,
 		upgrade65,
 		upgrade65Estimate,

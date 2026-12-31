@@ -30,6 +30,7 @@ import type {
 } from "../../../common/types.ts";
 import { groupByUnique, maxBy } from "../../../common/utils.ts";
 import { applyRealTeamInfo } from "../../../common/applyRealTeamInfo.ts";
+import { defaultRealTeamInfo } from "../../../common/nbaTeams.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { choice, randInt, uniform } from "../../../common/random.ts";
 import { env } from "../../util/env.ts";
@@ -170,7 +171,8 @@ const newPhasePreseason = async (
 	const teams = await idb.cache.teams.getAll();
 	const teamsByTid = groupByUnique(teams, "tid");
 
-	const realTeamInfo = await getMetaAttribute("realTeamInfo");
+	const realTeamInfo =
+		(await getMetaAttribute("realTeamInfo")) ?? defaultRealTeamInfo;
 
 	const popInfo: Record<
 		string,

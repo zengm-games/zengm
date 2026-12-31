@@ -7,6 +7,7 @@ import makeItWork from "./makeItWork.ts";
 import processTrade from "./processTrade.ts";
 import summary from "./summary.ts";
 import type { Player, TradeTeams } from "../../../common/types.ts";
+import type { LayaTradeHint } from "../../../common/layaGm.ts";
 import { choice } from "../../../common/random.ts";
 import { ValueChangeCalculator } from "../team/ValueChangeCalculator.ts";
 import type { RosterFitCalculator } from "../team/rosterFit.ts";
@@ -42,8 +43,24 @@ type TradeStart = {
 // A random team offers a random player and/or draft pick to another random team
 const getRandomTradeStart = async (
 	aiTids: number[],
+	gmHints?: Record<number, LayaTradeHint>,
 ): Promise<TradeStart | undefined> => {
-	const tid = choice(aiTids);
+	// Biais laya GM (reglage "laya") : privilegier les equipes dont la direction
+	// veut bouger (tradeFocus != none, ou clear_space au-dessus de la taxe).
+	const activeTids =
+		gmHints === undefined
+			? []
+			: aiTids.filter((tid2) => {
+					const hint = gmHints[tid2];
+					return (
+						hint !== undefined &&
+						(hint.tradeFocus !== "none" || hint.capMove === "clear_space")
+					);
+				});
+	const tid =
+		activeTids.length > 0 && Math.random() < 0.6
+			? choice(activeTids)
+			: choice(aiTids);
 	const otherTid = choice(aiTids.filter((tid2) => tid !== tid2));
 
 	const players = (
@@ -150,7 +167,10 @@ const getSurplusTradeStart = async (
 	};
 };
 
-const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
+const attempt = async (
+	valueChangeCalculator: ValueChangeCalculator,
+	gmHints?: Record<number, LayaTradeHint>,
+) => {
 	const aiTids = await getAITids();
 
 	if (aiTids.length < 2) {
@@ -161,7 +181,7 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 	if (ROSTER_FIT_IN_TRADES && Math.random() < PROB_SURPLUS_ATTEMPT) {
 		start = await getSurplusTradeStart(aiTids, valueChangeCalculator.rosterFit);
 	}
-	start ??= await getRandomTradeStart(aiTids);
+	start ??= await getRandomTradeStart(aiTids, gmHints);
 
 	if (!start) {
 		return false;
@@ -233,7 +253,7 @@ const attempt = async (valueChangeCalculator: ValueChangeCalculator) => {
 
 const DEFAULT_NUM_TEAMS = 30;
 
-const betweenAiTeams = async () => {
+const betweenAiTeams = async (gmHints?: Record<number, LayaTradeHint>) => {
 	if (g.get("forceHistoricalRosters")) {
 		return false;
 	}
@@ -258,7 +278,7 @@ const betweenAiTeams = async () => {
 		const valueChangeCalculator = new ValueChangeCalculator({ quick: true });
 
 		for (let i = 0; i < numAttempts; i++) {
-			const tradeTids = await attempt(valueChangeCalculator);
+			const tradeTids = await attempt(valueChangeCalculator, gmHints);
 			if (tradeTids) {
 				// Don't need to recompute draft pick value
 				valueChangeCalculator.invalidateCache({ teams: tradeTids });

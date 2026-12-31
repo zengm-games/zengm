@@ -1,0 +1,59 @@
+{
+	"name": "policy-v5",
+	"rounds": [
+		{
+			"round": 0,
+			"weights": "/Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v5/weights/weights.json"
+		},
+		{
+			"round": 1,
+			"weights": "/Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v5-dag1/weights/weights.json",
+			"winRateVsHeuristic": 0.4583333333333333,
+			"report": {
+				"schema": "zengm2d.policy-eval.v2",
+				"label": "policy-v5-dag1",
+				"games": 60,
+				"workers": 8,
+				"confrontations": 120,
+				"model": "/Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v5-dag1/weights/weights.json",
+				"opponent": "heuristic-v1",
+				"wins": {
+					"model": 55,
+					"opponent": 65,
+					"draws": 0
+				},
+				"winRate": 0.4583,
+				"avgMargin": -2.3,
+				"fallbacks": 0,
+				"note": "miroir : chaque graine est jouee des deux cotes (avantage du terrain annule)",
+				"createdAt": "2026-09-29T17:41:00.728666+00:00"
+			}
+		},
+		{
+			"round": 2,
+			"weights": "/Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v5-dag2/weights/weights.json",
+			"winRateVsHeuristic": 0.35,
+			"report": {
+				"schema": "zengm2d.policy-eval.v2",
+				"label": "policy-v5-dag2",
+				"games": 60,
+				"workers": 8,
+				"confrontations": 120,
+				"model": "/Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v5-dag2/weights/weights.json",
+				"opponent": "heuristic-v1",
+				"wins": {
+					"model": 42,
+					"opponent": 78,
+					"draws": 0
+				},
+				"winRate": 0.35,
+				"avgMargin": -5.71,
+				"fallbacks": 0,
+				"note": "miroir : chaque graine est jouee des deux cotes (avantage du terrain annule)",
+				"createdAt": "2026-09-29T17:42:41.902841+00:00"
+			}
+		}
+	],
+	"best": "/Users/mac/projects/games/zengm/zengm2d/ml/models/policy-v5-dag1/weights/weights.json",
+	"createdAt": "2026-09-29T17:42:41.903271+00:00"
+}

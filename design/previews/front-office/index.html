@@ -1,0 +1,1696 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1440" />
+		<title>GM Basket — A · Le bureau du GM</title>
+		<link rel="stylesheet" href="../fonts/fonts.css" />
+		<style>
+			:root {
+				--paper: #f1e8d6;
+				--card: #fbf6ea;
+				--card-deep: #f5eedd;
+				--ink: #1d1a15;
+				--ink-soft: #463f35;
+				--muted: #6b6354;
+				--green: #1f4d3a;
+				--green-soft: #e3e7d2;
+				--leather: #a84016;
+				--leather-bright: #b4471c;
+				--red: #a5352b;
+				--gold: #77621c;
+				--rule: rgba(29, 26, 21, 0.18);
+				--rule-soft: rgba(29, 26, 21, 0.1);
+				--rule-strong: rgba(29, 26, 21, 0.55);
+				--tape: rgba(212, 180, 118, 0.6);
+				--serif: "Fraunces", "New York", Georgia, serif;
+				--sans: "Public Sans", "Avenir Next", sans-serif;
+				--mono: "IBM Plex Mono", Menlo, monospace;
+			}
+
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			html,
+			body {
+				width: 1440px;
+				height: 900px;
+				overflow: hidden;
+			}
+
+			body {
+				background: var(--paper);
+				color: var(--ink);
+				font-family: var(--sans);
+				font-size: 13px;
+				line-height: 1.4;
+				-webkit-font-smoothing: antialiased;
+				position: relative;
+			}
+
+			[data-theme="dark"] {
+				--paper: #131a16;
+				--card: #1c2620;
+				--card-deep: #18211c;
+				--ink: #ece4d2;
+				--ink-soft: #cdc4b1;
+				--muted: #a39a8b;
+				--green: #93c4a8;
+				--green-soft: rgba(147, 196, 168, 0.12);
+				--leather: #e58b55;
+				--leather-bright: #e58b55;
+				--red: #ef8377;
+				--gold: #d3b35a;
+				--rule: rgba(236, 228, 210, 0.22);
+				--rule-soft: rgba(236, 228, 210, 0.12);
+				--rule-strong: rgba(236, 228, 210, 0.5);
+				--tape: rgba(180, 150, 94, 0.38);
+			}
+
+			[data-theme="dark"] body::after {
+				mix-blend-mode: normal;
+				opacity: 0.35;
+			}
+
+			[data-theme="dark"] .rrow.body.star {
+				background: var(--green-soft);
+			}
+
+			[data-theme="dark"] .btn:hover {
+				background: #a6d2b9;
+			}
+
+			/* grain papier */
+			body::after {
+				content: "";
+				position: fixed;
+				inset: 0;
+				pointer-events: none;
+				z-index: 50;
+				opacity: 0.5;
+				background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.10 0 0 0 0 0.08 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+				mix-blend-mode: multiply;
+			}
+
+			.page {
+				width: 1440px;
+				height: 900px;
+				padding: 0 36px;
+				display: flex;
+				flex-direction: column;
+			}
+
+			/* ---------- masthead ---------- */
+			.masthead {
+				height: 74px;
+				display: flex;
+				align-items: flex-end;
+				gap: 26px;
+				border-bottom: 1.5px solid var(--ink);
+				flex: none;
+			}
+
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding-bottom: 11px;
+				flex: none;
+			}
+
+			.brand svg {
+				width: 28px;
+				height: 28px;
+				color: var(--leather);
+			}
+
+			.brand-word {
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 21px;
+				letter-spacing: -0.015em;
+				font-variation-settings: "opsz" 72;
+				white-space: nowrap;
+			}
+
+			.brand-sub {
+				font-family: var(--sans);
+				font-size: 9.5px;
+				font-weight: 700;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+				color: var(--green);
+				border-left: 1px solid var(--rule);
+				padding-left: 12px;
+				margin-left: 4px;
+				line-height: 1.35;
+			}
+
+			.brand-sub span {
+				display: block;
+				color: var(--muted);
+				font-weight: 600;
+			}
+
+			.tabs {
+				display: flex;
+				align-items: flex-end;
+				gap: 2px;
+				height: 100%;
+				margin-left: 8px;
+			}
+
+			.tab {
+				font-size: 12px;
+				font-weight: 600;
+				color: var(--ink-soft);
+				text-decoration: none;
+				padding: 9px 17px 10px;
+				border: 1.5px solid transparent;
+				border-bottom: none;
+				border-radius: 7px 7px 0 0;
+				position: relative;
+				white-space: nowrap;
+			}
+
+			.tab:hover {
+				color: var(--ink);
+				background: rgba(251, 246, 234, 0.55);
+			}
+
+			.tab.active {
+				background: var(--card);
+				border-color: var(--ink);
+				color: var(--ink);
+				margin-bottom: -1.5px;
+				padding-bottom: 11.5px;
+				z-index: 2;
+			}
+
+			.mast-meta {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				padding-bottom: 12px;
+				white-space: nowrap;
+			}
+
+			.mast-date {
+				font-family: var(--mono);
+				font-size: 10.5px;
+				letter-spacing: 0.06em;
+				color: var(--muted);
+				text-transform: uppercase;
+			}
+
+			.mast-date b {
+				color: var(--ink);
+				font-weight: 600;
+			}
+
+			.icon-btn {
+				width: 30px;
+				height: 30px;
+				border: 1px solid var(--rule);
+				border-radius: 50%;
+				background: var(--card);
+				display: grid;
+				place-items: center;
+				color: var(--ink-soft);
+				position: relative;
+			}
+
+			.icon-btn svg {
+				width: 15px;
+				height: 15px;
+			}
+
+			.icon-btn .dot {
+				position: absolute;
+				top: 3px;
+				right: 4px;
+				width: 6px;
+				height: 6px;
+				border-radius: 50%;
+				background: var(--leather);
+				border: 1px solid var(--card);
+			}
+
+			.avatar {
+				width: 32px;
+				height: 32px;
+				border-radius: 50%;
+				background: var(--green);
+				color: var(--card);
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 12px;
+				display: grid;
+				place-items: center;
+				border: 1.5px solid var(--ink);
+				box-shadow: 2px 2px 0 rgba(29, 26, 21, 0.25);
+			}
+
+			/* ---------- main grid ---------- */
+			.main {
+				flex: 1;
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 392px;
+				gap: 26px;
+				padding: 20px 0 16px;
+				min-height: 0;
+			}
+
+			.col-left {
+				display: flex;
+				flex-direction: column;
+				min-width: 0;
+			}
+
+			.col-right {
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+				min-width: 0;
+			}
+
+			/* ---------- hero ---------- */
+			.hero {
+				position: relative;
+				margin-bottom: 16px;
+			}
+
+			.eyebrow {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-family: var(--sans);
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.17em;
+				text-transform: uppercase;
+				color: var(--green);
+				margin-bottom: 8px;
+			}
+
+			.eyebrow::before {
+				content: "";
+				width: 26px;
+				height: 1.5px;
+				background: var(--green);
+			}
+
+			.hero h1 {
+				font-family: var(--serif);
+				font-weight: 640;
+				font-size: 66px;
+				line-height: 0.94;
+				letter-spacing: -0.025em;
+				font-variation-settings: "opsz" 144;
+				color: var(--ink);
+			}
+
+			.hero h1 em {
+				font-style: italic;
+				font-weight: 520;
+				color: var(--green);
+				letter-spacing: -0.02em;
+			}
+
+			.stamp {
+				display: inline-flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				border: 2px solid currentColor;
+				outline: 1px solid currentColor;
+				outline-offset: 2px;
+				border-radius: 3px;
+				font-family: var(--serif);
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.1em;
+				line-height: 1.1;
+				opacity: 0.86;
+				transform: rotate(3.5deg);
+				user-select: none;
+			}
+
+			.stamp-fav {
+				position: absolute;
+				right: 8px;
+				top: 14px;
+				font-size: 12px;
+				padding: 7px 12px 6px;
+				color: var(--leather);
+				text-align: center;
+			}
+
+			.record {
+				display: flex;
+				align-items: baseline;
+				gap: 16px;
+				margin-top: 12px;
+				padding-top: 10px;
+				border-top: 1px solid var(--rule);
+			}
+
+			.rec-big {
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 25px;
+				letter-spacing: -0.01em;
+				font-variation-settings: "opsz" 72;
+			}
+
+			.rec-item {
+				font-family: var(--mono);
+				font-size: 10.5px;
+				text-transform: uppercase;
+				letter-spacing: 0.05em;
+				color: var(--muted);
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.rec-item b {
+				color: var(--ink);
+				font-weight: 600;
+			}
+
+			.rec-item + .rec-item::before {
+				content: "";
+				width: 3px;
+				height: 3px;
+				border-radius: 50%;
+				background: var(--ink);
+				opacity: 0.4;
+				margin-right: 6px;
+			}
+
+			.dot-green {
+				width: 6px;
+				height: 6px;
+				border-radius: 50%;
+				background: var(--green);
+				display: inline-block;
+			}
+
+			/* ---------- folder / next match ---------- */
+			.folder {
+				position: relative;
+				margin-top: 4px;
+				flex: none;
+			}
+
+			.folder-tab {
+				position: relative;
+				z-index: 2;
+				display: inline-block;
+				margin-left: 20px;
+				background: var(--card);
+				border: 1.5px solid var(--ink);
+				border-bottom: none;
+				border-radius: 6px 6px 0 0;
+				padding: 6px 16px 5px;
+				font-family: var(--sans);
+				font-size: 9.5px;
+				font-weight: 800;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+				color: var(--green);
+			}
+
+			.folder-body {
+				background: var(--card);
+				border: 1.5px solid var(--ink);
+				border-radius: 2px 6px 4px 4px;
+				box-shadow: 5px 5px 0 rgba(29, 23, 15, 0.14);
+				padding: 16px 22px 13px;
+				position: relative;
+				z-index: 1;
+			}
+
+			.match-meta {
+				display: flex;
+				justify-content: space-between;
+				font-family: var(--mono);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--leather);
+				font-weight: 600;
+				margin-bottom: 11px;
+			}
+
+			.match-meta span {
+				color: var(--muted);
+				font-weight: 500;
+			}
+
+			.match-row {
+				display: flex;
+				align-items: center;
+				gap: 20px;
+			}
+
+			.team {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				min-width: 0;
+			}
+
+			.crest {
+				width: 46px;
+				height: 46px;
+				border-radius: 50%;
+				border: 1.5px solid var(--ink);
+				display: grid;
+				place-items: center;
+				font-family: var(--serif);
+				font-weight: 800;
+				font-size: 13px;
+				letter-spacing: 0.02em;
+				flex: none;
+				box-shadow: 2px 2px 0 rgba(29, 26, 21, 0.16);
+			}
+
+			.crest.green {
+				background: var(--green);
+				color: var(--card);
+			}
+
+			.crest.leather {
+				background: var(--leather-bright);
+				color: var(--card);
+			}
+
+			.team-name {
+				font-family: var(--serif);
+				font-weight: 600;
+				font-size: 23px;
+				letter-spacing: -0.015em;
+				line-height: 1.05;
+				font-variation-settings: "opsz" 72;
+				white-space: nowrap;
+			}
+
+			.team-sub {
+				font-family: var(--mono);
+				font-size: 10px;
+				color: var(--muted);
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				margin-top: 3px;
+			}
+
+			.vs {
+				font-family: var(--serif);
+				font-style: italic;
+				font-size: 19px;
+				color: var(--muted);
+				flex: none;
+			}
+
+			.match-cta {
+				margin-left: auto;
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+				gap: 7px;
+				flex: none;
+			}
+
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				font-family: var(--sans);
+				font-size: 11px;
+				font-weight: 700;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--card);
+				background: var(--green);
+				border: 1.5px solid var(--ink);
+				border-radius: 3px;
+				padding: 10px 16px;
+				box-shadow: 3px 3px 0 var(--ink);
+				white-space: nowrap;
+				text-decoration: none;
+			}
+
+			.btn:hover {
+				background: #173c2d;
+			}
+
+			.btn svg {
+				width: 12px;
+				height: 12px;
+			}
+
+			.btn-ghost {
+				background: transparent;
+				color: var(--ink);
+				box-shadow: none;
+				border-color: var(--rule);
+				padding: 6px 10px;
+				font-size: 10px;
+			}
+
+			.diff-note {
+				font-family: var(--mono);
+				font-size: 10px;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				color: var(--muted);
+			}
+
+			.diff-note b {
+				color: var(--green);
+				font-weight: 600;
+			}
+
+			.folder-foot {
+				display: flex;
+				gap: 22px;
+				margin-top: 13px;
+				padding-top: 10px;
+				border-top: 1px dashed var(--rule);
+				font-family: var(--mono);
+				font-size: 10px;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				color: var(--muted);
+			}
+
+			.folder-foot b {
+				color: var(--ink);
+				font-weight: 600;
+			}
+
+			/* ---------- section header ---------- */
+			.sec-head {
+				display: flex;
+				align-items: baseline;
+				gap: 10px;
+				margin-bottom: 8px;
+			}
+
+			.sec-num {
+				font-family: var(--mono);
+				font-size: 10px;
+				font-weight: 600;
+				color: var(--leather);
+				letter-spacing: 0.06em;
+			}
+
+			.sec-title {
+				font-family: var(--serif);
+				font-weight: 600;
+				font-size: 21px;
+				letter-spacing: -0.015em;
+				font-variation-settings: "opsz" 48;
+			}
+
+			.sec-rule {
+				flex: 1;
+				height: 1px;
+				background: var(--rule);
+			}
+
+			.sec-link {
+				font-family: var(--mono);
+				font-size: 10px;
+				text-transform: uppercase;
+				letter-spacing: 0.05em;
+				color: var(--green);
+				text-decoration: none;
+				font-weight: 500;
+				white-space: nowrap;
+			}
+
+			/* ---------- roster table ---------- */
+			.roster {
+				min-width: 0;
+			}
+
+			.roster-table {
+				width: 100%;
+				font-size: 12.5px;
+			}
+
+			.rrow {
+				display: grid;
+				grid-template-columns: minmax(
+						0,
+						1fr
+					) 44px 34px 84px 50px 50px 50px 64px;
+				column-gap: 10px;
+				align-items: center;
+				padding: 0 6px;
+			}
+
+			.rrow.head {
+				font-family: var(--mono);
+				font-size: 9.5px;
+				text-transform: uppercase;
+				letter-spacing: 0.11em;
+				color: var(--muted);
+				border-top: 1.5px solid var(--ink);
+				border-bottom: 1px solid var(--ink);
+				height: 27px;
+				padding-top: 1px;
+			}
+
+			.rrow.body {
+				height: 39px;
+				border-bottom: 1px solid var(--rule-soft);
+			}
+
+			.rrow.body.star {
+				background: rgba(31, 77, 58, 0.075);
+				box-shadow: inset 3px 0 0 var(--green);
+			}
+
+			.rrow .num {
+				font-family: var(--mono);
+				font-size: 10.5px;
+				color: var(--muted);
+				margin-right: 8px;
+				display: inline-block;
+				min-width: 20px;
+			}
+
+			.player-cell {
+				display: flex;
+				align-items: baseline;
+				min-width: 0;
+			}
+
+			.player-name {
+				font-weight: 600;
+				font-size: 13px;
+				letter-spacing: -0.005em;
+				white-space: nowrap;
+			}
+
+			.star-mark {
+				color: var(--leather);
+				font-size: 10px;
+				margin-left: 6px;
+			}
+
+			.pos {
+				display: inline-block;
+				font-family: var(--mono);
+				font-size: 9.5px;
+				font-weight: 600;
+				letter-spacing: 0.05em;
+				border: 1px solid var(--rule);
+				border-radius: 3px;
+				padding: 2px 5px;
+				color: var(--ink-soft);
+				background: var(--card);
+				justify-self: start;
+			}
+
+			.cell-mono {
+				font-family: var(--mono);
+				font-size: 11.5px;
+				font-variant-numeric: tabular-nums;
+				color: var(--ink-soft);
+			}
+
+			.ovr-cell {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+			}
+
+			.ovr-val {
+				font-family: var(--mono);
+				font-weight: 600;
+				font-size: 12.5px;
+				color: var(--ink);
+				width: 20px;
+			}
+
+			.ovr-ticks {
+				display: flex;
+				gap: 2px;
+			}
+
+			.ovr-ticks i {
+				width: 3px;
+				height: 9px;
+				background: var(--rule);
+				border-radius: 1px;
+			}
+
+			.ovr-ticks i.on {
+				background: var(--green);
+			}
+
+			.rrow.head .r {
+				text-align: right;
+			}
+
+			.rrow.body .r {
+				text-align: right;
+			}
+
+			.salary {
+				color: var(--muted);
+			}
+
+			/* ---------- right: player card ---------- */
+			.idcard {
+				position: relative;
+				background: var(--card);
+				border: 1.5px solid var(--ink);
+				border-radius: 3px;
+				box-shadow: 6px 6px 0 rgba(29, 23, 15, 0.14);
+				padding: 18px 20px 16px;
+				flex: none;
+			}
+
+			.paperclip {
+				position: absolute;
+				top: -11px;
+				left: 26px;
+				width: 22px;
+				height: 40px;
+				color: var(--ink-soft);
+				opacity: 0.75;
+				transform: rotate(-4deg);
+			}
+
+			.idcard-top {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-family: var(--mono);
+				font-size: 9.5px;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--muted);
+				padding-bottom: 9px;
+				border-bottom: 1.5px solid var(--ink);
+			}
+
+			.idcard-top b {
+				color: var(--leather);
+				font-weight: 600;
+			}
+
+			.idcard-main {
+				display: flex;
+				gap: 14px;
+				align-items: center;
+				margin: 14px 0 12px;
+				position: relative;
+			}
+
+			.monogram {
+				width: 78px;
+				height: 78px;
+				border-radius: 50%;
+				border: 1.5px solid var(--ink);
+				background:
+					radial-gradient(
+						circle at 32% 28%,
+						rgba(255, 255, 255, 0.18),
+						transparent 58%
+					),
+					var(--green);
+				color: var(--card);
+				display: grid;
+				place-items: center;
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 30px;
+				letter-spacing: -0.02em;
+				flex: none;
+				box-shadow: 3px 3px 0 var(--rule);
+			}
+
+			.id-role {
+				font-family: var(--sans);
+				font-size: 9.5px;
+				font-weight: 800;
+				letter-spacing: 0.15em;
+				text-transform: uppercase;
+				color: var(--green);
+				margin-bottom: 3px;
+			}
+
+			.id-name {
+				font-family: var(--serif);
+				font-weight: 650;
+				font-size: 29px;
+				line-height: 1.02;
+				letter-spacing: -0.02em;
+				font-variation-settings: "opsz" 72;
+				white-space: nowrap;
+			}
+
+			.id-bio {
+				font-family: var(--mono);
+				font-size: 10px;
+				color: var(--muted);
+				margin-top: 4px;
+				letter-spacing: 0.02em;
+			}
+
+			.id-ovr {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: 2px;
+				border: 2px solid var(--leather);
+				outline: 1px solid var(--leather);
+				outline-offset: 2px;
+				border-radius: 4px;
+				padding: 4px 9px 3px;
+				color: var(--leather);
+				transform: rotate(-5deg);
+				flex: none;
+				line-height: 1;
+			}
+
+			.id-ovr .lbl {
+				font-family: var(--mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				writing-mode: vertical-rl;
+				transform: rotate(180deg);
+				margin-right: 3px;
+			}
+
+			.id-ovr .val {
+				font-family: var(--serif);
+				font-weight: 800;
+				font-size: 31px;
+				letter-spacing: -0.03em;
+				font-variation-settings: "opsz" 72;
+			}
+
+			.id-stats {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				border-top: 1px solid var(--rule);
+				border-bottom: 1px solid var(--rule);
+				padding: 9px 0;
+				margin-bottom: 12px;
+			}
+
+			.id-stat {
+				text-align: center;
+			}
+
+			.id-stat + .id-stat {
+				border-left: 1px solid var(--rule);
+			}
+
+			.id-stat .v {
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 21px;
+				letter-spacing: -0.01em;
+				font-variation-settings: "opsz" 48;
+				line-height: 1.1;
+			}
+
+			.id-stat .k {
+				font-family: var(--mono);
+				font-size: 8.5px;
+				letter-spacing: 0.13em;
+				text-transform: uppercase;
+				color: var(--muted);
+				margin-top: 2px;
+			}
+
+			.rating-rows {
+				display: flex;
+				flex-direction: column;
+				gap: 7px;
+				position: relative;
+				padding-bottom: 32px;
+			}
+
+			.rating {
+				display: grid;
+				grid-template-columns: 74px 1fr 22px;
+				align-items: center;
+				gap: 9px;
+			}
+
+			.rating .k {
+				font-family: var(--sans);
+				font-size: 9px;
+				font-weight: 700;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--ink-soft);
+			}
+
+			.bar {
+				height: 7px;
+				background: color-mix(in srgb, var(--rule) 80%, var(--card));
+				border: 1px solid var(--rule);
+				border-radius: 1px;
+				overflow: hidden;
+			}
+
+			.bar i {
+				display: block;
+				height: 100%;
+				background: var(--green);
+			}
+
+			.bar.hi i {
+				background: var(--leather);
+			}
+
+			.rating .v {
+				font-family: var(--mono);
+				font-size: 10.5px;
+				font-weight: 600;
+				text-align: right;
+				font-variant-numeric: tabular-nums;
+			}
+
+			.stamp-franchise {
+				position: absolute;
+				right: 0;
+				bottom: 0;
+				font-size: 11px;
+				padding: 6px 10px 5px;
+				color: var(--leather);
+				transform: rotate(-7deg);
+				opacity: 0.72;
+			}
+
+			/* ---------- trends strip ---------- */
+			.trends {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				border-top: 1.5px solid var(--ink);
+				border-bottom: 1px solid var(--rule);
+				margin-top: 14px;
+				padding: 9px 0 8px;
+			}
+
+			.trend {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				padding: 0 16px;
+			}
+
+			.trend:first-child {
+				padding-left: 6px;
+			}
+
+			.trend + .trend {
+				border-left: 1px solid var(--rule);
+			}
+
+			.trend .k {
+				font-family: var(--mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--muted);
+			}
+
+			.trend .v {
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 25px;
+				line-height: 1.1;
+				letter-spacing: -0.015em;
+				font-variation-settings: "opsz" 48;
+				margin-top: 1px;
+			}
+
+			.trend .rank {
+				font-family: var(--mono);
+				font-size: 9.5px;
+				color: var(--ink-soft);
+				margin-top: 1px;
+			}
+
+			.trend svg {
+				width: 88px;
+				height: 30px;
+				flex: none;
+			}
+
+			/* ---------- memo ---------- */
+			.memo {
+				position: relative;
+				background: var(--card-deep);
+				border: 1px solid var(--rule-strong);
+				border-radius: 2px;
+				padding: 15px 18px 12px;
+				flex: 1;
+				min-height: 0;
+			}
+
+			.tape {
+				position: absolute;
+				top: -9px;
+				left: 50%;
+				transform: translateX(-50%) rotate(-1.5deg);
+				width: 96px;
+				height: 20px;
+				background: var(--tape);
+				border-left: 1px dashed var(--rule);
+				border-right: 1px dashed var(--rule);
+				box-shadow: 0 1px 2px var(--rule-soft);
+			}
+
+			.memo-head {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				margin-bottom: 6px;
+			}
+
+			.memo-title {
+				font-family: var(--serif);
+				font-weight: 600;
+				font-size: 17px;
+				letter-spacing: -0.01em;
+				font-variation-settings: "opsz" 48;
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+			}
+
+			.memo-title .sec-num {
+				font-family: var(--mono);
+				font-size: 9.5px;
+			}
+
+			.memo-count {
+				font-family: var(--mono);
+				font-size: 9.5px;
+				color: var(--muted);
+			}
+
+			.note {
+				display: flex;
+				gap: 9px;
+				padding: 7px 0;
+				border-top: 1px dashed var(--rule);
+				align-items: flex-start;
+			}
+
+			.note-tag {
+				font-family: var(--mono);
+				font-size: 8px;
+				font-weight: 600;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				border: 1px solid currentColor;
+				border-radius: 2px;
+				padding: 2px 4px;
+				margin-top: 1px;
+				flex: none;
+				width: 52px;
+				text-align: center;
+			}
+
+			.note-tag.perf {
+				color: var(--green);
+			}
+			.note-tag.marche {
+				color: var(--leather);
+			}
+			.note-tag.dev {
+				color: var(--gold);
+			}
+			.note-tag.fin {
+				color: var(--muted);
+			}
+
+			.note-text {
+				font-size: 12px;
+				line-height: 1.38;
+				color: var(--ink-soft);
+			}
+
+			.note-text b {
+				color: var(--ink);
+				font-weight: 600;
+				display: block;
+				font-size: 12.5px;
+				letter-spacing: -0.005em;
+			}
+
+			.deal {
+				margin-top: 10px;
+				border: 1px solid var(--rule-strong);
+				background: var(--card);
+				border-radius: 2px;
+				padding: 10px 12px 9px;
+				box-shadow: 2px 2px 0 var(--rule-soft);
+			}
+
+			.deal-top {
+				display: flex;
+				justify-content: space-between;
+				font-family: var(--mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--leather);
+			}
+
+			.deal-main {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				margin-top: 5px;
+			}
+
+			.deal-k {
+				font-family: var(--mono);
+				font-size: 8.5px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--muted);
+			}
+
+			.deal-v {
+				font-family: var(--serif);
+				font-weight: 700;
+				font-size: 23px;
+				letter-spacing: -0.01em;
+				line-height: 1.1;
+				font-variation-settings: "opsz" 48;
+			}
+
+			.deal-bar {
+				flex: 1;
+				height: 8px;
+				border: 1px solid var(--rule-strong);
+				background: color-mix(in srgb, var(--rule) 80%, var(--card));
+				border-radius: 1px;
+				overflow: hidden;
+			}
+
+			.deal-bar i {
+				display: block;
+				height: 100%;
+				width: 22%;
+				background: var(--green);
+			}
+
+			.deal-sub {
+				font-size: 11px;
+				color: var(--ink-soft);
+				margin-top: 5px;
+				line-height: 1.35;
+			}
+
+			/* ---------- footer ---------- */
+			.page-foot {
+				flex: none;
+				height: 26px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				border-top: 1px solid var(--rule);
+				font-family: var(--mono);
+				font-size: 9.5px;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="page">
+			<header class="masthead">
+				<div class="brand">
+					<svg viewBox="0 0 32 32" aria-hidden="true">
+						<circle cx="16" cy="16" r="13.5" fill="currentColor" />
+						<path
+							d="M2.5 16h27M16 2.5c-6 4-6 23 0 27M16 2.5c6 4 6 23 0 27M5.5 7.5c3 2.5 6.5 3.8 10.5 3.8s7.5-1.3 10.5-3.8M5.5 24.5c3-2.5 6.5-3.8 10.5-3.8s7.5 1.3 10.5 3.8"
+							fill="none"
+							stroke="#fbf6ea"
+							stroke-width="1.5"
+						/>
+					</svg>
+					<div class="brand-word">GM Basket</div>
+					<div class="brand-sub">
+						Bureau du GM<span>Paris Comets · 2026-27</span>
+					</div>
+				</div>
+
+				<nav class="tabs">
+					<a class="tab active" href="#">Accueil</a>
+					<a class="tab" href="#">Effectif</a>
+					<a class="tab" href="#">Matchs</a>
+					<a class="tab" href="#">Marché</a>
+					<a class="tab" href="#">Draft</a>
+					<a class="tab" href="#">Finances</a>
+				</nav>
+
+				<div class="mast-meta">
+					<div class="mast-date">Mer. 12 fév. 2027 · <b>Journée 53</b></div>
+					<div class="icon-btn">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+						>
+							<path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
+							<path d="M10 21h4" />
+						</svg>
+						<span class="dot"></span>
+					</div>
+					<div class="avatar">GM</div>
+				</div>
+			</header>
+
+			<main class="main">
+				<div class="col-left">
+					<section class="hero">
+						<div class="eyebrow">
+							Saison 2026-27 · Journée 53 · Conférence Est
+						</div>
+						<h1>Paris <em>Comets</em></h1>
+						<div class="stamp stamp-fav">Favori<br />du titre</div>
+						<div class="record">
+							<span class="rec-big">38–14</span>
+							<span class="rec-item"
+								><b>1<sup>er</sup></b> à l'Est</span
+							>
+							<span class="rec-item"
+								><span class="dot-green"></span> Série <b>V4</b></span
+							>
+							<span class="rec-item">Domicile <b>21–4</b></span>
+							<span class="rec-item">Net rating <b>+9,3</b></span>
+						</div>
+					</section>
+
+					<section class="folder">
+						<div class="folder-tab">Prochain match</div>
+						<div class="folder-body">
+							<div class="match-meta">
+								<span style="color: var(--leather); font-weight: 600"
+									>Ce soir · 20:30</span
+								>
+								<span>Accor Arena, Paris · J53</span>
+							</div>
+							<div class="match-row">
+								<div class="team">
+									<div class="crest green">PAR</div>
+									<div>
+										<div class="team-name">Paris Comets</div>
+										<div class="team-sub">1<sup>er</sup> Est · 38–14 · V4</div>
+									</div>
+								</div>
+								<div class="vs">vs</div>
+								<div class="team">
+									<div class="crest leather">LYO</div>
+									<div>
+										<div class="team-name">Lyon Aigles</div>
+										<div class="team-sub">2<sup>e</sup> Est · 35–17 · V5</div>
+									</div>
+								</div>
+								<div class="match-cta">
+									<a class="btn" href="#">
+										Coup d'envoi
+										<svg
+											viewBox="0 0 16 16"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+										>
+											<path d="M2 8h11M9 3.5 13.5 8 9 12.5" />
+										</svg>
+									</a>
+									<span class="diff-note"
+										>Différentiel attendu <b>+6,4</b></span
+									>
+								</div>
+							</div>
+							<div class="folder-foot">
+								<span>Dernier duel · <b>112–106</b> (V)</span>
+								<span>Billetterie <b>17 520 / 18 000</b></span>
+								<span>Arbitres · <b>M. Laurent, S. Bensaïd</b></span>
+							</div>
+						</div>
+					</section>
+
+					<section class="roster" style="margin-top: 18px">
+						<div class="sec-head">
+							<span class="sec-num">01</span>
+							<h2 class="sec-title">Effectif</h2>
+							<span class="sec-rule"></span>
+							<a class="sec-link" href="#">Effectif complet →</a>
+						</div>
+						<div class="roster-table">
+							<div class="rrow head">
+								<span>Joueur</span>
+								<span>Poste</span>
+								<span class="r">Âge</span>
+								<span>OVR</span>
+								<span class="r">PTS</span>
+								<span class="r">PDS</span>
+								<span class="r">REB</span>
+								<span class="r">Salaire</span>
+							</div>
+							<div class="rrow body star">
+								<span class="player-cell"
+									><span class="num">23</span
+									><span class="player-name">Malik Diallo</span
+									><span class="star-mark">★</span></span
+								>
+								<span class="pos">AR</span>
+								<span class="cell-mono r">26</span>
+								<span class="ovr-cell"
+									><span class="ovr-val">89</span
+									><span class="ovr-ticks"
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i></i></span
+								></span>
+								<span class="cell-mono r">24,6</span>
+								<span class="cell-mono r">5,8</span>
+								<span class="cell-mono r">4,1</span>
+								<span class="cell-mono r salary">8,4 M</span>
+							</div>
+							<div class="rrow body">
+								<span class="player-cell"
+									><span class="num">07</span
+									><span class="player-name">Jonah Carter</span></span
+								>
+								<span class="pos">AI</span>
+								<span class="cell-mono r">29</span>
+								<span class="ovr-cell"
+									><span class="ovr-val">84</span
+									><span class="ovr-ticks"
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i></i><i></i></span
+								></span>
+								<span class="cell-mono r">18,2</span>
+								<span class="cell-mono r">3,1</span>
+								<span class="cell-mono r">6,9</span>
+								<span class="cell-mono r salary">6,1 M</span>
+							</div>
+							<div class="rrow body">
+								<span class="player-cell"
+									><span class="num">11</span
+									><span class="player-name">Théo Moreau</span></span
+								>
+								<span class="pos">AF</span>
+								<span class="cell-mono r">24</span>
+								<span class="ovr-cell"
+									><span class="ovr-val">81</span
+									><span class="ovr-ticks"
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i></i><i></i></span
+								></span>
+								<span class="cell-mono r">14,8</span>
+								<span class="cell-mono r">8,7</span>
+								<span class="cell-mono r">2,2</span>
+								<span class="cell-mono r salary">4,2 M</span>
+							</div>
+							<div class="rrow body">
+								<span class="player-cell"
+									><span class="num">55</span
+									><span class="player-name">Andre Petrov</span></span
+								>
+								<span class="pos">PI</span>
+								<span class="cell-mono r">31</span>
+								<span class="ovr-cell"
+									><span class="ovr-val">79</span
+									><span class="ovr-ticks"
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i></i><i></i><i></i></span
+								></span>
+								<span class="cell-mono r">11,3</span>
+								<span class="cell-mono r">10,2</span>
+								<span class="cell-mono r">1,4</span>
+								<span class="cell-mono r salary">5,0 M</span>
+							</div>
+							<div class="rrow body">
+								<span class="player-cell"
+									><span class="num">03</span
+									><span class="player-name">Kofi Ndiaye</span></span
+								>
+								<span class="pos">AR</span>
+								<span class="cell-mono r">21</span>
+								<span class="ovr-cell"
+									><span class="ovr-val">76</span
+									><span class="ovr-ticks"
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i></i><i></i><i></i></span
+								></span>
+								<span class="cell-mono r">9,6</span>
+								<span class="cell-mono r">2,8</span>
+								<span class="cell-mono r">2,1</span>
+								<span class="cell-mono r salary">1,8 M</span>
+							</div>
+							<div class="rrow body">
+								<span class="player-cell"
+									><span class="num">41</span
+									><span class="player-name">Lucas Fontaine</span></span
+								>
+								<span class="pos">AI</span>
+								<span class="cell-mono r">28</span>
+								<span class="ovr-cell"
+									><span class="ovr-val">74</span
+									><span class="ovr-ticks"
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i class="on"></i><i class="on"></i
+										><i class="on"></i><i></i><i></i><i></i></span
+								></span>
+								<span class="cell-mono r">7,9</span>
+								<span class="cell-mono r">5,4</span>
+								<span class="cell-mono r">1,7</span>
+								<span class="cell-mono r salary">3,1 M</span>
+							</div>
+						</div>
+						<div class="trends">
+							<div class="trend">
+								<div>
+									<div class="k">Rating offensif</div>
+									<div class="v">118,4</div>
+									<div class="rank">3<sup>e</sup> de la ligue</div>
+								</div>
+								<svg viewBox="0 0 88 30" fill="none" aria-hidden="true">
+									<path
+										d="M1 24 10 22 19 23 28 17 37 19 46 12 55 14 64 9 73 10 82 4 87 5"
+										stroke="#1f4d3a"
+										stroke-width="1.8"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+									<circle cx="87" cy="5" r="2.4" fill="#1f4d3a" />
+								</svg>
+							</div>
+							<div class="trend">
+								<div>
+									<div class="k">Rating défensif</div>
+									<div class="v">109,1</div>
+									<div class="rank">5<sup>e</sup> de la ligue</div>
+								</div>
+								<svg viewBox="0 0 88 30" fill="none" aria-hidden="true">
+									<path
+										d="M1 8 10 11 19 7 28 12 37 10 46 15 55 9 64 13 73 8 82 12 87 10"
+										stroke="#a84016"
+										stroke-width="1.8"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+									<circle cx="87" cy="10" r="2.4" fill="#a84016" />
+								</svg>
+							</div>
+							<div class="trend">
+								<div>
+									<div class="k">Différentiel</div>
+									<div class="v">+9,3</div>
+									<div class="rank">2<sup>e</sup> de la ligue</div>
+								</div>
+								<svg viewBox="0 0 88 30" fill="none" aria-hidden="true">
+									<path
+										d="M1 25 10 23 19 24 28 18 37 19 46 13 55 14 64 8 73 6 82 4 87 3"
+										stroke="#1d1a15"
+										stroke-width="1.8"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+									<circle cx="87" cy="3" r="2.4" fill="#1d1a15" />
+								</svg>
+							</div>
+						</div>
+					</section>
+				</div>
+
+				<aside class="col-right">
+					<section class="idcard">
+						<svg
+							class="paperclip"
+							viewBox="0 0 24 44"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.7"
+							stroke-linecap="round"
+						>
+							<path
+								d="M6 12v20a5 5 0 0 0 10 0V9a3.5 3.5 0 0 0-7 0v19a2 2 0 0 0 4 0V13"
+							/>
+						</svg>
+						<div class="idcard-top">
+							<span>Fiche joueur · <b>N° 23</b></span>
+							<span>Arrière · 26 ans</span>
+						</div>
+						<div class="idcard-main">
+							<div class="monogram">MD</div>
+							<div>
+								<div class="id-role">Franchise player</div>
+								<div class="id-name">Malik Diallo</div>
+								<div class="id-bio">1,96 m · 84 kg · 2,01 M€</div>
+							</div>
+							<div class="id-ovr">
+								<span class="lbl">OVR</span>
+								<span class="val">89</span>
+							</div>
+						</div>
+						<div class="id-stats">
+							<div class="id-stat">
+								<div class="v">24,6</div>
+								<div class="k">Points</div>
+							</div>
+							<div class="id-stat">
+								<div class="v">5,8</div>
+								<div class="k">Passes</div>
+							</div>
+							<div class="id-stat">
+								<div class="v">4,1</div>
+								<div class="k">Rebonds</div>
+							</div>
+						</div>
+						<div class="rating-rows">
+							<div class="rating">
+								<span class="k">Tir</span>
+								<span class="bar hi"><i style="width: 91%"></i></span>
+								<span class="v">91</span>
+							</div>
+							<div class="rating">
+								<span class="k">Pénétration</span>
+								<span class="bar hi"><i style="width: 88%"></i></span>
+								<span class="v">88</span>
+							</div>
+							<div class="rating">
+								<span class="k">Passe</span>
+								<span class="bar"><i style="width: 84%"></i></span>
+								<span class="v">84</span>
+							</div>
+							<div class="rating">
+								<span class="k">Défense</span>
+								<span class="bar"><i style="width: 79%"></i></span>
+								<span class="v">79</span>
+							</div>
+							<div class="rating">
+								<span class="k">Physique</span>
+								<span class="bar"><i style="width: 86%"></i></span>
+								<span class="v">86</span>
+							</div>
+							<div class="stamp stamp-franchise">Franchise</div>
+						</div>
+					</section>
+
+					<section class="memo">
+						<div class="tape"></div>
+						<div class="memo-head">
+							<div class="memo-title">
+								<span class="sec-num">02</span> Notes de bureau
+							</div>
+							<span class="memo-count">4 dépêches</span>
+						</div>
+						<div class="note">
+							<span class="note-tag perf">Perf</span>
+							<div class="note-text">
+								<b>Diallo élu joueur de la semaine</b>
+								24,6 pts de moyenne sur 4 victoires consécutives.
+							</div>
+						</div>
+						<div class="note">
+							<span class="note-tag dev">Dév.</span>
+							<div class="note-text">
+								<b>Kofi Ndiaye : +3 OVR ce mois-ci</b>
+								Le meneur de 21 ans entre dans la rotation.
+							</div>
+						</div>
+						<div class="note">
+							<span class="note-tag marche">Marché</span>
+							<div class="note-text">
+								<b>Marseille sonde pour Fontaine</b>
+								Offre reçue : un second tour 2028 + 1,2 M€.
+							</div>
+						</div>
+						<div class="note">
+							<span class="note-tag fin">Fin.</span>
+							<div class="note-text">
+								<b>2,4 M€ de marge salariale</b>
+								Deadline dans 36 h · deux cibles identifiées.
+							</div>
+						</div>
+						<div class="deal">
+							<div class="deal-top">
+								<span>Échéance · Deadline marché</span>
+								<span>J−1 · 20:00</span>
+							</div>
+							<div class="deal-main">
+								<div>
+									<div class="deal-k">Marge salariale</div>
+									<div class="deal-v">2,4 M€</div>
+								</div>
+								<div class="deal-bar"><i></i></div>
+							</div>
+							<div class="deal-sub">
+								Deux cibles suivies au poste 3 · un tour 2028 mobilisable.
+							</div>
+						</div>
+					</section>
+				</aside>
+			</main>
+
+			<footer class="page-foot">
+				<span>GM Basket · Bureau du GM — Paris Comets</span>
+				<span>Saison 2026-27 · Journée 53 — Mercredi 12 février 2027</span>
+			</footer>
+		</div>
+		<script>
+			if (new URLSearchParams(location.search).get("theme") === "dark") {
+				document.documentElement.dataset.theme = "dark";
+			}
+		</script>
+	</body>
+</html>

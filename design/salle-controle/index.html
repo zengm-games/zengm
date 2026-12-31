@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="fr" data-theme="dark" class="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>GM Basket — Design system · Salle de contrôle</title>
+		<link rel="stylesheet" href="fonts.css" />
+		<link rel="stylesheet" href="tokens.css" />
+		<link rel="stylesheet" href="salle.css" />
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body.ds-page {
+				margin: 0;
+				background: var(--sc-bg);
+				color: var(--sc-text);
+				min-height: 100vh;
+			}
+			.wrap {
+				max-width: 1240px;
+				margin: 0 auto;
+				padding: 0 28px;
+			}
+
+			/* barre supérieure */
+			.ds-top {
+				position: sticky;
+				top: 0;
+				z-index: 80;
+				background: color-mix(in srgb, var(--sc-bg) 92%, transparent);
+				backdrop-filter: blur(8px);
+				border-bottom: 1px solid var(--sc-line);
+			}
+			.ds-top .wrap {
+				height: 64px;
+				display: flex;
+				align-items: center;
+				gap: 18px;
+			}
+			.ds-top-right {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				gap: 12px;
+			}
+			.ds-top-link {
+				font-family: var(--sc-font-mono);
+				font-size: 9.5px;
+				font-weight: 500;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+				text-decoration: none;
+			}
+			.ds-top-link:hover {
+				color: var(--sc-text);
+			}
+			.theme-switch {
+				display: inline-flex;
+				border: 1px solid var(--sc-line);
+				border-radius: var(--sc-r-sm);
+				overflow: hidden;
+				background: var(--sc-panel-hi);
+			}
+			.theme-switch button {
+				border: none;
+				background: transparent;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+				padding: 8px 11px 7px;
+				cursor: pointer;
+			}
+			.theme-switch button + button {
+				border-left: 1px solid var(--sc-line);
+			}
+			.theme-switch button:hover {
+				color: var(--sc-text);
+			}
+			.theme-switch button[aria-pressed="true"] {
+				background: var(--sc-amber-soft);
+				color: var(--sc-amber);
+			}
+
+			/* hero */
+			.ds-hero {
+				display: grid;
+				grid-template-columns: 1.2fr 0.8fr;
+				gap: 46px;
+				align-items: end;
+				padding: 46px 0 40px;
+				border-bottom: 1px solid var(--sc-line);
+			}
+			.ds-title {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: 112px;
+				line-height: 0.87;
+				letter-spacing: 0.005em;
+				text-transform: uppercase;
+				margin: 14px 0 18px;
+			}
+			.ds-title .amber {
+				color: var(--sc-amber);
+				text-shadow: 0 0 44px var(--sc-amber-line);
+			}
+			.ds-lead {
+				font-size: 15px;
+				line-height: 1.6;
+				color: var(--sc-muted);
+				max-width: 60ch;
+				margin: 0;
+			}
+			.ds-lead b {
+				color: var(--sc-text);
+				font-weight: 600;
+			}
+			.ds-meta-row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				margin-top: 20px;
+			}
+
+			.ds-spec-panel .sc-panel-in {
+				padding-bottom: 6px;
+			}
+			.ds-spec-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				padding: 12px 18px 0;
+			}
+			.ds-spec-clock {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 68px;
+				line-height: 0.95;
+				letter-spacing: 0.02em;
+				color: var(--sc-amber);
+				text-shadow: 0 0 28px var(--sc-amber-line);
+				text-align: center;
+				padding-top: 8px;
+				font-variant-numeric: tabular-nums;
+			}
+			.ds-spec-sub {
+				text-align: center;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+				padding-bottom: 10px;
+			}
+			.ds-spec-row {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: 16px;
+				padding: 8px 18px;
+				border-top: 1px solid var(--sc-line-soft);
+				font-size: 11.5px;
+				color: var(--sc-muted);
+			}
+			.ds-spec-row b {
+				color: var(--sc-text);
+				font-weight: 600;
+				font-family: var(--sc-font-mono);
+				font-size: 9.5px;
+				letter-spacing: 0.03em;
+				text-align: right;
+			}
+
+			/* sections */
+			.ds-sec {
+				padding: 46px 0 6px;
+			}
+			.ds-sec-head {
+				display: flex;
+				align-items: baseline;
+				gap: 12px;
+				border-bottom: 1px solid var(--sc-line);
+				padding-bottom: 10px;
+				margin-bottom: 22px;
+			}
+			.ds-sec-num {
+				font-family: var(--sc-font-mono);
+				font-size: 11px;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				color: var(--sc-amber);
+			}
+			.ds-sec-title {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 38px;
+				line-height: 1;
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				margin: 0;
+			}
+			.ds-sec-sub {
+				margin-left: auto;
+				font-family: var(--sc-font-mono);
+				font-size: 9.5px;
+				font-weight: 500;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				color: var(--sc-dim);
+				white-space: nowrap;
+			}
+			.ds-note {
+				font-size: 12px;
+				line-height: 1.55;
+				color: var(--sc-muted);
+				max-width: 80ch;
+				margin: 12px 0 0;
+			}
+
+			/* principes */
+			.ds-principles {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 14px;
+			}
+			.ds-principle {
+				padding: 20px 20px 18px;
+			}
+			.ds-principle .n {
+				font-family: var(--sc-font-mono);
+				font-size: 9.5px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				color: var(--sc-amber);
+			}
+			.ds-principle h3 {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 25px;
+				line-height: 1.05;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				margin: 10px 0 8px;
+			}
+			.ds-principle p {
+				font-size: 12.5px;
+				line-height: 1.55;
+				color: var(--sc-muted);
+				margin: 0;
+			}
+
+			/* palette */
+			.ds-swatches {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 12px;
+			}
+			.ds-swatch {
+				background: var(--sc-panel-hi);
+				border: 1px solid var(--sc-line);
+				clip-path: polygon(
+					0 0,
+					calc(100% - 12px) 0,
+					100% 12px,
+					100% 100%,
+					0 100%
+				);
+				overflow: hidden;
+			}
+			.ds-swatch-color {
+				height: 70px;
+				border-bottom: 1px solid var(--sc-line);
+			}
+			.ds-swatch-info {
+				padding: 9px 11px 11px;
+			}
+			.ds-swatch-name {
+				font-family: var(--sc-font-mono);
+				font-size: 10.5px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.06em;
+				color: var(--sc-text);
+			}
+			.ds-swatch-token {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				color: var(--sc-dim);
+				margin-top: 2px;
+			}
+			.ds-swatch-hex {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				color: var(--sc-muted);
+				margin-top: 6px;
+				line-height: 1.45;
+			}
+			.ds-swatch-use {
+				font-size: 10.5px;
+				color: var(--sc-muted);
+				margin-top: 4px;
+				line-height: 1.35;
+			}
+
+			/* typographie */
+			.ds-type .sc-panel-in {
+				padding: 0 24px;
+			}
+			.ds-type-row {
+				display: grid;
+				grid-template-columns: 230px 1fr;
+				gap: 26px;
+				padding: 22px 0;
+				align-items: center;
+			}
+			.ds-type-row + .ds-type-row {
+				border-top: 1px solid var(--sc-line-soft);
+			}
+			.ds-type-meta .role {
+				font-family: var(--sc-font-mono);
+				font-size: 9.5px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.13em;
+				color: var(--sc-amber);
+			}
+			.ds-type-meta .fam {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 26px;
+				line-height: 1.05;
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				margin: 7px 0 6px;
+			}
+			.ds-type-meta p {
+				font-size: 11.5px;
+				color: var(--sc-muted);
+				line-height: 1.5;
+				margin: 0 0 8px;
+			}
+			.ds-type-meta .specs {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				color: var(--sc-dim);
+				letter-spacing: 0.03em;
+				line-height: 1.5;
+			}
+			.ds-specimen-display {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: 92px;
+				line-height: 0.86;
+				letter-spacing: 0.01em;
+				text-transform: uppercase;
+			}
+			.ds-specimen-display .amber {
+				color: var(--sc-amber);
+				text-shadow: 0 0 34px var(--sc-amber-line);
+			}
+			.ds-specimen-row {
+				display: flex;
+				align-items: baseline;
+				gap: 18px;
+				flex-wrap: wrap;
+				margin-top: 10px;
+			}
+			.ds-specimen-body {
+				font-size: 15px;
+				line-height: 1.65;
+				color: var(--sc-muted);
+				max-width: 64ch;
+				margin: 0;
+			}
+			.ds-specimen-body b {
+				color: var(--sc-text);
+				font-weight: 600;
+			}
+			.ds-specimen-mono {
+				font-family: var(--sc-font-mono);
+				font-size: 13px;
+				line-height: 1.75;
+				color: var(--sc-text);
+			}
+			.ds-specimen-mono span {
+				color: var(--sc-muted);
+			}
+
+			/* démos */
+			.ds-sub {
+				margin-top: 28px;
+			}
+			.ds-sub-title {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.13em;
+				color: var(--sc-muted);
+				margin-bottom: 12px;
+			}
+			.ds-sub-title::after {
+				content: "";
+				flex: 1;
+				height: 1px;
+				background: var(--sc-line);
+			}
+			.ds-demo {
+				background: color-mix(in srgb, var(--sc-panel-hi) 42%, transparent);
+				border: 1px solid var(--sc-line);
+				border-radius: var(--sc-r-sm);
+				padding: 20px 22px;
+			}
+			.ds-demo--flush {
+				padding: 0;
+				overflow: hidden;
+			}
+			.ds-row {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 10px;
+			}
+			.ds-grid-2 {
+				display: grid;
+				grid-template-columns: 1.1fr 0.9fr;
+				gap: 16px;
+				align-items: start;
+			}
+			.ds-grid-2--player {
+				grid-template-columns: 420px minmax(0, 1fr);
+			}
+			.ds-stack {
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+				min-width: 0;
+			}
+
+			/* démo navigation */
+			.ds-navbar {
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				height: 50px;
+				margin: -20px -22px 0;
+				padding: 0 18px;
+				border-bottom: 1px solid var(--sc-line);
+			}
+			.ds-navbar .sc-nav {
+				align-self: stretch;
+				height: 100%;
+			}
+			.ds-navbar-right {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				white-space: nowrap;
+			}
+			.ds-ticker-inline {
+				margin: 0 0 16px;
+				border-top: none;
+			}
+
+			/* démo scoreboard */
+			.ds-hero-top {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 11px 18px 0;
+			}
+			.ds-hero-countdown {
+				margin-left: auto;
+				font-family: var(--sc-font-mono);
+				font-size: 11px;
+				font-weight: 600;
+				letter-spacing: 0.08em;
+				color: var(--sc-amber);
+				text-shadow: 0 0 14px var(--sc-amber-line);
+			}
+			.ds-score-wrap {
+				position: relative;
+				padding: 2px 0 6px;
+			}
+			.ds-court {
+				position: absolute;
+				left: 50%;
+				top: 50%;
+				width: 660px;
+				height: 232px;
+				transform: translate(-50%, -50%);
+				pointer-events: none;
+				color: var(--sc-text);
+			}
+			.ds-hero-bottom {
+				display: flex;
+				align-items: center;
+				gap: 18px;
+				padding: 9px 18px 11px;
+				border-top: 1px solid var(--sc-line);
+				background: color-mix(in srgb, var(--sc-bg-deep) 55%, transparent);
+			}
+
+			.ds-kpis-demo {
+				margin-top: 12px;
+			}
+
+			/* démo formulaire */
+			.ds-form-grid {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 14px;
+			}
+			.ds-form-grid .span-2 {
+				grid-column: span 2;
+			}
+
+			/* tokens */
+			.ds-tokens-grid {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 12px;
+			}
+			.ds-token-card {
+				padding: 16px 18px 14px;
+			}
+			.ds-token-card h4 {
+				font-family: var(--sc-font-mono);
+				font-size: 9.5px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.12em;
+				color: var(--sc-amber);
+				margin: 0 0 9px;
+			}
+			.ds-token-line {
+				display: flex;
+				justify-content: space-between;
+				gap: 10px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				line-height: 1.5;
+				color: var(--sc-muted);
+				padding: 3px 0;
+				border-top: 1px dashed var(--sc-line);
+			}
+			.ds-token-line:first-of-type {
+				border-top: none;
+			}
+			.ds-token-line b {
+				color: var(--sc-text);
+				font-weight: 500;
+				text-align: right;
+			}
+
+			/* pied */
+			.ds-foot {
+				margin-top: 56px;
+			}
+
+			@media (max-width: 1100px) {
+				.ds-hero {
+					grid-template-columns: 1fr;
+					gap: 28px;
+				}
+				.ds-principles {
+					grid-template-columns: 1fr;
+				}
+				.ds-swatches {
+					grid-template-columns: repeat(2, 1fr);
+				}
+				.ds-type-row {
+					grid-template-columns: 1fr;
+					gap: 14px;
+				}
+				.ds-grid-2,
+				.ds-grid-2--player {
+					grid-template-columns: 1fr;
+				}
+				.ds-tokens-grid {
+					grid-template-columns: repeat(2, 1fr);
+				}
+			}
+			@media (max-width: 640px) {
+				.wrap {
+					padding: 0 16px;
+				}
+				.ds-title {
+					font-size: 62px;
+				}
+				.ds-specimen-display {
+					font-size: 56px;
+				}
+				.ds-form-grid {
+					grid-template-columns: 1fr;
+				}
+				.ds-form-grid .span-2 {
+					grid-column: auto;
+				}
+				.ds-top-link {
+					display: none;
+				}
+				.ds-court {
+					display: none;
+				}
+			}
+		</style>
+	</head>
+	<body class="sc-ds sc-grid ds-page">
+		<header class="ds-top">
+			<div class="wrap">
+				<a class="sc-mark" href="#" aria-label="GM Basket — design system">
+					<svg viewBox="0 0 32 32" aria-hidden="true">
+						<circle cx="16" cy="16" r="13.5" fill="currentColor" />
+						<path
+							d="M2.5 16h27M16 2.5c-6 4-6 23 0 27M16 2.5c6 4 6 23 0 27M5.5 7.5c3 2.5 6.5 3.8 10.5 3.8s7.5-1.3 10.5-3.8M5.5 24.5c3-2.5 6.5-3.8 10.5-3.8s7.5 1.3 10.5 3.8"
+							fill="none"
+							stroke="var(--sc-bg)"
+							stroke-width="1.6"
+						/>
+					</svg>
+					<span class="sc-mark-word">GM Basket</span>
+					<span class="sc-mark-badge">Design system</span>
+				</a>
+				<div class="ds-top-right">
+					<a class="ds-top-link" href="../previews/salle-controle/index.html"
+						>Voir l'écran d'accueil →</a
+					>
+					<div class="theme-switch" role="group" aria-label="Thème">
+						<button type="button" data-theme-btn="light" aria-pressed="false">
+							Day game
+						</button>
+						<button type="button" data-theme-btn="dark" aria-pressed="true">
+							Salle de contrôle
+						</button>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<div class="wrap">
+			<section class="ds-hero">
+				<div>
+					<div class="sc-eyebrow">Direction artistique B · V1.0</div>
+					<h1 class="ds-title">Salle de <span class="amber">contrôle</span></h1>
+					<p class="ds-lead">
+						L'interface est le QG du front office le soir du match : un tableau
+						d'affichage LED, un terminal de stats, un schéma tactique tracé à la
+						craie.
+						<b
+							>Encre nuit, ambre pour ce qui est actif, vert et rouge pour les
+							deltas.</b
+						>
+						Le shell prolonge exactement la palette du moteur 2D zengm2d — le
+						match et la gestion ne font plus qu'un.
+					</p>
+					<div class="ds-meta-row">
+						<span class="sc-chip">3 fontes OFL auto-hébergées</span>
+						<span class="sc-chip sc-chip--green">2 thèmes · AA vérifié</span>
+						<span class="sc-chip sc-chip--blue">19 composants .sc-*</span>
+						<span class="sc-chip sc-chip--muted">Sans dépendance</span>
+					</div>
+				</div>
+				<div class="sc-panel ds-spec-panel">
+					<div class="sc-panel-in">
+						<div class="sc-wood-rule"></div>
+						<div class="ds-spec-head">
+							<span class="sc-chip">Signature</span>
+							<span class="sc-live-dot"><i></i> En ligne</span>
+						</div>
+						<div class="ds-spec-clock">20:30</div>
+						<div class="ds-spec-sub">Coup d'envoi · Accor Arena, Paris</div>
+						<div class="ds-spec-row">
+							<span>Thèmes</span><b>Salle de contrôle · Day game</b>
+						</div>
+						<div class="ds-spec-row">
+							<span>Display</span><b>Barlow Condensed 500–900</b>
+						</div>
+						<div class="ds-spec-row"><span>Texte</span><b>Sora 400–700</b></div>
+						<div class="ds-spec-row">
+							<span>Données</span><b>JetBrains Mono 400–700</b>
+						</div>
+						<div class="ds-spec-row">
+							<span>Poids des fontes</span><b>16 woff2 · 252 Ko</b>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 01 PRINCIPES -->
+			<section class="ds-sec" id="principes">
+				<div class="ds-sec-head">
+					<span class="ds-sec-num">01</span>
+					<h2 class="ds-sec-title">Principes</h2>
+					<span class="ds-sec-sub">Trois règles, tenues partout</span>
+				</div>
+				<div class="ds-principles">
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-principle">
+							<div class="n">RÈGLE 01</div>
+							<h3>Le tableau d'affichage d'abord</h3>
+							<p>
+								Chaque écran a un chiffre qui compte : score, horloge, rang,
+								différentiel. Il est grand, condensé, tabulaire, et c'est lui
+								qui porte la hiérarchie — le reste s'aligne derrière.
+							</p>
+						</div>
+					</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-principle">
+							<div class="n">RÈGLE 02</div>
+							<h3>La donnée est un instrument</h3>
+							<p>
+								Barlow Condensed pour les codes et les gros chiffres, Sora pour
+								la lecture, JetBrains Mono pour les micro-libellés, les horaires
+								et les colonnes. Jamais d'italique décoratif, jamais de chiffres
+								à largeur variable.
+							</p>
+						</div>
+					</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-principle">
+							<div class="n">RÈGLE 03</div>
+							<h3>La lumière vient de la LED et de la craie</h3>
+							<p>
+								Ambre réservé à ce qui est actif ou clé, vert/rouge pour les
+								deltas, bleu pour le développement, bois en rappel du parquet.
+								Aucun dégradé décoratif, aucun verre : des panneaux chanfreinés
+								et des filets fins.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 02 PALETTE -->
+			<section class="ds-sec" id="palette">
+				<div class="ds-sec-head">
+					<span class="ds-sec-num">02</span>
+					<h2 class="ds-sec-title">Palette</h2>
+					<span class="ds-sec-sub"
+						>Bascule le thème pour voir les deux jeux</span
+					>
+				</div>
+				<div class="ds-swatches">
+					<div class="ds-swatch">
+						<div class="ds-swatch-color" style="background: var(--sc-bg)"></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Fond nuit</div>
+							<div class="ds-swatch-token">--sc-bg</div>
+							<div class="ds-swatch-hex">☾ #0b0f14<br />☀ #e8eae3</div>
+							<div class="ds-swatch-use">Fond général de la salle</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-panel-hi)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Panneau</div>
+							<div class="ds-swatch-token">--sc-panel-hi / -lo</div>
+							<div class="ds-swatch-hex">
+								☾ #121b25 → #0d141c<br />☀ #fbfaf5 → #f3f1e8
+							</div>
+							<div class="ds-swatch-use">Panneaux chanfreinés, cartes</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-line)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Filet</div>
+							<div class="ds-swatch-token">--sc-line / --sc-line-strong</div>
+							<div class="ds-swatch-hex">
+								☾ #1d2a37 · #587086<br />☀ #c9c6b8 · #7c7f76
+							</div>
+							<div class="ds-swatch-use">Bordures, séparateurs, champs</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-text)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Craie</div>
+							<div class="ds-swatch-token">--sc-text</div>
+							<div class="ds-swatch-hex">☾ #ede6d6<br />☀ #0f1620</div>
+							<div class="ds-swatch-use">
+								Texte principal — 14,23:1 · 16,65:1
+							</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-muted)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Muet</div>
+							<div class="ds-swatch-token">--sc-muted / --sc-dim</div>
+							<div class="ds-swatch-hex">
+								☾ #93a3b3 · #8394a6<br />☀ #4f5c6b · #5a6572
+							</div>
+							<div class="ds-swatch-use">Légendes — 6,85:1 · 5,69:1</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-amber)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Ambre LED</div>
+							<div class="ds-swatch-token">--sc-amber / --sc-amber-fill</div>
+							<div class="ds-swatch-hex">
+								☾ #ffb020<br />☀ #8a5200 · aplat #ffb020
+							</div>
+							<div class="ds-swatch-use">Actif, score, bouton — 9,67:1</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-orange)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Orange maillot</div>
+							<div class="ds-swatch-token">--sc-orange</div>
+							<div class="ds-swatch-hex">☾ #ff7f2a<br />☀ #a63f0a</div>
+							<div class="ds-swatch-use">Marque, urgence douce — 7,01:1</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-green)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Vert delta +</div>
+							<div class="ds-swatch-token">--sc-green</div>
+							<div class="ds-swatch-hex">☾ #35d07f<br />☀ #0b6a42</div>
+							<div class="ds-swatch-use">Victoire, positif — 8,83:1</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-red)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Rouge delta −</div>
+							<div class="ds-swatch-token">--sc-red</div>
+							<div class="ds-swatch-hex">☾ #f0533f<br />☀ #b42318</div>
+							<div class="ds-swatch-use">Défaite, blessure — 5,07:1</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-blue)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Bleu data</div>
+							<div class="ds-swatch-token">--sc-blue</div>
+							<div class="ds-swatch-hex">☾ #7db8f0<br />☀ #1b5e9e</div>
+							<div class="ds-swatch-use">Développement, info — 8,41:1</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-wood)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Bois</div>
+							<div class="ds-swatch-token">--sc-wood</div>
+							<div class="ds-swatch-hex">☾ #c98a4b<br />☀ #b0763f</div>
+							<div class="ds-swatch-use">Filet parquet, rappel du terrain</div>
+						</div>
+					</div>
+					<div class="ds-swatch">
+						<div
+							class="ds-swatch-color"
+							style="background: var(--sc-amber-fill)"
+						></div>
+						<div class="ds-swatch-info">
+							<div class="ds-swatch-name">Aplat ambre</div>
+							<div class="ds-swatch-token">
+								--sc-amber-fill + --sc-on-accent
+							</div>
+							<div class="ds-swatch-hex">
+								☾ #ffb020 · texte #0b0f14<br />☀ #ffb020 · texte #0b0f14
+							</div>
+							<div class="ds-swatch-use">Boutons, badge — 10,51:1</div>
+						</div>
+					</div>
+				</div>
+				<p class="ds-note">
+					La « salle de contrôle » est le thème sombre signature ; « Day game »
+					est la déclinaison claire (craie + ardoise) pour l'app, où le thème
+					clair reste le défaut. Ce ne sont jamais des filtres : ce sont deux
+					jeux de tokens, avec des accents recalibrés pour garder ≥ 4,5:1 sur
+					chaque paire texte/fond (WCAG AA).
+				</p>
+			</section>
+
+			<!-- 03 TYPOGRAPHIE -->
+			<section class="ds-sec" id="typographie">
+				<div class="ds-sec-head">
+					<span class="ds-sec-num">03</span>
+					<h2 class="ds-sec-title">Typographie</h2>
+					<span class="ds-sec-sub">3 rôles · 3 familles</span>
+				</div>
+				<div class="sc-panel ds-type">
+					<div class="sc-panel-in">
+						<div class="ds-type-row">
+							<div class="ds-type-meta">
+								<div class="role">Display · scores, codes, titres</div>
+								<div class="fam">Barlow Condensed</div>
+								<p>
+									Condensée, sportive, taillée pour les gros codes d'équipe et
+									les chiffres de tableau d'affichage. Toujours en capitales.
+								</p>
+								<div class="specs">
+									wght 500–900 · 64–112px pour le score<br />20–38px pour les
+									titres · 0,02–0,12em
+								</div>
+							</div>
+							<div>
+								<div class="ds-specimen-display">
+									PAR <span class="amber">20:30</span> LYO
+								</div>
+								<div class="ds-specimen-row">
+									<span class="sc-upper" style="font-size: 11px"
+										>JOURNÉE 53 · ACCOR ARENA · J53</span
+									>
+									<span
+										class="sc-upper"
+										style="font-size: 11px; color: var(--sc-amber)"
+										>H − 00:16:22</span
+									>
+								</div>
+							</div>
+						</div>
+						<div class="ds-type-row">
+							<div class="ds-type-meta">
+								<div class="role">Texte · lecture & interface</div>
+								<div class="fam">Sora</div>
+								<p>
+									Géométrique et lisible à 12–13px dans les tableaux comme dans
+									les formulaires. Les libellés passent en mono.
+								</p>
+								<div class="specs">wght 400–700 · 12–15px · 1,4–1,55</div>
+							</div>
+							<div>
+								<p class="ds-specimen-body">
+									<b>Paris Comets mène la conférence Est</b> avec 38 victoires
+									pour 14 défaites. Malik Diallo tourne à 24,6 points, 5,8
+									passes et 4,1 rebonds par match ; Kofi Ndiaye a gagné trois
+									points de général ce mois-ci.
+								</p>
+							</div>
+						</div>
+						<div class="ds-type-row">
+							<div class="ds-type-meta">
+								<div class="role">Données · chiffres & libellés techniques</div>
+								<div class="fam">JetBrains Mono</div>
+								<p>
+									Chiffres tabulaires pour les colonnes, horaires, salaires et
+									légendes espacées. Jamais pour les titres.
+								</p>
+								<div class="specs">wght 400–700 · tabular-nums · 8–11,5px</div>
+							</div>
+							<div class="ds-specimen-mono">
+								24,6 PTS · 5,8 PDS · 4,1 REB · 48,3 % TIR<br />
+								<span>MER. 12 FÉV. 2027 · JOURNÉE 53 · 8,4 M€ · V4</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 04 COMPOSANTS -->
+			<section class="ds-sec" id="composants">
+				<div class="ds-sec-head">
+					<span class="ds-sec-num">04</span>
+					<h2 class="ds-sec-title">Composants</h2>
+					<span class="ds-sec-sub">Classes .sc-* · sans dépendance</span>
+				</div>
+
+				<!-- actions & nav -->
+				<div class="ds-sub">
+					<div class="ds-sub-title">Actions, navigation & ticker</div>
+					<div class="ds-demo ds-demo--flush">
+						<div class="ds-navbar">
+							<nav class="sc-nav" aria-label="Navigation principale">
+								<a href="#" class="is-active" aria-current="page">Accueil</a>
+								<a href="#">Effectif</a>
+								<a href="#">Matchs</a>
+								<a href="#">Marché</a>
+								<a href="#">Draft</a>
+								<a href="#">Finances</a>
+							</nav>
+							<div class="ds-navbar-right">
+								<span class="sc-upper" style="font-size: 9.5px"
+									>Mer. 12 fév. 2027 ·
+									<b style="color: var(--sc-text); font-weight: 600"
+										>Journée 53</b
+									></span
+								>
+								<span class="sc-live-dot"><i></i> Système en ligne</span>
+								<span class="sc-avatar">GM</span>
+							</div>
+						</div>
+						<div class="sc-ticker ds-ticker-inline">
+							<div class="sc-ticker-label">Fil direct</div>
+							<div class="sc-ticker-items">
+								<span>Diallo élu joueur de la semaine</span>
+								<span>Ndiaye +3 OVR ce mois-ci</span>
+								<span>Deadline marché dans 36 h</span>
+								<span>Lyon arrive avec 5 victoires de suite</span>
+							</div>
+							<div class="sc-ticker-time">20:14</div>
+						</div>
+						<div class="ds-row" style="padding: 0 18px 18px">
+							<a class="sc-btn" href="#">
+								<svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+									<path d="M1 0.5v9l8-4.5z" />
+								</svg>
+								Simuler le match
+							</a>
+							<a class="sc-btn sc-btn--ghost" href="#">Composition</a>
+							<button class="sc-btn" type="button" disabled>
+								Indisponible
+							</button>
+							<a class="sc-link" href="#">Feuille de match →</a>
+							<span
+								class="sc-icon-btn"
+								role="img"
+								aria-label="Notifications (1 nouvelle)"
+								style="margin-left: auto"
+							>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.8"
+									aria-hidden="true"
+								>
+									<path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
+									<path d="M10 21h4" />
+								</svg>
+								<span class="dot"></span>
+							</span>
+							<div class="sc-seg">
+								<button type="button" class="is-on" aria-pressed="true">
+									Tous
+								</button>
+								<button type="button" aria-pressed="false">Titulaires</button>
+								<button type="button" aria-pressed="false">Banc</button>
+							</div>
+						</div>
+						<div class="ds-row" style="padding: 0 18px 18px">
+							<span class="sc-chip">Match day</span>
+							<span class="sc-chip sc-chip--green">Série V4</span>
+							<span class="sc-chip sc-chip--red">Blessé</span>
+							<span class="sc-chip sc-chip--blue">Dév.</span>
+							<span class="sc-chip sc-chip--muted">Vestiaire</span>
+							<span class="sc-pos">AR</span>
+							<span class="sc-tag sc-tag--perf">Perf</span>
+							<span class="sc-tag sc-tag--marche">Marché</span>
+							<span class="sc-tag sc-tag--dev">Dév.</span>
+							<span class="sc-tag sc-tag--vest">Vest.</span>
+							<span class="sc-tag sc-tag--red">Rouge</span>
+						</div>
+					</div>
+				</div>
+
+				<!-- scoreboard -->
+				<div class="ds-sub">
+					<div class="ds-sub-title">Tableau d'affichage (scoreboard)</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="sc-wood-rule"></div>
+							<div class="ds-hero-top">
+								<span class="sc-chip">Match day</span>
+								<span class="sc-upper" style="font-size: 9.5px"
+									>Journée 53 · Accor Arena, Paris · Chaîne 1</span
+								>
+								<span class="ds-hero-countdown">H − 00:16:22</span>
+							</div>
+							<div class="ds-score-wrap">
+								<svg
+									class="ds-court"
+									viewBox="0 0 660 232"
+									fill="none"
+									aria-hidden="true"
+								>
+									<g stroke="currentColor" stroke-width="1" opacity="0.16">
+										<rect x="10" y="8" width="640" height="216" rx="2" />
+										<line x1="330" y1="8" x2="330" y2="224" />
+										<circle cx="330" cy="116" r="34" />
+										<rect x="10" y="70" width="104" height="92" />
+										<path d="M114 26 A 112 112 0 0 1 114 206" />
+										<circle cx="46" cy="116" r="8" />
+										<rect x="546" y="70" width="104" height="92" />
+										<path d="M546 26 A 112 112 0 0 0 546 206" />
+										<circle cx="614" cy="116" r="8" />
+									</g>
+									<g
+										stroke="var(--sc-amber)"
+										stroke-width="1.4"
+										opacity="0.38"
+										stroke-dasharray="5 4"
+									>
+										<path
+											d="M170 158 C 226 118, 280 150, 344 96 S 438 58, 486 88"
+										/>
+										<path d="M486 88 C 506 60, 540 66, 560 96" />
+										<path d="M256 66 C 292 84, 318 70, 344 96" />
+									</g>
+									<g fill="var(--sc-amber)" opacity="0.46">
+										<circle cx="170" cy="158" r="4" />
+										<circle cx="256" cy="66" r="4" />
+										<circle cx="344" cy="96" r="4" />
+										<circle cx="486" cy="88" r="4" />
+										<circle cx="560" cy="96" r="4" />
+									</g>
+									<g stroke="currentColor" stroke-width="1.2" opacity="0.22">
+										<path d="M206 106 l12 12 M218 106 l-12 12" />
+										<path d="M406 146 l12 12 M418 146 l-12 12" />
+										<path d="M300 160 l12 12 M312 160 l-12 12" />
+										<path d="M520 132 l12 12 M532 132 l-12 12" />
+									</g>
+								</svg>
+								<div class="sc-score">
+									<div class="sc-score-side">
+										<div class="sc-score-label">Domicile</div>
+										<div class="sc-score-code">PAR</div>
+										<div class="sc-score-name">Paris Comets</div>
+										<div class="sc-score-sub">
+											<b>38–14</b> · 1<sup>er</sup> Est · Série V4
+										</div>
+									</div>
+									<div class="sc-kickoff">
+										<div class="sc-kickoff-label">Coup d'envoi</div>
+										<div class="sc-kickoff-time">20:30</div>
+										<div class="sc-kickoff-sub">DANS 16 MIN</div>
+									</div>
+									<div class="sc-score-side is-away">
+										<div class="sc-score-label">Visiteur</div>
+										<div class="sc-score-code">LYO</div>
+										<div class="sc-score-name">Lyon Aigles</div>
+										<div class="sc-score-sub">
+											<b>35–17</b> · 2<sup>e</sup> Est · Série V5
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="ds-hero-bottom">
+								<span class="sc-upper" style="font-size: 8.5px">Forme</span>
+								<div class="sc-form">
+									<i class="w">V</i><i class="w">V</i><i class="w">V</i
+									><i class="l">D</i><i class="w">V</i>
+								</div>
+								<span class="sc-stat-inline">Domicile <b>21–4</b></span>
+								<span class="sc-stat-inline"
+									>Différentiel attendu <b>+6,4</b></span
+								>
+								<span class="sc-stat-inline">Absents <b>1</b></span>
+								<div class="sc-actions">
+									<a class="sc-btn sc-btn--ghost" href="#">Composition</a>
+									<a class="sc-btn" href="#">
+										<svg
+											viewBox="0 0 10 10"
+											fill="currentColor"
+											aria-hidden="true"
+										>
+											<path d="M1 0.5v9l8-4.5z" />
+										</svg>
+										Simuler le match
+									</a>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- données -->
+				<div class="ds-sub">
+					<div class="ds-sub-title">Données · effectif & tendances</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="sc-panel-head">
+								<h3 class="sc-panel-title">Effectif</h3>
+								<span class="sc-panel-sub">Unités actives · 15 joueurs</span>
+								<div class="sc-seg" style="margin-left: auto">
+									<span class="is-on">Tous</span>
+									<span>Titulaires</span>
+									<span>Banc</span>
+								</div>
+							</div>
+							<div class="sc-table-wrap">
+								<table class="sc-table">
+									<thead>
+										<tr>
+											<th style="width: 30px">#</th>
+											<th>Joueur</th>
+											<th style="width: 54px">Poste</th>
+											<th class="is-num" style="width: 44px">Âge</th>
+											<th style="width: 92px">OVR</th>
+											<th class="is-num" style="width: 54px">PTS</th>
+											<th class="is-num" style="width: 54px">PDS</th>
+											<th class="is-num" style="width: 54px">REB</th>
+											<th class="is-num" style="width: 72px">Salaire</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr class="is-star">
+											<td><span class="sc-jersey">23</span></td>
+											<td>
+												<span class="sc-player-name">Malik Diallo</span
+												><span class="sc-cap">Star</span>
+											</td>
+											<td><span class="sc-pos">AR</span></td>
+											<td class="is-num sc-cell">26</td>
+											<td>
+												<span class="sc-ovr">
+													<b>89</b>
+													<span class="sc-ovr-bars" aria-hidden="true"
+														><i class="on"></i><i class="on"></i
+														><i class="on"></i><i class="on"></i
+														><i class="on"></i
+													></span>
+												</span>
+											</td>
+											<td class="is-num sc-cell">24,6</td>
+											<td class="is-num sc-cell">5,8</td>
+											<td class="is-num sc-cell">4,1</td>
+											<td class="is-num sc-cell is-dim">8,4 M</td>
+										</tr>
+										<tr>
+											<td><span class="sc-jersey">07</span></td>
+											<td><span class="sc-player-name">Jonah Carter</span></td>
+											<td><span class="sc-pos">AI</span></td>
+											<td class="is-num sc-cell">29</td>
+											<td>
+												<span class="sc-ovr">
+													<b>84</b>
+													<span class="sc-ovr-bars" aria-hidden="true"
+														><i class="on"></i><i class="on"></i
+														><i class="on"></i><i class="on"></i><i></i
+													></span>
+												</span>
+											</td>
+											<td class="is-num sc-cell">18,2</td>
+											<td class="is-num sc-cell">3,1</td>
+											<td class="is-num sc-cell">6,9</td>
+											<td class="is-num sc-cell is-dim">6,1 M</td>
+										</tr>
+										<tr>
+											<td><span class="sc-jersey">11</span></td>
+											<td><span class="sc-player-name">Théo Moreau</span></td>
+											<td><span class="sc-pos">AF</span></td>
+											<td class="is-num sc-cell">24</td>
+											<td>
+												<span class="sc-ovr">
+													<b>81</b>
+													<span class="sc-ovr-bars" aria-hidden="true"
+														><i class="on"></i><i class="on"></i
+														><i class="on"></i><i class="on"></i><i></i
+													></span>
+												</span>
+											</td>
+											<td class="is-num sc-cell">14,8</td>
+											<td class="is-num sc-cell">8,7</td>
+											<td class="is-num sc-cell">2,2</td>
+											<td class="is-num sc-cell is-dim">4,2 M</td>
+										</tr>
+										<tr>
+											<td><span class="sc-jersey">55</span></td>
+											<td><span class="sc-player-name">Andre Petrov</span></td>
+											<td><span class="sc-pos">PI</span></td>
+											<td class="is-num sc-cell">31</td>
+											<td>
+												<span class="sc-ovr">
+													<b>79</b>
+													<span class="sc-ovr-bars" aria-hidden="true"
+														><i class="on"></i><i class="on"></i
+														><i class="on"></i><i class="on mid"></i><i></i
+													></span>
+												</span>
+											</td>
+											<td class="is-num sc-cell">11,3</td>
+											<td class="is-num sc-cell">10,2</td>
+											<td class="is-num sc-cell">1,4</td>
+											<td class="is-num sc-cell is-dim">5,0 M</td>
+										</tr>
+										<tr>
+											<td><span class="sc-jersey">03</span></td>
+											<td><span class="sc-player-name">Kofi Ndiaye</span></td>
+											<td><span class="sc-pos">AR</span></td>
+											<td class="is-num sc-cell">21</td>
+											<td>
+												<span class="sc-ovr">
+													<b>76</b>
+													<span class="sc-ovr-bars" aria-hidden="true"
+														><i class="on"></i><i class="on"></i
+														><i class="on"></i><i class="on mid"></i><i></i
+													></span>
+												</span>
+											</td>
+											<td class="is-num sc-cell">9,6</td>
+											<td class="is-num sc-cell">2,8</td>
+											<td class="is-num sc-cell">2,1</td>
+											<td class="is-num sc-cell is-dim">1,8 M</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+					<div class="sc-trends ds-kpis-demo">
+						<div class="sc-trend">
+							<div>
+								<div class="sc-trend-k">Rating offensif</div>
+								<div class="sc-trend-v">118,4</div>
+								<div class="sc-trend-r">3<sup>e</sup> de la ligue</div>
+							</div>
+							<svg viewBox="0 0 92 30" aria-hidden="true">
+								<path
+									class="sc-spark sc-spark--green"
+									d="M1 24 11 22 21 23 31 17 41 19 51 12 61 14 71 9 81 10 90 4"
+								/>
+								<circle class="sc-spark-dot--green" cx="90" cy="4" r="2.3" />
+							</svg>
+						</div>
+						<div class="sc-trend">
+							<div>
+								<div class="sc-trend-k">Rating défensif</div>
+								<div class="sc-trend-v">109,1</div>
+								<div class="sc-trend-r" style="color: var(--sc-muted)">
+									5<sup>e</sup> de la ligue
+								</div>
+							</div>
+							<svg viewBox="0 0 92 30" aria-hidden="true">
+								<path
+									class="sc-spark sc-spark--amber"
+									d="M1 8 11 11 21 7 31 12 41 10 51 15 61 9 71 13 81 8 90 11"
+								/>
+								<circle class="sc-spark-dot--amber" cx="90" cy="11" r="2.3" />
+							</svg>
+						</div>
+						<div class="sc-trend">
+							<div>
+								<div class="sc-trend-k">Différentiel</div>
+								<div class="sc-trend-v">+9,3</div>
+								<div class="sc-trend-r">2<sup>e</sup> de la ligue</div>
+							</div>
+							<svg viewBox="0 0 92 30" aria-hidden="true">
+								<path
+									class="sc-spark sc-spark--text"
+									d="M1 25 11 23 21 24 31 18 41 19 51 13 61 14 71 8 81 6 90 3"
+								/>
+								<circle class="sc-spark-dot--text" cx="90" cy="3" r="2.3" />
+							</svg>
+						</div>
+					</div>
+				</div>
+
+				<!-- joueur & flux -->
+				<div class="ds-sub">
+					<div class="ds-sub-title">Fiche joueur, flux & classement</div>
+					<div class="ds-grid-2 ds-grid-2--player">
+						<div class="sc-panel">
+							<div class="sc-panel-in sc-player">
+								<div class="sc-ghost-num" aria-hidden="true">23</div>
+								<div class="sc-p-top">
+									<span class="sc-chip">Joueur clé</span>
+									<span class="sc-upper" style="font-size: 10px"
+										>N° 23 · AR</span
+									>
+								</div>
+								<div class="sc-p-name">Malik Diallo</div>
+								<div class="sc-p-role">
+									Arrière · 26 ans · 1,96 m · 84 kg · 2,01 M€
+								</div>
+								<div class="sc-p-row">
+									<div class="sc-p-ovr">89</div>
+									<div class="sc-p-ovr-meta">
+										<div class="lbl">OVR global</div>
+										<div class="rank">2<sup>e</sup> meilleur arrière</div>
+									</div>
+									<div class="sc-p-mini">
+										<div>
+											<div class="v">24,6</div>
+											<div class="k">Pts</div>
+										</div>
+										<div>
+											<div class="v">5,8</div>
+											<div class="k">Pds</div>
+										</div>
+										<div>
+											<div class="v">4,1</div>
+											<div class="k">Reb</div>
+										</div>
+									</div>
+								</div>
+								<div class="sc-ratings">
+									<div class="sc-rating">
+										<span class="k">Tir</span>
+										<span class="sc-segs"
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i></i
+										></span>
+										<span class="v">91</span>
+									</div>
+									<div class="sc-rating">
+										<span class="k">Pénétration</span>
+										<span class="sc-segs"
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i class="on hi"></i
+											><i class="on hi"></i><i></i
+										></span>
+										<span class="v">88</span>
+									</div>
+									<div class="sc-rating">
+										<span class="k">Passe</span>
+										<span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i></i><i></i
+										></span>
+										<span class="v">84</span>
+									</div>
+									<div class="sc-rating">
+										<span class="k">Défense</span>
+										<span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i></i><i></i
+										></span>
+										<span class="v">79</span>
+									</div>
+									<div class="sc-rating">
+										<span class="k">Physique</span>
+										<span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i></i><i></i
+										></span>
+										<span class="v">86</span>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<div class="ds-stack">
+							<div class="sc-panel">
+								<div class="sc-panel-in">
+									<div class="sc-panel-head">
+										<h3 class="sc-panel-title" style="font-size: 19px">Flux</h3>
+										<span class="sc-panel-sub">Dernières dépêches</span>
+									</div>
+									<div class="sc-feed">
+										<div class="sc-fitem">
+											<span class="t">14:32</span>
+											<span class="sc-tag sc-tag--perf">Perf</span>
+											<span class="sc-ftext"
+												><b>Diallo joueur de la semaine</b> — 24,6 pts sur 4
+												victoires.</span
+											>
+										</div>
+										<div class="sc-fitem">
+											<span class="t">12:05</span>
+											<span class="sc-tag sc-tag--dev">Dév.</span>
+											<span class="sc-ftext"
+												><b>Ndiaye +3 OVR</b> — le meneur entre dans la
+												rotation.</span
+											>
+										</div>
+										<div class="sc-fitem">
+											<span class="t">10:48</span>
+											<span class="sc-tag sc-tag--marche">Marché</span>
+											<span class="sc-ftext"
+												><b>Marseille sonde Fontaine</b> — offre : 2<sup>e</sup>
+												tour 2028 + 1,2 M€.</span
+											>
+										</div>
+										<div class="sc-fitem">
+											<span class="t">09:15</span>
+											<span class="sc-tag sc-tag--vest">Vest.</span>
+											<span class="sc-ftext"
+												><b>Lyon en confiance</b> — 5 victoires de suite,
+												meilleure défense de l'Est.</span
+											>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="sc-panel">
+								<div class="sc-panel-in" style="padding-bottom: 6px">
+									<div class="sc-panel-head">
+										<h3 class="sc-panel-title" style="font-size: 19px">
+											Classement
+										</h3>
+										<span class="sc-panel-sub">Conférence Est</span>
+									</div>
+									<div class="sc-st-row is-me">
+										<span class="rk">1</span><span class="tm">Paris Comets</span
+										><span class="rec">38–14</span><span class="gb">—</span>
+									</div>
+									<div class="sc-st-row">
+										<span class="rk">2</span><span class="tm">Lyon Aigles</span
+										><span class="rec">35–17</span><span class="gb">3</span>
+									</div>
+									<div class="sc-st-row">
+										<span class="rk">3</span
+										><span class="tm">Bordeaux Bisons</span
+										><span class="rec">32–20</span><span class="gb">6</span>
+									</div>
+									<div class="sc-st-row">
+										<span class="rk">4</span><span class="tm">Lille Nord</span
+										><span class="rec">29–23</span><span class="gb">9</span>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- formulaires -->
+				<div class="ds-sub">
+					<div class="ds-sub-title">Formulaires & états</div>
+					<div class="ds-grid-2">
+						<div class="sc-panel">
+							<div class="sc-panel-in" style="padding: 20px 22px">
+								<div class="ds-form-grid">
+									<div class="sc-field">
+										<label class="sc-label" for="ds-name">Nom du GM</label>
+										<input
+											class="sc-input"
+											id="ds-name"
+											type="text"
+											value="Jérémy S."
+										/>
+										<span class="sc-field-hint"
+											>Visible sur ton profil public.</span
+										>
+									</div>
+									<div class="sc-field">
+										<label class="sc-label" for="ds-conf">Conférence</label>
+										<span class="sc-select-wrap">
+											<select class="sc-select" id="ds-conf">
+												<option>Conférence Est</option>
+												<option>Conférence Ouest</option>
+											</select>
+										</span>
+										<span class="sc-field-hint"
+											>Détermine les adversaires de saison.</span
+										>
+									</div>
+									<div class="sc-field span-2">
+										<label class="sc-label" for="ds-note"
+											>Note de scouting</label
+										>
+										<input
+											class="sc-input"
+											id="ds-note"
+											type="text"
+											placeholder="Ex. surveiller le poste 3 avant la deadline…"
+										/>
+										<span class="sc-field-hint"
+											>Enregistrée dans le dossier du joueur.</span
+										>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="sc-empty">
+							<span class="sc-chip sc-chip--muted">RAS</span>
+							<div class="sc-empty-title">Aucun événement</div>
+							<div class="sc-empty-text">
+								La salle est calme. Les dépêches — performance, blessure, rumeur
+								de marché — s'afficheront ici en temps réel.
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 05 TOKENS -->
+			<section class="ds-sec" id="tokens">
+				<div class="ds-sec-head">
+					<span class="ds-sec-num">05</span>
+					<h2 class="ds-sec-title">Mouvement & tokens</h2>
+					<span class="ds-sec-sub">Des instruments, pas de décor</span>
+				</div>
+				<div class="ds-tokens-grid">
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-token-card">
+							<h4>Durées</h4>
+							<div class="ds-token-line">
+								<span>--sc-dur-fast</span><b>120ms · hover</b>
+							</div>
+							<div class="ds-token-line">
+								<span>--sc-dur-base</span><b>200ms · onglets</b>
+							</div>
+							<div class="ds-token-line">
+								<span>--sc-dur-slow</span><b>380ms · entrées</b>
+							</div>
+						</div>
+					</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-token-card">
+							<h4>Courbes</h4>
+							<div class="ds-token-line">
+								<span>--sc-ease-out</span><b>cubic-bezier(.16,1,.3,1)</b>
+							</div>
+							<div class="ds-token-line">
+								<span>--sc-ease-led</span><b>cubic-bezier(.2,.8,.2,1)</b>
+							</div>
+							<div class="ds-token-line">
+								<span>reduced-motion</span><b>animations 0.01ms</b>
+							</div>
+						</div>
+					</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-token-card">
+							<h4>Découpes & rayons</h4>
+							<div class="ds-token-line">
+								<span>--sc-cut</span><b>16px (panneau)</b>
+							</div>
+							<div class="ds-token-line">
+								<span>bouton / icône</span><b>8px / 7px</b>
+							</div>
+							<div class="ds-token-line">
+								<span>--sc-r-sm / md</span><b>2px / 4px</b>
+							</div>
+						</div>
+					</div>
+					<div class="sc-panel">
+						<div class="sc-panel-in ds-token-card">
+							<h4>Espacement</h4>
+							<div class="ds-token-line">
+								<span>1 → 7</span><b>4 · 8 · 12 · 16 · 20 · 24 · 32</b>
+							</div>
+							<div class="ds-token-line">
+								<span>Grille</span><b>multiples de 4 px</b>
+							</div>
+							<div class="ds-token-line">
+								<span>Texte</span><b>12–15 px · 1,4–1,55</b>
+							</div>
+						</div>
+					</div>
+				</div>
+				<p class="ds-note">
+					Pas de mise en scène gratuite : les transitions sont des retours
+					d'instrument. Les boutons s'enfoncent de 1px, l'onglet actif allume sa
+					barre ambre, le point « en ligne » pulse doucement (2,4 s), le chrono
+					LED porte sa lueur. Tout est neutralisé sous
+					<span class="sc-mono">prefers-reduced-motion</span>.
+				</p>
+			</section>
+		</div>
+
+		<footer class="sc-statusbar ds-foot">
+			<span
+				><b>GM Basket</b> · DA B — Salle de contrôle · Design system v1.0 ·
+				décembre 2026</span
+			>
+			<span
+				><a
+					href="../previews/index.html"
+					style="color: var(--sc-amber); text-decoration: none"
+					>Galerie des 3 DAs</a
+				>
+				· <b>Rendu 2D · Moteur zengm2d</b></span
+			>
+		</footer>
+
+		<script>
+			(() => {
+				const root = document.documentElement;
+				const buttons = [...document.querySelectorAll("[data-theme-btn]")];
+				const apply = (theme) => {
+					root.dataset.theme = theme;
+					root.classList.toggle("dark", theme === "dark");
+					for (const button of buttons) {
+						button.setAttribute(
+							"aria-pressed",
+							String(button.dataset.themeBtn === theme),
+						);
+					}
+				};
+				const param = new URLSearchParams(location.search).get("theme");
+				apply(param === "light" ? "light" : "dark");
+				for (const button of buttons) {
+					button.addEventListener("click", () =>
+						apply(button.dataset.themeBtn),
+					);
+				}
+			})();
+		</script>
+	</body>
+</html>

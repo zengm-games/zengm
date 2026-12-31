@@ -8,7 +8,6 @@ import type { View } from "../../common/types.ts";
 import { wrappedAgeAtDeath } from "../components/AgeAtDeath.tsx";
 import { wrappedPlayerNameLabels } from "../components/PlayerNameLabels.tsx";
 import { wrappedTeamAbbrevLink } from "../components/TeamAbbrevLink.tsx";
-import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 import type {
 	DataTableRow,
 	DataTableWrappedCell,
@@ -155,14 +154,6 @@ const PlayerStats = ({
 		}
 	}
 
-	if (__SPORT === "baseball" && statType === "fielding") {
-		players = expandFieldingStats({
-			rows: players,
-			stats,
-			statsProperty: "stats",
-		});
-	}
-
 	const rows: DataTableRow<"player">[] = players.map((p) => {
 		// HACKS to show right stats, info
 		let actualAbbrev;
@@ -179,11 +170,7 @@ const PlayerStats = ({
 		);
 
 		let key;
-		if (__SPORT === "baseball" && statType === "fielding") {
-			// pos is added by expandFieldingStats
-			const pos = "pos" in p.stats ? p.stats.pos : undefined;
-			key = `${p.pid}-${p.stats.season}-${pos}`;
-		} else if (season === "all") {
+		if (season === "all") {
 			key = `${p.pid}-${p.stats.season}`;
 		} else {
 			key = p.pid;
@@ -250,9 +237,9 @@ const PlayerStats = ({
 
 			<p>
 				Players on your team are{" "}
-				<span className="text-info">highlighted in blue</span>. Players in the
-				Hall of Fame are <span className="text-danger">highlighted in red</span>
-				.
+				<span className="text-primary">highlighted in amber</span>. Players in
+				the Hall of Fame are{" "}
+				<span className="text-danger">highlighted in red</span>.
 			</p>
 
 			<DataTable

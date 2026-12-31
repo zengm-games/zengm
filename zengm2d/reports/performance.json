@@ -1,0 +1,201 @@
+{
+	"schema": "zengm2d.visual-verification.v1",
+	"generatedAt": "2026-09-26T04:37:09.366Z",
+	"url": "http://127.0.0.1:58968/render/demo/index.html",
+	"browser": "153.0.8010.12",
+	"screenshots": [
+		{
+			"name": "01-match-1920x1080",
+			"path": "reports/screenshots/01-match-1920x1080.png",
+			"bytes": 155539
+		},
+		{
+			"name": "02-apres-redimensionnement-1280x720",
+			"path": "reports/screenshots/02-apres-redimensionnement-1280x720.png",
+			"bytes": 109082
+		},
+		{
+			"name": "03-ralenti-x0.25-pause",
+			"path": "reports/screenshots/03-ralenti-x0.25-pause.png",
+			"bytes": 107489
+		},
+		{
+			"name": "04-lecture-apres-seek",
+			"path": "reports/screenshots/04-lecture-apres-seek.png",
+			"bytes": 106629
+		},
+		{
+			"name": "05-repli-modele-absent",
+			"path": "reports/screenshots/05-repli-modele-absent.png",
+			"bytes": 113955
+		}
+	],
+	"measurements": {
+		"display": {
+			"frames": 122,
+			"durationMs": 2017,
+			"p50FrameMs": 16.7,
+			"p95FrameMs": 16.7,
+			"fps": 59.9,
+			"viewport": {
+				"width": 1920,
+				"height": 1080
+			}
+		},
+		"renderWork": {
+			"workAvgMs": 0.48,
+			"workP95Ms": 0.7,
+			"workMaxMs": 14.3,
+			"rendererFps": 59.9,
+			"players": 10,
+			"tick": 859
+		},
+		"resize": {
+			"tickBefore": 879,
+			"tickAfter": 975,
+			"monotone": true,
+			"viewportBefore": {
+				"cssWidth": 1490,
+				"cssHeight": 670,
+				"dpr": 1
+			},
+			"viewportAfter": {
+				"cssWidth": 850,
+				"cssHeight": 446,
+				"dpr": 1
+			},
+			"playersAfter": 10
+		},
+		"slowMotion": {
+			"start": 983.944,
+			"end": 998.944,
+			"ticksInOneSecond": 15,
+			"speed": 0.25
+		},
+		"seek": {
+			"tickBefore": 998,
+			"tickAfter": 940,
+			"period": 1,
+			"score": [0, 0]
+		},
+		"neuralFallback": {
+			"ok": false,
+			"message": "Modele indisponible (HTTP 404) : repli sur heuristic-v1",
+			"snapshot": {
+				"tick": 71,
+				"tickCursor": 71.992,
+				"score": [0, 0],
+				"period": 1,
+				"gameClock": 718.80016,
+				"shotClock": 22.80016,
+				"possession": 0,
+				"players": 10,
+				"playing": true,
+				"paused": false,
+				"speed": 4,
+				"finished": false,
+				"perf": {
+					"frames": 18,
+					"avgFrameMs": 16.665,
+					"p50FrameMs": 16.7,
+					"p95FrameMs": 16.7,
+					"fps": 59.9,
+					"fpsFromAverage": 60,
+					"worstFrameMs": 16.7
+				},
+				"workMs": {
+					"avg": 0.317,
+					"p95": 0.7,
+					"max": 0.7
+				},
+				"viewport": {
+					"cssWidth": 850,
+					"cssHeight": 446,
+					"dpr": 1
+				}
+			}
+		},
+		"pixelAnalysis": {
+			"canvas": {
+				"width": 850,
+				"height": 446
+			},
+			"tick": 157000,
+			"frameTick": 156996,
+			"counts": {
+				"court": 227373,
+				"lines": 3771,
+				"home": 8138,
+				"away": 9097,
+				"ball": 29
+			},
+			"homePlayerBlobs": 2,
+			"awayPlayerBlobs": 1,
+			"homeSurface": 1049,
+			"awaySurface": 943,
+			"drawnPlayers": 10,
+			"blobSizes": [183, 12, 2, 1, 175, 9, 2, 186],
+			"courtBox": {
+				"minX": 51,
+				"maxX": 798,
+				"minY": 13,
+				"maxY": 433,
+				"width": 747,
+				"height": 420
+			},
+			"courtAspect": 1.779,
+			"horizontalExtent": {
+				"rowY": 97,
+				"detectedMinX": 56,
+				"detectedMaxX": 793,
+				"expectedMinX": 55,
+				"expectedMaxX": 795,
+				"deltaMinPx": 1,
+				"deltaMaxPx": 2,
+				"verticalOccludedByHud": false
+			},
+			"fraction": 0.9,
+			"samples": 5,
+			"sampleFractions": [0.1, 0.3, 0.5, 0.7, 0.9],
+			"distribution": {
+				"fractions": [0.1, 0.3, 0.5, 0.7, 0.9],
+				"ticks": [17444, 52333, 87222, 122111, 157000],
+				"frameTicks": [17442, 52332, 87222, 122106, 156996],
+				"homeBlobs": [5, 5, 2, 4, 5],
+				"awayBlobs": [5, 5, 1, 3, 3],
+				"homeSurface": [1049, 1009, 644, 939, 963],
+				"awaySurface": [921, 943, 646, 677, 667]
+			}
+		},
+		"headlessSimulation": {
+			"ms": 326,
+			"ticks": 174604,
+			"score": [109, 98],
+			"decisions": 10796
+		}
+	},
+	"determinism": {
+		"hashA": "sha256:00c700686590436e6e8106ffe5d47985dc36c7b6cf255d2f2546cd2e0b52f799",
+		"hashB": "sha256:00c700686590436e6e8106ffe5d47985dc36c7b6cf255d2f2546cd2e0b52f799",
+		"hashOtherSeed": "sha256:868fbea815193a9922dee45fe2546bc31bee0a1199335b7887fc6729abb7660d",
+		"identicalSameSeed": true,
+		"differentSeed": true,
+		"score": [112, 109],
+		"events": 1326,
+		"ticks": 174844
+	},
+	"errors": [],
+	"conclusion": "conforme",
+	"expectedErrors": [
+		"Failed to load resource: the server responded with a status of 404 (Not Found)"
+	],
+	"criteria": {
+		"fpsOk": true,
+		"resizeOk": true,
+		"determinismOk": true,
+		"fallbackOk": true,
+		"sceneOk": true,
+		"samplePinningOk": true,
+		"noUnexpectedErrors": true
+	}
+}

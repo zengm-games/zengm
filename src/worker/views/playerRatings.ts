@@ -17,7 +17,6 @@ import type {
 } from "../../common/types.ts";
 import { defineView } from "../util/defineView.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
-import { buffOvrDH } from "./depth.ts";
 import { actualPhase } from "../util/actualPhase.ts";
 import { player, season } from "../core/index.ts";
 import { bySport } from "../../common/sportFunctions.ts";
@@ -231,10 +230,6 @@ const createSeasonRowFormatter = (
 			pStats.tid = p.tid;
 		} else if (tid !== undefined && pStats.tid !== tid) {
 			return;
-		}
-
-		if (__SPORT === "baseball") {
-			buffOvrDH(p);
 		}
 
 		return {

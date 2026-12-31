@@ -1,0 +1,31 @@
+{
+  "schema": "zengm2d.rl-metrics.v1",
+  "algorithm": "REINFORCE avec baseline equipe (socle MAPPO, parametres partages)",
+  "episodes": 2,
+  "learningRate": 0.02,
+  "initFrom": "ml/models/policy-v2/weights/weights.json",
+  "history": [
+    {
+      "episode": 5,
+      "decisions": 200,
+      "score": [
+        115,
+        91
+      ],
+      "loss": -0.1326,
+      "advantageMoyen": -1.224
+    },
+    {
+      "episode": 6,
+      "decisions": 200,
+      "score": [
+        123,
+        98
+      ],
+      "loss": 0.0462,
+      "advantageMoyen": -0.575
+    }
+  ],
+  "createdAt": "2026-09-21T00:45:13.155310+00:00",
+  "note": "Recompense = marge de points de l'equipe decidante /10 ; warm-start depuis l'imitation."
+}

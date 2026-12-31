@@ -1,7 +1,6 @@
 import { WEBSITE_ROOT } from "../../../common/constants.ts";
 import type { Conditions } from "../../../common/types.ts";
 import { helpers, logEvent } from "../../util/index.ts";
-import { getRealSchedule } from "./getRealSchedule.football.ts";
 import { getSpecialGames } from "./getSpecialGames.ts";
 import newScheduleGood from "./newScheduleGood.ts";
 
@@ -34,14 +33,6 @@ export const addSpecialGames = (
 export const genSchedule = (
 	teams: ScheduleTeam[],
 ): { tids: [number, number][]; warning?: string } => {
-	if (__SPORT === "football") {
-		// Already includes special games, placed between days
-		const tids = getRealSchedule(teams);
-		if (tids) {
-			return { tids };
-		}
-	}
-
 	const { tids, warning } = newScheduleGood(teams);
 	addSpecialGames(tids);
 	return { tids, warning };

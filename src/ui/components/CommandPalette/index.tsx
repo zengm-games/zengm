@@ -62,6 +62,17 @@ const useCommandPalette = () => {
 		}, []),
 	});
 
+	// Topbar search button dispatch "openCommandPalette"
+	useEffect(() => {
+		const open = () => {
+			setShow(true);
+		};
+		window.addEventListener("openCommandPalette", open);
+		return () => {
+			window.removeEventListener("openCommandPalette", open);
+		};
+	}, []);
+
 	const onHide = useCallback(() => {
 		setShow(false);
 	}, []);

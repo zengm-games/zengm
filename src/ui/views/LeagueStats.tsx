@@ -8,7 +8,6 @@ import {
 } from "../components/DataTable/index.tsx";
 import { MoreLinks } from "../components/MoreLinks.tsx";
 import type { View } from "../../common/types.ts";
-import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 
 export const formatMaybeInteger = (x: number) =>
 	Number.isInteger(x) ? String(x) : x.toFixed(1);
@@ -109,18 +108,6 @@ const LeagueStats = ({
 		cols.at(-5)!.title = "%";
 	}
 
-	if (
-		__SPORT === "baseball" &&
-		(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-	) {
-		seasons = expandFieldingStats({
-			rows: seasons,
-			stats,
-			allPositions: true,
-			statsProperty: "stats",
-		});
-	}
-
 	const rows = seasons.map((s) => {
 		const otherStatColumns = ["won", "lost"];
 		if (otl) {
@@ -196,11 +183,7 @@ const LeagueStats = ({
 		}
 
 		return {
-			key:
-				__SPORT === "baseball" &&
-				(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-					? `${s.season}-${s.stats.pos}`
-					: s.season,
+			key: s.season,
 			data: Object.values(data),
 		};
 	});

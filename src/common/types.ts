@@ -3,6 +3,7 @@ import type { IsExact } from "conditional-type-checks";
 import type { FaceConfig } from "facesjs";
 import type { ReactNode } from "react";
 import type * as views from "../worker/views/index.ts";
+import type { TeamTactics } from "./tactics.ts";
 
 import {
 	awardSettingsSchema,
@@ -661,6 +662,15 @@ export type GameAttributesLeague = {
 	goatSeasonFormula?: string;
 	godMode: boolean;
 	godModeInPast: boolean;
+	zengm2d: "off" | "authoritative" | "userOnly";
+	// Politique de decision du moteur 2D (basket) : regles deterministes
+	// (reference de calibration), modele entraine par imitation (policy-v4,
+	// schema v3) ou variante RL dense (policy-rl-v4, experimentale).
+	zengm2dPolicy: "heuristic" | "neural" | "neural-rl";
+	// Couche laya (GM vivants + fil narratif, basket) : necessite le serveur GM
+	// local (zengm2d/gm/serve.py, Apple Silicon). Off par defaut.
+	laya: "off" | "on";
+	layaPhaseStory: Record<string, boolean>;
 	gracePeriodEnd: number;
 	groupScheduleSeries: boolean;
 	heightFactor: number;
@@ -933,6 +943,7 @@ export type LogEventType =
 	| "screenshot"
 	| "sisyphus"
 	| "sisyphusTeam"
+	| "story"
 	| "success"
 	| "teamContraction"
 	| "teamExpansion"
@@ -2228,6 +2239,8 @@ export type Team = {
 		number
 	>;
 	strategy: "contending" | "rebuilding";
+	/** Tactiques d'equipe (moteur 2D zengm2d) ; absentes = neutres. */
+	tactics?: TeamTactics;
 	depth?:
 		| {
 				QB: number[];

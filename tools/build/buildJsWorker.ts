@@ -7,7 +7,9 @@ import type { JsonHashes } from "../lib/jsonUrls.ts";
 const LODASH_BLACKLIST = [/^lodash$/, /^lodash-es/, /^lodash\//];
 
 const BLACKLIST = {
-	ui: [...LODASH_BLACKLIST, /\/worker/],
+	// "/src/worker/" et non "/worker" : les sous-chemins "workers/" de
+	// dependances tierces (ex. pixi.js assets loader) ne doivent pas matcher.
+	ui: [...LODASH_BLACKLIST, /\/src\/worker\//],
 	worker: [...LODASH_BLACKLIST, /\/ui/, /^react/],
 };
 

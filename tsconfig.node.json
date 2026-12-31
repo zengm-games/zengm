@@ -5,5 +5,5 @@
 		"lib": ["es2025"],
 		"types": ["node"]
 	},
-	"exclude": ["node_modules", "analysis/venv", "build", "src"]
+	"exclude": ["node_modules", "analysis/venv", "build", "src", "zengm2d"]
 }

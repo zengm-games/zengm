@@ -2,7 +2,7 @@ import { ResponsiveTableWrapper } from "./ResponsiveTableWrapper.tsx";
 import { SafeHtml } from "../components/SafeHtml.tsx";
 import { helpers } from "../util/helpers.ts";
 import { getCols } from "../../common/getCols.ts";
-import { sortByStats, StatsHeader } from "./BoxScore.football.tsx";
+import { sortByStats, StatsHeader } from "./BoxScore.helpers.tsx";
 import { useBoxScoreSortBys } from "./useBoxScoreSortBys.ts";
 import { teamsInDisplayOrder } from "../util/boxScoreDisplayOrder.ts";
 import { isAllStarTid } from "../../common/specialGames.ts";

@@ -1,10 +1,7 @@
-import { getWinProbabilityBaseball } from "../../common/GameSim.baseball/winProbability.ts";
 import { getWinProbabilityBasketball } from "../../common/GameSim.basketball/winProbability.ts";
 import { getSeconds } from "../../common/formatClock.ts";
 import { helpers } from "../../common/helpers.ts";
-import type { SportState as SportStateBaseball } from "./LiveGamePlayback.baseball.tsx";
 import {
-	isSportStateBaseball,
 	isSportStateBasketball,
 	type LiveGameSportState,
 } from "./LiveGamePlayback.ts";
@@ -16,47 +13,6 @@ import {
 
 // Approximate points per team in a default length game, to turn Elam points left into a fraction of a game
 const ELAM_POINTS_PER_GAME = 100;
-
-const getLiveWinpBaseball = ({
-	boxScore,
-	spread,
-	sportState,
-}: {
-	boxScore: any;
-	spread: number;
-	sportState: SportStateBaseball;
-}) => {
-	const { numPeriods, teams } = boxScore;
-	const { bases, o, outs } = sportState;
-	const inning = teams[o].ptsQtrs.length;
-
-	// Before the first pitch, the away team is about to bat
-	if (inning === 0) {
-		return getWinProbabilityBaseball({
-			basesOccupied: [false, false, false],
-			inning: 1,
-			margin: 0,
-			numInnings: numPeriods,
-			o: 1,
-			outs: 0,
-			spread,
-		});
-	}
-
-	return getWinProbabilityBaseball({
-		basesOccupied: [
-			bases[0] !== undefined,
-			bases[1] !== undefined,
-			bases[2] !== undefined,
-		],
-		inning,
-		margin: teams[0].pts - teams[1].pts,
-		numInnings: numPeriods,
-		o,
-		outs,
-		spread,
-	});
-};
 
 // Seconds left in regulation, or in the current overtime period
 const getSecondsLeft = ({
@@ -113,7 +69,7 @@ export const getLiveWinp = ({
 	boxScore: any;
 	homeCourtAdvantage: number;
 	quarterLength: number;
-	sportState: LiveGameSportState;
+	sportState: LiveGameSportState | undefined;
 }) => {
 	const { numPeriods, teams } = boxScore;
 
@@ -145,17 +101,7 @@ export const getLiveWinp = ({
 		quarterLength,
 	});
 
-	if (__SPORT === "baseball" && isSportStateBaseball(sportState)) {
-		return {
-			prob: getLiveWinpBaseball({
-				boxScore,
-				spread: prediction.spread,
-				sportState,
-			}),
-		};
-	}
-
-	if (__SPORT === "basketball" && boxScore.elamTarget === undefined) {
+	if (boxScore.elamTarget === undefined) {
 		if (teams[0].ptsQtrs.length === 0) {
 			return { prob: getWinProbability(prediction) };
 		}

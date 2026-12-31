@@ -649,7 +649,7 @@ export class LiveGamePlaybackBasketball extends LiveGamePlaybackBase<
 			return;
 		}
 
-		const entry = {
+		const entry: LiveGameEntry = {
 			t: getEventTeam(e),
 			text: getText(e, boxScore, playersByPid),
 			textOnly:
@@ -683,9 +683,12 @@ export class LiveGamePlaybackBasketball extends LiveGamePlaybackBase<
 			boxScore.elamTarget = e.target;
 		}
 
-		const { clock } = e as { clock?: number };
+		const { clock, tick } = e as { clock?: number; tick?: number };
 		if (clock !== undefined) {
 			boxScore.time = formatClock(clock);
+		}
+		if (tick !== undefined) {
+			entry.tick = tick;
 		}
 
 		this.updatePossession(e, newPossessionTypes);

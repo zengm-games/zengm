@@ -1,4 +1,5 @@
 import {
+	OVR_RESCALE_OFFSET,
 	REAL_DRAFT_RATINGS,
 	REAL_PLAYERS_INFO,
 } from "../../../common/constants.ts";
@@ -108,7 +109,12 @@ const getValue = (ratings: Record<RatingKey, number>, age: number) => {
 	const ovrValue = ovr(ratings);
 	const pot = potEstimatorBasketballWithoutNoise(ovrValue, age);
 
-	return player.valueCombineOvrPot(ovrValue, pot, age);
+	// VALUE_BY_PICK is calibrated on the legacy ovr/pot scale
+	return player.valueCombineOvrPot(
+		ovrValue - OVR_RESCALE_OFFSET,
+		pot - OVR_RESCALE_OFFSET,
+		age,
+	);
 };
 
 // index is the 0-based position in a 30 team draft, and can be fractional
@@ -232,7 +238,7 @@ const getSeasonsBySlug = (basketball: Basketball) => {
 		seasons.push({
 			season: row.season,
 			age: row.season - bio.bornYear,
-			ovr: ovr(row),
+			ovr: ovr(row) - OVR_RESCALE_OFFSET,
 		});
 	}
 

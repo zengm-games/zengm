@@ -1,14 +1,10 @@
-import developSeasonBaseball from "./developSeason.baseball.ts";
 import developSeasonBasketball from "./developSeason.basketball.ts";
-import developSeasonFootball from "./developSeason.football.ts";
-import developSeasonHockey from "./developSeason.hockey.ts";
 import type { MinimalPlayerRatings } from "../../../common/types.ts";
 import { g, helpers } from "../../util/index.ts";
 import { RATINGS } from "../../../common/constants.ts";
 import loadDataBasketball from "../realRosters/loadData.basketball.ts";
 import type { Ratings } from "../realRosters/loadData.basketball.ts";
 import limitRating from "./limitRating.ts";
-import { bySport } from "../../../common/sportFunctions.ts";
 
 // Cache for performance
 let groupedRatings: Record<string, Ratings> | undefined;
@@ -24,7 +20,7 @@ export const getRealPlayerDeterminismInfo = async (
 	srID: string | undefined,
 	forPot: boolean,
 ): Promise<RealPlayerDeterminismInfo | undefined> => {
-	if (__SPORT !== "basketball" || !Object.hasOwn(g, "realPlayerDeterminism")) {
+	if (!Object.hasOwn(g, "realPlayerDeterminism")) {
 		return;
 	}
 
@@ -68,12 +64,7 @@ export const developSeasonSync = (
 	coachingLevel: number,
 	realPlayerDeterminismInfo: RealPlayerDeterminismInfo | undefined,
 ) => {
-	bySport({
-		baseball: developSeasonBaseball(ratings as any, age, coachingLevel),
-		basketball: developSeasonBasketball(ratings as any, age, coachingLevel),
-		football: developSeasonFootball(ratings as any, age, coachingLevel),
-		hockey: developSeasonHockey(ratings as any, age, coachingLevel),
-	});
+	developSeasonBasketball(ratings as any, age, coachingLevel);
 
 	if (!realPlayerDeterminismInfo || !groupedRatings) {
 		return;

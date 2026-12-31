@@ -21,6 +21,10 @@ const processInputs = (params: RouteParams<"liveGame">, ctxBBGM: any) => {
 		fromAction: boolean;
 		gid?: number;
 		playByPlay?: unknown[];
+		// Descripteur de rejeu du moteur 2D (basket uniquement)
+		zengm2d?: any;
+		// Session de direct V2 (coaching, snapshot) : payload initial sans DB
+		liveV2?: any;
 	} = {
 		fromAction: !!ctxBBGM.fromAction,
 	};
@@ -28,6 +32,16 @@ const processInputs = (params: RouteParams<"liveGame">, ctxBBGM: any) => {
 	if (ctxBBGM.playByPlay !== undefined) {
 		obj.gid = ctxBBGM.gidOneGame;
 		obj.playByPlay = ctxBBGM.playByPlay;
+	} else if (ctxBBGM.gidOneGame !== undefined) {
+		obj.gid = ctxBBGM.gidOneGame;
+	}
+
+	if (ctxBBGM.zengm2d !== undefined) {
+		obj.zengm2d = ctxBBGM.zengm2d;
+	}
+
+	if (ctxBBGM.liveV2 !== undefined) {
+		obj.liveV2 = ctxBBGM.liveV2;
 	}
 
 	return obj;
@@ -39,12 +53,18 @@ export const boxScoreToLiveSim = async ({
 	confetti,
 	playByPlay,
 	teamSeasonOverrides,
+	zengm2d,
 }: {
 	allStars: AllStars | undefined;
 	boxScore: Game;
 	confetti: boolean;
 	playByPlay: unknown[];
 	teamSeasonOverrides?: [TeamSeasonOverride, TeamSeasonOverride];
+	/**
+	 * Descripteur de rejeu du moteur 2D (basket uniquement). Permet a l'UI
+	 * d'afficher la visionneuse 2D du match regarde en direct.
+	 */
+	zengm2d?: any;
 }) => {
 	const otl = g.get("otl", "current");
 
@@ -161,6 +181,7 @@ export const boxScoreToLiveSim = async ({
 		initialBoxScore,
 		otl,
 		quarterLength: g.get("quarterLength"),
+		zengm2d,
 	};
 };
 
@@ -174,6 +195,21 @@ export default defineView({
 
 		if (updateEvents.has("firstRun") && !inputs.fromAction) {
 			return redirectToMenu;
+		}
+
+		if (inputs.liveV2) {
+			return {
+				initialBoxScore: inputs.liveV2.initialBoxScore,
+				events: inputs.playByPlay ?? [],
+				zengm2d: inputs.zengm2d,
+				confetti: inputs.liveV2.confetti,
+				otl: inputs.liveV2.otl,
+				quarterLength: inputs.liveV2.quarterLength,
+				liveV2: {
+					coaching: inputs.liveV2.coaching,
+					info: inputs.liveV2.info,
+				},
+			};
 		}
 
 		if (
@@ -237,6 +273,7 @@ export default defineView({
 				boxScore,
 				confetti,
 				playByPlay: inputs.playByPlay,
+				zengm2d: inputs.zengm2d,
 			});
 		}
 	},

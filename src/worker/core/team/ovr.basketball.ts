@@ -1,3 +1,4 @@
+import { OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 import { g } from "../../util/index.ts";
 import { RATINGS } from "../../../common/constants.ts";
@@ -54,7 +55,8 @@ const getWeight = (
 
 const getValue = (p: Player, rating: string | undefined) => {
 	if (rating === undefined) {
-		return p.ratings.ovr;
+		// The MOV model is calibrated on the legacy (pre-rescale) ovr scale
+		return p.ratings.ovr - OVR_RESCALE_OFFSET;
 	}
 
 	const val = p.ratings[rating];

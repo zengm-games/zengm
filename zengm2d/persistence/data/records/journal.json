@@ -1,0 +1,120 @@
+{
+  "schema": "zengm2d.journal.v1",
+  "count": 6,
+  "entries": [
+    {
+      "matchId": "m_1970-01-01_lg0_g0_c7ae11bf",
+      "date": "2026-09-20T21:17:22.050Z",
+      "seed": "zengm2d:history:5",
+      "engineVersion": "1.0.0",
+      "modelVersion": "policy-v1",
+      "homeTid": 0,
+      "awayTid": 1,
+      "homeAbbrev": "HOM",
+      "awayAbbrev": "AWY",
+      "score": [
+        162,
+        155
+      ],
+      "simHash": "sha256:c7ae11bff4a18cdf546e9cf6448d0e5a7e14fd3b60f012b8881e68693224a0e3",
+      "replayable": true,
+      "overtimes": 0,
+      "trajectoryRef": "trajectory/m_1970-01-01_lg0_g0_c7ae11bf.json"
+    },
+    {
+      "matchId": "m_1970-01-01_lg0_g0_ab03024a",
+      "date": "2026-09-20T21:17:21.409Z",
+      "seed": "zengm2d:history:4",
+      "engineVersion": "1.0.0",
+      "modelVersion": "policy-v1",
+      "homeTid": 0,
+      "awayTid": 1,
+      "homeAbbrev": "HOM",
+      "awayAbbrev": "AWY",
+      "score": [
+        149,
+        153
+      ],
+      "simHash": "sha256:ab03024ac8c7db6e01e0299164f2d4dca88008c123307e5e5c82469cd122fb4a",
+      "replayable": true,
+      "overtimes": 0,
+      "trajectoryRef": "trajectory/m_1970-01-01_lg0_g0_ab03024a.json"
+    },
+    {
+      "matchId": "m_1970-01-01_lg0_g0_925c5d8d",
+      "date": "2026-09-20T21:17:20.757Z",
+      "seed": "zengm2d:history:3",
+      "engineVersion": "1.0.0",
+      "modelVersion": "policy-v1",
+      "homeTid": 0,
+      "awayTid": 1,
+      "homeAbbrev": "HOM",
+      "awayAbbrev": "AWY",
+      "score": [
+        184,
+        129
+      ],
+      "simHash": "sha256:925c5d8db43f9109c0c7aff0e8faaa6a843be4671ca0bc9c649b4074f88ffeea",
+      "replayable": true,
+      "overtimes": 0,
+      "trajectoryRef": "trajectory/m_1970-01-01_lg0_g0_925c5d8d.json"
+    },
+    {
+      "matchId": "m_1970-01-01_lg0_g0_26d03c3a",
+      "date": "2026-09-20T21:17:20.083Z",
+      "seed": "zengm2d:history:2",
+      "engineVersion": "1.0.0",
+      "modelVersion": "policy-v1",
+      "homeTid": 0,
+      "awayTid": 1,
+      "homeAbbrev": "HOM",
+      "awayAbbrev": "AWY",
+      "score": [
+        127,
+        169
+      ],
+      "simHash": "sha256:26d03c3add92fb3704cf212c52343c5d410e3f871eaa040a64739376a7c57e70",
+      "replayable": true,
+      "overtimes": 0,
+      "trajectoryRef": "trajectory/m_1970-01-01_lg0_g0_26d03c3a.json"
+    },
+    {
+      "matchId": "m_1970-01-01_lg0_g0_ae588557",
+      "date": "2026-09-20T21:17:19.411Z",
+      "seed": "zengm2d:history:1",
+      "engineVersion": "1.0.0",
+      "modelVersion": "policy-v1",
+      "homeTid": 0,
+      "awayTid": 1,
+      "homeAbbrev": "HOM",
+      "awayAbbrev": "AWY",
+      "score": [
+        163,
+        134
+      ],
+      "simHash": "sha256:ae5885570f0c7a6e4888bfb807b1527979d8d8a664baeff340b4e73de967f4c6",
+      "replayable": true,
+      "overtimes": 0,
+      "trajectoryRef": "trajectory/m_1970-01-01_lg0_g0_ae588557.json"
+    },
+    {
+      "matchId": "m_1970-01-01_lg0_g0_43b0f9b3",
+      "date": "2026-09-20T21:17:18.731Z",
+      "seed": "zengm2d:history:0",
+      "engineVersion": "1.0.0",
+      "modelVersion": "policy-v1",
+      "homeTid": 0,
+      "awayTid": 1,
+      "homeAbbrev": "HOM",
+      "awayAbbrev": "AWY",
+      "score": [
+        136,
+        133
+      ],
+      "simHash": "sha256:43b0f9b3a57f5e5374d9f52f559b6a7d091cdd042bd1bd2c3955f0d5bb92e377",
+      "replayable": true,
+      "overtimes": 0,
+      "trajectoryRef": "trajectory/m_1970-01-01_lg0_g0_43b0f9b3.json"
+    }
+  ]
+}

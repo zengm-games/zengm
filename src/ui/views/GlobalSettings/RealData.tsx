@@ -17,9 +17,9 @@ const RealData = ({
 	return (
 		<>
 			<p>
-				By default, leagues using real players do not include real team names,
-				team logos, or player photos. If you would like to override the defaults
-				for leagues with real players, you can do that here.
+				By default, leagues using real players use the real NBA 2026-27 team
+				names, colors, logos, and courts. If you would like to override the
+				defaults for leagues with real players, you can do that here.
 			</p>
 			<p>
 				<a href="https://basketball-gm.com/manual/customization/team-player-data-real/">

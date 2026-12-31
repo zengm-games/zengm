@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>zengm2d — moteur 2D PixiJS</title>
+		<style>
+			body {
+				margin: 0;
+				background: #080808;
+				color: #f5f1e8;
+				font:
+					14px/1.5 system-ui,
+					sans-serif;
+			}
+			header {
+				padding: 12px 18px;
+				background: #121212;
+				border-bottom: 1px solid #2e2b26;
+				display: flex;
+				gap: 14px;
+				align-items: baseline;
+			}
+			header h1 {
+				font-size: 15px;
+				margin: 0;
+			}
+			header .tag {
+				font-size: 10.5px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: #f8f808;
+				border: 1px solid #f8f80855;
+				border-radius: 999px;
+				padding: 2px 9px;
+			}
+			header a {
+				color: #9a958a;
+				font-size: 12px;
+				margin-left: auto;
+				text-decoration: none;
+			}
+			#court {
+				display: block;
+				width: 100vw;
+				height: calc(100vh - 96px);
+			}
+			.controls {
+				display: flex;
+				gap: 8px;
+				padding: 10px 18px;
+				background: #121212;
+				border-top: 1px solid #2e2b26;
+				align-items: center;
+			}
+			button,
+			select {
+				background: #1d1b17;
+				color: #f5f1e8;
+				border: 1px solid #2e2b26;
+				border-radius: 6px;
+				padding: 6px 12px;
+				font: inherit;
+				font-size: 13px;
+				cursor: pointer;
+			}
+			button:hover,
+			select:hover {
+				border-color: #f8f80877;
+			}
+			.controls label {
+				color: #9a958a;
+				font-size: 12px;
+				margin-left: 10px;
+			}
+			#fps {
+				color: #9a958a;
+				font-size: 12px;
+				margin-left: auto;
+				font-variant-numeric: tabular-nums;
+			}
+			#status {
+				padding: 6px 18px 12px;
+				color: #9a958a;
+				font-size: 12.5px;
+			}
+			#status.warn {
+				color: #f3b95f;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<h1>zengm2d — moteur 2D PixiJS</h1>
+			<span class="tag">PixiJS v8</span>
+			<span class="tag">WebGL</span>
+			<a href="tactique.html" style="color: #f8f808">Vue tactique ⇄</a>
+			<a href="../demo/index.html">Version Canvas →</a>
+		</header>
+		<canvas id="court"></canvas>
+		<div class="controls">
+			<button id="btn-play">Lecture</button>
+			<button id="btn-pause">Pause</button>
+			<button data-speed="0.25">x0.25</button>
+			<button data-speed="1">x1</button>
+			<button data-speed="4">x4</button>
+			<button data-speed="8">x8</button>
+			<label for="policy">IA</label>
+			<select id="policy">
+				<option value="heuristic" selected>Règles (défaut)</option>
+				<option value="neural">Modèle entraîné (policy-v4)</option>
+				<option value="neural-rl">RL (policy-rl-v4)</option>
+			</select>
+			<span id="fps">—</span>
+		</div>
+		<div id="status">Chargement du moteur…</div>
+		<script type="importmap">
+			{ "imports": { "pixi.js": "./dist/vendor/pixi.mjs" } }
+		</script>
+		<script type="module">
+			import "./dist/render/pixi/src/main.js";
+			for (const [id, action] of [
+				["btn-play", "play"],
+				["btn-pause", "pause"],
+			]) {
+				document
+					.getElementById(id)
+					?.addEventListener("click", () => window.zengm2dPixi?.[action]?.());
+			}
+			for (const button of document.querySelectorAll("[data-speed]")) {
+				button.addEventListener("click", () =>
+					window.zengm2dPixi?.setSpeed(Number(button.dataset.speed)),
+				);
+			}
+			document.getElementById("policy")?.addEventListener("change", (event) => {
+				window.zengm2dPixi?.setPolicy(event.target.value);
+			});
+		</script>
+	</body>
+</html>

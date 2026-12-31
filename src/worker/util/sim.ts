@@ -48,7 +48,7 @@ const setState = async (newState: SimState) => {
 // Start a sim loop if nothing else is going on, otherwise do nothing
 export const run = async (cb: (run: SimRun) => Promise<void>) => {
 	// The check and the state change happen synchronously, otherwise there would be a race condition if anything else async happened
-	if (lock.get("newPhase") || state !== "idle") {
+	if (lock.get("newPhase") || lock.get("gameSim") || state !== "idle") {
 		return;
 	}
 
@@ -100,6 +100,6 @@ export const reset = () => {
 };
 
 // Is a sim loop running or finishing up its current day?
-export const isActive = () => state !== "idle";
+export const isActive = () => state !== "idle" || lock.get("gameSim");
 
 export const getState = () => state;

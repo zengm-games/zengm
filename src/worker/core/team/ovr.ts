@@ -1,11 +1,8 @@
-import { bySport } from "../../../common/sportFunctions.ts";
+import { OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import playThroughInjuriesFactor from "../../../common/playThroughInjuriesFactor.ts";
 import type { PlayerInjury } from "../../../common/types.ts";
 import type { KeyDepth } from "./depthGroups.ts";
-import * as ovrBaseball from "./ovr.baseball.ts";
 import * as ovrBasketball from "./ovr.basketball.ts";
-import * as ovrFootball from "./ovr.football.ts";
-import * as ovrHockey from "./ovr.hockey.ts";
 
 type Player = {
 	injury: PlayerInjury;
@@ -53,7 +50,13 @@ const ovr = (players: Player[], options: Options = {}) => {
 				// Copy everything that changes, so the caller's player is untouched and can be used again, like for healthy ovr or another day
 				const p2 = {
 					...p,
-					ratings: { ...p.ratings, ovr: p.ratings.ovr * injuryFactor },
+					ratings: {
+						...p.ratings,
+						// ovr.basketball subtracts OVR_RESCALE_OFFSET, so scale the legacy value
+						ovr:
+							(p.ratings.ovr - OVR_RESCALE_OFFSET) * injuryFactor +
+							OVR_RESCALE_OFFSET,
+					},
 				};
 				if (p.ratings.ovrs) {
 					p2.ratings.ovrs = Object.fromEntries(
@@ -70,29 +73,18 @@ const ovr = (players: Player[], options: Options = {}) => {
 		players2 = players;
 	}
 
-	return bySport<(players: Player[], options: Options) => number>({
-		baseball: ovrBaseball.ovr,
-		basketball: ovrBasketball.ovr,
-		football: ovrFootball.ovr,
-		hockey: ovrHockey.ovr,
-	})(players2, options);
+	return ovrBasketball.ovr(players2, options);
 };
 
 export default ovr;
 
-export const getReplacementValues = bySport({
-	baseball: ovrBaseball.getReplacementValues,
-	basketball: undefined,
-	football: ovrFootball.getReplacementValues,
-	hockey: ovrHockey.getReplacementValues,
-});
+export const getReplacementValues:
+	| ((players: any[], numTeams: number) => any)
+	| undefined = undefined;
 
-export const prepareWholeRoster = bySport({
-	baseball: ovrBaseball.prepareWholeRoster,
-	basketball: undefined,
-	football: ovrFootball.prepareWholeRoster,
-	hockey: ovrHockey.prepareWholeRoster,
-});
+export const prepareWholeRoster:
+	| ((players: any[], replacementValues?: any) => any)
+	| undefined = undefined;
 
 type DepthPlayer = Player & { ratings: { [key: string]: unknown } };
 
@@ -100,10 +92,4 @@ type DepthPlayer = Player & { ratings: { [key: string]: unknown } };
 export const getDepths = <P extends DepthPlayer>(
 	players: P[],
 	options: { playoffs: boolean },
-): Record<string, KeyDepth<P>> =>
-	bySport({
-		baseball: () => ovrBaseball.getDepths(players),
-		basketball: () => ovrBasketball.getDepths(players, options),
-		football: () => ovrFootball.getDepths(players),
-		hockey: () => ovrHockey.getDepths(players),
-	})();
+): Record<string, KeyDepth<P>> => ovrBasketball.getDepths(players, options);

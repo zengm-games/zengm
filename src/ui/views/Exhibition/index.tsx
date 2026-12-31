@@ -34,13 +34,6 @@ import { processPlayerStats } from "../../util/processPlayerStats.ts";
 import { ActionButton } from "../../components/ActionButton.tsx";
 import { safeLocalStorage } from "../../util/safeLocalStorage.ts";
 import { showNotification } from "../../util/showNotification.ts";
-import { exhibitionHasDh } from "../../../common/exhibitionHasDh.ts";
-import {
-	getStartingLineup,
-	setStartingPitcher,
-	StartingPitcherSelect,
-	type BaseballDepth,
-} from "./BaseballLineup.tsx";
 
 export type ExhibitionTeam = {
 	season: number;
@@ -147,7 +140,6 @@ const PlayerStatsSummary = ({
 
 const SelectTeam = ({
 	disabled,
-	dh,
 	healInjuries,
 	index,
 	initialTeam,
@@ -157,7 +149,6 @@ const SelectTeam = ({
 	realTeamInfo,
 }: {
 	disabled: boolean;
-	dh: boolean;
 	healInjuries: boolean;
 	index: number;
 	initialTeam?: CachedTeam;
@@ -316,20 +307,10 @@ const SelectTeam = ({
 		record = helpers.formatRecord(t.seasonInfo);
 	}
 
-	// Baseball shows the starting lineup, other sports show the best players
-	const depth: BaseballDepth | undefined =
-		__SPORT === "baseball" && t?.depth && "LP" in t.depth ? t.depth : undefined;
-	const NUM_PLAYERS_TO_SHOW = __SPORT === "baseball" ? 10 : 9;
-	let rowsToShow: { slot?: string; p: Player }[];
-	if (__SPORT === "baseball" && t && depth) {
-		rowsToShow = getStartingLineup({ depth, dh, players: t.players }).flatMap(
-			({ slot, p }) => (p ? [{ slot, p }] : []),
-		);
-	} else {
-		rowsToShow = (t?.players.slice(0, NUM_PLAYERS_TO_SHOW) ?? []).map((p) => ({
-			p,
-		}));
-	}
+	const NUM_PLAYERS_TO_SHOW = 9;
+	const rowsToShow: { slot?: string; p: Player }[] = (
+		t?.players.slice(0, NUM_PLAYERS_TO_SHOW) ?? []
+	).map((p) => ({ p }));
 
 	return (
 		<>
@@ -449,24 +430,6 @@ const SelectTeam = ({
 					</div>
 				) : null}
 			</div>
-			{__SPORT === "baseball" && t && depth ? (
-				<div className="mb-2">
-					<StartingPitcherSelect
-						depth={depth}
-						disabled={disabled}
-						inputId={`startingPitcher${index}`}
-						onChange={(pid) => {
-							const newTeam = {
-								...t,
-								depth: setStartingPitcher(depth, pid),
-							};
-							setTeams(teams.map((t2) => (t2.tid === t.tid ? newTeam : t2)));
-							onChange(league!, newTeam, gameAttributes);
-						}}
-						players={t.players}
-					/>
-				</div>
-			) : null}
 			<ul className="list-unstyled mb-0">
 				{rowsToShow.map(({ slot, p }, i) => {
 					const stats = p.stats.at(-1);
@@ -672,8 +635,6 @@ const Exhibition = ({ defaultSettings, realTeamInfo }: View<"exhibition">) => {
 		return gameAttributes;
 	};
 
-	const dh = exhibitionHasDh(getGameAttributesByType().dh);
-
 	const onHideCustomizeModal = () => {
 		setShowCustomizeModal(false);
 	};
@@ -743,7 +704,6 @@ const Exhibition = ({ defaultSettings, realTeamInfo }: View<"exhibition">) => {
 					<h2>{neutralSite ? "Team 1" : swapHomeAway ? "Home" : "Away"}</h2>
 					<SelectTeam
 						disabled={simmingGame}
-						dh={dh}
 						healInjuries={healInjuries}
 						index={1}
 						initialTeam={defaultState.teams?.[1]}
@@ -761,7 +721,6 @@ const Exhibition = ({ defaultSettings, realTeamInfo }: View<"exhibition">) => {
 					<h2>{neutralSite ? "Team 2" : swapHomeAway ? "Away" : "Home"}</h2>
 					<SelectTeam
 						disabled={simmingGame}
-						dh={dh}
 						healInjuries={healInjuries}
 						index={0}
 						initialTeam={defaultState.teams?.[0]}

@@ -1,24 +1,23 @@
-import { bySport } from "../../common/sportFunctions.ts";
-import {
-	LiveGamePlaybackBaseball,
-	type SportState as SportStateBaseball,
-} from "./LiveGamePlayback.baseball.tsx";
 import {
 	LiveGamePlaybackBasketball,
 	type SportState as SportStateBasketball,
 } from "./LiveGamePlayback.basketball.tsx";
-import { LiveGamePlaybackFootball } from "./LiveGamePlayback.football.tsx";
-import { LiveGamePlaybackHockey } from "./LiveGamePlayback.hockey.tsx";
 
-export type LiveGamePlayback =
-	| LiveGamePlaybackBaseball
-	| LiveGamePlaybackBasketball
-	| LiveGamePlaybackFootball
-	| LiveGamePlaybackHockey;
+export type LiveGamePlayback = LiveGamePlaybackBasketball;
 
-export type LiveGameSportState = LiveGamePlayback["sportState"];
+type SportStateBaseball = {
+	bases: [number | undefined, number | undefined, number | undefined];
+	outs: number;
+	balls: number;
+	strikes: number;
+};
 
-// Only baseball tracks outs
+export type LiveGameSportState =
+	| LiveGamePlayback["sportState"]
+	| SportStateBaseball
+	| undefined;
+
+// Only baseball tracks outs (not present in the basketball-only build)
 export const isSportStateBaseball = (
 	sportState: LiveGameSportState,
 ): sportState is SportStateBaseball =>
@@ -30,12 +29,5 @@ export const isSportStateBasketball = (
 ): sportState is SportStateBasketball =>
 	sportState !== undefined && "ftRemaining" in sportState;
 
-// The box score and events come untyped from the worker. Each sport's class has its own types for them.
-export const LiveGamePlayback = bySport<
-	new (boxScore: any, events: any[]) => LiveGamePlayback
->({
-	baseball: LiveGamePlaybackBaseball,
-	basketball: LiveGamePlaybackBasketball,
-	football: LiveGamePlaybackFootball,
-	hockey: LiveGamePlaybackHockey,
-});
+// The box score and events come untyped from the worker.
+export const LiveGamePlayback = LiveGamePlaybackBasketball;

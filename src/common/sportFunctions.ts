@@ -1,32 +1,19 @@
-export const bySport = <T>(
-	object:
-		| {
-				baseball: T;
-				basketball: T;
-				football: T;
-				hockey: T;
-				default?: T;
-		  }
-		| {
-				baseball?: T;
-				basketball?: T;
-				football?: T;
-				hockey?: T;
-				default: T;
-		  },
-): T => {
-	const sport = __SPORT;
-	if (Object.hasOwn(object, sport)) {
-		// https://github.com/microsoft/TypeScript/issues/21732
-		// @ts-expect-error
-		return object[sport];
+export const bySport = <T>(object: {
+	basketball?: T;
+	default?: T;
+	[key: string]: T | undefined;
+}): T => {
+	if (Object.hasOwn(object, "basketball")) {
+		return object.basketball as T;
 	}
 
 	if (Object.hasOwn(object, "default")) {
-		// https://github.com/microsoft/TypeScript/issues/21732
-		// @ts-expect-error
-		return object.default;
+		return object.default as T;
 	}
 
 	throw new Error("No value for sport and no default");
+};
+
+export const isSport = (sport: string) => {
+	return sport === "basketball";
 };

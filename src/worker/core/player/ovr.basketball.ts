@@ -1,4 +1,12 @@
+import { MAX_OVR, OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
+
+/** Convert a stored overall (rescaled scale, 20-99) back to the legacy 0-100 scale used by calibrated models. */
+export const ovrToLegacy = (ovr: number) => ovr - OVR_RESCALE_OFFSET;
+
+/** Convert a legacy 0-100 overall to the rescaled scale (shifted +20, capped at 99). */
+export const legacyToOvr = (legacy: number) =>
+	Math.min(MAX_OVR, Math.max(0, legacy) + OVR_RESCALE_OFFSET);
 
 // See analysis/player-ovr-basketball. Each rating's weight in ovr, and the typical value that's subtracted from it before weighting. Kept in this order so the sum in ovr is the same as when it was written out, including floating point rounding.
 export const OVR_WEIGHTS: Record<RatingKey, { weight: number; mean: number }> =
@@ -25,6 +33,13 @@ const OVR_WEIGHTS_ENTRIES = Object.entries(OVR_WEIGHTS) as [
 	{ weight: number; mean: number },
 ][];
 
+/**
+ * Calculates the overall rating by averaging together all the other ratings.
+ *
+ * The weighted average below is calibrated on the legacy 0-100 scale. Its result is then
+ * shifted by OVR_RESCALE_OFFSET (20) and capped at 99, so the best players sit near 99
+ * like in NBA 2K while ranking and rating differences stay identical.
+ */
 const ovr = (ratings: Record<RatingKey, number>): number => {
 	let r = 0;
 	for (const [key, { weight, mean }] of OVR_WEIGHTS_ENTRIES) {
@@ -50,16 +65,7 @@ const ovr = (ratings: Record<RatingKey, number>): number => {
 		fudgeFactor = -10;
 	}
 
-	const val = Math.round(r + fudgeFactor);
-
-	if (val > 100) {
-		return 100;
-	}
-	if (val < 0) {
-		return 0;
-	}
-
-	return val;
+	return legacyToOvr(Math.round(r + fudgeFactor));
 };
 
 export default ovr;

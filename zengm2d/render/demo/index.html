@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>zengm2d — moteur de match 2D</title>
+		<style>
+			:root {
+				--bg: #0a0e14;
+				--panel: #121821;
+				--panel-2: #182130;
+				--line: #26313f;
+				--text: #e9eef5;
+				--muted: #93a3b6;
+				--home: #f0a03c;
+				--away: #4ea1e8;
+				--accent: #7ee081;
+			}
+			* { box-sizing: border-box; }
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--text);
+				font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+			}
+			header {
+				display: flex;
+				align-items: baseline;
+				gap: 16px;
+				padding: 14px 20px;
+				border-bottom: 1px solid var(--line);
+				background: var(--panel);
+			}
+			header h1 { font-size: 16px; margin: 0; letter-spacing: 0.02em; }
+			header .tag {
+				font-size: 11px;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				color: var(--muted);
+				border: 1px solid var(--line);
+				border-radius: 999px;
+				padding: 2px 10px;
+			}
+			header .links { margin-left: auto; display: flex; gap: 14px; font-size: 12px; }
+			header a { color: var(--muted); text-decoration: none; }
+			header a:hover { color: var(--text); }
+			main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px; align-items: start; }
+			@media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
+			.stage {
+				background: var(--panel);
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				overflow: hidden;
+			}
+			#court { display: block; width: 100%; height: 62vh; min-height: 380px; }
+			.controls {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				padding: 12px 14px;
+				border-top: 1px solid var(--line);
+				align-items: center;
+			}
+			button {
+				background: var(--panel-2);
+				color: var(--text);
+				border: 1px solid var(--line);
+				border-radius: 7px;
+				padding: 6px 12px;
+				font: inherit;
+				font-size: 13px;
+				cursor: pointer;
+			}
+			button:hover { border-color: #3a4a5e; }
+			button.primary { background: #1f4d2d; border-color: #2f6b3f; }
+			input[type="range"] { flex: 1 1 220px; accent-color: var(--accent); }
+			.status {
+				font-size: 12.5px;
+				color: var(--muted);
+				padding: 0 14px 12px;
+			}
+			.status.warn { color: #f3b95f; }
+			aside {
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+			}
+			.card {
+				background: var(--panel);
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				padding: 14px 16px;
+			}
+			.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+			.card h3 { font-size: 13px; margin: 12px 0 6px; font-weight: 600; }
+			.card h4 { font-size: 12.5px; margin: 10px 0 6px; color: var(--muted); font-weight: 600; }
+			table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+			th, td { padding: 3px 4px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.05); }
+			th:first-child, td:first-child { text-align: left; }
+			th { color: var(--muted); font-weight: 500; }
+			dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 12.5px; }
+			dt { color: var(--muted); }
+			dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+			#boxscore { max-height: 46vh; overflow: auto; }
+			code { font-size: 11.5px; color: var(--accent); }
+		</style>
+	</head>
+	<body>
+		<header>
+			<h1>zengm2d — moteur de match 2D</h1>
+			<span class="tag">Canvas 2D</span>
+			<span class="tag">moteur deterministe</span>
+			<span class="tag">modele TensorFlow optionnel</span>
+			<nav class="links">
+				<a href="../history.html">Historique des matchs</a>
+				<a href="../../docs/00-specification-moteur-2d.md">Specification</a>
+				<a href="../../reports/validation-statistique.md">Validation statistique</a>
+			</nav>
+		</header>
+		<main>
+			<section class="stage">
+				<canvas id="court" width="1280" height="640"></canvas>
+				<div class="controls">
+					<button id="btn-play" class="primary">Lecture</button>
+					<button id="btn-pause">Pause</button>
+					<button id="btn-slower">Ralenti /2</button>
+					<button id="btn-faster">Accelere x2</button>
+					<button data-speed="0.25">x0.25</button>
+					<button data-speed="1">x1</button>
+					<button data-speed="4">x4</button>
+					<button data-speed="8">x8</button>
+					<button id="btn-headless">Simuler sans rendu</button>
+					<button id="btn-replay">Rejouer l'enregistrement</button>
+					<input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans le match" />
+				</div>
+				<div id="status" class="status info">Initialisation…</div>
+			</section>
+			<aside>
+				<div class="card">
+					<h2>Etat du moteur</h2>
+					<dl id="live-stats">
+						<dt>Tick</dt><dd id="s-tick">—</dd>
+						<dt>Frequence de rendu</dt><dd id="s-fps">—</dd>
+						<dt>Temps de frame (moy / p95)</dt><dd id="s-work">—</dd>
+						<dt>Joueurs rendus</dt><dd id="s-players">—</dd>
+					</dl>
+				</div>
+				<div class="card">
+					<h2>Box score</h2>
+					<div id="boxscore"><p style="color: var(--muted); font-size: 12.5px">Cliquez sur « Simuler sans rendu » pour produire un box score complet issu du moteur.</p></div>
+				</div>
+			</aside>
+		</main>
+		<script type="module">
+			import "./dist/render/src/main.js";
+
+			const refresh = () => {
+				const api = window.zengm2d;
+				if (!api || !api.renderer) {
+					requestAnimationFrame(refresh);
+					return;
+				}
+				const snapshot = api.snapshot();
+				if (snapshot) {
+					const set = (id, value) => {
+						const el = document.getElementById(id);
+						if (el) el.textContent = value;
+					};
+					set("s-tick", snapshot.tick);
+					set("s-fps", `${snapshot.perf.fps} fps`);
+					set("s-work", `${snapshot.workMs.avg} ms / ${snapshot.workMs.p95} ms`);
+					set("s-players", `${snapshot.players} joueurs + ballon`);
+				}
+				requestAnimationFrame(refresh);
+			};
+			requestAnimationFrame(refresh);
+		</script>
+	</body>
+</html>

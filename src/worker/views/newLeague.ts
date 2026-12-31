@@ -9,6 +9,7 @@ import { unwrapGameAttribute } from "../../common/unwrapGameAttribute.ts";
 import { newLeagueGodModeLimits } from "../util/newLeagueGodModeLimits.ts";
 import { getNewLeagueLid } from "../util/getNewLeagueLid.ts";
 import { defaultGameAttributes } from "../../common/defaultGameAttributes.ts";
+import { defaultRealTeamInfo } from "../../common/nbaTeams.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { getMetaAttribute } from "../db/metaAttributes.ts";
 
@@ -53,7 +54,9 @@ export const getDefaultSettings = (): NewLeagueSettings => {
 export const getRealTeamInfo = async () => {
 	const realTeamInfo = await getMetaAttribute("realTeamInfo");
 
-	return realTeamInfo;
+	// Noms/couleurs/logos NBA 2026-27 par defaut, surchargeables dans les
+	// reglages Real Data.
+	return realTeamInfo ?? defaultRealTeamInfo;
 };
 
 export default defineView({

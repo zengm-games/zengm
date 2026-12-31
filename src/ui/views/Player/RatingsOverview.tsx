@@ -1,4 +1,3 @@
-import { FATIGUE_POS } from "../../../common/constants.football.ts";
 import { posRatings } from "../../../common/posRatings.ts";
 import { bySport } from "../../../common/sportFunctions.ts";
 import { ratingsGradientStyle } from "../../components/RatingsStatsPopover/ratingsGradientStyle.ts";
@@ -479,9 +478,7 @@ export const RatingsOverview = ({
 				? []
 				: ["hgt", "spd"],
 		basketball: [],
-		football: FATIGUE_POS.has(currentSeason.pos)
-			? ["hgt", "stre", "spd", "endu"]
-			: ["hgt", "stre", "spd"],
+		football: ["hgt", "stre", "spd", "endu"],
 		hockey: currentSeason.pos === "G" ? [] : ["hgt", "stre", "spd", "endu"],
 	});
 

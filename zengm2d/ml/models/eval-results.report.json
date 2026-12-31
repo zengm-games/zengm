@@ -1,0 +1,18 @@
+{
+	"schema": "zengm2d.policy-eval.v2",
+	"label": "policy-v4 vs policy-rl-v4",
+	"games": 40,
+	"confrontations": 80,
+	"model": "ml/models/policy-v4/weights/weights.json",
+	"opponent": "ml/models/policy-rl-v4/weights/weights.json",
+	"wins": {
+		"model": 46,
+		"opponent": 34,
+		"draws": 0
+	},
+	"winRate": 0.575,
+	"avgMargin": 1.3,
+	"fallbacks": 0,
+	"note": "miroir : chaque graine est jouee des deux cotes (avantage du terrain annule)",
+	"createdAt": "2026-09-29T17:31:25.969091+00:00"
+}

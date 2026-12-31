@@ -8,6 +8,7 @@ import { NoGamesMessage } from "./GameLog.tsx";
 import allowForceTie from "../../common/allowForceTie.ts";
 import { ForceWin } from "../components/ForceWin.tsx";
 import { ScoreBox } from "../components/ScoreBox/index.tsx";
+import { SavedLiveGameBanner } from "./LiveGame/SavedLiveGameBanner.tsx";
 import { isTradeDeadline } from "../../common/specialGames.ts";
 
 const DailySchedule = ({
@@ -82,6 +83,7 @@ const DailySchedule = ({
 
 	return (
 		<>
+			<SavedLiveGameBanner />
 			<MoreLinks type="schedule" page="daily_schedule" />
 
 			{noGamesMessage ? (
@@ -148,16 +150,12 @@ const DailySchedule = ({
 									});
 
 									let playersUpcoming: [any, any] | undefined;
-									if (topPlayers.type === "byGid") {
-										playersUpcoming = topPlayers.playersByGid[game.gid];
-									} else {
-										const x0 = topPlayers.playersByTid[game.teams[0].tid];
-										const x1 = topPlayers.playersByTid[game.teams[1].tid];
+									const x0 = topPlayers.playersByTid[game.teams[0].tid];
+									const x1 = topPlayers.playersByTid[game.teams[1].tid];
 
-										// Undefined for ASG
-										if (x0 && x1) {
-											playersUpcoming = [x0[0], x1[0]];
-										}
+									// Undefined for ASG
+									if (x0 && x1) {
+										playersUpcoming = [x0[0], x1[0]];
 									}
 
 									return (

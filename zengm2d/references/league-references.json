@@ -1,0 +1,26 @@
+{
+	"schema": "zengm2d.references.v1",
+	"sport": "basketball",
+	"label": "Moyennes de ligue generiques (ordre de grandeur NBA contemporaine), a but de calibration uniquement",
+	"note": "Aucune donnee proprietaire : ce sont des ordres de grandeur publics, utilises comme cible de calibration du moteur.",
+	"tolerance": { "meanRelative": 0.1, "sigmaRelative": 0.4 },
+	"teamPerGame": {
+		"pts": { "mean": 112.0, "sigma": 12.0 },
+		"fga": { "mean": 89.0, "sigma": 8.0 },
+		"fgPct": { "mean": 0.475, "sigma": 0.045 },
+		"tpa": { "mean": 35.0, "sigma": 7.0 },
+		"tpPct": { "mean": 0.36, "sigma": 0.06 },
+		"fta": { "mean": 22.0, "sigma": 7.0 },
+		"ftPct": { "mean": 0.78, "sigma": 0.07 },
+		"orb": { "mean": 10.5, "sigma": 3.5 },
+		"drb": { "mean": 33.5, "sigma": 4.5 },
+		"ast": { "mean": 26.0, "sigma": 5.0 },
+		"stl": { "mean": 7.5, "sigma": 2.5 },
+		"blk": { "mean": 5.0, "sigma": 2.0 },
+		"tov": { "mean": 13.5, "sigma": 3.5 },
+		"pf": { "mean": 20.0, "sigma": 3.5 },
+		"poss": { "mean": 99.0, "sigma": 6.0 },
+		"tsPct": { "mean": 0.58, "sigma": 0.045 },
+		"eFgPct": { "mean": 0.545, "sigma": 0.045 }
+	}
+}

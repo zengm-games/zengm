@@ -7,7 +7,6 @@ import { MoreLinks } from "../components/MoreLinks.tsx";
 import { wrappedTeamLogoAndName } from "../components/TeamLogoAndName.tsx";
 import type { View } from "../../common/types.ts";
 import { formatMaybeInteger } from "./LeagueStats.tsx";
-import { expandFieldingStats } from "../util/expandFieldingStats.baseball.ts";
 import type { DataTableRow } from "../components/DataTable/index.tsx";
 import { gradientStyleFactory } from "../util/gradientStyleFactory.ts";
 import { prefixStatOpp } from "../util/prefixStatOpp.ts";
@@ -196,18 +195,7 @@ const TeamStats = ({
 		return data;
 	};
 
-	const expandedTeams =
-		__SPORT === "baseball" &&
-		(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-			? expandFieldingStats({
-					rows: teams,
-					stats,
-					allPositions: true,
-					statsProperty: "stats",
-				})
-			: teams;
-
-	const rows = expandedTeams.map((t) => {
+	const rows = teams.map((t) => {
 		const data = makeRowObject(t.stats, t.seasonAttrs);
 
 		// This is our team.
@@ -223,10 +211,9 @@ const TeamStats = ({
 
 				// Determine our team's percentile for this stat type. Closer to the start is better.
 				const statTypeValue = Object.hasOwn(t.stats, statType)
-					? t.stats[statType]
-					: t.seasonAttrs[statType];
-				const rank =
-					expandedTeams.length - allStats[statType].indexOf(statTypeValue);
+					? (t.stats as any)[statType]
+					: (t.seasonAttrs as any)[statType];
+				const rank = teams.length - allStats[statType].indexOf(statTypeValue);
 
 				const style = gradientStyle(rank);
 				data[statType] =
@@ -236,16 +223,8 @@ const TeamStats = ({
 			}
 		}
 
-		const keyParts: (number | string)[] = [t.tid, t.season];
-		if (
-			__SPORT === "baseball" &&
-			(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-		) {
-			keyParts.push(t.stats.pos);
-		}
-
 		return {
-			key: keyParts.join("-"),
+			key: `${t.tid}-${t.season}`,
 			data: [
 				null,
 				wrappedTeamLogoAndName(
@@ -262,21 +241,16 @@ const TeamStats = ({
 		};
 	});
 
-	const footer =
-		averages &&
-		!(
-			__SPORT === "baseball" &&
-			(teamOpponent === "fielding" || teamOpponent === "oppFielding")
-		)
-			? {
-					data: [
-						null,
-						"Avg",
-						...(season === "all" ? [null] : []),
-						...Object.values(makeRowObject(averages as any, averages as any)),
-					],
-				}
-			: undefined;
+	const footer = averages
+		? {
+				data: [
+					null,
+					"Avg",
+					...(season === "all" ? [null] : []),
+					...Object.values(makeRowObject(averages as any, averages as any)),
+				],
+			}
+		: undefined;
 
 	return (
 		<>

@@ -1,5 +1,5 @@
 import { assert, beforeAll, describe, test } from "vitest";
-import { PLAYER } from "../../../common/constants.ts";
+import { OVR_RESCALE_OFFSET, PLAYER } from "../../../common/constants.ts";
 import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
 import type { DraftType } from "../../../common/types.ts";
 import { last } from "../../../common/utils.ts";
@@ -30,7 +30,7 @@ beforeAll(async () => {
 	for (let tid = 0; tid < NUM_TEAMS; tid++) {
 		for (let i = 0; i < 10; i++) {
 			const p = player.generate(tid, 25, season - 5, true, DEFAULT_LEVEL);
-			last(p.ratings).ovr = 40 + tid;
+			last(p.ratings).ovr = 40 + OVR_RESCALE_OFFSET + tid;
 			p.value = 40 + tid;
 			players.push(p);
 		}

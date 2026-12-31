@@ -1,0 +1,11 @@
+{
+	"name": "zengm2d-engine",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Moteur de match 2D headless deterministe pour ZenGM (zengm2d)",
+	"scripts": {
+		"test": "node --test",
+		"calibrate": "node tools/calibrate.mjs"
+	}
+}

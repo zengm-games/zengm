@@ -1,3 +1,4 @@
+import { OVR_RESCALE_OFFSET } from "../../common/constants.ts";
 import type { Local } from "../../common/types.ts";
 import { UndoLog } from "./UndoLog.ts";
 
@@ -21,7 +22,7 @@ const getLeagueLocal = (): Omit<Local, AccountKey> => ({
 	liveSimRatingsStatsPopoverPlayers: undefined,
 	phaseText: "",
 	playerBioInfo: undefined,
-	playerOvrMean: 47,
+	playerOvrMean: 47 + OVR_RESCALE_OFFSET,
 	playerOvrStd: 10,
 	playerOvrMeanStdStale: true,
 	realPlayerActiveSeasons: undefined, // Since there may be different tids in different leagues

@@ -38,7 +38,9 @@ import type {
 } from "../../../common/types.ts";
 import allowForceTie from "../../../common/allowForceTie.ts";
 import getWinner from "../../../common/getWinner.ts";
+import layaBridge from "../gm/layaBridge.ts";
 import { setLiveSimRatingsStatsPopoverPlayers } from "./setLiveSimRatingsStatsPopoverPlayers.ts";
+import zengm2dBridge from "./zengm2dBridge.ts";
 import {
 	getOneUpcomingGame,
 	recomputeLocalUITeamOvrs,
@@ -167,6 +169,49 @@ const playDays = async (
 		}
 
 		await updatePlayMenu();
+	};
+
+	// Simulates one game using the 2D engine when enabled, falling back to the native simulation on error.
+	const getResult = async (params: Parameters<typeof getGameResult>[0]) => {
+		const { teams } = params;
+		const allStarGame = isAllStarGame(teams[0].id, teams[1].id);
+		const zengm2dMode = g.get("zengm2d");
+		const userTids = g.get("userTids");
+		const zengm2dApplies =
+			zengm2dBridge !== undefined &&
+			zengm2dMode !== "off" &&
+			!allStarGame &&
+			!g.get("elam") &&
+			(zengm2dMode === "authoritative" ||
+				userTids.includes(teams[0].id) ||
+				userTids.includes(teams[1].id));
+		if (zengm2dApplies && zengm2dBridge) {
+			try {
+				return await zengm2dBridge({
+					gid: params.gid,
+					day: params.day,
+					teams,
+					homeCourtFactor: params.homeCourtFactor ?? 1,
+					neutralSite: params.neutralSite ?? false,
+					// Match regarde en direct : le play-by-play est traduit depuis le
+					// moteur 2D, donc le texte et le box score restent synchronises.
+					doPlayByPlay: params.doPlayByPlay,
+				});
+			} catch (error) {
+				// Repli automatique : jamais de match perdu a cause du moteur 2D.
+				logEvent(
+					{
+						type: "error",
+						text: `Moteur 2D indisponible pour ce match, repli sur la simulation standard : ${(error as Error).message}`,
+						showNotification: true,
+						saveToDb: false,
+					},
+					conditions,
+				);
+			}
+		}
+
+		return getGameResult(params);
 	};
 
 	// Saves a vector of results objects for a day, as is output from cbSimGames
@@ -347,15 +392,36 @@ const playDays = async (
 
 			// Do this stuff after injuries, so autoSign knows the injury status of players for the next game
 			const phase = g.get("phase");
+
+			// Couche laya (GM vivants + fil narratif, basket uniquement via bySport) :
+			// decisions en batch et articles avant le travail IA existant, pour que
+			// les strategies mises a jour influencent la journee. Reglage "laya".
+			// Aucune erreur ne peut remonter : la journee ne depend pas du serveur GM.
+			if (layaBridge) {
+				try {
+					await layaBridge.runDay(results);
+				} catch (error) {
+					logEvent(
+						{
+							type: "error",
+							text: `Laya GM layer skipped: ${(error as Error).message}`,
+							showNotification: false,
+							saveToDb: false,
+						},
+						conditions,
+					);
+				}
+			}
+
 			if (
 				phase === PHASE.REGULAR_SEASON ||
 				phase === PHASE.AFTER_TRADE_DEADLINE
 			) {
 				await freeAgents.decreaseDemands();
-				await freeAgents.autoSign();
+				await freeAgents.autoSign(layaBridge?.getAutoSignHints());
 			}
 			if (phase === PHASE.REGULAR_SEASON) {
-				await trade.betweenAiTeams();
+				await trade.betweenAiTeams(layaBridge?.getTradeHints());
 			}
 		}
 
@@ -392,6 +458,10 @@ const playDays = async (
 					raw = {
 						gidOneGame,
 						playByPlay: result.playByPlay,
+						// Descripteur de rejeu du moteur 2D (basket uniquement, absent
+						// pour les autres sports et pour les matchs simules par le
+						// moteur natif).
+						zengm2d: result.zengm2d,
 					};
 					url = helpers.leagueUrl(["live_game"]);
 				}
@@ -547,7 +617,7 @@ const playDays = async (
 					(g.get("neutralSite") === "playoffs" ||
 						(g.get("neutralSite") === "finals" && game.finals));
 
-				const result = getGameResult({
+				const result = await getResult({
 					gid: game.gid,
 					day: game.day,
 					teams: teamsInput,

@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1440" />
+		<title>Player UX 2 — Scouting dossier · Salle de contrôle</title>
+		<link rel="stylesheet" href="../salle-controle/fonts.css" />
+		<link rel="stylesheet" href="../salle-controle/tokens.css" />
+		<link rel="stylesheet" href="../salle-controle/salle.css" />
+		<link rel="stylesheet" href="shared.css" />
+		<style>
+			.d2-head {
+				display: flex;
+				align-items: center;
+				gap: 18px;
+				padding-bottom: 9px;
+				border-bottom: 1px solid var(--sc-line);
+				margin-bottom: 10px;
+			}
+
+			.d2-title .p-h1 {
+				font-size: 42px;
+				margin: 2px 0 4px;
+			}
+
+			.d2-meta {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+
+			.d2-team {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				font-weight: 600;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				color: var(--sc-text);
+			}
+
+			.d2-team img {
+				width: 20px;
+				height: 20px;
+			}
+
+			.d2-verdict {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				gap: 14px;
+			}
+
+			.d2-stamp {
+				border: 2px solid var(--sc-amber);
+				outline: 1px solid var(--sc-amber-line);
+				outline-offset: 2px;
+				border-radius: 2px;
+				padding: 5px 10px 4px;
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 17px;
+				line-height: 1;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--sc-amber);
+				transform: rotate(-2deg);
+				white-space: nowrap;
+			}
+
+			.d2-verdict small {
+				display: block;
+				font-family: var(--sc-font-mono);
+				font-size: 8px;
+				font-weight: 600;
+				letter-spacing: 0.12em;
+				text-align: center;
+				margin-bottom: 3px;
+			}
+
+			.d2-grade {
+				text-align: center;
+				padding: 0 4px;
+			}
+
+			.d2-grade .v {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: 40px;
+				line-height: 0.9;
+				color: var(--sc-text);
+				font-variant-numeric: tabular-nums;
+			}
+
+			.d2-grade .v.amber {
+				color: var(--sc-amber);
+				text-shadow: 0 0 22px var(--sc-amber-line);
+			}
+
+			.d2-grade .k {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+			}
+
+			.d2-actions {
+				display: flex;
+				flex-direction: column;
+				gap: 5px;
+				width: 132px;
+			}
+
+			.d2-actions .sc-btn {
+				padding: 6px 10px 5px;
+				font-size: 13px;
+			}
+
+			.d2-actions .sc-btn {
+				justify-content: center;
+			}
+
+			.d2-grid {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 366px;
+				gap: 14px;
+				align-items: start;
+			}
+
+			.d2-col {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+				min-width: 0;
+			}
+
+			.d2-rail {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+				min-width: 0;
+			}
+
+			/* verdict */
+			.d2-verdict-panel .sc-panel-in {
+				padding: 10px 16px 11px;
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) auto;
+				gap: 16px;
+				align-items: center;
+			}
+
+			.d2-statement {
+				font-size: 14px;
+				line-height: 1.45;
+				color: var(--sc-text);
+				margin: 0;
+			}
+
+			.d2-statement b {
+				color: var(--sc-amber);
+				font-weight: 600;
+			}
+
+			.d2-statement small {
+				display: block;
+				margin-top: 4px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+			}
+
+			.d2-window {
+				text-align: right;
+				border-left: 1px solid var(--sc-line);
+				padding-left: 16px;
+			}
+
+			.d2-window .k {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+			}
+
+			.d2-window .v {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 22px;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				color: var(--sc-text);
+				line-height: 1.05;
+				margin-top: 2px;
+				white-space: nowrap;
+			}
+
+			.d2-window .v span {
+				color: var(--sc-green);
+			}
+
+			/* strengths / concerns */
+			.d2-sw-grid {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 0;
+			}
+
+			.d2-sw {
+				padding: 0 16px 10px;
+			}
+
+			.d2-sw + .d2-sw {
+				border-left: 1px solid var(--sc-line);
+			}
+
+			.d2-sw h3 {
+				display: flex;
+				align-items: center;
+				gap: 7px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				margin: 0 0 4px;
+				color: var(--sc-green);
+			}
+
+			.d2-sw.is-con h3 {
+				color: var(--sc-red);
+			}
+
+			.d2-sw h3 i {
+				display: inline-grid;
+				place-items: center;
+				width: 15px;
+				height: 15px;
+				border: 1px solid currentColor;
+				border-radius: 2px;
+				font-style: normal;
+				font-size: 10px;
+				font-weight: 700;
+				line-height: 1;
+			}
+
+			.d2-list {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+
+			.d2-list li {
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+				padding: 3px 0;
+				border-top: 1px solid var(--sc-line-soft);
+				font-size: 12px;
+				line-height: 1.35;
+				color: color-mix(in srgb, var(--sc-text) 86%, var(--sc-bg));
+			}
+
+			.d2-list li:first-child {
+				border-top: none;
+			}
+
+			.d2-list li b {
+				color: var(--sc-text);
+				font-weight: 600;
+			}
+
+			.d2-list .n {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				color: var(--sc-dim);
+				flex: none;
+				width: 22px;
+			}
+
+			/* profile vs position */
+			.d2-profile {
+				display: grid;
+				grid-template-columns: 268px minmax(0, 1fr);
+				gap: 16px;
+				align-items: center;
+				padding: 0 16px 8px;
+			}
+
+			.d2-radar {
+				display: block;
+				width: 268px;
+				height: 212px;
+			}
+
+			.d2-rows {
+				display: flex;
+				flex-direction: column;
+				gap: 5px;
+			}
+
+			.d2-prow {
+				display: grid;
+				grid-template-columns: 82px minmax(0, 1fr) 58px;
+				align-items: center;
+				gap: 9px;
+				height: 18px;
+			}
+
+			.d2-prow .k {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 500;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+			}
+
+			.d2-track {
+				position: relative;
+				height: 7px;
+				background: var(--sc-line);
+				border-radius: 1px;
+			}
+
+			.d2-track i {
+				position: absolute;
+				left: 0;
+				top: 0;
+				bottom: 0;
+				background: var(--sc-amber);
+				border-radius: 1px;
+			}
+
+			.d2-track em {
+				position: absolute;
+				top: -3px;
+				bottom: -3px;
+				width: 1.5px;
+				background: var(--sc-text);
+				opacity: 0.65;
+			}
+
+			.d2-legend {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				margin-top: 6px;
+				font-family: var(--sc-font-mono);
+				font-size: 8px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+			}
+
+			.d2-legend i {
+				display: inline-block;
+				width: 14px;
+				height: 5px;
+				margin-right: 5px;
+				vertical-align: 1px;
+				border-radius: 1px;
+			}
+
+			/* projection */
+			.d2-proj {
+				display: grid;
+				grid-template-columns: 210px minmax(0, 1fr);
+				gap: 14px;
+				align-items: center;
+				padding: 0 16px 8px;
+			}
+
+			.d2-proj-text p {
+				margin: 0;
+				font-size: 12px;
+				line-height: 1.45;
+				color: color-mix(in srgb, var(--sc-text) 86%, var(--sc-bg));
+			}
+
+			.d2-proj-text p + p {
+				margin-top: 5px;
+				color: var(--sc-muted);
+				font-size: 11.5px;
+			}
+
+			.d2-proj svg {
+				display: block;
+				width: 100%;
+				height: 112px;
+			}
+
+			/* rail */
+			.d2-file-top {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 2px 16px 10px;
+			}
+
+			.d2-file-top .p-mono {
+				width: 58px;
+				height: 58px;
+				font-size: 22px;
+			}
+
+			.d2-file-name {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 23px;
+				line-height: 1;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+			}
+
+			.d2-file-sub {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+				margin-top: 4px;
+			}
+
+			.d2-file-dl {
+				padding: 0 16px 10px;
+			}
+
+			.d2-file-dl .p-dl {
+				padding: 3px 0;
+				font-size: 11px;
+			}
+		</style>
+	</head>
+	<body class="sc-ds sc-grid">
+		<header class="app-top">
+			<a class="sc-mark" href="#">
+				<svg viewBox="0 0 32 32" aria-hidden="true">
+					<circle cx="16" cy="16" r="13.5" fill="currentColor" />
+					<path
+						d="M2.5 16h27M16 2.5c-6 4-6 23 0 27M16 2.5c6 4 6 23 0 27M5.5 7.5c3 2.5 6.5 3.8 10.5 3.8s7.5-1.3 10.5-3.8M5.5 24.5c3-2.5 6.5-3.8 10.5-3.8s7.5 1.3 10.5 3.8"
+						fill="none"
+						stroke="var(--sc-bg)"
+						stroke-width="1.6"
+					/>
+				</svg>
+				<span class="sc-mark-word">GM Basket</span>
+			</a>
+			<a class="app-play" href="#">Play</a>
+			<nav class="app-nav">
+				<a href="#">League <i>▾</i></a>
+				<a href="#">Team <i>▾</i></a>
+				<a class="is-active" href="#">Players <i>▾</i></a>
+				<a href="#">Stats <i>▾</i></a>
+			</nav>
+			<div class="app-top-right">
+				<span class="p-meta" style="font-size: 9.5px"
+					>2026 regular season · 4–3</span
+				>
+				<span class="sc-live-dot"><i></i> Live data</span>
+				<span class="sc-avatar">GM</span>
+			</div>
+		</header>
+		<aside class="app-side">
+			<div class="side-head">Team</div>
+			<a class="side-link is-active" href="#">Roster <b>15</b></a>
+			<a class="side-link" href="#">Schedule</a>
+			<a class="side-link" href="#">Finances</a>
+			<a class="side-link" href="#">History</a>
+			<div class="side-head">Players</div>
+			<a class="side-link" href="#">Trade</a>
+			<a class="side-link" href="#">Free agents</a>
+			<a class="side-link" href="#">Draft</a>
+			<a class="side-link" href="#">Compare</a>
+			<div class="side-head">League</div>
+			<a class="side-link" href="#">Standings</a>
+			<a class="side-link" href="#">Playoffs</a>
+			<a class="side-link" href="#">Daily schedule</a>
+		</aside>
+
+		<main class="app-main">
+			<div class="p-crumb">
+				<a href="#">‹ Roster</a><span class="sep">/</span
+				><span>Atlanta Gold Club</span><span class="sep">/</span>
+				<b style="color: var(--sc-text)">#15 Mike Blackshear</b>
+				<div class="right">
+					<a href="#">Overview</a>
+					<a class="is-active" href="#">Scouting report</a>
+					<a href="#">Game log</a>
+					<a href="#">Ratings</a>
+				</div>
+			</div>
+
+			<header class="d2-head">
+				<div class="d2-title">
+					<div class="p-kicker">Scouting dossier · updated Dec 28, 2026</div>
+					<h1 class="p-h1">Mike Blackshear</h1>
+					<div class="d2-meta">
+						<span class="d2-team"
+							><img
+								src="../../public/img/logos-secondary/ATL.svg"
+								alt=""
+							/>Atlanta Gold Club</span
+						>
+						<span class="p-meta">Forward · 27 yrs · 6'8" · 241 lbs · #15</span>
+					</div>
+				</div>
+				<div class="d2-verdict">
+					<div class="d2-stamp"><small>Verdict</small>Rotation forward</div>
+					<div class="d2-grade">
+						<div class="v amber">70</div>
+						<div class="k">OVR</div>
+					</div>
+					<div class="d2-grade">
+						<div class="v">71</div>
+						<div class="k">POT</div>
+					</div>
+				</div>
+				<div class="d2-actions">
+					<a class="sc-btn sc-btn--ghost" href="#">Compare player</a>
+					<a class="sc-btn sc-btn--ghost" href="#">Trade block</a>
+					<a class="sc-btn" href="#">Add note</a>
+				</div>
+			</header>
+
+			<div class="d2-grid">
+				<div class="d2-col">
+					<!-- Verdict -->
+					<section class="sc-panel d2-verdict-panel">
+						<div class="sc-panel-in">
+							<p class="d2-statement">
+								A high-motor starting forward who wins on the glass and at the
+								rim. The jumper is real enough to respect —
+								<b>the decision-making is not yet.</b>
+								<small
+									>26.9% usage · 23.0 pts · 9.4 reb · 27.0 PER in 7 games</small
+								>
+							</p>
+							<div class="d2-window">
+								<div class="k">Peak window</div>
+								<div class="v">27–29 yrs <span>▲</span></div>
+							</div>
+						</div>
+					</section>
+
+					<!-- Strengths & concerns -->
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title" style="font-size: 17px">
+									Strengths &amp; concerns
+								</h2>
+								<span class="p-panel-sub"
+									>Auto-derived from ratings &amp; stats</span
+								>
+							</div>
+							<div class="d2-sw-grid">
+								<div class="d2-sw">
+									<h3><i>+</i> What works</h3>
+									<ul class="d2-list">
+										<li>
+											<span class="n">75</span
+											><span
+												><b>Plays above the rim</b> — 75 jumping, 68
+												dunks/layups</span
+											>
+										</li>
+										<li>
+											<span class="n">69</span
+											><span
+												><b>Switchable on the wing</b> — 69 speed, 63 defensive
+												IQ</span
+											>
+										</li>
+										<li>
+											<span class="n">9.4</span
+											><span
+												><b>Best rebounder on the roster</b> — 59 rebounding,
+												9.4 RPG</span
+											>
+										</li>
+									</ul>
+								</div>
+								<div class="d2-sw is-con">
+									<h3><i>−</i> What limits him</h3>
+									<ul class="d2-list">
+										<li>
+											<span class="n">53</span
+											><span
+												><b>Slow decision-maker</b> — 53 offensive IQ, 2.7 TO
+												per game</span
+											>
+										</li>
+										<li>
+											<span class="n">39</span
+											><span><b>Limited post game</b> — 39 inside scoring</span>
+										</li>
+										<li>
+											<span class="n">56</span
+											><span
+												><b>Not a creator</b> — 56 passing, 5.4 AST but 29.4%
+												usage</span
+											>
+										</li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<!-- Profile vs position -->
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title" style="font-size: 17px">
+									Profile vs position
+								</h2>
+								<span class="p-panel-sub"
+									>Forward · player vs average starter</span
+								>
+							</div>
+							<div class="d2-profile">
+								<svg class="d2-radar" viewBox="0 0 300 236" aria-hidden="true">
+									<g fill="none" stroke="var(--sc-line)" stroke-width="1">
+										<polygon
+											points="150,34 226.2,78 226.2,166 150,210 73.8,166 73.8,78"
+										/>
+										<polygon
+											points="150,56 207.2,89 207.2,155 150,188 92.8,155 92.8,89"
+											opacity="0.7"
+										/>
+										<polygon
+											points="150,78 188.1,100 188.1,144 150,166 111.9,144 111.9,100"
+											opacity="0.5"
+										/>
+										<polygon
+											points="150,100 169.1,111 169.1,133 150,144 130.9,133 130.9,111"
+											opacity="0.35"
+										/>
+										<path
+											d="M150 122 L150 34 M150 122 L226.2 78 M150 122 L226.2 166 M150 122 L150 210 M150 122 L73.8 166 M150 122 L73.8 78"
+											opacity="0.45"
+										/>
+									</g>
+									<polygon
+										points="150,67.4 200.3,93.0 201.8,151.9 150,178.3 102.0,149.7 102.0,94.3"
+										fill="none"
+										stroke="var(--sc-text)"
+										stroke-width="1.2"
+										stroke-dasharray="3 3"
+										opacity="0.55"
+									/>
+									<polygon
+										points="150,62.2 202.6,91.6 192.7,146.6 150,173.9 102.0,149.7 95.1,90.3"
+										fill="var(--sc-amber)"
+										fill-opacity="0.16"
+										stroke="var(--sc-amber)"
+										stroke-width="1.7"
+									/>
+									<g fill="var(--sc-amber)">
+										<circle cx="150" cy="62.2" r="2.6" />
+										<circle cx="202.6" cy="91.6" r="2.6" />
+										<circle cx="192.7" cy="146.6" r="2.6" />
+										<circle cx="150" cy="173.9" r="2.6" />
+										<circle cx="102" cy="149.7" r="2.6" />
+										<circle cx="95.1" cy="90.3" r="2.6" />
+									</g>
+									<g
+										font-family="JetBrains Mono, monospace"
+										font-size="8"
+										fill="var(--sc-muted)"
+										letter-spacing="0.08em"
+									>
+										<text x="150" y="23" text-anchor="middle">FINISHING</text>
+										<text x="235" y="74" text-anchor="start">SHOOTING</text>
+										<text x="235" y="170" text-anchor="start">PLAYMAKING</text>
+										<text x="150" y="226" text-anchor="middle">REBOUNDING</text>
+										<text x="65" y="170" text-anchor="end">DEFENSE</text>
+										<text x="65" y="74" text-anchor="end">ATHLETICISM</text>
+									</g>
+								</svg>
+								<div>
+									<div class="d2-rows">
+										<div class="d2-prow">
+											<span class="k">Finishing</span>
+											<span class="d2-track"
+												><i style="width: 68%"></i><em style="left: 62%"></em
+											></span>
+											<span class="p-delta">+6</span>
+										</div>
+										<div class="d2-prow">
+											<span class="k">Shooting</span>
+											<span class="d2-track"
+												><i style="width: 69%"></i><em style="left: 66%"></em
+											></span>
+											<span class="p-delta">+3</span>
+										</div>
+										<div class="d2-prow">
+											<span class="k">Playmaking</span>
+											<span class="d2-track"
+												><i style="width: 56%"></i><em style="left: 68%"></em
+											></span>
+											<span class="p-delta is-neg">−12</span>
+										</div>
+										<div class="d2-prow">
+											<span class="k">Rebounding</span>
+											<span class="d2-track"
+												><i style="width: 59%"></i><em style="left: 64%"></em
+											></span>
+											<span class="p-delta is-neg">−5</span>
+										</div>
+										<div class="d2-prow">
+											<span class="k">Defense</span>
+											<span class="d2-track"
+												><i style="width: 63%"></i><em style="left: 63%"></em
+											></span>
+											<span class="p-delta is-flat">0</span>
+										</div>
+										<div class="d2-prow">
+											<span class="k">Athleticism</span>
+											<span class="d2-track"
+												><i style="width: 72%"></i><em style="left: 63%"></em
+											></span>
+											<span class="p-delta">+9</span>
+										</div>
+									</div>
+									<div class="d2-legend">
+										<span
+											><i style="background: var(--sc-amber)"></i>Player</span
+										>
+										<span
+											><i
+												style="
+													background: var(--sc-text);
+													width: 2px;
+													height: 10px;
+													vertical-align: -2px;
+												"
+											></i
+											>Average forward</span
+										>
+									</div>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<!-- Projection -->
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title" style="font-size: 17px">
+									Projection
+								</h2>
+								<span class="p-panel-sub">Overall rating by age</span>
+							</div>
+							<div class="d2-proj">
+								<div class="d2-proj-text">
+									<p>
+										<b>One last step.</b> Projects to +1 overall at 28, then a
+										plateau through 29 before a slow decline.
+									</p>
+									<p>
+										Peak trade window: end of 2027-28. Extension talks should
+										happen this summer.
+									</p>
+								</div>
+								<svg viewBox="0 0 420 128" aria-hidden="true">
+									<g stroke="var(--sc-line-soft)" stroke-width="1">
+										<line
+											x1="20"
+											y1="40"
+											x2="390"
+											y2="40"
+											stroke-dasharray="2 4"
+										/>
+										<line
+											x1="20"
+											y1="72"
+											x2="390"
+											y2="72"
+											stroke-dasharray="2 4"
+										/>
+										<line x1="20" y1="104" x2="390" y2="104" />
+									</g>
+									<g
+										font-family="JetBrains Mono, monospace"
+										font-size="7.5"
+										fill="var(--sc-dim)"
+										letter-spacing="0.06em"
+									>
+										<text x="4" y="43">75</text>
+										<text x="4" y="75">65</text>
+										<text x="4" y="107">55</text>
+										<text x="20" y="120">22</text>
+										<text x="140" y="120">24</text>
+										<text x="220" y="120" fill="var(--sc-amber)">27 NOW</text>
+										<text x="266" y="120">28</text>
+										<text x="380" y="120">31</text>
+									</g>
+									<line
+										x1="220"
+										y1="26"
+										x2="220"
+										y2="104"
+										stroke="var(--sc-amber-line)"
+										stroke-width="1"
+										stroke-dasharray="3 3"
+									/>
+									<path
+										d="M20 88 L60 76 L100 64 L140 52 L180 44 L220 40"
+										fill="none"
+										stroke="var(--sc-amber)"
+										stroke-width="2.2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+									<path
+										d="M220 40 L260 36 L300 36 L340 40 L380 48"
+										fill="none"
+										stroke="var(--sc-amber)"
+										stroke-width="2.2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-dasharray="5 5"
+										opacity="0.85"
+									/>
+									<g fill="var(--sc-amber)">
+										<circle cx="20" cy="88" r="2.4" />
+										<circle cx="60" cy="76" r="2.4" />
+										<circle cx="100" cy="64" r="2.4" />
+										<circle cx="140" cy="52" r="2.4" />
+										<circle cx="180" cy="44" r="2.4" />
+									</g>
+									<circle
+										cx="220"
+										cy="40"
+										r="6"
+										fill="var(--sc-amber)"
+										opacity="0.25"
+									/>
+									<circle
+										cx="220"
+										cy="40"
+										r="3.2"
+										fill="var(--sc-amber)"
+										stroke="var(--sc-bg)"
+										stroke-width="1"
+									/>
+									<circle
+										cx="260"
+										cy="36"
+										r="2.2"
+										fill="var(--sc-amber)"
+										opacity="0.55"
+									/>
+									<circle
+										cx="300"
+										cy="36"
+										r="2.2"
+										fill="var(--sc-amber)"
+										opacity="0.55"
+									/>
+									<circle
+										cx="340"
+										cy="40"
+										r="2.2"
+										fill="var(--sc-amber)"
+										opacity="0.55"
+									/>
+									<circle
+										cx="380"
+										cy="48"
+										r="2.2"
+										fill="var(--sc-amber)"
+										opacity="0.55"
+									/>
+								</svg>
+							</div>
+						</div>
+					</section>
+				</div>
+
+				<aside class="d2-rail">
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title" style="font-size: 17px">
+									Player file
+								</h2>
+								<span class="p-panel-sub">Bio</span>
+							</div>
+							<div class="d2-file-top">
+								<div class="p-mono">MB</div>
+								<div>
+									<div class="d2-file-name">Mike Blackshear</div>
+									<div class="d2-file-sub">#15 · Forward · 27 yrs</div>
+								</div>
+							</div>
+							<div class="d2-file-dl">
+								<div class="p-dl">
+									<span>Height / weight</span><b>6'8" · 241 lbs</b>
+								</div>
+								<div class="p-dl">
+									<span>Born</span><b>1999 · New York, USA</b>
+								</div>
+								<div class="p-dl">
+									<span>Draft</span><b>2018 · R1 #11 (DEN)</b>
+								</div>
+								<div class="p-dl"><span>College</span><b>None</b></div>
+								<div class="p-dl">
+									<span>Family</span><b>Brother: Junior Blackshear</b>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<section class="sc-panel">
+						<div class="sc-panel-in p-pad">
+							<div class="p-between" style="margin-bottom: 6px">
+								<div class="p-kicker">Contract &amp; market</div>
+								<span class="sc-chip">Expiring 2027</span>
+							</div>
+							<div
+								class="p-between"
+								style="align-items: baseline; margin-bottom: 3px"
+							>
+								<span
+									style="
+										font-family: var(--sc-font-display);
+										font-weight: 800;
+										font-size: 30px;
+										color: var(--sc-amber);
+										line-height: 0.95;
+									"
+									>$43.6M<span
+										style="
+											font-family: var(--sc-font-mono);
+											font-size: 9px;
+											color: var(--sc-muted);
+											letter-spacing: 0.08em;
+											margin-left: 4px;
+										"
+										>/ YR</span
+									></span
+								>
+								<span class="p-meta">thru 2027</span>
+							</div>
+							<div class="p-dl">
+								<span>Remaining value</span><b class="amber">$87.2M</b>
+							</div>
+							<div class="p-dl">
+								<span>Estimated market</span><b>$40–45M / yr</b>
+							</div>
+							<div class="p-dl">
+								<span>Extension eligible</span><b>after the season</b>
+							</div>
+							<a
+								class="sc-btn sc-btn--ghost"
+								style="display: flex; justify-content: center; margin-top: 8px"
+								href="#"
+								>Negotiate extension</a
+							>
+						</div>
+					</section>
+
+					<section class="sc-panel">
+						<div class="sc-panel-in p-pad">
+							<div class="p-between" style="margin-bottom: 4px">
+								<div class="p-kicker">Scouting notes</div>
+								<a class="sc-link" href="#">Add →</a>
+							</div>
+							<div class="p-note">
+								<span class="when">Dec 28 · Front office</span>Extension
+								eligible this summer — open at 4 yrs / $38M per year, walk away
+								above $44M.
+							</div>
+							<div class="p-note">
+								<span class="when">Dec 21 · Rotation</span>Closing-lineup lock.
+								Best rebounder on the roster; runs the offense better than his
+								53 IQ suggests.
+							</div>
+						</div>
+					</section>
+				</aside>
+			</div>
+		</main>
+	</body>
+</html>

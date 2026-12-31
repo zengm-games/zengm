@@ -1,0 +1,12 @@
+{
+	"name": "zengm2d-pixi",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Rendu PixiJS v8 du moteur zengm2d (conforme image de reference)",
+	"scripts": {
+		"build": "node tools/build-pixi.mjs",
+		"test": "node --test tests/",
+		"verify": "node tools/verify-pixi.mjs"
+	}
+}

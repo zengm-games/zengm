@@ -183,6 +183,7 @@ const gameAttributeKeys = [
 	"ghostRunnerPlayoffs",
 	"easterEggPlayers",
 	"fakeAgeProb",
+	"zengm2d",
 ] as const satisfies readonly (keyof GameAttributesLeague)[];
 
 type GameAttributeKey = (typeof gameAttributeKeys)[number];

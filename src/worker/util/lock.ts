@@ -6,12 +6,14 @@ import * as sim from "./sim.ts";
 
 type Locks = {
 	drafting: boolean;
+	gameSim: boolean;
 	newPhase: boolean;
 };
 
 // These are transient variables that always reset to "false" on reload. See local.js for more.
 const locks: Locks = {
 	drafting: false,
+	gameSim: false,
 	newPhase: false,
 };
 
@@ -126,7 +128,25 @@ const set = async (name: keyof Locks, value: boolean) => {
 		}
 	}
 
+	if (name === "gameSim") {
+		if (value) {
+			local.undoLog.invalidate("advanceDay");
+		}
+
+		await toUI("updateLocal", [{ gameSimInProgress: value }]);
+	}
+
 	await updateWorkerBusy();
+};
+
+// Used by the authoritative live-game session (direct V2) to reserve the sim lock without going through sim.run.
+const canStartGames = () => {
+	if (locks.newPhase || locks.gameSim || sim.isActive()) {
+		return false;
+	}
+
+	void set("gameSim", true);
+	return true;
 };
 
 /**
@@ -146,6 +166,7 @@ const unreadMessage = async () => {
 export default {
 	reset,
 	get,
+	canStartGames,
 	newPhaseDone,
 	runView,
 	set,

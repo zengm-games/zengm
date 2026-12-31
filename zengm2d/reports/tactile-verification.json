@@ -1,0 +1,11 @@
+{
+	"schema": "zengm2d.tactile-verification.v1",
+	"generatedAt": "2026-09-25T21:01:43.362Z",
+	"device": "iPad Pro 11 (emulation, hasTouch)",
+	"tests": {
+		"dragPionTactile": true,
+		"dessinTactile": true,
+		"errors": 0
+	},
+	"conclusion": "conforme"
+}

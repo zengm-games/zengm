@@ -1,0 +1,58 @@
+/*
+ * Source Tailwind v4 pour la migration Bootstrap → Tailwind.
+ *
+ * Règles de coexistence (voir MIGRATION-TAILWIND.md à la racine du repo) :
+ *  - prefix `tw:` obligatoire dans les className (ex: "tw:flex tw:p-4") :
+ *    Bootstrap 5 et Tailwind partagent des noms de classes (p-2, mb-3,
+ *    text-center…), le préfixe évite toute collision ;
+ *  - `source(none)` + @source explicites : seuls src/ui et src/common sont
+ *    scannés (le worker ne contient pas de className) ;
+ *  - le preflight est retiré et les utilities dé-layerées par le build
+ *    (tools/build/buildCss.ts) : Bootstrap reste la base non-layerée, les
+ *    utilities tw: gagnent par ordre de source (chargées après le thème).
+ */
+
+/* DA « Salle de contrôle » : tokens, fontes et thème global de l'app sont
+ * déclarés avant Tailwind pour que les utilitaires tw: gardent la priorité. */
+@import "./salle-controle-tokens.css";
+@import "./salle-controle-fonts.css";
+@import "./salle-controle-components.css";
+@import "./salle-controle-app.css";
+
+@import "tailwindcss" prefix(tw) source(none);
+
+@source "../../src/ui";
+@source "../../src/common";
+
+/* Le thème sombre de l'app est choisi via localStorage (voir index.html),
+ * pas via prefers-color-scheme : variante par classe .dark sur <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* DA « Salle de contrôle » — tokens exposés en utilitaires tw:.
+ * Les valeurs pointent vers les variables --sc-* de salle-controle-tokens.css,
+ * qui basculent entre « Day game » (clair) et « Salle de contrôle » (sombre,
+ * classe .dark sur <html>) sans changer les classes. */
+@theme static {
+	--color-sc-bg: var(--sc-bg);
+	--color-sc-bg-deep: var(--sc-bg-deep);
+	--color-sc-panel-hi: var(--sc-panel-hi);
+	--color-sc-panel-lo: var(--sc-panel-lo);
+	--color-sc-line: var(--sc-line);
+	--color-sc-line-soft: var(--sc-line-soft);
+	--color-sc-line-strong: var(--sc-line-strong);
+	--color-sc-text: var(--sc-text);
+	--color-sc-muted: var(--sc-muted);
+	--color-sc-dim: var(--sc-dim);
+	--color-sc-amber: var(--sc-amber);
+	--color-sc-amber-fill: var(--sc-amber-fill);
+	--color-sc-on-accent: var(--sc-on-accent);
+	--color-sc-orange: var(--sc-orange);
+	--color-sc-green: var(--sc-green);
+	--color-sc-red: var(--sc-red);
+	--color-sc-blue: var(--sc-blue);
+	--color-sc-wood: var(--sc-wood);
+
+	--font-sc-display: var(--sc-font-display);
+	--font-sc-body: var(--sc-font-body);
+	--font-sc-mono: var(--sc-font-mono);
+}

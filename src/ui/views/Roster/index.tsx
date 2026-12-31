@@ -188,7 +188,7 @@ const Roster = ({
 							<table className="mb-3">
 								{ptModifiers.map((info) => {
 									return (
-										<tr key={info.ptModifier} style={info.style}>
+										<tr key={info.ptModifier} className={info.className}>
 											<td className="px-1">{info.text}</td>
 											<td className="px-1">{info.title}</td>
 										</tr>

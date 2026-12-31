@@ -8,6 +8,13 @@ import type {
 } from "./types.ts";
 import type { RatingKey } from "./types.basketball.ts";
 
+// Stored player overall (and potential) are shifted +20 from the legacy formula scale and capped
+// at 99, so the best players rate near 99 like in NBA 2K. See worker/core/player/ovr.basketball.ts.
+// Models calibrated on the legacy scale (team ovr, potEstimator, contract length, GM rules, ...)
+// subtract OVR_RESCALE_OFFSET before applying their coefficients.
+export const OVR_RESCALE_OFFSET = 20;
+export const MAX_OVR = 99;
+
 export const COMPOSITE_WEIGHTS: CompositeWeights<RatingKey> = {
 	pace: {
 		ratings: ["spd", "jmp", "dnk", "tp", "drb", "pss"],

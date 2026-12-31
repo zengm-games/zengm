@@ -34,6 +34,10 @@ export type LiveGameEntry = {
 
 	// Only if this entry added outs
 	outs?: number;
+
+	// Tick moteur du dernier evenement consomme : pilote l'horloge de la
+	// visionneuse 2D (present sur les plays produits par le moteur zengm2d).
+	tick?: number;
 };
 
 // A sport-specific way to skip ahead in the game

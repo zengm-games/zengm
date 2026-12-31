@@ -3,71 +3,55 @@ import { toWorker } from "../../util/toWorker.ts";
 import type { NonEmptyArray, View } from "../../../common/types.ts";
 import { showNotification } from "../../util/showNotification.ts";
 import { last } from "../../../common/utils.ts";
-import type { CSSProperties } from "react";
 
 type Player = View<"roster">["players"][number];
 
 export const ptModifiers: NonEmptyArray<{
 	ptModifier: number;
-	style: CSSProperties;
+	className: string;
 	text: string;
 	title: string;
 }> = [
 	{
 		ptModifier: 0,
-		style: {
-			backgroundColor: "#dc3545",
-			color: "#fff",
-		},
+		className: "pt-modifier-0",
 		text: "0",
 		title: "No playing time",
 	},
 	{
 		ptModifier: 0.75,
-		style: {
-			backgroundColor: "#ffc107",
-			color: "#000",
-		},
+		className: "pt-modifier-1",
 		text: "-",
 		title: "Less playing time",
 	},
 	{
 		ptModifier: 1,
-		style: {
-			backgroundColor: "rgb(204, 204, 204)",
-			color: "#000",
-		},
+		className: "pt-modifier-2",
 		text: " ",
 		title: "Normal playing time",
 	},
 	{
 		ptModifier: 1.25,
-		style: {
-			backgroundColor: "#17a2b8",
-			color: "#fff",
-		},
+		className: "pt-modifier-3",
 		text: "+",
 		title: "More playing time",
 	},
 	{
 		ptModifier: 1.5,
-		style: {
-			backgroundColor: "#007bff",
-			color: "#fff",
-		},
+		className: "pt-modifier-4",
 		text: "++",
 		title: "Even more playing time",
 	},
 ];
 
 const PlayingTime = ({ p, userTid }: { p: Player; userTid: number }) => {
-	const { ptModifier, style } =
+	const { ptModifier, className } =
 		ptModifiers.find(({ ptModifier }) => ptModifier >= p.ptModifier) ??
 		last(ptModifiers);
 
 	return (
 		<select
-			className="form-select pt-modifier-select"
+			className={`form-select pt-modifier-select ${className}`}
 			value={ptModifier}
 			onChange={async (event) => {
 				const ptModifier = event.currentTarget.value;
@@ -92,7 +76,6 @@ const PlayingTime = ({ p, userTid }: { p: Player; userTid: number }) => {
 					throw error;
 				}
 			}}
-			style={style}
 			aria-label="Playing time modifier"
 		>
 			{ptModifiers.map(({ text, ptModifier, title }) => {

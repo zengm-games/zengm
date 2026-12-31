@@ -126,23 +126,8 @@ const updateTeams = async ({
 		updateEvents.has("newPhase") ||
 		tid !== prevInputs?.tid
 	) {
-		const stats = bySport({
-			baseball: ["pts", "oppPts", "ops", "era"] as const,
-			basketball: ["pts", "oppPts", "trb", "ast"] as const,
-			football: [
-				"ptsPerGame",
-				"oppPtsPerGame",
-				"pssYdsPerGame",
-				"rusYdsPerGame",
-			] as const,
-			hockey: ["g", "oppG"] as const,
-		});
-		const statNames = bySport({
-			baseball: ["Runs", "Allowed", "OPS", "ERA"],
-			basketball: ["Points", "Allowed", "Rebounds", "Assists"],
-			football: ["Points", "Allowed", "PssYds", "RusYds"],
-			hockey: ["Goals", "Allowed"],
-		});
+		const stats = ["pts", "oppPts", "trb", "ast"] as const;
+		const statNames = ["Points", "Allowed", "Rebounds", "Assists"];
 		const teams = await team.getFormattedAll({
 			attrs: ["tid"],
 			seasonAttrs: [...ORDER_TEAMS_SEASON_ATTRS, "att", "revenue", "profit"],
@@ -202,10 +187,7 @@ const updateTeams = async ({
 					if (entry) {
 						entry.rank = j + 1;
 
-						if (
-							stat.startsWith("opp") ||
-							(__SPORT === "baseball" && stat === "era")
-						) {
+						if (stat.startsWith("opp")) {
 							entry.rank = teams.length + 1 - entry.rank;
 						}
 					}

@@ -1,0 +1,611 @@
+{
+  "schema": "zengm2d.rl-metrics.v1",
+  "algorithm": "REINFORCE avec baseline equipe (socle MAPPO, parametres partages)",
+  "episodes": 60,
+  "learningRate": 0.015,
+  "initFrom": "ml/models/policy-v2/weights/weights.json",
+  "history": [
+    {
+      "episode": 1,
+      "decisions": 350,
+      "score": [
+        101,
+        117
+      ],
+      "loss": -0.035,
+      "advantageMoyen": -0.168
+    },
+    {
+      "episode": 2,
+      "decisions": 350,
+      "score": [
+        102,
+        115
+      ],
+      "loss": -0.0722,
+      "advantageMoyen": -0.336
+    },
+    {
+      "episode": 3,
+      "decisions": 350,
+      "score": [
+        115,
+        106
+      ],
+      "loss": 0.0027,
+      "advantageMoyen": -0.0229
+    },
+    {
+      "episode": 4,
+      "decisions": 350,
+      "score": [
+        132,
+        91
+      ],
+      "loss": -0.0884,
+      "advantageMoyen": -0.4474
+    },
+    {
+      "episode": 5,
+      "decisions": 350,
+      "score": [
+        126,
+        128
+      ],
+      "loss": 0.0082,
+      "advantageMoyen": 0.1097
+    },
+    {
+      "episode": 6,
+      "decisions": 350,
+      "score": [
+        131,
+        133
+      ],
+      "loss": 0.0276,
+      "advantageMoyen": 0.18
+    },
+    {
+      "episode": 7,
+      "decisions": 350,
+      "score": [
+        106,
+        121
+      ],
+      "loss": -0.0426,
+      "advantageMoyen": -0.2931
+    },
+    {
+      "episode": 8,
+      "decisions": 350,
+      "score": [
+        122,
+        131
+      ],
+      "loss": 0.1116,
+      "advantageMoyen": 1.6846
+    },
+    {
+      "episode": 9,
+      "decisions": 350,
+      "score": [
+        124,
+        108
+      ],
+      "loss": 0.0043,
+      "advantageMoyen": 0.1577
+    },
+    {
+      "episode": 10,
+      "decisions": 350,
+      "score": [
+        127,
+        121
+      ],
+      "loss": 0.0349,
+      "advantageMoyen": -0.176
+    },
+    {
+      "episode": 11,
+      "decisions": 350,
+      "score": [
+        116,
+        83
+      ],
+      "loss": 0.0086,
+      "advantageMoyen": -0.3314
+    },
+    {
+      "episode": 12,
+      "decisions": 350,
+      "score": [
+        115,
+        85
+      ],
+      "loss": 0.0501,
+      "advantageMoyen": 1.4331
+    },
+    {
+      "episode": 13,
+      "decisions": 350,
+      "score": [
+        103,
+        119
+      ],
+      "loss": -0.2638,
+      "advantageMoyen": 0.2514
+    },
+    {
+      "episode": 14,
+      "decisions": 350,
+      "score": [
+        110,
+        106
+      ],
+      "loss": -0.0713,
+      "advantageMoyen": 0.2143
+    },
+    {
+      "episode": 15,
+      "decisions": 350,
+      "score": [
+        92,
+        121
+      ],
+      "loss": 0.2253,
+      "advantageMoyen": 0.4114
+    },
+    {
+      "episode": 16,
+      "decisions": 350,
+      "score": [
+        111,
+        101
+      ],
+      "loss": 0.013,
+      "advantageMoyen": 0.108
+    },
+    {
+      "episode": 17,
+      "decisions": 350,
+      "score": [
+        115,
+        109
+      ],
+      "loss": -0.0118,
+      "advantageMoyen": -0.2057
+    },
+    {
+      "episode": 18,
+      "decisions": 350,
+      "score": [
+        93,
+        106
+      ],
+      "loss": 0.0357,
+      "advantageMoyen": 0.0183
+    },
+    {
+      "episode": 19,
+      "decisions": 350,
+      "score": [
+        104,
+        103
+      ],
+      "loss": -0.0955,
+      "advantageMoyen": 0.0686
+    },
+    {
+      "episode": 20,
+      "decisions": 350,
+      "score": [
+        99,
+        100
+      ],
+      "loss": 0.0003,
+      "advantageMoyen": 0.3886
+    },
+    {
+      "episode": 21,
+      "decisions": 350,
+      "score": [
+        114,
+        107
+      ],
+      "loss": 0.2173,
+      "advantageMoyen": -0.0594
+    },
+    {
+      "episode": 22,
+      "decisions": 350,
+      "score": [
+        108,
+        112
+      ],
+      "loss": 0.1593,
+      "advantageMoyen": -0.0063
+    },
+    {
+      "episode": 23,
+      "decisions": 350,
+      "score": [
+        132,
+        107
+      ],
+      "loss": 0.1816,
+      "advantageMoyen": -0.1337
+    },
+    {
+      "episode": 24,
+      "decisions": 350,
+      "score": [
+        118,
+        119
+      ],
+      "loss": -0.2852,
+      "advantageMoyen": 0.3394
+    },
+    {
+      "episode": 25,
+      "decisions": 350,
+      "score": [
+        107,
+        142
+      ],
+      "loss": 0.1166,
+      "advantageMoyen": -0.0434
+    },
+    {
+      "episode": 26,
+      "decisions": 350,
+      "score": [
+        103,
+        106
+      ],
+      "loss": 0.0025,
+      "advantageMoyen": -0.0206
+    },
+    {
+      "episode": 27,
+      "decisions": 350,
+      "score": [
+        121,
+        98
+      ],
+      "loss": -0.1126,
+      "advantageMoyen": 0.4571
+    },
+    {
+      "episode": 28,
+      "decisions": 350,
+      "score": [
+        117,
+        90
+      ],
+      "loss": -0.2279,
+      "advantageMoyen": -0.4994
+    },
+    {
+      "episode": 29,
+      "decisions": 350,
+      "score": [
+        102,
+        81
+      ],
+      "loss": 0.0021,
+      "advantageMoyen": 0.0206
+    },
+    {
+      "episode": 30,
+      "decisions": 350,
+      "score": [
+        92,
+        119
+      ],
+      "loss": 0.5299,
+      "advantageMoyen": -1.1589
+    },
+    {
+      "episode": 31,
+      "decisions": 350,
+      "score": [
+        112,
+        101
+      ],
+      "loss": -0.0008,
+      "advantageMoyen": -0.104
+    },
+    {
+      "episode": 32,
+      "decisions": 350,
+      "score": [
+        100,
+        116
+      ],
+      "loss": 0.0554,
+      "advantageMoyen": 0.0411
+    },
+    {
+      "episode": 33,
+      "decisions": 350,
+      "score": [
+        100,
+        83
+      ],
+      "loss": 0.3288,
+      "advantageMoyen": 0.4023
+    },
+    {
+      "episode": 34,
+      "decisions": 350,
+      "score": [
+        96,
+        116
+      ],
+      "loss": -0.1081,
+      "advantageMoyen": -0.1966
+    },
+    {
+      "episode": 35,
+      "decisions": 350,
+      "score": [
+        81,
+        84
+      ],
+      "loss": 0.4425,
+      "advantageMoyen": 0.0
+    },
+    {
+      "episode": 36,
+      "decisions": 350,
+      "score": [
+        109,
+        81
+      ],
+      "loss": -0.3103,
+      "advantageMoyen": -0.5154
+    },
+    {
+      "episode": 37,
+      "decisions": 350,
+      "score": [
+        101,
+        103
+      ],
+      "loss": 0.0139,
+      "advantageMoyen": -0.0937
+    },
+    {
+      "episode": 38,
+      "decisions": 350,
+      "score": [
+        106,
+        101
+      ],
+      "loss": -0.098,
+      "advantageMoyen": 0.6857
+    },
+    {
+      "episode": 39,
+      "decisions": 350,
+      "score": [
+        104,
+        82
+      ],
+      "loss": 0.0217,
+      "advantageMoyen": -0.0457
+    },
+    {
+      "episode": 40,
+      "decisions": 350,
+      "score": [
+        113,
+        74
+      ],
+      "loss": 0.0945,
+      "advantageMoyen": -0.2057
+    },
+    {
+      "episode": 41,
+      "decisions": 350,
+      "score": [
+        111,
+        91
+      ],
+      "loss": -0.0217,
+      "advantageMoyen": -0.0846
+    },
+    {
+      "episode": 42,
+      "decisions": 350,
+      "score": [
+        116,
+        90
+      ],
+      "loss": -0.1204,
+      "advantageMoyen": -0.0411
+    },
+    {
+      "episode": 43,
+      "decisions": 350,
+      "score": [
+        111,
+        93
+      ],
+      "loss": -0.1251,
+      "advantageMoyen": -0.032
+    },
+    {
+      "episode": 44,
+      "decisions": 350,
+      "score": [
+        97,
+        78
+      ],
+      "loss": -0.1304,
+      "advantageMoyen": 0.0343
+    },
+    {
+      "episode": 45,
+      "decisions": 350,
+      "score": [
+        89,
+        82
+      ],
+      "loss": 0.0202,
+      "advantageMoyen": -0.0714
+    },
+    {
+      "episode": 46,
+      "decisions": 350,
+      "score": [
+        113,
+        98
+      ],
+      "loss": -0.0844,
+      "advantageMoyen": -0.0251
+    },
+    {
+      "episode": 47,
+      "decisions": 350,
+      "score": [
+        98,
+        109
+      ],
+      "loss": -0.1639,
+      "advantageMoyen": 0.6171
+    },
+    {
+      "episode": 48,
+      "decisions": 350,
+      "score": [
+        100,
+        121
+      ],
+      "loss": -0.0182,
+      "advantageMoyen": -0.0594
+    },
+    {
+      "episode": 49,
+      "decisions": 350,
+      "score": [
+        118,
+        110
+      ],
+      "loss": -0.3963,
+      "advantageMoyen": -0.1
+    },
+    {
+      "episode": 50,
+      "decisions": 350,
+      "score": [
+        124,
+        84
+      ],
+      "loss": 0.0032,
+      "advantageMoyen": 0.0194
+    },
+    {
+      "episode": 51,
+      "decisions": 350,
+      "score": [
+        99,
+        108
+      ],
+      "loss": 0.1332,
+      "advantageMoyen": -0.2137
+    },
+    {
+      "episode": 52,
+      "decisions": 350,
+      "score": [
+        113,
+        98
+      ],
+      "loss": -0.0885,
+      "advantageMoyen": 0.9726
+    },
+    {
+      "episode": 53,
+      "decisions": 350,
+      "score": [
+        91,
+        110
+      ],
+      "loss": -0.4067,
+      "advantageMoyen": -0.108
+    },
+    {
+      "episode": 54,
+      "decisions": 350,
+      "score": [
+        89,
+        96
+      ],
+      "loss": 0.0015,
+      "advantageMoyen": 0.0429
+    },
+    {
+      "episode": 55,
+      "decisions": 350,
+      "score": [
+        111,
+        114
+      ],
+      "loss": -0.0403,
+      "advantageMoyen": -0.0817
+    },
+    {
+      "episode": 56,
+      "decisions": 350,
+      "score": [
+        90,
+        87
+      ],
+      "loss": -0.0063,
+      "advantageMoyen": -0.088
+    },
+    {
+      "episode": 57,
+      "decisions": 350,
+      "score": [
+        119,
+        126
+      ],
+      "loss": 0.0161,
+      "advantageMoyen": -0.0034
+    },
+    {
+      "episode": 58,
+      "decisions": 350,
+      "score": [
+        86,
+        93
+      ],
+      "loss": 0.1183,
+      "advantageMoyen": -0.3314
+    },
+    {
+      "episode": 59,
+      "decisions": 350,
+      "score": [
+        78,
+        91
+      ],
+      "loss": -0.181,
+      "advantageMoyen": -0.24
+    },
+    {
+      "episode": 60,
+      "decisions": 350,
+      "score": [
+        100,
+        113
+      ],
+      "loss": 0.1089,
+      "advantageMoyen": -0.38
+    }
+  ],
+  "createdAt": "2026-09-21T00:40:25.730472+00:00",
+  "note": "Recompense = marge de points de l'equipe decidante /10 ; warm-start depuis l'imitation."
+}

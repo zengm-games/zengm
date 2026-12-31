@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>GM Basket — Topbar · 3 propositions</title>
+		<link rel="stylesheet" href="../salle-controle/fonts.css" />
+		<link rel="stylesheet" href="../salle-controle/tokens.css" />
+		<style>
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				background: var(--sc-bg);
+				color: var(--sc-text);
+				font-family: var(--sc-font-body);
+				font-size: 14px;
+				line-height: 1.55;
+				padding: 36px clamp(16px, 4vw, 56px) 72px;
+			}
+			.wrap {
+				max-width: 1240px;
+				margin: 0 auto;
+			}
+			header.top {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: 16px;
+				flex-wrap: wrap;
+				border-bottom: 1px solid var(--sc-line);
+				padding-bottom: 16px;
+				margin-bottom: 32px;
+			}
+			h1 {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: clamp(28px, 4vw, 44px);
+				line-height: 1;
+				letter-spacing: 0.03em;
+				text-transform: uppercase;
+			}
+			h1 span {
+				color: var(--sc-amber);
+			}
+			header.top p {
+				color: var(--sc-muted);
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			header.top a {
+				color: var(--sc-amber);
+				text-decoration: none;
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			section.ux {
+				margin-bottom: 46px;
+			}
+			.ux-head {
+				display: flex;
+				align-items: baseline;
+				gap: 10px 16px;
+				flex-wrap: wrap;
+				margin-bottom: 8px;
+			}
+			.ux-head h2 {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 26px;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				line-height: 1;
+			}
+			.ux-head h2 span {
+				font-family: var(--sc-font-mono);
+				font-size: 11px;
+				color: var(--sc-amber);
+				margin-right: 8px;
+				letter-spacing: 0.06em;
+			}
+			.ux-tag {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--sc-amber);
+				border: 1px solid var(--sc-amber-line);
+				background: var(--sc-amber-soft);
+				padding: 3px 7px;
+				border-radius: 2px;
+			}
+			.ux-desc {
+				color: var(--sc-muted);
+				font-size: 13px;
+				max-width: 90ch;
+				margin-bottom: 12px;
+			}
+			.ux-desc b {
+				color: var(--sc-text);
+				font-weight: 600;
+			}
+			.ux-cols {
+				display: grid;
+				grid-template-columns: 1fr 1fr 1fr;
+				gap: 12px;
+				margin-bottom: 12px;
+			}
+			.ux-col {
+				border: 1px solid var(--sc-line);
+				background: var(--sc-panel-lo);
+				padding: 10px 12px;
+				border-radius: 2px;
+			}
+			.ux-col h3 {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: var(--sc-amber);
+				margin-bottom: 4px;
+			}
+			.ux-col p {
+				font-size: 12px;
+				line-height: 1.5;
+				color: var(--sc-muted);
+			}
+			.shot {
+				display: block;
+				border: 1px solid var(--sc-line);
+				border-radius: 2px;
+				overflow: hidden;
+				background: var(--sc-bg-deep);
+				margin-bottom: 6px;
+			}
+			.shot img {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
+			.links {
+				display: flex;
+				gap: 16px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			.links a {
+				color: var(--sc-amber);
+				text-decoration: none;
+			}
+			.links a:hover {
+				text-decoration: underline;
+			}
+			footer {
+				margin-top: 40px;
+				border-top: 1px solid var(--sc-line);
+				padding-top: 14px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+				display: flex;
+				justify-content: space-between;
+				gap: 16px;
+				flex-wrap: wrap;
+			}
+			footer a {
+				color: var(--sc-muted);
+				text-decoration: none;
+			}
+			@media (max-width: 900px) {
+				.ux-cols {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<header class="top">
+				<div>
+					<h1>Topbar — <span>3 propositions</span></h1>
+					<p>
+						DA Salle de contrôle · en contexte sur le dashboard réel · 1440 × 52
+					</p>
+				</div>
+				<a href="../previews/index.html">Galerie DAs →</a>
+			</header>
+
+			<section class="ux">
+				<div class="ux-head">
+					<h2><span>T1</span>Contrôle allégé</h2>
+					<span class="ux-tag">Recommandé · évolution progressive</span>
+				</div>
+				<p class="ux-desc">
+					<strong>Principe :</strong> on garde les repères actuels mais on les
+					hiérarchise. À gauche : menu, marque,
+					<strong>contexte club + saison</strong>, PLAY, puis les 4 entrées
+					principales (League, Team, Players, Stats). À droite : recherche ⌘K,
+					menu « ? » (Tools &amp; Help regroupés), Sign in. Les outils et l'aide
+					quittent la rangée principale.
+				</p>
+				<div class="ux-cols">
+					<div class="ux-col">
+						<h3>Forces</h3>
+						<p>
+							Continuité maximale, zéro réapprentissage. Contexte équipe + phase
+							immédiatement lisible, nav complète, respiration entre les
+							groupes.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Limites</h3>
+						<p>
+							Tools et Help demandent un clic de plus (regroupés dans « ? »). La
+							nav reste présente, donc un peu moins épuré que T2.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Implémentation</h3>
+						<p>
+							Faible : NavBar + regroupement menuItems, contexte via
+							teamInfoCache/phaseText, bouton recherche qui déclenche la
+							CommandPalette existante (⌘K).
+						</p>
+					</div>
+				</div>
+				<a class="shot" href="t1-controle.html"
+					><img src="t1-controle-strip.png" alt="T1 — Contrôle allégé"
+				/></a>
+				<div class="links">
+					<a href="t1-controle.html">Maquette HTML en contexte →</a>
+					<a href="t1-controle.png">Capture pleine page →</a>
+				</div>
+			</section>
+
+			<section class="ux">
+				<div class="ux-head">
+					<h2><span>T2</span>Barre de commande</h2>
+					<span class="ux-tag">Search-first · console</span>
+				</div>
+				<p class="ux-desc">
+					<strong>Principe :</strong> la topbar devient une console : marque
+					compacte avec le contexte en sous-titre, PLAY, puis un
+					<strong>champ de commande central</strong> (⌘K) « Search players,
+					teams, pages… » qui ouvre la CommandPalette existante (@ joueurs, /
+					pages, ! équipes). La navigation passe par la sidebar et la palette ;
+					à droite : statut de phase, aide, Sign in.
+				</p>
+				<div class="ux-cols">
+					<div class="ux-col">
+						<h3>Forces</h3>
+						<p>
+							Très lisible, met en avant la recherche déjà présente dans l'app,
+							réduit le bruit. Excellent pour les utilisateurs clavier.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Limites</h3>
+						<p>
+							La navigation n'est plus visible dans la topbar : dépendance à la
+							sidebar et à la palette pour les menus.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Implémentation</h3>
+						<p>
+							Moyenne : retirer DropdownLinks de la topbar, créer le déclencheur
+							de palette, déplacer Tools/Help vers la sidebar ou la palette.
+						</p>
+					</div>
+				</div>
+				<a class="shot" href="t2-commande.html"
+					><img src="t2-commande-strip.png" alt="T2 — Barre de commande"
+				/></a>
+				<div class="links">
+					<a href="t2-commande.html">Maquette HTML en contexte →</a>
+					<a href="t2-commande.png">Capture pleine page →</a>
+				</div>
+			</section>
+
+			<section class="ux">
+				<div class="ux-head">
+					<h2><span>T3</span>Bandeau broadcast</h2>
+					<span class="ux-tag">Scores in situ · salle de contrôle</span>
+				</div>
+				<p class="ux-desc">
+					<strong>Principe :</strong> la topbar devient un bandeau de diffusion
+					: marque, PLAY, nav compacte, puis un
+					<strong>ruban de scores</strong> (3 derniers résultats de l'équipe :
+					logo, score, W/L, journée) qui
+					<strong>remplace la barre de scores séparée</strong> sous la navbar. À
+					droite : phase + bilan, aide, Sign in.
+				</p>
+				<div class="ux-cols">
+					<div class="ux-col">
+						<h3>Forces</h3>
+						<p>
+							Identité « salle de contrôle » la plus forte, gain d'une ligne
+							(~52 px) en fusionnant LeagueTopBar, l'info match est immédiate.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Limites</h3>
+						<p>
+							Fusion plus lourde (ticker, scroll, mobile), moins d'espace pour
+							la navigation complète, redondance si la barre de scores est
+							masquée.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Implémentation</h3>
+						<p>
+							Élevée : absorber LeagueTopBar dans NavBar et adapter le
+							responsive.
+						</p>
+					</div>
+				</div>
+				<a class="shot" href="t3-broadcast.html"
+					><img src="t3-broadcast-strip.png" alt="T3 — Bandeau broadcast"
+				/></a>
+				<div class="links">
+					<a href="t3-broadcast.html">Maquette HTML en contexte →</a>
+					<a href="t3-broadcast.png">Capture pleine page →</a>
+				</div>
+			</section>
+
+			<footer>
+				<span
+					>GM Basket · Topbar — 3 propositions · DA B Salle de contrôle</span
+				>
+				<span
+					><a href="../player-ux/index.html">Page joueur — 3 UX</a> ·
+					<a href="../salle-controle/index.html">Design system</a></span
+				>
+			</footer>
+		</div>
+	</body>
+</html>

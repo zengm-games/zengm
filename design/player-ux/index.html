@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>GM Basket — Page détail joueur · 3 pistes UX</title>
+		<link rel="stylesheet" href="../salle-controle/fonts.css" />
+		<link rel="stylesheet" href="../salle-controle/tokens.css" />
+		<style>
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				background: var(--sc-bg);
+				color: var(--sc-text);
+				font-family: var(--sc-font-body);
+				font-size: 14px;
+				line-height: 1.55;
+				padding: 36px clamp(16px, 4vw, 56px) 72px;
+			}
+			.wrap {
+				max-width: 1240px;
+				margin: 0 auto;
+			}
+			header.top {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: 16px;
+				flex-wrap: wrap;
+				border-bottom: 1px solid var(--sc-line);
+				padding-bottom: 16px;
+				margin-bottom: 32px;
+			}
+			h1 {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: clamp(28px, 4vw, 44px);
+				line-height: 1;
+				letter-spacing: 0.03em;
+				text-transform: uppercase;
+			}
+			h1 span {
+				color: var(--sc-amber);
+			}
+			header.top p {
+				color: var(--sc-muted);
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			header.top a {
+				color: var(--sc-amber);
+				text-decoration: none;
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			section.ux {
+				margin-bottom: 52px;
+			}
+			.ux-head {
+				display: flex;
+				align-items: baseline;
+				gap: 10px 16px;
+				flex-wrap: wrap;
+				margin-bottom: 10px;
+			}
+			.ux-head h2 {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 26px;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				line-height: 1;
+			}
+			.ux-head h2 span {
+				font-family: var(--sc-font-mono);
+				font-size: 11px;
+				color: var(--sc-amber);
+				margin-right: 8px;
+				letter-spacing: 0.06em;
+			}
+			.ux-tag {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--sc-amber);
+				border: 1px solid var(--sc-amber-line);
+				background: var(--sc-amber-soft);
+				padding: 3px 7px;
+				border-radius: 2px;
+			}
+			.ux-desc {
+				color: var(--sc-muted);
+				font-size: 13px;
+				max-width: 86ch;
+				margin-bottom: 14px;
+			}
+			.ux-desc b {
+				color: var(--sc-text);
+				font-weight: 600;
+			}
+			.ux-cols {
+				display: grid;
+				grid-template-columns: 1fr 1fr 1fr;
+				gap: 12px;
+				margin-bottom: 14px;
+			}
+			.ux-col {
+				border: 1px solid var(--sc-line);
+				background: var(--sc-panel-lo);
+				padding: 10px 12px;
+				border-radius: 2px;
+			}
+			.ux-col h3 {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: var(--sc-amber);
+				margin-bottom: 4px;
+			}
+			.ux-col p {
+				font-size: 12px;
+				line-height: 1.5;
+				color: var(--sc-muted);
+			}
+			.shot {
+				display: block;
+				border: 1px solid var(--sc-line);
+				border-radius: 2px;
+				overflow: hidden;
+				background: var(--sc-bg-deep);
+			}
+			.shot img {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
+			.links {
+				margin-top: 8px;
+				display: flex;
+				gap: 16px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			.links a {
+				color: var(--sc-amber);
+				text-decoration: none;
+			}
+			.links a:hover {
+				text-decoration: underline;
+			}
+			footer {
+				margin-top: 40px;
+				border-top: 1px solid var(--sc-line);
+				padding-top: 14px;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+				display: flex;
+				justify-content: space-between;
+				gap: 16px;
+				flex-wrap: wrap;
+			}
+			footer a {
+				color: var(--sc-muted);
+				text-decoration: none;
+			}
+			@media (max-width: 900px) {
+				.ux-cols {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<header class="top">
+				<div>
+					<h1>Page détail joueur — <span>3 pistes UX</span></h1>
+					<p>
+						DA Salle de contrôle · même joueur (Mike Blackshear, Atlanta) · 1440
+						× 900 · même shell
+					</p>
+				</div>
+				<a href="../previews/index.html">Galerie DAs →</a>
+			</header>
+
+			<section class="ux">
+				<div class="ux-head">
+					<h2><span>UX 01</span>Cockpit</h2>
+					<span class="ux-tag">Task-first · hub quotidien</span>
+				</div>
+				<p class="ux-desc">
+					<strong>Promesse :</strong> répondre en un écran, sans clic, aux cinq
+					questions du GM — qui est-il, quel niveau, quelle production, combien
+					coûte-t-il, quelle décision prendre. L'identité et l'OVR/POT ouvrent
+					la page, les attributs et la production suivent, le rail droit porte
+					le contrat, le résumé de scouting et les notes.
+				</p>
+				<div class="ux-cols">
+					<div class="ux-col">
+						<h3>Forces</h3>
+						<p>
+							Scan immédiat, hiérarchie claire, actions toujours visibles. C'est
+							le prolongement naturel du dashboard Salle de contrôle.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Limites</h3>
+						<p>
+							Dense : beaucoup d'informations à la fois. Moins narratif, pas de
+							projection ni de comparaison directe.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Quand</h3>
+						<p>
+							Écran par défaut de la fiche joueur, consulté tous les jours
+							(rotation, box score, prolongation).
+						</p>
+					</div>
+				</div>
+				<a class="shot" href="ux1-cockpit.html"
+					><img src="ux1-cockpit.png" alt="UX 1 — Cockpit"
+				/></a>
+				<div class="links">
+					<a href="ux1-cockpit.html">Ouvrir la maquette HTML →</a>
+					<a href="ux1-cockpit.png">PNG pleine résolution →</a>
+				</div>
+			</section>
+
+			<section class="ux">
+				<div class="ux-head">
+					<h2><span>UX 02</span>Dossier de scouting</h2>
+					<span class="ux-tag">Decision-first · narratif</span>
+				</div>
+				<p class="ux-desc">
+					<strong>Promesse :</strong> aider à décider (prolonger, échanger,
+					drafter). Un verdict lisible en tête, des arguments forces/limites, un
+					radar profil contre moyenne du poste, une projection par âge ; le rail
+					droit garde la bio, le contrat/marché et les notes de scouting.
+				</p>
+				<div class="ux-cols">
+					<div class="ux-col">
+						<h3>Forces</h3>
+						<p>
+							Le plus « jeu de management » : transforme les chiffres en
+							jugement. Excellent pour le marché, la draft et la free agency.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Limites</h3>
+						<p>
+							Demande de dériver des forces/limites et des percentiles (calcul
+							auto simple) ; moins direct pour lire une ligne de stats brute.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Quand</h3>
+						<p>
+							Onglet « Scouting » dédié, ou vue par défaut pendant la draft, la
+							free agency et la deadline.
+						</p>
+					</div>
+				</div>
+				<a class="shot" href="ux2-dossier.html"
+					><img src="ux2-dossier.png" alt="UX 2 — Dossier de scouting"
+				/></a>
+				<div class="links">
+					<a href="ux2-dossier.html">Ouvrir la maquette HTML →</a>
+					<a href="ux2-dossier.png">PNG pleine résolution →</a>
+				</div>
+			</section>
+
+			<section class="ux">
+				<div class="ux-head">
+					<h2><span>UX 03</span>Card &amp; Compare Lab</h2>
+					<span class="ux-tag">Identity + head-to-head</span>
+				</div>
+				<p class="ux-desc">
+					<strong>Promesse :</strong> une carte joueur à collectionner à gauche
+					(OVR/POT, attributs clés, contrat, actions) et un laboratoire de
+					comparaison à droite : VS Josh Russell, barres miroir et deltas,
+					snapshot d'attributs, carrière et honneurs. La comparaison devient un
+					objet de premier plan, plus une page séparée.
+				</p>
+				<div class="ux-cols">
+					<div class="ux-col">
+						<h3>Forces</h3>
+						<p>
+							Très mémorable, identité forte, idéal pour les échanges et la
+							comparaison ; la carte fonctionne seule sur mobile.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Limites</h3>
+						<p>
+							La comparaison prend la place de la production détaillée ; moins
+							d'analyse éditoriale que l'UX 2.
+						</p>
+					</div>
+					<div class="ux-col">
+						<h3>Quand</h3>
+						<p>
+							Écran « trade / free agency », ou fiche des jeunes joueurs à
+							développer (draft, progression).
+						</p>
+					</div>
+				</div>
+				<a class="shot" href="ux3-card-lab.html"
+					><img src="ux3-card-lab.png" alt="UX 3 — Card & Compare Lab"
+				/></a>
+				<div class="links">
+					<a href="ux3-card-lab.html">Ouvrir la maquette HTML →</a>
+					<a href="ux3-card-lab.png">PNG pleine résolution →</a>
+				</div>
+			</section>
+
+			<footer>
+				<span
+					>GM Basket · Page détail joueur — 3 pistes UX · DA B Salle de
+					contrôle</span
+				>
+				<span
+					><a href="../salle-controle/index.html">Design system</a> ·
+					<a href="../previews/index.html">Galerie des DAs</a></span
+				>
+			</footer>
+		</div>
+	</body>
+</html>

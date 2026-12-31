@@ -1,0 +1,41 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		// Projet composite reference par ../tsconfig.web.json : le pont
+		// src/worker/core/game/zengm2dBridge.ts consomme engine/src.
+		"composite": true,
+		"noEmit": false,
+		"emitDeclarationOnly": true,
+		"outDir": ".types",
+
+		// Le moteur tourne dans un Web/Shared Worker : TextEncoder et DataView
+		// sont disponibles, mais es2025 seul ne declare pas TextEncoder.
+		"lib": ["es2025", "dom"],
+		"types": [],
+
+		// Sous-projet autonome ecrit en TS standard : il ne suit pas les options
+		// ultra strictes du depot (cf. noUncheckedIndexedAccess du tsconfig.base).
+		"noUncheckedIndexedAccess": false,
+		"noUnusedLocals": false,
+		"noFallthroughCasesInSwitch": false
+	},
+	"include": [
+		"engine/src",
+		"render/src",
+		"render/pixi/src/engine2d.ts",
+		"render/pixi/src/main.ts",
+		"render/pixi/src/playback.ts",
+		"render/pixi/src/hud.ts",
+		"render/pixi/src/parquet.ts",
+		"render/pixi/src/tactic-ui.ts",
+		"render/pixi/src/tacticApp.ts",
+		"render/pixi/src/tacticDraw.ts",
+		"render/pixi/src/tacticModel.ts",
+		"render/pixi/src/tacticStore.ts",
+		"render/pixi/src/theme.ts",
+		"render/pixi/src/courtTheme.ts",
+		// Poids des politiques neuronales (import paresseux depuis engine/src/policy).
+		"ml/models/policy-v6/weights/weights.json",
+		"ml/models/policy-rl-v4/weights/weights.json"
+	]
+}

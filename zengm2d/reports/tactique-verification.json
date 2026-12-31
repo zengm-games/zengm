@@ -1,0 +1,65 @@
+{
+	"schema": "zengm2d.tactic-verification.v1",
+	"generatedAt": "2026-09-25T21:01:40.305Z",
+	"url": "http://127.0.0.1:53281/render/pixi/demo/tactique.html",
+	"engine": "chromium",
+	"results": [
+		{
+			"name": "La vue tactique se charge",
+			"ok": true,
+			"detail": "Vue tactique prête. Créez un schéma, dessinez, animez, sauvegardez."
+		},
+		{
+			"name": "Schéma enregistré et listé",
+			"ok": true,
+			"detail": "1 entrée(s)"
+		},
+		{
+			"name": "Les 7 outils créent des éléments",
+			"ok": true,
+			"detail": "7 élément(s) dans les schémas"
+		},
+		{
+			"name": "La gomme supprime",
+			"ok": true,
+			"detail": "7 -> 5"
+		},
+		{
+			"name": "Séquence d'animation créée",
+			"ok": true,
+			"detail": "2 étape(s)"
+		},
+		{
+			"name": "Lecture/pause de l'animation",
+			"ok": true,
+			"detail": ""
+		},
+		{
+			"name": "Annulation disponible (Ctrl+Z / bouton)",
+			"ok": true,
+			"detail": "bouton actif, historique alimenté"
+		},
+		{
+			"name": "Matrice de couleurs appliquée sans erreur",
+			"ok": true,
+			"detail": "3 combinaisons dont sombres et identiques"
+		},
+		{
+			"name": "Schéma rechargé après rafraîchissement",
+			"ok": true,
+			"detail": "Test recette"
+		},
+		{
+			"name": "Enregistrement corrompu géré sans casse",
+			"ok": true,
+			"detail": "rejet silencieux ou message, app fonctionnelle"
+		},
+		{
+			"name": "Export PNG possible",
+			"ok": true,
+			"detail": ""
+		}
+	],
+	"consoleErrors": [],
+	"conclusion": "conforme"
+}

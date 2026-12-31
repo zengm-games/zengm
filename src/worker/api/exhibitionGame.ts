@@ -2,6 +2,7 @@ import {
 	DEFAULT_PLAY_THROUGH_INJURIES,
 	DEFAULT_STADIUM_CAPACITY,
 	EXHIBITION_GAME_SETTINGS,
+	OVR_RESCALE_OFFSET,
 	PHASE,
 } from "../../common/constants.ts";
 import { last, orderBy } from "../../common/utils.ts";
@@ -26,7 +27,6 @@ import { getPlayoffsByConfFromSettings } from "../core/season/getPlayoffsByConf.
 import { unwrapGameAttribute } from "../../common/unwrapGameAttribute.ts";
 import { randInt } from "../../common/random.ts";
 import { defaultGameAttributes } from "../../common/defaultGameAttributes.ts";
-import { exhibitionHasDh } from "../../common/exhibitionHasDh.ts";
 
 export const getLeagues = async () => {
 	const leagues = await idb.meta.getAll("leagues");
@@ -211,7 +211,7 @@ const getSeasonInfoLeague = async ({
 			if (!isCurrentOngoingSeason) {
 				// Update player values, since it will be needed for either depth chart or rosterOrder
 				g.setWithoutSavingToDB("numActiveTeams", 2);
-				local.playerOvrMean = 48;
+				local.playerOvrMean = 48 + OVR_RESCALE_OFFSET;
 				local.playerOvrStd = 10;
 				local.playerOvrMeanStdStale = false;
 				for (const p of teamPlayers) {
@@ -467,11 +467,9 @@ export const simExhibitionGame = async (
 		}),
 	)) as [any, any];
 
-	const dh = exhibitionHasDh(gameAttributes.dh);
-
 	for (const t of teamsProcessed) {
 		if (t.depth !== undefined) {
-			t.depth = team.getDepthPlayers(t.depth, t.player, dh);
+			t.depth = team.getDepthPlayers(t.depth, t.player);
 		}
 	}
 
@@ -487,7 +485,6 @@ export const simExhibitionGame = async (
 		neutralSite,
 		allStarGame: false,
 		baseInjuryRate: g.get("injuryRate"),
-		dh,
 	}).run();
 
 	// Hacky way to skip playoff database access in gameSimToBoxScore

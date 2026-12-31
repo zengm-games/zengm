@@ -1,4 +1,4 @@
-import { PHASE } from "../../../common/constants.ts";
+import { OVR_RESCALE_OFFSET, PHASE } from "../../../common/constants.ts";
 import type { Negotiation, FlatContractInfo } from "../../../common/types.ts";
 import { range } from "../../../common/utils.ts";
 import g from "../../util/g.ts";
@@ -13,8 +13,8 @@ export const generateContractOptions = async (
 ) => {
 	let growthFactor = 0.15;
 
-	// Modulate contract amounts based on last digit of ovr (add some deterministic noise)
-	growthFactor += (ovr % 10) * 0.01 - 0.05;
+	// Modulate contract amounts based on last digit of the legacy ovr (add some deterministic noise)
+	growthFactor += ((ovr - OVR_RESCALE_OFFSET) % 10) * 0.01 - 0.05;
 	const startSeason = getContractStartSeason();
 	let found: number | undefined;
 

@@ -1,4 +1,4 @@
-import { PLAYER } from "../../../common/constants.ts";
+import { OVR_RESCALE_OFFSET, PLAYER } from "../../../common/constants.ts";
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 import type {
 	GameAttributesLeague,
@@ -116,7 +116,7 @@ const addSeasonInfoToTeams = async <
 	try {
 		g.setWithoutSavingToDB("season", options.season);
 		g.setWithoutSavingToDB("numActiveTeams", 2);
-		local.playerOvrMean = 48;
+		local.playerOvrMean = 48 + OVR_RESCALE_OFFSET;
 		local.playerOvrStd = 10;
 		local.playerOvrMeanStdStale = false;
 		for (const p of players) {

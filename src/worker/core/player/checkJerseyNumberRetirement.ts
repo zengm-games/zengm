@@ -1,47 +1,17 @@
-import { bySport } from "../../../common/sportFunctions.ts";
 import type { Player, Team } from "../../../common/types.ts";
 import { maxBy, orderBy } from "../../../common/utils.ts";
 import { idb } from "../../db/index.ts";
 import { g, logEvent, helpers } from "../../util/index.ts";
-import { getThreshold } from "./madeHof.football.ts";
 import { userControlsTeam } from "../../util/userControlsTeam.ts";
 
 // Higher in basketball, because real player leagues have a lot
-const MAX_RETIRED_JERSEY_NUMBERS_PER_AI_TEAM =
-	__SPORT === "basketball" ? 30 : 12;
+const MAX_RETIRED_JERSEY_NUMBERS_PER_AI_TEAM = 30;
 
 // Just the stats used here, so this works with a row from p.stats or a processed stats row. Missing stats (like in historical data, or a custom league file) are treated as 0
 export const getValueStatsRow = (
-	ps: Partial<
-		Record<
-			| "war"
-			| "dws"
-			| "ows"
-			| "ewa"
-			| "av"
-			| "evG"
-			| "ppG"
-			| "shG"
-			| "evA"
-			| "ppA"
-			| "shA"
-			| "ops"
-			| "dps"
-			| "gps",
-			number
-		>
-	>,
+	ps: Partial<Record<"dws" | "ows" | "ewa", number>>,
 ) => {
-	const value = bySport({
-		baseball: ps.war ?? 0,
-		basketball: ((ps.dws ?? 0) + (ps.ows ?? 0) + (ps.ewa ?? 0)) / 2,
-		football: ps.av ?? 0,
-		hockey: (() => {
-			const g = (ps.evG ?? 0) + (ps.ppG ?? 0) + (ps.shG ?? 0);
-			const a = (ps.evA ?? 0) + (ps.ppA ?? 0) + (ps.shA ?? 0);
-			return (g + a) / 25 + (ps.ops ?? 0) + (ps.dps ?? 0) + 0.6 * (ps.gps ?? 0);
-		})(),
-	});
+	const value = ((ps.dws ?? 0) + (ps.ows ?? 0) + (ps.ewa ?? 0)) / 2;
 
 	if (Number.isNaN(value)) {
 		// Could happen in a custom league file with missing stats
@@ -84,15 +54,7 @@ export const getBestPos = (
 	const posByEWA: Record<string, number> = {};
 	for (const ps of p.stats) {
 		if (ps.tid === tid || tid === undefined) {
-			const ewa =
-				bySport({
-					baseball: ps.war,
-					basketball: ps.ewa,
-					football: ps.av,
-
-					// ps is only in processed stats rows, not in Player objects
-					hockey: ps.ps ?? (ps.ops ?? 0) + (ps.dps ?? 0) + (ps.gps ?? 0),
-				}) ?? 0;
+			const ewa = ps.ewa ?? 0;
 			const pos = posBySeason[ps.season];
 			if (pos !== undefined) {
 				//console.log(ps.pos, ps)
@@ -123,28 +85,7 @@ export const getScore = (p: Player, tid: number) => {
 		}
 	}
 
-	const threshold = bySport({
-		baseball: 40,
-		basketball: 80,
-		football: (() => {
-			const mostCommonPosition = getBestPos(p, tid);
-
-			let threshold = getThreshold(mostCommonPosition);
-			if (threshold > 80) {
-				threshold = 80;
-			}
-			if (mostCommonPosition === "WR" || mostCommonPosition === "TE") {
-				threshold -= 12;
-			} else if (mostCommonPosition === "LB") {
-				threshold -= 5;
-			} else if (mostCommonPosition === "CB") {
-				threshold += 4;
-			}
-
-			return threshold;
-		})(),
-		hockey: 80,
-	});
+	const threshold = 80;
 
 	const score =
 		value /

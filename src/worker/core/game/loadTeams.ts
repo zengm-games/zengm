@@ -14,6 +14,8 @@ import {
 	ALL_STAR_GAME_TIDS,
 	isAllStarTid,
 } from "../../../common/specialGames.ts";
+import type { TeamTactics } from "../../../common/tactics.ts";
+import { autoTacticsForRoster } from "../team/autoTactics.ts";
 
 const MAX_NUM_PLAYERS_PACE = 7;
 
@@ -151,6 +153,7 @@ export const processTeam = async (
 		playThroughInjuries: [number, number];
 		restInGarbageTime?: boolean;
 		depth?: unknown;
+		tactics?: TeamTactics;
 	},
 	teamSeason: {
 		won: number;
@@ -414,6 +417,10 @@ export const processTeam = async (
 		}
 	}
 
+	if (teamInput.tactics !== undefined) {
+		t.tactics = teamInput.tactics;
+	}
+
 	return t;
 };
 
@@ -503,7 +510,18 @@ const loadTeams = async (tids: number[], conditions: Conditions) => {
 				throw new Error("Team season not found");
 			}
 
-			teams[tid] = await processTeam(t, teamSeason, players);
+			const processed = await processTeam(t, teamSeason, players);
+			// Equipes IA : identite tactique deduite de l'effectif quand le moteur
+			// 2D est actif et qu'aucune tactique n'est deja sauvegardee. L'equipe
+			// du joueur reste neutre par defaut (la page Tactics la pilote).
+			if (
+				processed.tactics === undefined &&
+				g.get("zengm2d") !== "off" &&
+				!g.get("userTids").includes(tid)
+			) {
+				processed.tactics = autoTacticsForRoster(processed.player);
+			}
+			teams[tid] = processed;
 		}
 	}
 

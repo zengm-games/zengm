@@ -1,7 +1,11 @@
 import { getCurrentContract } from "../../../common/contracts.ts";
 import { contractToSummary } from "../contract/index.ts";
 import { getContractStartSeason } from "../../util/getContractStartSeason.ts";
-import { PHASE, ROSTER_FIT_IN_TRADES } from "../../../common/constants.ts";
+import {
+	OVR_RESCALE_OFFSET,
+	PHASE,
+	ROSTER_FIT_IN_TRADES,
+} from "../../../common/constants.ts";
 import { draft, player, team, trade } from "../index.ts";
 import { idb } from "../../db/index.ts";
 import { g, helpers, local } from "../../util/index.ts";
@@ -52,7 +56,9 @@ type Asset =
 	  };
 
 const zscore = (value: number) =>
-	(value - local.playerOvrMean) / local.playerOvrStd;
+	// `value` is normalized to the legacy ovr scale (default mean 47/std 10), while
+	// local.playerOvrMean is measured on the rescaled (shifted) stored ovr scale.
+	(value - (local.playerOvrMean - OVR_RESCALE_OFFSET)) / local.playerOvrStd;
 
 const ovrIndexToEstWinPercent = (teamOvrIndex: number) => {
 	return (

@@ -16,9 +16,9 @@ export const PlusMinus = ({
 	// Color based on the displayed sign, so a number that rounds to 0 is not colored
 	let className;
 	if (formattedNumber.startsWith("+")) {
-		className = "text-success";
+		className = "tw:text-green-600 tw:dark:text-green-400";
 	} else if (formattedNumber.startsWith("-")) {
-		className = "text-danger";
+		className = "tw:text-red-600 tw:dark:text-red-400";
 	}
 
 	return <span className={className}>{formattedNumber}</span>;

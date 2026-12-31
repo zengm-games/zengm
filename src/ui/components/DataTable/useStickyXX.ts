@@ -70,6 +70,23 @@ export const useStickyXX = (
 		};
 	}, [updateStickyCols]);
 
+	// Web fonts change column widths after the first measurement (e.g. Salle de
+	// contrôle fonts), so recompute the sticky column offsets once they are ready.
+	useEffect(() => {
+		if (!("fonts" in document)) {
+			return;
+		}
+
+		document.fonts.addEventListener("loadingdone", updateStickyCols);
+		void document.fonts.ready.then(() => {
+			updateStickyCols();
+		});
+
+		return () => {
+			document.fonts.removeEventListener("loadingdone", updateStickyCols);
+		};
+	}, [updateStickyCols]);
+
 	// Run every render, because there's no better way to detect when data changes, which can change column widths
 	useEffect(updateStickyCols, undefined);
 

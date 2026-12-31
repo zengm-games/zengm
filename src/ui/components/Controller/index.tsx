@@ -85,6 +85,15 @@ export const Controller = () => {
 	// Optimistically use idLoading before it renders, for UI responsiveness in the sidebar
 	const sidebarPageID = idLoading ?? idLoaded;
 
+	// Le match en direct est un module immersif autonome : il ne vit pas dans
+	// l'app shell (nav, barre laterale, footer, pubs). On garde le module monte
+	// pendant la transition de sortie pour eviter un flash de coque autour du
+	// canvas.
+	const isLiveModuleView = (viewId: string | undefined) =>
+		viewId === "liveGame" || viewId === "liveGameSaved";
+	const immersiveLive =
+		isLiveModuleView(sidebarPageID) || (isLiveModuleView(idLoaded) && updating);
+
 	const pathname =
 		__SPORT === "baseball" ? document.location.pathname : undefined;
 
@@ -94,6 +103,26 @@ export const Controller = () => {
 			window.scrollTo(window.scrollX, 0);
 		}
 	}, [scrollToTopCount]);
+
+	if (immersiveLive) {
+		const showLiveComponent =
+			Component !== undefined && isLiveModuleView(idLoaded);
+		return (
+			<LazyMotion strict features={loadFramerMotionFeatures}>
+				{showLiveComponent ? (
+					<ErrorBoundary key={idLoaded}>
+						<Component {...data} />
+					</ErrorBoundary>
+				) : (
+					<div className="live-module-loading" role="status">
+						<span className="live-module-loading-dot" aria-hidden="true" />
+						Chargement du match en direct…
+					</div>
+				)}
+				<Notifications />
+			</LazyMotion>
+		);
+	}
 
 	return (
 		<LazyMotion strict features={loadFramerMotionFeatures}>

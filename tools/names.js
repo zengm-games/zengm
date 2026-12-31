@@ -23,12 +23,7 @@ const basketball = JSON.parse(
 		path.join(import.meta.dirname, "names-manual/basketball.json"),
 	),
 );
-const football = JSON.parse(
-	fs.readFileSync(path.join(import.meta.dirname, "names-manual/football.json")),
-);
-
 const countriesBasketball = countryFreqs(basketball);
-const countriesFootball = countryFreqs(football);
 
 const combineNames = (namesArray) => {
 	const combined = {};
@@ -119,16 +114,8 @@ const getOverrides = () => {
 
 const { femaleNames, groups, overrides } = getOverrides();
 
-const fnsByCountry = combineNames([
-	basketball.fnsByCountry,
-	football.fnsByCountry,
-	overrides.first,
-]);
-const lnsByCountry = combineNames([
-	basketball.lnsByCountry,
-	football.lnsByCountry,
-	overrides.last,
-]);
+const fnsByCountry = combineNames([basketball.fnsByCountry, overrides.first]);
+const lnsByCountry = combineNames([basketball.lnsByCountry, overrides.last]);
 
 const { dropped, namesByCountry } = filterAndOutput(fnsByCountry, lnsByCountry);
 
@@ -154,15 +141,10 @@ fs.writeFileSync(
 );
 console.log(`Wrote data to ${filenameFemale}`);
 
-for (const freq of [countriesBasketball, countriesFootball]) {
-	for (const country of dropped) {
-		delete freq[country];
-	}
+for (const country of dropped) {
+	delete countriesBasketball[country];
 }
 
 console.log(
-	`defaultCountries = bySport<Record<string, number>>({basketball: ${JSONstringifyOrder(
-		countriesBasketball,
-		"\t",
-	)}, football: ${JSONstringifyOrder(countriesFootball, "\t")}});\n`,
+	`defaultCountries = ${JSONstringifyOrder(countriesBasketball, "\t")};\n`,
 );

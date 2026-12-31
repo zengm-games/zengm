@@ -1,5 +1,9 @@
 import { idb } from "../../db/index.ts";
-import { PLAYER, PHASE } from "../../../common/constants.ts";
+import {
+	OVR_RESCALE_OFFSET,
+	PLAYER,
+	PHASE,
+} from "../../../common/constants.ts";
 import { team, player, draft } from "../index.ts";
 import { g, helpers } from "../../util/index.ts";
 import { getContractStartSeason } from "../../util/getContractStartSeason.ts";
@@ -21,7 +25,10 @@ const getExpiration = (
 	randomizeExp: boolean,
 	contractStartSeason: number,
 ) => {
-	const { ovr, pot } = last(p.ratings);
+	const { ovr: ovrStored, pot } = last(p.ratings);
+
+	// The regression was fit on the legacy ovr scale
+	const ovr = ovrStored - OVR_RESCALE_OFFSET;
 
 	// pot is predictable via age+ovr with R^2=0.94, so skip it b/c wasn't in data
 	const age = g.get("season") - p.born.year;

@@ -1,0 +1,61 @@
+{
+	"loadSeconds": 2.56,
+	"peakRssMb": 712.3,
+	"rows": [
+		{
+			"scenario": "contender_riche",
+			"source": "guarded",
+			"latencyMs": 245.3,
+			"decision": {
+				"strategy": "contend",
+				"tradeFocus": "star",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			}
+		},
+		{
+			"scenario": "contender_pauvre",
+			"source": "laya",
+			"latencyMs": 120.3,
+			"decision": {
+				"strategy": "contend",
+				"tradeFocus": "none",
+				"capMove": "stand_pat",
+				"rotation": "win_now"
+			}
+		},
+		{
+			"scenario": "reconstruction_jeune",
+			"source": "laya",
+			"latencyMs": 124.7,
+			"decision": {
+				"strategy": "rebuild",
+				"tradeFocus": "none",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			}
+		},
+		{
+			"scenario": "effectif_decime",
+			"source": "guarded",
+			"latencyMs": 124.3,
+			"decision": {
+				"strategy": "retool",
+				"tradeFocus": "depth",
+				"capMove": "extend_core",
+				"rotation": "develop_youth"
+			}
+		},
+		{
+			"scenario": "fin_de_saison_mediane",
+			"source": "laya",
+			"latencyMs": 120.3,
+			"decision": {
+				"strategy": "contend",
+				"tradeFocus": "none",
+				"capMove": "extend_core",
+				"rotation": "win_now"
+			}
+		}
+	]
+}

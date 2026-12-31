@@ -15,7 +15,6 @@ import { last, maxBy, assertDefined } from "../../common/utils.ts";
 import { normalizeIntl } from "../../common/normalizeIntl.ts";
 import { g } from "../util/index.ts";
 import addFirstNameShort from "../util/addFirstNameShort.ts";
-import { buffOvrDH } from "../views/depth.ts";
 import { iterateActivePlayersSeasonRange } from "../views/rosterContinuity.ts";
 import { validateTeam, type SeasonType } from "../util/processInputs.ts";
 import type { processInputs } from "../views/advancedPlayerSearch.ts";
@@ -261,10 +260,6 @@ export const advancedPlayerSearch = async ({
 		);
 
 		for (const p of playersFormatted) {
-			if (__SPORT === "baseball") {
-				buffOvrDH(p);
-			}
-
 			const matchesAll = filters.every((filter) => {
 				const filterInfo = allFilters[filter.category]!.options[filter.key];
 				if (!filterInfo) {

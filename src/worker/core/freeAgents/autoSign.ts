@@ -1,4 +1,5 @@
 import { PLAYER } from "../../../common/constants.ts";
+import type { LayaRotation } from "../../../common/layaGm.ts";
 import { player, team } from "../index.ts";
 import getBest from "./getBest.ts";
 import { getContractDemand } from "../contract/index.ts";
@@ -16,7 +17,7 @@ import { userControlsTeam } from "../../util/userControlsTeam.ts";
  * @memberOf core.freeAgents
  * @return {Promise}
  */
-const autoSign = async () => {
+const autoSign = async (gmRotationHints?: Record<number, LayaRotation>) => {
 	const players = await idb.cache.players.indexGetAll(
 		"playersByTid",
 		PLAYER.FREE_AGENT,
@@ -70,7 +71,19 @@ const autoSign = async () => {
 
 		// Ignore roster size, will drop bad player if necessary in checkRosterSizes, and getBest won't sign min contract player unless under the roster limit
 		const payroll = await team.getPayroll(t.tid);
-		const p = getBest(playersOnRoster, playersSorted, payroll);
+
+		// Biais laya GM (reglage "laya") : une equipe en develop_youth cible
+		// d'abord les jeunes agents libres ; sinon comportement natif.
+		let pool = playersSorted;
+		if (gmRotationHints?.[t.tid] === "develop_youth") {
+			const season = g.get("season");
+			const youth = playersSorted.filter((p2) => season - p2.born.year <= 27);
+			if (youth.length > 0) {
+				pool = youth;
+			}
+		}
+
+		const p = getBest(playersOnRoster, pool, payroll);
 		if (p) {
 			// Remove from list of free agents
 			playersSorted = playersSorted.filter((p2) => p2 !== p);

@@ -14,7 +14,6 @@ import {
 	SeasonLink,
 	wrappedMaybeBold,
 } from "./common.tsx";
-import { expandFieldingStats } from "../../util/expandFieldingStats.baseball.ts";
 import { wrappedStatGameHigh } from "../PlayerStats.tsx";
 import {
 	SeasonIcons,
@@ -187,7 +186,6 @@ export const StatsTable = ({
 		cols.at(-1)!.title = "%";
 	}
 
-	const isBaseballFielding = __SPORT === "baseball" && name === "Fielding";
 
 	const careerLabel = `${rangeFooter.state.seasons.length} ${helpers.plural("year", rangeFooter.state.seasons.length)}`;
 
@@ -202,24 +200,6 @@ export const StatsTable = ({
 	];
 
 	let footer: FooterRow[];
-	if (isBaseballFielding) {
-		playerStats = expandFieldingStats({
-			rows: playerStats,
-			stats,
-		});
-
-		footer = expandFieldingStats({
-			rows: [careerStats],
-			stats,
-			addDummyPosIndex: true,
-		}).map((object, i) => ({
-			data: [
-				...(i === 0 ? spanningLabel(careerLabel) : [null, null, null]),
-				...stats.map((stat) => wrappedStatGameHigh(object, stat)),
-				null,
-			],
-		}));
-	} else {
 		const getFooterRow = (
 			label: FooterRow["data"],
 			row: Record<string, unknown>,
@@ -348,7 +328,6 @@ export const StatsTable = ({
 				data: rangeStatsValues,
 			});
 		}
-	}
 
 	let hasLeader = false;
 	LEADERS_LOOP: for (const row of Object.values(leaders)) {
@@ -442,7 +421,7 @@ export const StatsTable = ({
 	}
 
 	const showSelectSeasonRangeButton =
-		rangeFooter.state.type === "closed" && !isBaseballFielding;
+		rangeFooter.state.type === "closed";
 
 	return (
 		<HideableSection

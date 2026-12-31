@@ -85,12 +85,19 @@
 				// Updates the scrollbar in Chrome - from the demo https://color-scheme-demo.glitch.me/ from https://web.dev/articles/color-scheme#demo
 				document.documentElement.style.colorScheme = theme;
 
+				// Tailwind dark: variant (see public/css/tailwind.src.css) is class-based, unlike the Bootstrap theme which is a separate stylesheet
+				document.documentElement.classList.toggle("dark", theme === "dark");
+
 				if (theme === "dark") {
 					return "/gen/dark-CSS_HASH_DARK.css";
 				}
 				return "/gen/light-CSS_HASH_LIGHT.css";
 			}
 			window.themeCSSLink = loadCSS(getThemeFilename(getTheme()));
+
+			// Tailwind utilities (Bootstrap -> Tailwind migration) - loaded after
+			// the theme stylesheet, so utilities win by source order
+			loadCSS("/gen/tailwind-CSS_HASH_TAILWIND.css");
 
 			window.enableLogging =
 				location.host.indexOf("GOOGLE_ANALYTICS_COOKIE_DOMAIN") >= 0;

@@ -64,6 +64,10 @@ const generate = (tm: any): Team => {
 			tm.playThroughInjuries ?? DEFAULT_PLAY_THROUGH_INJURIES,
 	};
 
+	if (tm.tactics !== undefined) {
+		t.tactics = tm.tactics;
+	}
+
 	if (tm.firstSeasonAfterExpansion !== undefined) {
 		t.firstSeasonAfterExpansion = tm.firstSeasonAfterExpansion;
 	}

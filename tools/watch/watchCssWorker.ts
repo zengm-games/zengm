@@ -2,7 +2,11 @@ import { watch } from "chokidar";
 import { parentPort } from "node:worker_threads";
 import { buildCss } from "../build/buildCss.ts";
 
-const filenames = ["build/gen/light.css", "build/gen/dark.css"];
+const filenames = [
+	"build/gen/light.css",
+	"build/gen/dark.css",
+	"build/gen/tailwind.css",
+];
 
 let abortController: AbortController | undefined;
 
@@ -41,8 +45,12 @@ const myBuildCss = async () => {
 	}
 };
 
+// src/ui and src/common are watched too, because Tailwind scans them for
+// utility classes (see public/css/tailwind.src.css)
 // "all" rather than "change" so adding/deleting files triggers a build too. ignoreInitial because otherwise there is an "add" event for every existing file on startup.
-const watcher = watch("public/css", { ignoreInitial: true });
+const watcher = watch(["public/css", "src/ui", "src/common"], {
+	ignoreInitial: true,
+});
 watcher.on("all", myBuildCss);
 
 await myBuildCss();

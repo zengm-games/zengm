@@ -6,16 +6,15 @@ import {
 } from "../../common/constants.ts";
 import { idb } from "../db/index.ts";
 import { getActiveSeasonSelector } from "../db/merged/players.ts";
-import { g, helpers, toUI } from "../util/index.ts";
+import { g, toUI } from "../util/index.ts";
 import type { PlayerStatType } from "../../common/types.ts";
-import { POS_NUMBERS } from "../../common/constants.baseball.ts";
 import { last, maxBy } from "../../common/utils.ts";
 import {
 	getStats,
 	getStatsTableByType,
 } from "../../common/advancedPlayerSearch.ts";
 import { choice } from "../../common/random.ts";
-import { getNumericStat, hasNonZeroStat } from "../../common/statValue.ts";
+import { hasNonZeroStat } from "../../common/statValue.ts";
 import { defineView, type ViewArgs } from "../util/defineView.ts";
 import type { RouteParams } from "../../ui/router/types.ts";
 import { validateSeason } from "../util/processInputs.ts";
@@ -202,45 +201,6 @@ const getPlayerStats = async (
 		players = playersRaw.map(({ ratings: ratingsRow, stats: statsRow, ...p }) =>
 			toRow(p, ratingsRow, statsRow),
 		);
-	}
-
-	// HACKY! Sum up fielding stats, rather than by position
-	if (__SPORT === "baseball" && statTypePlus === "fielding") {
-		for (const p of players) {
-			// Ignore DH games played, so that filtering on GP in the Player Graphs UI does something reasonable. Otherwise DHs with 0 fielding stats appear in all the fielding graphs.
-			const dhIndex = POS_NUMBERS.DH - 1;
-			let gp = 0;
-			const gpF = p.stats.gpF;
-			if (Array.isArray(gpF)) {
-				for (const [i, value] of gpF.entries()) {
-					if (i !== dhIndex && typeof value === "number") {
-						gp += value;
-					}
-				}
-			}
-			p.stats.gp = gp;
-
-			// Sum up stats
-			for (const stat of statKeys) {
-				const value = p.stats[stat];
-				if (Array.isArray(value)) {
-					let sum = 0;
-					for (const valueByPos of value) {
-						if (typeof valueByPos === "number") {
-							sum += valueByPos;
-						}
-					}
-					p.stats[stat] = sum;
-				}
-			}
-
-			// Fix Fld%
-			const getNumber = (stat: string) => getNumericStat(p.stats[stat]) ?? 0;
-			const po = getNumber("po");
-			const a = getNumber("a");
-			const e = getNumber("e");
-			p.stats.fldp = helpers.ratio(po + a, po + a + e);
-		}
 	}
 
 	if (statsTable?.onlyShowIf && __SPORT !== "basketball") {

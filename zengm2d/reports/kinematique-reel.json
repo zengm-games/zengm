@@ -1,0 +1,313 @@
+{
+	"schema": "zengm2d.kinematics.v1",
+	"side": "real",
+	"source": "SportVU 2015-16 (github linouk23/NBA-Player-Movements)",
+	"method": "pourcentiles calcules PAR POSSESSION (un evenement SportVU), puis mediane inter-possessions de chaque pourcentile, etalement min/max conserve. Les possessions de moins de 2 s sont exclues.",
+	"games": 12,
+	"skipped": [],
+	"possessions": 5185,
+	"seconds": 123231.4,
+	"frames": 2475565,
+	"metrics": {
+		"speed_mps": {
+			"p50": {
+				"median": 1.4186,
+				"min": 0.0653,
+				"max": 4.6917
+			},
+			"p90": {
+				"median": 3.6548,
+				"min": 0.5948,
+				"max": 6.7569
+			},
+			"p99": {
+				"median": 4.9319,
+				"min": 1.0047,
+				"max": 7.7113
+			},
+			"max": {
+				"median": 5.5292,
+				"min": 1.1071,
+				"max": 9.9886
+			},
+			"mean": {
+				"median": 1.7213,
+				"min": 0.2181,
+				"max": 4.685
+			}
+		},
+		"accel_mps2": {
+			"p50": {
+				"median": 0.0,
+				"min": 0.0,
+				"max": 0.9023
+			},
+			"p90": {
+				"median": 1.7224,
+				"min": 0.1827,
+				"max": 3.4522
+			},
+			"p99": {
+				"median": 3.9004,
+				"min": 0.9417,
+				"max": 9.6128
+			},
+			"max": {
+				"median": 6.3787,
+				"min": 1.0217,
+				"max": 12.0
+			},
+			"mean": {
+				"median": 0.5207,
+				"min": 0.0682,
+				"max": 1.2366
+			}
+		},
+		"decel_mps2": {
+			"p50": {
+				"median": 0.0181,
+				"min": 0.0,
+				"max": 1.1296
+			},
+			"p90": {
+				"median": 1.6373,
+				"min": 0.2303,
+				"max": 3.3737
+			},
+			"p99": {
+				"median": 3.9622,
+				"min": 0.6578,
+				"max": 10.3049
+			},
+			"max": {
+				"median": 6.8777,
+				"min": 0.8502,
+				"max": 11.9997
+			},
+			"mean": {
+				"median": 0.5278,
+				"min": 0.0694,
+				"max": 1.3443
+			}
+		},
+		"turn_rate_radps": {
+			"p50": {
+				"median": 0.4277,
+				"min": 0.1347,
+				"max": 1.3266
+			},
+			"p90": {
+				"median": 1.7692,
+				"min": 0.3864,
+				"max": 4.6796
+			},
+			"p99": {
+				"median": 5.1283,
+				"min": 0.8824,
+				"max": 15.5794
+			},
+			"max": {
+				"median": 14.4932,
+				"min": 1.4059,
+				"max": 15.8687
+			},
+			"mean": {
+				"median": 0.7705,
+				"min": 0.2035,
+				"max": 1.9359
+			}
+		},
+		"distance_per_minute_m": {
+			"p50": {
+				"median": 102.6028,
+				"min": 6.0166,
+				"max": 311.3879
+			},
+			"p90": {
+				"median": 134.5482,
+				"min": 7.9486,
+				"max": 382.236
+			},
+			"p99": {
+				"median": 136.2844,
+				"min": 7.9486,
+				"max": 382.236
+			},
+			"max": {
+				"median": 136.2844,
+				"min": 7.9486,
+				"max": 382.236
+			},
+			"mean": {
+				"median": 101.4912,
+				"min": 5.6342,
+				"max": 281.0665
+			}
+		},
+		"nearest_teammate_m": {
+			"p50": {
+				"median": 3.9789,
+				"min": 1.0037,
+				"max": 8.3522
+			},
+			"p90": {
+				"median": 6.9263,
+				"min": 2.1464,
+				"max": 16.6197
+			},
+			"p99": {
+				"median": 9.4386,
+				"min": 2.5111,
+				"max": 23.1292
+			},
+			"max": {
+				"median": 9.9929,
+				"min": 2.5586,
+				"max": 23.4063
+			},
+			"mean": {
+				"median": 4.2167,
+				"min": 1.85,
+				"max": 8.5276
+			}
+		},
+		"offense_hull_area_m2": {
+			"p50": {
+				"median": 45.1388,
+				"min": 6.4217,
+				"max": 200.1201
+			},
+			"p90": {
+				"median": 75.9935,
+				"min": 7.796,
+				"max": 236.1903
+			},
+			"p99": {
+				"median": 85.6456,
+				"min": 8.6124,
+				"max": 256.2263
+			},
+			"max": {
+				"median": 86.1832,
+				"min": 8.6124,
+				"max": 260.9908
+			},
+			"mean": {
+				"median": 46.6623,
+				"min": 6.8907,
+				"max": 192.4899
+			}
+		},
+		"containment_m": {
+			"p50": {
+				"median": 2.1982,
+				"min": 0.6876,
+				"max": 7.3402
+			},
+			"p90": {
+				"median": 4.6077,
+				"min": 1.2468,
+				"max": 21.4639
+			},
+			"p99": {
+				"median": 7.0996,
+				"min": 1.4795,
+				"max": 22.6683
+			},
+			"max": {
+				"median": 7.8059,
+				"min": 1.5152,
+				"max": 23.0032
+			},
+			"mean": {
+				"median": 2.5036,
+				"min": 0.795,
+				"max": 7.9226
+			}
+		},
+		"ball_handler_separation_m": {
+			"p50": {
+				"median": 0.4882,
+				"min": 0.1997,
+				"max": 5.4106
+			},
+			"p90": {
+				"median": 1.3743,
+				"min": 0.463,
+				"max": 7.1378
+			},
+			"p99": {
+				"median": 2.4873,
+				"min": 0.5346,
+				"max": 14.6251
+			},
+			"max": {
+				"median": 2.871,
+				"min": 0.5346,
+				"max": 14.8246
+			},
+			"mean": {
+				"median": 0.6525,
+				"min": 0.2891,
+				"max": 5.4265
+			}
+		}
+	},
+	"clipped": {
+		"samples": 24225086,
+		"speed": 3462,
+		"accel": 13784,
+		"speedPct": 0.0143,
+		"accelPct": 0.0569
+	},
+	"perGame": [
+		{
+			"game": "01.01.2016.CHA.at.TOR.7z",
+			"possessions": 409
+		},
+		{
+			"game": "01.08.2016.GSW.at.POR.7z",
+			"possessions": 458
+		},
+		{
+			"game": "01.15.2016.MIA.at.DEN.7z",
+			"possessions": 408
+		},
+		{
+			"game": "10.28.2015.CLE.at.MEM.7z",
+			"possessions": 463
+		},
+		{
+			"game": "11.04.2015.BOS.at.IND.7z",
+			"possessions": 413
+		},
+		{
+			"game": "11.11.2015.GSW.at.MEM.7z",
+			"possessions": 459
+		},
+		{
+			"game": "11.18.2015.DEN.at.SAS.7z",
+			"possessions": 399
+		},
+		{
+			"game": "11.25.2015.NOP.at.PHX.7z",
+			"possessions": 407
+		},
+		{
+			"game": "12.03.2015.DEN.at.TOR.7z",
+			"possessions": 427
+		},
+		{
+			"game": "12.11.2015.OKC.at.UTA.7z",
+			"possessions": 422
+		},
+		{
+			"game": "12.18.2015.NYK.at.PHI.7z",
+			"possessions": 478
+		},
+		{
+			"game": "12.26.2015.LAC.at.UTA.7z",
+			"possessions": 442
+		}
+	]
+}

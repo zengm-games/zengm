@@ -1,0 +1,256 @@
+{
+  "schema": "zengm2d.pixi-bundle.v1",
+  "builtAt": "2026-12-30T18:30:57.933Z",
+  "pixi": "8.21.0",
+  "files": [
+    {
+      "target": "vendor/pixi.mjs",
+      "bytes": 2170677
+    },
+    {
+      "target": "render/pixi/src/courtTheme.js",
+      "bytes": 308
+    },
+    {
+      "target": "render/pixi/src/engine2d.js",
+      "bytes": 21032
+    },
+    {
+      "target": "render/pixi/src/hud.js",
+      "bytes": 8264
+    },
+    {
+      "target": "render/pixi/src/main.js",
+      "bytes": 12665
+    },
+    {
+      "target": "render/pixi/src/parquet.js",
+      "bytes": 8691
+    },
+    {
+      "target": "render/pixi/src/playback.js",
+      "bytes": 2641
+    },
+    {
+      "target": "render/pixi/src/tactic-ui.js",
+      "bytes": 23614
+    },
+    {
+      "target": "render/pixi/src/tacticApp.js",
+      "bytes": 13903
+    },
+    {
+      "target": "render/pixi/src/tacticDraw.js",
+      "bytes": 8784
+    },
+    {
+      "target": "render/pixi/src/tacticModel.js",
+      "bytes": 5550
+    },
+    {
+      "target": "render/pixi/src/tacticStore.js",
+      "bytes": 3004
+    },
+    {
+      "target": "render/pixi/src/theme.js",
+      "bytes": 920
+    },
+    {
+      "target": "render/src/animationAudit.js",
+      "bytes": 6191
+    },
+    {
+      "target": "render/src/avatar.js",
+      "bytes": 16041
+    },
+    {
+      "target": "render/src/ballLayer.js",
+      "bytes": 2413
+    },
+    {
+      "target": "render/src/clock.js",
+      "bytes": 8711
+    },
+    {
+      "target": "render/src/commentary.js",
+      "bytes": 2347
+    },
+    {
+      "target": "render/src/context.js",
+      "bytes": 1357
+    },
+    {
+      "target": "render/src/courtLayer.js",
+      "bytes": 3731
+    },
+    {
+      "target": "render/src/courtLines.js",
+      "bytes": 3855
+    },
+    {
+      "target": "render/src/courtTheme.js",
+      "bytes": 308
+    },
+    {
+      "target": "render/src/geometry.js",
+      "bytes": 2413
+    },
+    {
+      "target": "render/src/hudLayer.js",
+      "bytes": 6140
+    },
+    {
+      "target": "render/src/main.js",
+      "bytes": 9382
+    },
+    {
+      "target": "render/src/perf.js",
+      "bytes": 2052
+    },
+    {
+      "target": "render/src/pixiRenderer.js",
+      "bytes": 37201
+    },
+    {
+      "target": "render/src/playback.js",
+      "bytes": 7689
+    },
+    {
+      "target": "render/src/playersLayer.js",
+      "bytes": 8313
+    },
+    {
+      "target": "render/src/recordingContext.js",
+      "bytes": 2845
+    },
+    {
+      "target": "render/src/renderer.js",
+      "bytes": 13211
+    },
+    {
+      "target": "render/src/theme.js",
+      "bytes": 526
+    },
+    {
+      "target": "engine/src/adapter.js",
+      "bytes": 3994
+    },
+    {
+      "target": "engine/src/attributes.js",
+      "bytes": 5786
+    },
+    {
+      "target": "engine/src/boxscore.js",
+      "bytes": 4951
+    },
+    {
+      "target": "engine/src/canonicalJson.js",
+      "bytes": 1424
+    },
+    {
+      "target": "engine/src/coaching.js",
+      "bytes": 1460
+    },
+    {
+      "target": "engine/src/court.js",
+      "bytes": 7831
+    },
+    {
+      "target": "engine/src/defensiveProfile.js",
+      "bytes": 12360
+    },
+    {
+      "target": "engine/src/errors.js",
+      "bytes": 1089
+    },
+    {
+      "target": "engine/src/events.js",
+      "bytes": 1641
+    },
+    {
+      "target": "engine/src/features.js",
+      "bytes": 5265
+    },
+    {
+      "target": "engine/src/index.js",
+      "bytes": 2356
+    },
+    {
+      "target": "engine/src/neuralNet.js",
+      "bytes": 2674
+    },
+    {
+      "target": "engine/src/physics.js",
+      "bytes": 8195
+    },
+    {
+      "target": "engine/src/policy/heuristic.js",
+      "bytes": 11759
+    },
+    {
+      "target": "engine/src/policy/movement.js",
+      "bytes": 39076
+    },
+    {
+      "target": "engine/src/policy/neural.js",
+      "bytes": 7303
+    },
+    {
+      "target": "engine/src/policy/policy.js",
+      "bytes": 5608
+    },
+    {
+      "target": "engine/src/policy/selection.js",
+      "bytes": 4621
+    },
+    {
+      "target": "engine/src/policy/weights.js",
+      "bytes": 1988
+    },
+    {
+      "target": "engine/src/possessionMemory.js",
+      "bytes": 6521
+    },
+    {
+      "target": "engine/src/rng.js",
+      "bytes": 3957
+    },
+    {
+      "target": "engine/src/sha256.js",
+      "bytes": 2801
+    },
+    {
+      "target": "engine/src/shooting.js",
+      "bytes": 4641
+    },
+    {
+      "target": "engine/src/simulation.js",
+      "bytes": 142324
+    },
+    {
+      "target": "engine/src/sportConfig.js",
+      "bytes": 1143
+    },
+    {
+      "target": "engine/src/synthetic.js",
+      "bytes": 2693
+    },
+    {
+      "target": "engine/src/tacticConstraints.js",
+      "bytes": 6837
+    },
+    {
+      "target": "engine/src/tactics.js",
+      "bytes": 18887
+    },
+    {
+      "target": "engine/src/trajectory.js",
+      "bytes": 1082
+    },
+    {
+      "target": "engine/src/types.js",
+      "bytes": 8407
+    }
+  ],
+  "totalBytes": 2743453
+}

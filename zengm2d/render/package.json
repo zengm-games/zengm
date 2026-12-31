@@ -1,0 +1,13 @@
+{
+	"name": "zengm2d-render",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Rendu 2D temps reel du moteur zengm2d (Canvas 2D, sans dependance)",
+	"scripts": {
+		"build": "node tools/build-demo.mjs",
+		"serve": "node tools/serve.mjs",
+		"test": "node --test",
+		"verify": "node tools/verify-visual.mjs"
+	}
+}

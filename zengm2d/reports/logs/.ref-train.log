@@ -1,0 +1,39 @@
+entraineur de reference (sans TensorFlow) — dataset basket-v1 — train 4000
+  epoch 1/20 — loss 1.1847 — val 1.2051
+  epoch 2/20 — loss 1.0370 — val 1.0533
+  epoch 3/20 — loss 0.9467 — val 0.9380
+  epoch 4/20 — loss 0.8994 — val 0.8876
+  epoch 5/20 — loss 0.8458 — val 0.8377
+  epoch 6/20 — loss 0.8077 — val 0.7951
+  epoch 7/20 — loss 0.7840 — val 0.7720
+  epoch 8/20 — loss 0.7653 — val 0.7643
+  epoch 9/20 — loss 0.7487 — val 0.7296
+  epoch 10/20 — loss 0.7137 — val 0.7092
+  epoch 11/20 — loss 0.6874 — val 0.6940
+  epoch 12/20 — loss 0.6687 — val 0.6774
+  epoch 13/20 — loss 0.6529 — val 0.6682
+  epoch 14/20 — loss 0.6351 — val 0.6536
+  epoch 15/20 — loss 0.6205 — val 0.6427
+  epoch 16/20 — loss 0.6071 — val 0.6406
+  epoch 17/20 — loss 0.6015 — val 0.6396
+  epoch 18/20 — loss 0.6077 — val 0.6545
+  epoch 19/20 — loss 0.5912 — val 0.6284
+  epoch 20/20 — loss 0.5661 — val 0.6083
+{
+  "accuracy": 0.77,
+  "baselineAccuracy": 0.33583812499999754,
+  "gain": 0.4341618750000025,
+  "epochs": 20,
+  "architecture": "132 -> 40 (relu) -> 32 (relu) -> 10 (softmax)",
+  "samples": 4000,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.1846919264048332,
+      "valLoss": 1.2051022475271194
+    },
+    {
+      "epoch": 2,
+      "loss": 1.0369671447935138,
+      "valLoss": 1.0532997983
+Fiche et poids ecrits dans ml/models/policy-v1

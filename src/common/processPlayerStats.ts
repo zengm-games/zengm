@@ -1,11 +1,7 @@
-import { bySport } from "./sportFunctions.ts";
-import { processStats as processPlayerStatsBaseball } from "./processPlayerStats.baseball.ts";
 import {
 	processStats as processPlayerStatsBasketball,
 	type StatSumsExtra,
 } from "./processPlayerStats.basketball.ts";
-import { processStats as processPlayerStatsFootball } from "./processPlayerStats.football.ts";
-import { processStats as processPlayerStatsHockey } from "./processPlayerStats.hockey.ts";
 import type {
 	GameAttributesLeague,
 	PlayerStatsToProcess,
@@ -29,17 +25,12 @@ export const processPlayerStats = (
 		statSumsExtra?: StatSumsExtra;
 	} = {},
 ) => {
-	return bySport({
-		baseball: processPlayerStatsBaseball(ps, stats, statType, bornYear),
-		basketball: processPlayerStatsBasketball(
-			ps,
-			stats,
-			statType,
-			bornYear,
-			keepWithNoStats,
-			statSumsExtra,
-		),
-		football: processPlayerStatsFootball(ps, stats, bornYear, getFantasyPoints),
-		hockey: processPlayerStatsHockey(ps, stats, statType, bornYear),
-	});
+	return processPlayerStatsBasketball(
+		ps,
+		stats,
+		statType,
+		bornYear,
+		keepWithNoStats,
+		statSumsExtra,
+	);
 };

@@ -1,0 +1,2225 @@
+{
+	"schema": "zengm2d.rl-metrics.v2",
+	"algorithm": "acteur-critique PPO-clip, recompense possessionnelle, critic T2, adversaire heuristique gelee, miroir",
+	"episodes": 300,
+	"learningRate": 0.0003,
+	"initFrom": "ml/models/policy-v4/weights/weights.json",
+	"history": [
+		{
+			"episode": 1,
+			"samples": 37761,
+			"meanPossessionPoints": 0.959,
+			"policyLoss": -0.09487,
+			"approxKl": 0.00155
+		},
+		{
+			"episode": 2,
+			"samples": 37758,
+			"meanPossessionPoints": 0.9396,
+			"policyLoss": -0.03732,
+			"approxKl": -5e-5
+		},
+		{
+			"episode": 3,
+			"samples": 38027,
+			"meanPossessionPoints": 0.8764,
+			"policyLoss": 0.00585,
+			"approxKl": 3e-5
+		},
+		{
+			"episode": 4,
+			"samples": 37361,
+			"meanPossessionPoints": 0.9883,
+			"policyLoss": -0.0844,
+			"approxKl": 0.0015
+		},
+		{
+			"episode": 5,
+			"samples": 38195,
+			"meanPossessionPoints": 0.9357,
+			"policyLoss": -0.00505,
+			"approxKl": 0.0012
+		},
+		{
+			"episode": 6,
+			"samples": 39429,
+			"meanPossessionPoints": 0.9677,
+			"policyLoss": -0.01305,
+			"approxKl": 0.00051,
+			"winRateVsHeuristic": 0.5,
+			"avgMargin": -2.75
+		},
+		{
+			"episode": 7,
+			"samples": 37350,
+			"meanPossessionPoints": 0.9073,
+			"policyLoss": -0.03053,
+			"approxKl": 0.00122
+		},
+		{
+			"episode": 8,
+			"samples": 37840,
+			"meanPossessionPoints": 0.8908,
+			"policyLoss": -0.01003,
+			"approxKl": 0.00198
+		},
+		{
+			"episode": 9,
+			"samples": 37919,
+			"meanPossessionPoints": 0.984,
+			"policyLoss": -0.02544,
+			"approxKl": 0.00101
+		},
+		{
+			"episode": 10,
+			"samples": 37946,
+			"meanPossessionPoints": 0.9189,
+			"policyLoss": -0.02454,
+			"approxKl": 0.00099
+		},
+		{
+			"episode": 11,
+			"samples": 38734,
+			"meanPossessionPoints": 0.898,
+			"policyLoss": -0.03533,
+			"approxKl": 0.00144
+		},
+		{
+			"episode": 12,
+			"samples": 37909,
+			"meanPossessionPoints": 0.9587,
+			"policyLoss": -0.01731,
+			"approxKl": 0.00065,
+			"winRateVsHeuristic": 0.45,
+			"avgMargin": -2.05
+		},
+		{
+			"episode": 13,
+			"samples": 77127,
+			"meanPossessionPoints": 0.9494,
+			"policyLoss": -0.03253,
+			"approxKl": 0.00055
+		},
+		{
+			"episode": 14,
+			"samples": 76022,
+			"meanPossessionPoints": 0.9462,
+			"policyLoss": -0.04705,
+			"approxKl": 0.00073
+		},
+		{
+			"episode": 15,
+			"samples": 75077,
+			"meanPossessionPoints": 0.9594,
+			"policyLoss": -0.03708,
+			"approxKl": 0.00082
+		},
+		{
+			"episode": 16,
+			"samples": 74909,
+			"meanPossessionPoints": 0.9696,
+			"policyLoss": -0.03703,
+			"approxKl": 0.00117
+		},
+		{
+			"episode": 17,
+			"samples": 76470,
+			"meanPossessionPoints": 0.987,
+			"policyLoss": 0.01825,
+			"approxKl": 0.00083
+		},
+		{
+			"episode": 18,
+			"samples": 75608,
+			"meanPossessionPoints": 0.9618,
+			"policyLoss": -0.0353,
+			"approxKl": 0.00033
+		},
+		{
+			"episode": 19,
+			"samples": 75440,
+			"meanPossessionPoints": 0.9438,
+			"policyLoss": -0.03755,
+			"approxKl": 0.00065
+		},
+		{
+			"episode": 20,
+			"samples": 75903,
+			"meanPossessionPoints": 0.953,
+			"policyLoss": -0.00382,
+			"approxKl": 0.00088
+		},
+		{
+			"episode": 21,
+			"samples": 76563,
+			"meanPossessionPoints": 0.9402,
+			"policyLoss": -0.01194,
+			"approxKl": 0.00017
+		},
+		{
+			"episode": 22,
+			"samples": 75521,
+			"meanPossessionPoints": 0.9438,
+			"policyLoss": -0.09261,
+			"approxKl": 0.00169
+		},
+		{
+			"episode": 23,
+			"samples": 76350,
+			"meanPossessionPoints": 0.9629,
+			"policyLoss": -0.05027,
+			"approxKl": 0.00069
+		},
+		{
+			"episode": 24,
+			"samples": 74798,
+			"meanPossessionPoints": 0.9782,
+			"policyLoss": -0.02774,
+			"approxKl": 0.00057
+		},
+		{
+			"episode": 25,
+			"samples": 76246,
+			"meanPossessionPoints": 0.9759,
+			"policyLoss": -0.03112,
+			"approxKl": 0.00078,
+			"winRateVsHeuristic": 0.3438,
+			"avgMargin": -7.38
+		},
+		{
+			"episode": 26,
+			"samples": 76296,
+			"meanPossessionPoints": 0.9421,
+			"policyLoss": -0.01076,
+			"approxKl": 0.00051
+		},
+		{
+			"episode": 27,
+			"samples": 76185,
+			"meanPossessionPoints": 0.9505,
+			"policyLoss": -0.06499,
+			"approxKl": 0.00055
+		},
+		{
+			"episode": 28,
+			"samples": 76887,
+			"meanPossessionPoints": 0.9236,
+			"policyLoss": -0.0465,
+			"approxKl": 0.00084
+		},
+		{
+			"episode": 29,
+			"samples": 75889,
+			"meanPossessionPoints": 1.007,
+			"policyLoss": -0.01093,
+			"approxKl": 0.00032
+		},
+		{
+			"episode": 30,
+			"samples": 75049,
+			"meanPossessionPoints": 1.0132,
+			"policyLoss": 0.01175,
+			"approxKl": 0.00016
+		},
+		{
+			"episode": 31,
+			"samples": 76413,
+			"meanPossessionPoints": 0.942,
+			"policyLoss": 0.01529,
+			"approxKl": 0.00073
+		},
+		{
+			"episode": 32,
+			"samples": 76476,
+			"meanPossessionPoints": 0.9809,
+			"policyLoss": 0.019,
+			"approxKl": 0.00063
+		},
+		{
+			"episode": 33,
+			"samples": 75228,
+			"meanPossessionPoints": 0.8935,
+			"policyLoss": 0.01252,
+			"approxKl": 0.00079
+		},
+		{
+			"episode": 34,
+			"samples": 75243,
+			"meanPossessionPoints": 0.9522,
+			"policyLoss": 0.01462,
+			"approxKl": 0.00047
+		},
+		{
+			"episode": 35,
+			"samples": 75599,
+			"meanPossessionPoints": 0.9331,
+			"policyLoss": -0.0405,
+			"approxKl": 0.00093
+		},
+		{
+			"episode": 36,
+			"samples": 75706,
+			"meanPossessionPoints": 0.9538,
+			"policyLoss": -0.04096,
+			"approxKl": 0.00116
+		},
+		{
+			"episode": 37,
+			"samples": 75226,
+			"meanPossessionPoints": 0.9152,
+			"policyLoss": 0.05309,
+			"approxKl": 5e-5
+		},
+		{
+			"episode": 38,
+			"samples": 75823,
+			"meanPossessionPoints": 0.9432,
+			"policyLoss": -0.01221,
+			"approxKl": 0.00062
+		},
+		{
+			"episode": 39,
+			"samples": 75595,
+			"meanPossessionPoints": 0.9348,
+			"policyLoss": -0.03184,
+			"approxKl": 0.00021
+		},
+		{
+			"episode": 40,
+			"samples": 75935,
+			"meanPossessionPoints": 0.9078,
+			"policyLoss": -0.04388,
+			"approxKl": 0.00074
+		},
+		{
+			"episode": 41,
+			"samples": 75029,
+			"meanPossessionPoints": 0.9231,
+			"policyLoss": -0.02983,
+			"approxKl": 0.00099
+		},
+		{
+			"episode": 42,
+			"samples": 75274,
+			"meanPossessionPoints": 0.9576,
+			"policyLoss": 0.03891,
+			"approxKl": 0.00023
+		},
+		{
+			"episode": 43,
+			"samples": 77015,
+			"meanPossessionPoints": 0.9552,
+			"policyLoss": -0.03558,
+			"approxKl": 0.00052
+		},
+		{
+			"episode": 44,
+			"samples": 76465,
+			"meanPossessionPoints": 0.9255,
+			"policyLoss": -0.03163,
+			"approxKl": 0.0008
+		},
+		{
+			"episode": 45,
+			"samples": 76444,
+			"meanPossessionPoints": 0.8967,
+			"policyLoss": -0.03232,
+			"approxKl": 0.00102
+		},
+		{
+			"episode": 46,
+			"samples": 76260,
+			"meanPossessionPoints": 0.9027,
+			"policyLoss": -0.04147,
+			"approxKl": 0.0006
+		},
+		{
+			"episode": 47,
+			"samples": 76264,
+			"meanPossessionPoints": 0.982,
+			"policyLoss": -0.00116,
+			"approxKl": 0.00037
+		},
+		{
+			"episode": 48,
+			"samples": 75482,
+			"meanPossessionPoints": 0.955,
+			"policyLoss": -0.05765,
+			"approxKl": 0.00083
+		},
+		{
+			"episode": 49,
+			"samples": 76304,
+			"meanPossessionPoints": 0.925,
+			"policyLoss": -0.03145,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 50,
+			"samples": 75607,
+			"meanPossessionPoints": 0.9072,
+			"policyLoss": -0.02384,
+			"approxKl": 0.00051,
+			"winRateVsHeuristic": 0.3438,
+			"avgMargin": -4.88
+		},
+		{
+			"episode": 51,
+			"samples": 75335,
+			"meanPossessionPoints": 0.924,
+			"policyLoss": 0.01259,
+			"approxKl": -0.00021
+		},
+		{
+			"episode": 52,
+			"samples": 75649,
+			"meanPossessionPoints": 0.9753,
+			"policyLoss": -0.03055,
+			"approxKl": 0.0009
+		},
+		{
+			"episode": 53,
+			"samples": 74491,
+			"meanPossessionPoints": 0.9879,
+			"policyLoss": -0.04734,
+			"approxKl": 0.00083
+		},
+		{
+			"episode": 54,
+			"samples": 75550,
+			"meanPossessionPoints": 0.8897,
+			"policyLoss": -0.01717,
+			"approxKl": 0.00053
+		},
+		{
+			"episode": 55,
+			"samples": 74839,
+			"meanPossessionPoints": 0.9207,
+			"policyLoss": -0.03304,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 56,
+			"samples": 74028,
+			"meanPossessionPoints": 0.912,
+			"policyLoss": -0.04473,
+			"approxKl": 0.00054
+		},
+		{
+			"episode": 57,
+			"samples": 73983,
+			"meanPossessionPoints": 0.9419,
+			"policyLoss": -0.01983,
+			"approxKl": 0.00102
+		},
+		{
+			"episode": 58,
+			"samples": 75634,
+			"meanPossessionPoints": 0.9386,
+			"policyLoss": -0.01323,
+			"approxKl": 0.00049
+		},
+		{
+			"episode": 59,
+			"samples": 76198,
+			"meanPossessionPoints": 0.9864,
+			"policyLoss": -0.03708,
+			"approxKl": 0.00032
+		},
+		{
+			"episode": 60,
+			"samples": 76193,
+			"meanPossessionPoints": 0.935,
+			"policyLoss": -0.0124,
+			"approxKl": 0.00067
+		},
+		{
+			"episode": 61,
+			"samples": 76340,
+			"meanPossessionPoints": 0.9615,
+			"policyLoss": -0.0306,
+			"approxKl": 0.00078
+		},
+		{
+			"episode": 62,
+			"samples": 76393,
+			"meanPossessionPoints": 0.9341,
+			"policyLoss": -0.05071,
+			"approxKl": 0.00117
+		},
+		{
+			"episode": 63,
+			"samples": 75045,
+			"meanPossessionPoints": 0.8871,
+			"policyLoss": -0.00524,
+			"approxKl": 0.00098
+		},
+		{
+			"episode": 64,
+			"samples": 75463,
+			"meanPossessionPoints": 0.8928,
+			"policyLoss": -0.06669,
+			"approxKl": 0.00151
+		},
+		{
+			"episode": 65,
+			"samples": 75842,
+			"meanPossessionPoints": 0.8991,
+			"policyLoss": -0.03724,
+			"approxKl": 0.00105
+		},
+		{
+			"episode": 66,
+			"samples": 74792,
+			"meanPossessionPoints": 0.9261,
+			"policyLoss": -0.00328,
+			"approxKl": 0.00067
+		},
+		{
+			"episode": 67,
+			"samples": 77231,
+			"meanPossessionPoints": 0.9803,
+			"policyLoss": -0.0701,
+			"approxKl": 0.0011
+		},
+		{
+			"episode": 68,
+			"samples": 75356,
+			"meanPossessionPoints": 0.9337,
+			"policyLoss": 0.0051,
+			"approxKl": 0.00048
+		},
+		{
+			"episode": 69,
+			"samples": 75160,
+			"meanPossessionPoints": 0.946,
+			"policyLoss": -0.02492,
+			"approxKl": 0.00039
+		},
+		{
+			"episode": 70,
+			"samples": 75698,
+			"meanPossessionPoints": 0.9806,
+			"policyLoss": -0.04476,
+			"approxKl": 0.00075
+		},
+		{
+			"episode": 71,
+			"samples": 74604,
+			"meanPossessionPoints": 0.8873,
+			"policyLoss": -0.02352,
+			"approxKl": 0.00086
+		},
+		{
+			"episode": 72,
+			"samples": 75968,
+			"meanPossessionPoints": 0.9155,
+			"policyLoss": 0.04959,
+			"approxKl": 0.00044
+		},
+		{
+			"episode": 73,
+			"samples": 76820,
+			"meanPossessionPoints": 0.9471,
+			"policyLoss": -0.04704,
+			"approxKl": 0.00165
+		},
+		{
+			"episode": 74,
+			"samples": 75468,
+			"meanPossessionPoints": 0.9356,
+			"policyLoss": -0.03741,
+			"approxKl": 0.00097
+		},
+		{
+			"episode": 75,
+			"samples": 75108,
+			"meanPossessionPoints": 0.9051,
+			"policyLoss": -0.02353,
+			"approxKl": 0.00062,
+			"winRateVsHeuristic": 0.3125,
+			"avgMargin": -9.38
+		},
+		{
+			"episode": 76,
+			"samples": 75821,
+			"meanPossessionPoints": 0.9552,
+			"policyLoss": -0.10223,
+			"approxKl": 0.00082
+		},
+		{
+			"episode": 77,
+			"samples": 76344,
+			"meanPossessionPoints": 0.9397,
+			"policyLoss": 0.02897,
+			"approxKl": 0.00067
+		},
+		{
+			"episode": 78,
+			"samples": 75070,
+			"meanPossessionPoints": 0.9096,
+			"policyLoss": -0.08161,
+			"approxKl": 0.00133
+		},
+		{
+			"episode": 79,
+			"samples": 75515,
+			"meanPossessionPoints": 0.9241,
+			"policyLoss": -0.03984,
+			"approxKl": 0.00072
+		},
+		{
+			"episode": 80,
+			"samples": 74489,
+			"meanPossessionPoints": 0.9521,
+			"policyLoss": -0.04313,
+			"approxKl": 0.00123
+		},
+		{
+			"episode": 81,
+			"samples": 76450,
+			"meanPossessionPoints": 0.9438,
+			"policyLoss": -0.01647,
+			"approxKl": 0.00095
+		},
+		{
+			"episode": 82,
+			"samples": 75354,
+			"meanPossessionPoints": 0.9369,
+			"policyLoss": -0.04873,
+			"approxKl": 0.00103
+		},
+		{
+			"episode": 83,
+			"samples": 75413,
+			"meanPossessionPoints": 0.8904,
+			"policyLoss": -0.06881,
+			"approxKl": 0.00155
+		},
+		{
+			"episode": 84,
+			"samples": 76036,
+			"meanPossessionPoints": 0.9468,
+			"policyLoss": -0.01914,
+			"approxKl": 0.00088
+		},
+		{
+			"episode": 85,
+			"samples": 76628,
+			"meanPossessionPoints": 0.9283,
+			"policyLoss": -0.02084,
+			"approxKl": 0.00084
+		},
+		{
+			"episode": 86,
+			"samples": 77639,
+			"meanPossessionPoints": 0.9503,
+			"policyLoss": -0.00648,
+			"approxKl": 0.0003
+		},
+		{
+			"episode": 87,
+			"samples": 75749,
+			"meanPossessionPoints": 0.9046,
+			"policyLoss": -0.04364,
+			"approxKl": 0.00098
+		},
+		{
+			"episode": 88,
+			"samples": 76411,
+			"meanPossessionPoints": 0.9511,
+			"policyLoss": -0.01578,
+			"approxKl": 0.00081
+		},
+		{
+			"episode": 89,
+			"samples": 76247,
+			"meanPossessionPoints": 0.8743,
+			"policyLoss": 0.02979,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 90,
+			"samples": 74842,
+			"meanPossessionPoints": 0.9701,
+			"policyLoss": -0.0147,
+			"approxKl": 0.00103
+		},
+		{
+			"episode": 91,
+			"samples": 75548,
+			"meanPossessionPoints": 0.9584,
+			"policyLoss": -0.0002,
+			"approxKl": 0.00061
+		},
+		{
+			"episode": 92,
+			"samples": 76364,
+			"meanPossessionPoints": 0.9489,
+			"policyLoss": -0.04962,
+			"approxKl": 0.00127
+		},
+		{
+			"episode": 93,
+			"samples": 75958,
+			"meanPossessionPoints": 0.874,
+			"policyLoss": -0.02374,
+			"approxKl": 0.00036
+		},
+		{
+			"episode": 94,
+			"samples": 74984,
+			"meanPossessionPoints": 0.9359,
+			"policyLoss": -0.01994,
+			"approxKl": 0.00067
+		},
+		{
+			"episode": 95,
+			"samples": 75990,
+			"meanPossessionPoints": 0.9319,
+			"policyLoss": -0.00228,
+			"approxKl": 0.00046
+		},
+		{
+			"episode": 96,
+			"samples": 75941,
+			"meanPossessionPoints": 0.9242,
+			"policyLoss": -0.0496,
+			"approxKl": 0.00117
+		},
+		{
+			"episode": 97,
+			"samples": 75851,
+			"meanPossessionPoints": 0.9064,
+			"policyLoss": -0.07227,
+			"approxKl": 0.00105
+		},
+		{
+			"episode": 98,
+			"samples": 75376,
+			"meanPossessionPoints": 0.9478,
+			"policyLoss": 0.00473,
+			"approxKl": 0.00027
+		},
+		{
+			"episode": 99,
+			"samples": 75237,
+			"meanPossessionPoints": 0.9068,
+			"policyLoss": 0.0178,
+			"approxKl": 9e-5
+		},
+		{
+			"episode": 100,
+			"samples": 76515,
+			"meanPossessionPoints": 0.9925,
+			"policyLoss": -0.05552,
+			"approxKl": 0.00063,
+			"winRateVsHeuristic": 0.3125,
+			"avgMargin": -11.09
+		},
+		{
+			"episode": 101,
+			"samples": 75894,
+			"meanPossessionPoints": 0.9412,
+			"policyLoss": -0.00339,
+			"approxKl": 0.00024
+		},
+		{
+			"episode": 102,
+			"samples": 75129,
+			"meanPossessionPoints": 0.9295,
+			"policyLoss": -0.01711,
+			"approxKl": 0.00062
+		},
+		{
+			"episode": 103,
+			"samples": 74198,
+			"meanPossessionPoints": 0.9119,
+			"policyLoss": -0.01832,
+			"approxKl": 0.00054
+		},
+		{
+			"episode": 104,
+			"samples": 77304,
+			"meanPossessionPoints": 1.0012,
+			"policyLoss": -0.06905,
+			"approxKl": 0.00088
+		},
+		{
+			"episode": 105,
+			"samples": 74271,
+			"meanPossessionPoints": 0.9977,
+			"policyLoss": -0.0263,
+			"approxKl": 0.0009
+		},
+		{
+			"episode": 106,
+			"samples": 74298,
+			"meanPossessionPoints": 0.9381,
+			"policyLoss": -0.03197,
+			"approxKl": 0.00088
+		},
+		{
+			"episode": 107,
+			"samples": 76126,
+			"meanPossessionPoints": 0.9598,
+			"policyLoss": -0.02572,
+			"approxKl": 0.00061
+		},
+		{
+			"episode": 108,
+			"samples": 75201,
+			"meanPossessionPoints": 1.0084,
+			"policyLoss": 0.02654,
+			"approxKl": -0.0001
+		},
+		{
+			"episode": 109,
+			"samples": 74951,
+			"meanPossessionPoints": 0.9378,
+			"policyLoss": 0.01531,
+			"approxKl": 0.00021
+		},
+		{
+			"episode": 110,
+			"samples": 77237,
+			"meanPossessionPoints": 0.9232,
+			"policyLoss": 0.00051,
+			"approxKl": 0.00022
+		},
+		{
+			"episode": 111,
+			"samples": 76114,
+			"meanPossessionPoints": 0.9318,
+			"policyLoss": -0.02856,
+			"approxKl": 0.00043
+		},
+		{
+			"episode": 112,
+			"samples": 77693,
+			"meanPossessionPoints": 0.9565,
+			"policyLoss": -0.05385,
+			"approxKl": 0.00058
+		},
+		{
+			"episode": 113,
+			"samples": 75164,
+			"meanPossessionPoints": 0.9152,
+			"policyLoss": -0.01186,
+			"approxKl": 0.00078
+		},
+		{
+			"episode": 114,
+			"samples": 76491,
+			"meanPossessionPoints": 0.9213,
+			"policyLoss": 0.0098,
+			"approxKl": 0.00044
+		},
+		{
+			"episode": 115,
+			"samples": 76118,
+			"meanPossessionPoints": 0.9786,
+			"policyLoss": -0.01259,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 116,
+			"samples": 76432,
+			"meanPossessionPoints": 0.9868,
+			"policyLoss": -0.03419,
+			"approxKl": 0.00083
+		},
+		{
+			"episode": 117,
+			"samples": 75628,
+			"meanPossessionPoints": 0.9757,
+			"policyLoss": -0.02165,
+			"approxKl": 0.00018
+		},
+		{
+			"episode": 118,
+			"samples": 74850,
+			"meanPossessionPoints": 0.9603,
+			"policyLoss": -0.03459,
+			"approxKl": 0.00064
+		},
+		{
+			"episode": 119,
+			"samples": 76879,
+			"meanPossessionPoints": 0.9228,
+			"policyLoss": -0.07525,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 120,
+			"samples": 76051,
+			"meanPossessionPoints": 0.9452,
+			"policyLoss": -0.01187,
+			"approxKl": 0.00075
+		},
+		{
+			"episode": 121,
+			"samples": 75766,
+			"meanPossessionPoints": 0.9452,
+			"policyLoss": -0.03247,
+			"approxKl": 0.00048
+		},
+		{
+			"episode": 122,
+			"samples": 75495,
+			"meanPossessionPoints": 0.8691,
+			"policyLoss": 0.05062,
+			"approxKl": -0.00024
+		},
+		{
+			"episode": 123,
+			"samples": 75394,
+			"meanPossessionPoints": 0.9105,
+			"policyLoss": -0.05232,
+			"approxKl": 0.0011
+		},
+		{
+			"episode": 124,
+			"samples": 76415,
+			"meanPossessionPoints": 0.9146,
+			"policyLoss": -0.00753,
+			"approxKl": 0.00063
+		},
+		{
+			"episode": 125,
+			"samples": 75150,
+			"meanPossessionPoints": 0.9565,
+			"policyLoss": 0.00993,
+			"approxKl": 0.00064,
+			"winRateVsHeuristic": 0.4375,
+			"avgMargin": -3.09
+		},
+		{
+			"episode": 126,
+			"samples": 75825,
+			"meanPossessionPoints": 0.9255,
+			"policyLoss": -0.00948,
+			"approxKl": 0.00038
+		},
+		{
+			"episode": 127,
+			"samples": 76494,
+			"meanPossessionPoints": 0.9959,
+			"policyLoss": -0.01474,
+			"approxKl": 0.00031
+		},
+		{
+			"episode": 128,
+			"samples": 76311,
+			"meanPossessionPoints": 0.988,
+			"policyLoss": -0.00442,
+			"approxKl": 0.00089
+		},
+		{
+			"episode": 129,
+			"samples": 74869,
+			"meanPossessionPoints": 0.9583,
+			"policyLoss": -0.03321,
+			"approxKl": 0.00107
+		},
+		{
+			"episode": 130,
+			"samples": 76628,
+			"meanPossessionPoints": 0.931,
+			"policyLoss": -0.02034,
+			"approxKl": 0.0007
+		},
+		{
+			"episode": 131,
+			"samples": 76027,
+			"meanPossessionPoints": 0.9553,
+			"policyLoss": -0.07805,
+			"approxKl": 0.0008
+		},
+		{
+			"episode": 132,
+			"samples": 75325,
+			"meanPossessionPoints": 0.9201,
+			"policyLoss": -0.07304,
+			"approxKl": 0.00097
+		},
+		{
+			"episode": 133,
+			"samples": 75528,
+			"meanPossessionPoints": 0.9358,
+			"policyLoss": -0.01905,
+			"approxKl": 0.00038
+		},
+		{
+			"episode": 134,
+			"samples": 75323,
+			"meanPossessionPoints": 0.9486,
+			"policyLoss": -0.04484,
+			"approxKl": 0.00099
+		},
+		{
+			"episode": 135,
+			"samples": 75507,
+			"meanPossessionPoints": 0.9032,
+			"policyLoss": 0.03309,
+			"approxKl": -0.0001
+		},
+		{
+			"episode": 136,
+			"samples": 76211,
+			"meanPossessionPoints": 0.91,
+			"policyLoss": -0.07779,
+			"approxKl": 0.00178
+		},
+		{
+			"episode": 137,
+			"samples": 75778,
+			"meanPossessionPoints": 0.9271,
+			"policyLoss": -0.03381,
+			"approxKl": 0.00057
+		},
+		{
+			"episode": 138,
+			"samples": 75627,
+			"meanPossessionPoints": 0.8991,
+			"policyLoss": -0.00517,
+			"approxKl": 0.00034
+		},
+		{
+			"episode": 139,
+			"samples": 76880,
+			"meanPossessionPoints": 0.9506,
+			"policyLoss": -0.06525,
+			"approxKl": 0.00097
+		},
+		{
+			"episode": 140,
+			"samples": 75654,
+			"meanPossessionPoints": 0.9692,
+			"policyLoss": -0.08782,
+			"approxKl": 0.00061
+		},
+		{
+			"episode": 141,
+			"samples": 75866,
+			"meanPossessionPoints": 0.9337,
+			"policyLoss": -0.02283,
+			"approxKl": 0.00063
+		},
+		{
+			"episode": 142,
+			"samples": 74702,
+			"meanPossessionPoints": 0.9354,
+			"policyLoss": -0.00271,
+			"approxKl": 0.00052
+		},
+		{
+			"episode": 143,
+			"samples": 75805,
+			"meanPossessionPoints": 0.9298,
+			"policyLoss": -0.04044,
+			"approxKl": 0.0009
+		},
+		{
+			"episode": 144,
+			"samples": 75534,
+			"meanPossessionPoints": 0.962,
+			"policyLoss": 0.02905,
+			"approxKl": 0.00021
+		},
+		{
+			"episode": 145,
+			"samples": 76494,
+			"meanPossessionPoints": 0.9395,
+			"policyLoss": -0.03547,
+			"approxKl": 0.00095
+		},
+		{
+			"episode": 146,
+			"samples": 75944,
+			"meanPossessionPoints": 0.8992,
+			"policyLoss": -0.02591,
+			"approxKl": 0.00115
+		},
+		{
+			"episode": 147,
+			"samples": 75161,
+			"meanPossessionPoints": 0.959,
+			"policyLoss": -0.01256,
+			"approxKl": 0.00029
+		},
+		{
+			"episode": 148,
+			"samples": 75853,
+			"meanPossessionPoints": 0.8961,
+			"policyLoss": -0.00222,
+			"approxKl": 0.00034
+		},
+		{
+			"episode": 149,
+			"samples": 76069,
+			"meanPossessionPoints": 0.885,
+			"policyLoss": -0.09048,
+			"approxKl": 0.00136
+		},
+		{
+			"episode": 150,
+			"samples": 75842,
+			"meanPossessionPoints": 0.9261,
+			"policyLoss": -0.02049,
+			"approxKl": 0.00078,
+			"winRateVsHeuristic": 0.2812,
+			"avgMargin": -7.16
+		},
+		{
+			"episode": 151,
+			"samples": 76675,
+			"meanPossessionPoints": 0.98,
+			"policyLoss": -0.06998,
+			"approxKl": 0.00156
+		},
+		{
+			"episode": 152,
+			"samples": 76572,
+			"meanPossessionPoints": 0.9211,
+			"policyLoss": -0.0592,
+			"approxKl": 0.00099
+		},
+		{
+			"episode": 153,
+			"samples": 75039,
+			"meanPossessionPoints": 0.9153,
+			"policyLoss": -0.01955,
+			"approxKl": 0.00064
+		},
+		{
+			"episode": 154,
+			"samples": 76606,
+			"meanPossessionPoints": 0.9182,
+			"policyLoss": -0.00193,
+			"approxKl": 0.00082
+		},
+		{
+			"episode": 155,
+			"samples": 76139,
+			"meanPossessionPoints": 0.9195,
+			"policyLoss": -0.05422,
+			"approxKl": 0.00103
+		},
+		{
+			"episode": 156,
+			"samples": 76537,
+			"meanPossessionPoints": 0.9007,
+			"policyLoss": -0.08911,
+			"approxKl": 0.00175
+		},
+		{
+			"episode": 157,
+			"samples": 75996,
+			"meanPossessionPoints": 0.8903,
+			"policyLoss": -0.06846,
+			"approxKl": 0.00108
+		},
+		{
+			"episode": 158,
+			"samples": 76726,
+			"meanPossessionPoints": 0.9333,
+			"policyLoss": -0.01807,
+			"approxKl": 0.0009
+		},
+		{
+			"episode": 159,
+			"samples": 76007,
+			"meanPossessionPoints": 0.9338,
+			"policyLoss": -0.00834,
+			"approxKl": 0.00064
+		},
+		{
+			"episode": 160,
+			"samples": 76368,
+			"meanPossessionPoints": 0.9095,
+			"policyLoss": -0.08637,
+			"approxKl": 0.00131
+		},
+		{
+			"episode": 161,
+			"samples": 76474,
+			"meanPossessionPoints": 0.926,
+			"policyLoss": 0.00535,
+			"approxKl": 0.00051
+		},
+		{
+			"episode": 162,
+			"samples": 74567,
+			"meanPossessionPoints": 0.9775,
+			"policyLoss": -0.04836,
+			"approxKl": 0.0008
+		},
+		{
+			"episode": 163,
+			"samples": 75707,
+			"meanPossessionPoints": 0.911,
+			"policyLoss": -0.05364,
+			"approxKl": 0.00114
+		},
+		{
+			"episode": 164,
+			"samples": 75646,
+			"meanPossessionPoints": 0.9099,
+			"policyLoss": 0.03807,
+			"approxKl": 0.00029
+		},
+		{
+			"episode": 165,
+			"samples": 76979,
+			"meanPossessionPoints": 0.9258,
+			"policyLoss": -0.01992,
+			"approxKl": 0.00041
+		},
+		{
+			"episode": 166,
+			"samples": 75018,
+			"meanPossessionPoints": 0.9119,
+			"policyLoss": -0.02193,
+			"approxKl": 0.00117
+		},
+		{
+			"episode": 167,
+			"samples": 76402,
+			"meanPossessionPoints": 0.8814,
+			"policyLoss": -0.04854,
+			"approxKl": 0.0013
+		},
+		{
+			"episode": 168,
+			"samples": 75166,
+			"meanPossessionPoints": 0.9942,
+			"policyLoss": -0.02195,
+			"approxKl": 0.00038
+		},
+		{
+			"episode": 169,
+			"samples": 75841,
+			"meanPossessionPoints": 0.9335,
+			"policyLoss": -0.02031,
+			"approxKl": 0.00023
+		},
+		{
+			"episode": 170,
+			"samples": 75926,
+			"meanPossessionPoints": 0.9194,
+			"policyLoss": -0.05626,
+			"approxKl": 0.00048
+		},
+		{
+			"episode": 171,
+			"samples": 76026,
+			"meanPossessionPoints": 0.9074,
+			"policyLoss": -0.09788,
+			"approxKl": 0.00196
+		},
+		{
+			"episode": 172,
+			"samples": 76125,
+			"meanPossessionPoints": 0.9026,
+			"policyLoss": -0.05548,
+			"approxKl": 0.00133
+		},
+		{
+			"episode": 173,
+			"samples": 77495,
+			"meanPossessionPoints": 1.0001,
+			"policyLoss": -0.07717,
+			"approxKl": 0.00129
+		},
+		{
+			"episode": 174,
+			"samples": 75386,
+			"meanPossessionPoints": 0.9482,
+			"policyLoss": 0.01418,
+			"approxKl": 7e-5
+		},
+		{
+			"episode": 175,
+			"samples": 75593,
+			"meanPossessionPoints": 0.9469,
+			"policyLoss": -0.03216,
+			"approxKl": 0.00097,
+			"winRateVsHeuristic": 0.4375,
+			"avgMargin": -3.06
+		},
+		{
+			"episode": 176,
+			"samples": 75846,
+			"meanPossessionPoints": 0.9752,
+			"policyLoss": -0.10227,
+			"approxKl": 0.00171
+		},
+		{
+			"episode": 177,
+			"samples": 76201,
+			"meanPossessionPoints": 0.9164,
+			"policyLoss": -0.10687,
+			"approxKl": 0.00198
+		},
+		{
+			"episode": 178,
+			"samples": 75916,
+			"meanPossessionPoints": 0.9064,
+			"policyLoss": -0.05496,
+			"approxKl": 0.00051
+		},
+		{
+			"episode": 179,
+			"samples": 76629,
+			"meanPossessionPoints": 0.9528,
+			"policyLoss": -0.06409,
+			"approxKl": 0.00091
+		},
+		{
+			"episode": 180,
+			"samples": 77896,
+			"meanPossessionPoints": 0.9632,
+			"policyLoss": -0.07977,
+			"approxKl": 0.00066
+		},
+		{
+			"episode": 181,
+			"samples": 75417,
+			"meanPossessionPoints": 0.8892,
+			"policyLoss": -0.05663,
+			"approxKl": 0.00102
+		},
+		{
+			"episode": 182,
+			"samples": 76477,
+			"meanPossessionPoints": 0.9237,
+			"policyLoss": 0.00673,
+			"approxKl": 0.00019
+		},
+		{
+			"episode": 183,
+			"samples": 77043,
+			"meanPossessionPoints": 0.9837,
+			"policyLoss": -0.08071,
+			"approxKl": 0.00137
+		},
+		{
+			"episode": 184,
+			"samples": 75686,
+			"meanPossessionPoints": 0.9258,
+			"policyLoss": -0.0983,
+			"approxKl": 0.00131
+		},
+		{
+			"episode": 185,
+			"samples": 76142,
+			"meanPossessionPoints": 0.9893,
+			"policyLoss": -0.03412,
+			"approxKl": 0.00051
+		},
+		{
+			"episode": 186,
+			"samples": 75854,
+			"meanPossessionPoints": 0.987,
+			"policyLoss": -0.02606,
+			"approxKl": 0.00094
+		},
+		{
+			"episode": 187,
+			"samples": 75308,
+			"meanPossessionPoints": 0.9362,
+			"policyLoss": -0.09015,
+			"approxKl": 0.00088
+		},
+		{
+			"episode": 188,
+			"samples": 75212,
+			"meanPossessionPoints": 0.9337,
+			"policyLoss": -0.02653,
+			"approxKl": 0.00035
+		},
+		{
+			"episode": 189,
+			"samples": 75746,
+			"meanPossessionPoints": 0.9859,
+			"policyLoss": 0.02076,
+			"approxKl": 0.00018
+		},
+		{
+			"episode": 190,
+			"samples": 76381,
+			"meanPossessionPoints": 0.9375,
+			"policyLoss": -0.00282,
+			"approxKl": 0.00051
+		},
+		{
+			"episode": 191,
+			"samples": 75738,
+			"meanPossessionPoints": 0.9636,
+			"policyLoss": -0.09308,
+			"approxKl": 0.00112
+		},
+		{
+			"episode": 192,
+			"samples": 75750,
+			"meanPossessionPoints": 0.9339,
+			"policyLoss": -0.06058,
+			"approxKl": 0.00096
+		},
+		{
+			"episode": 193,
+			"samples": 76818,
+			"meanPossessionPoints": 0.9575,
+			"policyLoss": -0.06172,
+			"approxKl": 0.00115
+		},
+		{
+			"episode": 194,
+			"samples": 76337,
+			"meanPossessionPoints": 0.9563,
+			"policyLoss": -0.05446,
+			"approxKl": 0.00113
+		},
+		{
+			"episode": 195,
+			"samples": 75712,
+			"meanPossessionPoints": 0.9288,
+			"policyLoss": -0.04231,
+			"approxKl": 0.00061
+		},
+		{
+			"episode": 196,
+			"samples": 76043,
+			"meanPossessionPoints": 0.9089,
+			"policyLoss": -0.01234,
+			"approxKl": 0.00034
+		},
+		{
+			"episode": 197,
+			"samples": 76367,
+			"meanPossessionPoints": 0.9054,
+			"policyLoss": -0.05489,
+			"approxKl": 0.0008
+		},
+		{
+			"episode": 198,
+			"samples": 75930,
+			"meanPossessionPoints": 0.9406,
+			"policyLoss": -0.00552,
+			"approxKl": 0.00136
+		},
+		{
+			"episode": 199,
+			"samples": 76346,
+			"meanPossessionPoints": 0.9805,
+			"policyLoss": -0.00138,
+			"approxKl": 0.00034
+		},
+		{
+			"episode": 200,
+			"samples": 76750,
+			"meanPossessionPoints": 0.9517,
+			"policyLoss": -0.08381,
+			"approxKl": 0.00112,
+			"winRateVsHeuristic": 0.375,
+			"avgMargin": -5.19
+		},
+		{
+			"episode": 201,
+			"samples": 76830,
+			"meanPossessionPoints": 0.9274,
+			"policyLoss": -0.06573,
+			"approxKl": 0.00078
+		},
+		{
+			"episode": 202,
+			"samples": 76490,
+			"meanPossessionPoints": 0.9619,
+			"policyLoss": -0.00573,
+			"approxKl": 0.00028
+		},
+		{
+			"episode": 203,
+			"samples": 75049,
+			"meanPossessionPoints": 0.991,
+			"policyLoss": -0.0794,
+			"approxKl": 0.00167
+		},
+		{
+			"episode": 204,
+			"samples": 76673,
+			"meanPossessionPoints": 0.9545,
+			"policyLoss": 0.0156,
+			"approxKl": 3e-5
+		},
+		{
+			"episode": 205,
+			"samples": 73926,
+			"meanPossessionPoints": 0.946,
+			"policyLoss": -0.02313,
+			"approxKl": 0.00074
+		},
+		{
+			"episode": 206,
+			"samples": 75888,
+			"meanPossessionPoints": 0.9434,
+			"policyLoss": 0.03082,
+			"approxKl": 5e-5
+		},
+		{
+			"episode": 207,
+			"samples": 74704,
+			"meanPossessionPoints": 0.9734,
+			"policyLoss": -7e-5,
+			"approxKl": 0.00024
+		},
+		{
+			"episode": 208,
+			"samples": 75194,
+			"meanPossessionPoints": 0.9424,
+			"policyLoss": -0.07339,
+			"approxKl": 0.00115
+		},
+		{
+			"episode": 209,
+			"samples": 76634,
+			"meanPossessionPoints": 0.9517,
+			"policyLoss": -0.04106,
+			"approxKl": 0.00069
+		},
+		{
+			"episode": 210,
+			"samples": 75829,
+			"meanPossessionPoints": 0.8946,
+			"policyLoss": -0.04102,
+			"approxKl": 0.00082
+		},
+		{
+			"episode": 211,
+			"samples": 77023,
+			"meanPossessionPoints": 0.95,
+			"policyLoss": -0.02856,
+			"approxKl": 0.00071
+		},
+		{
+			"episode": 212,
+			"samples": 75285,
+			"meanPossessionPoints": 0.977,
+			"policyLoss": -0.02423,
+			"approxKl": 0.0008
+		},
+		{
+			"episode": 213,
+			"samples": 75916,
+			"meanPossessionPoints": 0.9638,
+			"policyLoss": -0.05521,
+			"approxKl": 0.00089
+		},
+		{
+			"episode": 214,
+			"samples": 75995,
+			"meanPossessionPoints": 0.9916,
+			"policyLoss": -0.09131,
+			"approxKl": 0.00099
+		},
+		{
+			"episode": 215,
+			"samples": 76233,
+			"meanPossessionPoints": 0.96,
+			"policyLoss": -0.10303,
+			"approxKl": 0.00154
+		},
+		{
+			"episode": 216,
+			"samples": 75157,
+			"meanPossessionPoints": 0.8992,
+			"policyLoss": -0.00609,
+			"approxKl": 0.00086
+		},
+		{
+			"episode": 217,
+			"samples": 75304,
+			"meanPossessionPoints": 0.9117,
+			"policyLoss": -0.05517,
+			"approxKl": 0.00084
+		},
+		{
+			"episode": 218,
+			"samples": 76091,
+			"meanPossessionPoints": 0.9179,
+			"policyLoss": -0.07261,
+			"approxKl": 0.00092
+		},
+		{
+			"episode": 219,
+			"samples": 75638,
+			"meanPossessionPoints": 0.9467,
+			"policyLoss": -0.08607,
+			"approxKl": 0.0011
+		},
+		{
+			"episode": 220,
+			"samples": 76040,
+			"meanPossessionPoints": 0.9623,
+			"policyLoss": -0.00185,
+			"approxKl": 0.00032
+		},
+		{
+			"episode": 221,
+			"samples": 76188,
+			"meanPossessionPoints": 0.9541,
+			"policyLoss": -0.01058,
+			"approxKl": 0.00063
+		},
+		{
+			"episode": 222,
+			"samples": 75973,
+			"meanPossessionPoints": 0.9079,
+			"policyLoss": -0.01695,
+			"approxKl": 0.00114
+		},
+		{
+			"episode": 223,
+			"samples": 76141,
+			"meanPossessionPoints": 0.933,
+			"policyLoss": -0.10184,
+			"approxKl": 0.00147
+		},
+		{
+			"episode": 224,
+			"samples": 76741,
+			"meanPossessionPoints": 0.9765,
+			"policyLoss": -0.09623,
+			"approxKl": 0.00179
+		},
+		{
+			"episode": 225,
+			"samples": 76306,
+			"meanPossessionPoints": 0.9164,
+			"policyLoss": -0.0086,
+			"approxKl": 0.00041,
+			"winRateVsHeuristic": 0.375,
+			"avgMargin": -5.66
+		},
+		{
+			"episode": 226,
+			"samples": 76300,
+			"meanPossessionPoints": 0.9049,
+			"policyLoss": -0.08979,
+			"approxKl": 0.0015
+		},
+		{
+			"episode": 227,
+			"samples": 76010,
+			"meanPossessionPoints": 0.9231,
+			"policyLoss": -0.00884,
+			"approxKl": 0.00085
+		},
+		{
+			"episode": 228,
+			"samples": 77081,
+			"meanPossessionPoints": 0.9671,
+			"policyLoss": -0.01487,
+			"approxKl": 0.00059
+		},
+		{
+			"episode": 229,
+			"samples": 76641,
+			"meanPossessionPoints": 0.8924,
+			"policyLoss": -0.03916,
+			"approxKl": 0.00085
+		},
+		{
+			"episode": 230,
+			"samples": 74116,
+			"meanPossessionPoints": 0.9537,
+			"policyLoss": -0.02115,
+			"approxKl": 0.00025
+		},
+		{
+			"episode": 231,
+			"samples": 77268,
+			"meanPossessionPoints": 0.8888,
+			"policyLoss": 0.00348,
+			"approxKl": 0.00021
+		},
+		{
+			"episode": 232,
+			"samples": 75045,
+			"meanPossessionPoints": 0.9522,
+			"policyLoss": -0.00028,
+			"approxKl": 0.0005
+		},
+		{
+			"episode": 233,
+			"samples": 75632,
+			"meanPossessionPoints": 0.9653,
+			"policyLoss": -0.07041,
+			"approxKl": 0.00099
+		},
+		{
+			"episode": 234,
+			"samples": 75562,
+			"meanPossessionPoints": 0.9372,
+			"policyLoss": -0.04187,
+			"approxKl": 0.00084
+		},
+		{
+			"episode": 235,
+			"samples": 75289,
+			"meanPossessionPoints": 0.9279,
+			"policyLoss": -0.0985,
+			"approxKl": 0.0017
+		},
+		{
+			"episode": 236,
+			"samples": 76692,
+			"meanPossessionPoints": 0.9301,
+			"policyLoss": -0.02676,
+			"approxKl": 0.00081
+		},
+		{
+			"episode": 237,
+			"samples": 75499,
+			"meanPossessionPoints": 0.886,
+			"policyLoss": -0.04688,
+			"approxKl": 0.00053
+		},
+		{
+			"episode": 238,
+			"samples": 77251,
+			"meanPossessionPoints": 0.9633,
+			"policyLoss": -0.12099,
+			"approxKl": 0.00121
+		},
+		{
+			"episode": 239,
+			"samples": 75775,
+			"meanPossessionPoints": 0.9393,
+			"policyLoss": -0.04729,
+			"approxKl": 0.00122
+		},
+		{
+			"episode": 240,
+			"samples": 77286,
+			"meanPossessionPoints": 0.9392,
+			"policyLoss": -0.13399,
+			"approxKl": 0.00177
+		},
+		{
+			"episode": 241,
+			"samples": 76060,
+			"meanPossessionPoints": 0.9123,
+			"policyLoss": -0.02701,
+			"approxKl": 0.00045
+		},
+		{
+			"episode": 242,
+			"samples": 75671,
+			"meanPossessionPoints": 0.9741,
+			"policyLoss": -0.02048,
+			"approxKl": 0.00046
+		},
+		{
+			"episode": 243,
+			"samples": 76608,
+			"meanPossessionPoints": 0.942,
+			"policyLoss": -0.05298,
+			"approxKl": 0.00085
+		},
+		{
+			"episode": 244,
+			"samples": 76553,
+			"meanPossessionPoints": 0.9352,
+			"policyLoss": -0.04206,
+			"approxKl": 0.0005
+		},
+		{
+			"episode": 245,
+			"samples": 76362,
+			"meanPossessionPoints": 0.9374,
+			"policyLoss": -0.0582,
+			"approxKl": 0.00063
+		},
+		{
+			"episode": 246,
+			"samples": 75437,
+			"meanPossessionPoints": 0.9704,
+			"policyLoss": -0.05076,
+			"approxKl": 0.00084
+		},
+		{
+			"episode": 247,
+			"samples": 75277,
+			"meanPossessionPoints": 0.9481,
+			"policyLoss": -0.0331,
+			"approxKl": 0.00054
+		},
+		{
+			"episode": 248,
+			"samples": 76035,
+			"meanPossessionPoints": 0.9041,
+			"policyLoss": -0.05133,
+			"approxKl": 0.0012
+		},
+		{
+			"episode": 249,
+			"samples": 77923,
+			"meanPossessionPoints": 0.9028,
+			"policyLoss": -0.05219,
+			"approxKl": 0.0007
+		},
+		{
+			"episode": 250,
+			"samples": 74930,
+			"meanPossessionPoints": 0.9004,
+			"policyLoss": -0.06292,
+			"approxKl": 0.00134,
+			"winRateVsHeuristic": 0.375,
+			"avgMargin": -5.78
+		},
+		{
+			"episode": 251,
+			"samples": 75434,
+			"meanPossessionPoints": 0.9302,
+			"policyLoss": -0.02063,
+			"approxKl": 0.00066
+		},
+		{
+			"episode": 252,
+			"samples": 74673,
+			"meanPossessionPoints": 0.9278,
+			"policyLoss": -0.09934,
+			"approxKl": 0.00097
+		},
+		{
+			"episode": 253,
+			"samples": 76511,
+			"meanPossessionPoints": 0.9536,
+			"policyLoss": -0.04085,
+			"approxKl": 0.00102
+		},
+		{
+			"episode": 254,
+			"samples": 74924,
+			"meanPossessionPoints": 0.9524,
+			"policyLoss": 0.00495,
+			"approxKl": 0.00042
+		},
+		{
+			"episode": 255,
+			"samples": 76895,
+			"meanPossessionPoints": 0.9526,
+			"policyLoss": -0.09712,
+			"approxKl": 0.00173
+		},
+		{
+			"episode": 256,
+			"samples": 75424,
+			"meanPossessionPoints": 0.9533,
+			"policyLoss": -0.01434,
+			"approxKl": 0.00082
+		},
+		{
+			"episode": 257,
+			"samples": 74627,
+			"meanPossessionPoints": 0.9535,
+			"policyLoss": 0.0156,
+			"approxKl": 0.00046
+		},
+		{
+			"episode": 258,
+			"samples": 76811,
+			"meanPossessionPoints": 0.9365,
+			"policyLoss": -0.034,
+			"approxKl": 0.00077
+		},
+		{
+			"episode": 259,
+			"samples": 75554,
+			"meanPossessionPoints": 0.9593,
+			"policyLoss": -0.04123,
+			"approxKl": 0.00031
+		},
+		{
+			"episode": 260,
+			"samples": 76410,
+			"meanPossessionPoints": 0.9332,
+			"policyLoss": 0.03164,
+			"approxKl": -0.0
+		},
+		{
+			"episode": 261,
+			"samples": 76125,
+			"meanPossessionPoints": 0.9453,
+			"policyLoss": -0.02579,
+			"approxKl": 0.00126
+		},
+		{
+			"episode": 262,
+			"samples": 76181,
+			"meanPossessionPoints": 0.9344,
+			"policyLoss": -0.0594,
+			"approxKl": 0.00123
+		},
+		{
+			"episode": 263,
+			"samples": 75499,
+			"meanPossessionPoints": 0.9122,
+			"policyLoss": -0.01421,
+			"approxKl": 0.00097
+		},
+		{
+			"episode": 264,
+			"samples": 75667,
+			"meanPossessionPoints": 0.9095,
+			"policyLoss": -0.00684,
+			"approxKl": 0.0004
+		},
+		{
+			"episode": 265,
+			"samples": 75278,
+			"meanPossessionPoints": 0.9489,
+			"policyLoss": -0.04933,
+			"approxKl": 0.00113
+		},
+		{
+			"episode": 266,
+			"samples": 75295,
+			"meanPossessionPoints": 0.9423,
+			"policyLoss": -0.03476,
+			"approxKl": 0.00027
+		},
+		{
+			"episode": 267,
+			"samples": 76723,
+			"meanPossessionPoints": 0.9692,
+			"policyLoss": 0.03384,
+			"approxKl": -8e-5
+		},
+		{
+			"episode": 268,
+			"samples": 74629,
+			"meanPossessionPoints": 0.9877,
+			"policyLoss": -0.04947,
+			"approxKl": 0.00058
+		},
+		{
+			"episode": 269,
+			"samples": 75608,
+			"meanPossessionPoints": 0.9481,
+			"policyLoss": 0.01356,
+			"approxKl": 4e-5
+		},
+		{
+			"episode": 270,
+			"samples": 75299,
+			"meanPossessionPoints": 0.9467,
+			"policyLoss": -0.02317,
+			"approxKl": 0.00053
+		},
+		{
+			"episode": 271,
+			"samples": 76130,
+			"meanPossessionPoints": 0.9207,
+			"policyLoss": -0.04803,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 272,
+			"samples": 75275,
+			"meanPossessionPoints": 0.9786,
+			"policyLoss": -0.05045,
+			"approxKl": 0.00062
+		},
+		{
+			"episode": 273,
+			"samples": 75378,
+			"meanPossessionPoints": 0.9299,
+			"policyLoss": -0.00493,
+			"approxKl": 0.00051
+		},
+		{
+			"episode": 274,
+			"samples": 76770,
+			"meanPossessionPoints": 0.9367,
+			"policyLoss": -0.00397,
+			"approxKl": 0.00092
+		},
+		{
+			"episode": 275,
+			"samples": 75074,
+			"meanPossessionPoints": 0.8986,
+			"policyLoss": 0.01505,
+			"approxKl": 0.00063,
+			"winRateVsHeuristic": 0.5,
+			"avgMargin": -4.44
+		},
+		{
+			"episode": 276,
+			"samples": 74137,
+			"meanPossessionPoints": 0.9356,
+			"policyLoss": -0.04011,
+			"approxKl": 0.00081
+		},
+		{
+			"episode": 277,
+			"samples": 75423,
+			"meanPossessionPoints": 0.9432,
+			"policyLoss": -0.00967,
+			"approxKl": 0.00016
+		},
+		{
+			"episode": 278,
+			"samples": 75487,
+			"meanPossessionPoints": 0.9492,
+			"policyLoss": 0.03888,
+			"approxKl": -0.00031
+		},
+		{
+			"episode": 279,
+			"samples": 75621,
+			"meanPossessionPoints": 0.9369,
+			"policyLoss": -0.05234,
+			"approxKl": 0.00085
+		},
+		{
+			"episode": 280,
+			"samples": 75086,
+			"meanPossessionPoints": 0.9182,
+			"policyLoss": 0.02849,
+			"approxKl": -0.00011
+		},
+		{
+			"episode": 281,
+			"samples": 75790,
+			"meanPossessionPoints": 0.8674,
+			"policyLoss": 0.00392,
+			"approxKl": 4e-5
+		},
+		{
+			"episode": 282,
+			"samples": 75865,
+			"meanPossessionPoints": 0.9438,
+			"policyLoss": -0.08329,
+			"approxKl": 0.00127
+		},
+		{
+			"episode": 283,
+			"samples": 76928,
+			"meanPossessionPoints": 0.9768,
+			"policyLoss": -0.05608,
+			"approxKl": 0.00091
+		},
+		{
+			"episode": 284,
+			"samples": 76133,
+			"meanPossessionPoints": 0.9336,
+			"policyLoss": -0.06583,
+			"approxKl": 0.0013
+		},
+		{
+			"episode": 285,
+			"samples": 75927,
+			"meanPossessionPoints": 0.9461,
+			"policyLoss": 0.02131,
+			"approxKl": -8e-5
+		},
+		{
+			"episode": 286,
+			"samples": 76339,
+			"meanPossessionPoints": 0.9387,
+			"policyLoss": 0.02606,
+			"approxKl": 0.00035
+		},
+		{
+			"episode": 287,
+			"samples": 76473,
+			"meanPossessionPoints": 0.9599,
+			"policyLoss": -0.07843,
+			"approxKl": 0.00109
+		},
+		{
+			"episode": 288,
+			"samples": 75484,
+			"meanPossessionPoints": 0.912,
+			"policyLoss": -0.06267,
+			"approxKl": 0.001
+		},
+		{
+			"episode": 289,
+			"samples": 75013,
+			"meanPossessionPoints": 0.9349,
+			"policyLoss": -0.05181,
+			"approxKl": 0.00066
+		},
+		{
+			"episode": 290,
+			"samples": 75104,
+			"meanPossessionPoints": 0.9567,
+			"policyLoss": -0.01203,
+			"approxKl": 0.00046
+		},
+		{
+			"episode": 291,
+			"samples": 76828,
+			"meanPossessionPoints": 0.9151,
+			"policyLoss": -0.07887,
+			"approxKl": 0.00107
+		},
+		{
+			"episode": 292,
+			"samples": 76174,
+			"meanPossessionPoints": 0.8876,
+			"policyLoss": -0.04953,
+			"approxKl": 0.00093
+		},
+		{
+			"episode": 293,
+			"samples": 77320,
+			"meanPossessionPoints": 0.911,
+			"policyLoss": -0.0344,
+			"approxKl": 0.00075
+		},
+		{
+			"episode": 294,
+			"samples": 76880,
+			"meanPossessionPoints": 0.9429,
+			"policyLoss": -0.0435,
+			"approxKl": 0.00033
+		},
+		{
+			"episode": 295,
+			"samples": 77129,
+			"meanPossessionPoints": 0.9393,
+			"policyLoss": -0.01239,
+			"approxKl": 0.00063
+		},
+		{
+			"episode": 296,
+			"samples": 78839,
+			"meanPossessionPoints": 0.9578,
+			"policyLoss": -0.03988,
+			"approxKl": 0.0005
+		},
+		{
+			"episode": 297,
+			"samples": 75695,
+			"meanPossessionPoints": 0.9967,
+			"policyLoss": -0.05381,
+			"approxKl": 0.00023
+		},
+		{
+			"episode": 298,
+			"samples": 75011,
+			"meanPossessionPoints": 0.944,
+			"policyLoss": -0.02994,
+			"approxKl": 0.00095
+		},
+		{
+			"episode": 299,
+			"samples": 75806,
+			"meanPossessionPoints": 0.9389,
+			"policyLoss": -0.07769,
+			"approxKl": 0.00105
+		},
+		{
+			"episode": 300,
+			"samples": 74934,
+			"meanPossessionPoints": 0.9355,
+			"policyLoss": -0.10386,
+			"approxKl": 0.00137,
+			"winRateVsHeuristic": 0.5312,
+			"avgMargin": -4.19
+		},
+		{
+			"episode": 301,
+			"samples": 74197,
+			"meanPossessionPoints": 0.9299,
+			"policyLoss": -0.03693,
+			"approxKl": 0.00104
+		},
+		{
+			"episode": 302,
+			"samples": 75981,
+			"meanPossessionPoints": 0.9179,
+			"policyLoss": -0.05952,
+			"approxKl": 0.00067
+		},
+		{
+			"episode": 303,
+			"samples": 75501,
+			"meanPossessionPoints": 0.9584,
+			"policyLoss": -0.03642,
+			"approxKl": 0.00056
+		},
+		{
+			"episode": 304,
+			"samples": 74974,
+			"meanPossessionPoints": 0.9674,
+			"policyLoss": -0.04497,
+			"approxKl": 0.00122
+		},
+		{
+			"episode": 305,
+			"samples": 75893,
+			"meanPossessionPoints": 0.9521,
+			"policyLoss": -0.03627,
+			"approxKl": 0.00088
+		},
+		{
+			"episode": 306,
+			"samples": 75108,
+			"meanPossessionPoints": 0.9343,
+			"policyLoss": -0.05572,
+			"approxKl": 0.00106
+		},
+		{
+			"episode": 307,
+			"samples": 75054,
+			"meanPossessionPoints": 0.9771,
+			"policyLoss": -0.00947,
+			"approxKl": -0.00014
+		},
+		{
+			"episode": 308,
+			"samples": 76865,
+			"meanPossessionPoints": 0.9386,
+			"policyLoss": 0.04969,
+			"approxKl": 9e-5
+		},
+		{
+			"episode": 309,
+			"samples": 75439,
+			"meanPossessionPoints": 0.9427,
+			"policyLoss": -0.0299,
+			"approxKl": 0.00042
+		},
+		{
+			"episode": 310,
+			"samples": 75916,
+			"meanPossessionPoints": 0.9241,
+			"policyLoss": -0.05565,
+			"approxKl": 0.0009
+		},
+		{
+			"episode": 311,
+			"samples": 74488,
+			"meanPossessionPoints": 0.994,
+			"policyLoss": -0.08493,
+			"approxKl": 0.00066
+		},
+		{
+			"episode": 312,
+			"samples": 74902,
+			"meanPossessionPoints": 0.8748,
+			"policyLoss": -0.01138,
+			"approxKl": 0.00071,
+			"winRateVsHeuristic": 0.2812,
+			"avgMargin": -9.25
+		}
+	],
+	"bestWinRateVsHeuristic": 0.5312,
+	"createdAt": "2026-09-26T15:40:42.550795+00:00"
+}

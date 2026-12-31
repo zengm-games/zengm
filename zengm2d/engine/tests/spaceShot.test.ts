@@ -8,7 +8,11 @@ import type { PolicyView, PolicyPlayerView } from "../src/policy/policy.ts";
 import type { EngineAttributes } from "../src/attributes.ts";
 import { Rng } from "../src/rng.ts";
 import { NBA_CONFIG } from "../src/sportConfig.ts";
-import { simulateMatch, missContactPoint } from "../src/simulation.ts";
+import {
+	MatchSimulation,
+	simulateMatch,
+	missContactPoint,
+} from "../src/simulation.ts";
 import { syntheticTeams } from "../src/synthetic.ts";
 import { solveBallisticVelocity, shotFlightTime } from "../src/physics.ts";
 import { BACKBOARD_OFFSET, BALL_RADIUS, RIM_RADIUS } from "../src/court.ts";
@@ -318,4 +322,104 @@ test("SPACE-VIEW-01 : le moteur expose space dans PolicyView", () => {
 		policy: spy,
 	});
 	assert.ok(seen > 0);
+});
+
+test("BALL-TRAJ-01 : le tir part a RELEASE_Z et l'arc arrive au cerceau sans saut", () => {
+	const { home, away } = syntheticTeams(7, 60);
+	const sim = new MatchSimulation({
+		seed: "zengm2d:shot-trajectory",
+		home,
+		away,
+		recordTrajectory: "full",
+	});
+	sim.run();
+	const byPid = new Map<
+		number,
+		{
+			first: number;
+			last: number;
+			zFirst: number;
+			zLast: number;
+			type: string;
+		}[]
+	>();
+	for (const frame of sim.trajectory) {
+		for (const p of frame.players) {
+			if (p.action !== "SHOOT") continue;
+			const runs = byPid.get(p.pid) ?? [];
+			const current = runs.at(-1);
+			if (current && frame.tick - current.last <= 1) {
+				current.last = frame.tick;
+				current.zLast = frame.ball.z;
+			} else {
+				runs.push({
+					first: frame.tick,
+					last: frame.tick,
+					zFirst: frame.ball.z,
+					zLast: frame.ball.z,
+					type: p.shotType ?? "?",
+				});
+			}
+			byPid.set(p.pid, runs);
+		}
+	}
+	let runs = 0;
+	for (const list of byPid.values()) {
+		for (const run of list) {
+			runs++;
+			assert.ok(
+				run.zFirst > 0.2 && run.zFirst < 0.5,
+				`lacher a z=${run.zFirst} (attendu ~0,32)`,
+			);
+			assert.ok(
+				run.zLast < 0.35,
+				`arrivee a z=${run.zLast} (saut de ballon au cerceau)`,
+			);
+			assert.notEqual(run.type, "?", "shotType manquant dans la telemetrie");
+		}
+	}
+	assert.ok(runs > 50, `tirs observes : ${runs}`);
+});
+
+test("FT-ARC-01 : le lancer franc decrit un arc de la main au cerceau", () => {
+	const { home, away } = syntheticTeams(7, 60);
+	const sim = new MatchSimulation({
+		seed: "zengm2d:ft-trajectory",
+		home,
+		away,
+		recordTrajectory: "full",
+	});
+	sim.run();
+	const freeThrows = sim.log.events.filter((e) => e.type === "FREE_THROW");
+	assert.ok(freeThrows.length > 0, "aucun lancer franc simule");
+	let checked = 0;
+	for (const ft of freeThrows.slice(0, 12)) {
+		const frames = sim.trajectory.filter(
+			(f) => f.tick >= ft.tick - 24 && f.tick <= ft.tick + 1,
+		);
+		if (frames.length < 20) continue;
+		const action = frames[0]!.players.find((p) => p.pid === ft.playerId);
+		assert.equal(action?.action, "FREE_THROW");
+		const before = frames.filter((f) => f.tick < ft.tick);
+		const zs = before.map((f) => f.ball.z);
+		assert.ok(
+			Math.max(...zs) > 1.2,
+			`le ballon ne part pas de la main (max ${Math.max(...zs)})`,
+		);
+		// Juste avant le lancer, le ballon est au cerceau (pas de saut depuis 1,2 m).
+		assert.ok(
+			Math.min(...zs.slice(-6)) < 0.25,
+			`ballon loin du cerceau avant le lancer : ${Math.min(...zs)}`,
+		);
+		// Le geste progresse jusqu'au lacher.
+		const progress = before
+			.map(
+				(f) =>
+					f.players.find((p) => p.pid === ft.playerId)?.actionProgress ?? 0,
+			)
+			.reduce((a, b) => Math.max(a, b), 0);
+		assert.ok(progress > 0.9, `progression du geste : ${progress}`);
+		checked++;
+	}
+	assert.ok(checked > 0, "aucun lancer franc verifie");
 });

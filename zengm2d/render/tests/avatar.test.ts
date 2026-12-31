@@ -254,16 +254,16 @@ test("le ballon porte est dans la main et rebondit au sol", () => {
 		// A portee de main, jamais colle au centre du torse ni a 1 m.
 		assert.ok(offset > 0.2 && offset < 0.8, `distance main=${offset}`);
 		assert.ok(
-			pose.ball.z >= 0.04 && pose.ball.z <= 1.06,
+			pose.ball.z >= 0.04 && pose.ball.z <= 0.85,
 			`hauteur=${pose.ball.z}`,
 		);
 		heights.push(pose.ball.z);
 		offsets.push(offset);
 	}
-	// Ca rebondit : la balle descend presque au sol et remonte franchement,
-	// et s'ecarte du jeton (rayon visuel 0,46 m) au sommet du dribble.
+	// Ca rebondit : la balle descend presque au sol et remonte a hauteur de
+	// hanche (~0,8 m, pas au-dessus de la tete), et s'ecarte du jeton.
 	assert.ok(Math.min(...heights) < 0.15, `plus basse=${Math.min(...heights)}`);
-	assert.ok(Math.max(...heights) > 0.9, `plus haute=${Math.max(...heights)}`);
+	assert.ok(Math.max(...heights) > 0.65, `plus haute=${Math.max(...heights)}`);
 	assert.ok(
 		Math.max(...offsets) > 0.6,
 		`ballon trop colle au jeton : ${Math.max(...offsets).toFixed(2)} m`,

@@ -19,6 +19,7 @@
  * chunks separe, charges a l'ouverture de la visionneuse.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { MutableRefObject } from "react";
 import {
 	DEFAULT_TRAJECTORY_DECIMATION,
 	engineOptionsFromReplay,
@@ -70,6 +71,12 @@ type Match2DProps = {
 	tickPace?: number | null;
 	/** Commandes de coaching du direct (temps-morts, tactiques), synchronisees avec le worker. */
 	coaching?: CoachingCommand[];
+	/**
+	 * Accesseur vers le tick moteur affiche (curseur du rendu). La vue parente
+	 * s'en sert pour horodater un temps-mort au tick reellement montre et pour
+	 * planifier le prochain play en temps de jeu (jamais derive).
+	 */
+	tickAccessorRef?: MutableRefObject<(() => number) | null>;
 	className?: string;
 };
 
@@ -97,6 +104,8 @@ type Renderer = {
 	setTargetTick?(tick: number | null): void;
 	/** Rythme mesure du play-by-play (les deux renderers l'implementent). */
 	setPace?(pace: number | null): void;
+	/** Repart la banniere du dernier evenement apres un resync de timeline. */
+	resetCommentary?(): void;
 };
 
 const CANVAS_STYLE = { width: "100%", height: "auto", display: "block" };
@@ -138,11 +147,16 @@ const Match2D = ({
 	targetTick,
 	tickPace,
 	coaching = [],
+	tickAccessorRef,
 	className,
 }: Match2DProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const rendererRef = useRef<Renderer | null>(null);
 	const simRef = useRef<any | null>(null);
+	/** Source live courante (LivePlayback) : permet le resync par snapshot. */
+	const sourceRef = useRef<any | null>(null);
+	/** Timeline de coaching fournie au constructeur (descripteur). */
+	const baseCoachingRef = useRef<CoachingCommand[]>([]);
 	const appliedCoachingRef = useRef(0);
 	const coachingRef = useRef<CoachingCommand[]>(coaching);
 	coachingRef.current = coaching;
@@ -162,9 +176,19 @@ const Match2D = ({
 		for (let i = appliedCoachingRef.current; i < commands.length; i++) {
 			const command = commands[i];
 			if (command && command.tick < sim.tick) {
-				// Le play-by-play est en retard sur le moteur local (lead du
-				// rendu) : la commande devrait s'appliquer dans le passe. On
-				// reconstruit la simulation avec la timeline complete.
+				// La commande devrait s'appliquer dans le passe du moteur local.
+				// Rejeu depuis le dernier snapshot via la timeline complete, au
+				// lieu de reconstruire tout le match (et sans rembobiner l'image).
+				const timeline = [...baseCoachingRef.current, ...commands];
+				const source = sourceRef.current;
+				if (source?.resyncCoaching?.(timeline, command.tick)) {
+					simRef.current = source.sim;
+					appliedCoachingRef.current = commands.length;
+					// La nouvelle timeline peut avoir renumerote les evenements :
+					// la banniere repart du dernier evenement <= curseur.
+					rendererRef.current?.resetCommentary?.();
+					return;
+				}
 				setResyncKey((n) => n + 1);
 				return;
 			}
@@ -244,6 +268,7 @@ const Match2D = ({
 					: {}),
 			});
 			simRef.current = sim;
+			baseCoachingRef.current = [...baseCoaching];
 			appliedCoachingRef.current = extraCoaching.length;
 			const source = new LivePlayback(sim, {
 				seed: descriptor.seed,
@@ -253,6 +278,7 @@ const Match2D = ({
 				home: { tid: 0, abbrev: homeAbbrev, name: homeName ?? homeAbbrev },
 				away: { tid: 1, abbrev: awayAbbrev, name: awayName ?? awayAbbrev },
 			});
+			sourceRef.current = source;
 
 			// Noms des joueurs pour la banniere de commentaire (present dans le
 			// descripteur, ~30 joueurs, aucune requete supplementaire).
@@ -320,8 +346,12 @@ const Match2D = ({
 					commentary: false,
 					hideHud: true,
 				})) as unknown as Renderer;
-			} catch {
+			} catch (pixiError) {
 				// Repli Canvas 2D si WebGL/pixi est indisponible (degrade gracieux).
+				console.error(
+					"zengm2d : rendu Pixi indisponible, repli Canvas",
+					pixiError,
+				);
 				if (cancelled) {
 					return;
 				}
@@ -349,10 +379,19 @@ const Match2D = ({
 			}
 
 			rendererRef.current = renderer;
+			if (tickAccessorRef) {
+				tickAccessorRef.current = () =>
+					Math.ceil(rendererRef.current?.tickCursor ?? 0);
+			}
 			const initialTick =
 				resyncKey > 0 ? targetTickRef.current : initialTargetTickRef.current;
-			if (initialTick !== undefined && renderer.setTargetTick) {
-				renderer.setTargetTick(initialTick);
+			if (initialTick !== undefined) {
+				// Reprise de sauvegarde : on se place directement au tick courant
+				// (sans traverser les ticks deja joues en accelere).
+				if (initialTick > 0) {
+					renderer.seekTick(initialTick);
+				}
+				renderer.setTargetTick?.(initialTick);
 			}
 			// Correction cle : la boucle de rendu doit etre demarree explicitement,
 			// sinon le canvas reste vide (le moteur n'est jamais avance).
@@ -366,7 +405,7 @@ const Match2D = ({
 				}
 				const { tickCursor } = rendererRef.current;
 				setProgress(Math.min(1, tickCursor / regulationTicks));
-				if (sim.finished) {
+				if (simRef.current?.finished) {
 					rendererRef.current.pause();
 					setStatus("Match termine");
 					if (interval) {
@@ -377,6 +416,7 @@ const Match2D = ({
 		};
 
 		start().catch((error: unknown) => {
+			console.error("zengm2d : visionneuse 2D indisponible", error);
 			setStatus(`Moteur 2D indisponible : ${(error as Error).message}`);
 		});
 
@@ -388,7 +428,12 @@ const Match2D = ({
 			rendererRef.current?.destroy();
 			rendererRef.current = null;
 			simRef.current = null;
+			sourceRef.current = null;
+			baseCoachingRef.current = [];
 			appliedCoachingRef.current = 0;
+			if (tickAccessorRef) {
+				tickAccessorRef.current = null;
+			}
 			setReady(false);
 		};
 	}, [
@@ -406,6 +451,7 @@ const Match2D = ({
 		baseSpeed,
 		regulationTicks,
 		resyncKey,
+		tickAccessorRef,
 	]);
 
 	// Nouvelles commandes de coaching (temps-mort, tactiques) : posees sur la

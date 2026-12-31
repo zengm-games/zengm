@@ -514,3 +514,43 @@ test("lecture live : advanceTo rattrape une reprise sans plafond de 1200 ticks",
 		`frame a ${frame?.tick} au lieu de 9000`,
 	);
 });
+
+test("lecture live : resyncCoaching rejoue depuis un snapshot, timeline identique au rejeu complet", () => {
+	const { home, away } = syntheticTeams(7, 60);
+	const options = {
+		seed: "zengm2d:render:resync",
+		home,
+		away,
+		recordTrajectory: "none" as const,
+	};
+	const sim = new MatchSimulation(options);
+	const playback = new LivePlayback(sim, meta);
+	const cursorTick = 4200;
+	playback.advanceTo(cursorTick);
+	assert.equal(playback.sim.tick, cursorTick);
+	assert.ok(playback.snapshots.length > 0, "aucun snapshot pris");
+
+	// Temps-mort arrive avec un tick anterieur au curseur (le rendu avait
+	// quelques secondes d'avance sur le play-by-play).
+	const commandTick = 3650;
+	const timeline = [
+		{ tick: commandTick, kind: "timeout" as const, team: 0 as const },
+	];
+	const ok = playback.resyncCoaching(timeline, commandTick);
+	assert.equal(ok, true);
+	assert.equal(playback.sim.tick, cursorTick);
+
+	// Le moteur rejoue exactement la timeline autoritative.
+	const reference = new MatchSimulation({ ...options, coaching: timeline });
+	reference.advanceTicks(cursorTick);
+	assert.deepEqual(
+		playback.sim.currentFrame(),
+		reference.currentFrame(),
+		"etat divergent apres resync",
+	);
+	assert.equal(playback.sim.log.events.length, reference.log.events.length);
+	assert.equal(playback.finished, reference.finished);
+	// Le tampon permet toujours d'interpoler autour du curseur.
+	const frame = playback.sampleAt(cursorTick - 0.5);
+	assert.ok(frame && Math.abs(frame.tick - (cursorTick - 0.5)) <= 1);
+});

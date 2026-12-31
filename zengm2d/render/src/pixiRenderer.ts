@@ -350,13 +350,10 @@ export class PixiMatchRenderer {
 	private visualAlpha = new Map<number, number>();
 	/** Decalages d'ecartement lisses (metres) : evite les pops de voisins. */
 	private separationOffsets = new Map<number, { x: number; y: number }>();
-	/** Transition visuelle du ballon lors d'une relocalisation (remise, LF...). */
-	private ballRelocate: {
-		from: { x: number; y: number; z: number };
-		elapsedMs: number;
-		durationMs: number;
-		arc: number;
-	} | null = null;
+	/** Transition visuelle du ballon sur une relocalisation moteur (fondu). */
+	private ballFade: { phase: "out" | "in"; elapsedMs: number } | null = null;
+	/** Opacite visuelle du ballon (fondu de relocalisation). */
+	private ballAlpha = 1;
 	/** Apres un seek/chargement : la premiere frame s'affiche sans lissage. */
 	private snapVisual = true;
 
@@ -499,7 +496,8 @@ export class PixiMatchRenderer {
 		this.poses.clear();
 		this.previousCursorTick = this.clock.cursor;
 		this.ballVisual = null;
-		this.ballRelocate = null;
+		this.ballFade = null;
+		this.ballAlpha = 1;
 		this.visualPos.clear();
 		this.visualAlpha.clear();
 		this.separationOffsets.clear();
@@ -576,6 +574,14 @@ export class PixiMatchRenderer {
 
 	getPose(pid: number): AvatarPose | null {
 		return this.poses.get(pid) ?? null;
+	}
+
+	/**
+	 * Repart la banniere du dernier evenement <= curseur (apres un resync de
+	 * timeline de coaching : la numerotation des evenements a pu changer).
+	 */
+	resetCommentary(): void {
+		this.lastEventSeq = -1;
 	}
 
 	/** Positions affichees (metres) — diagnostic et tests de continuite. */
@@ -738,6 +744,7 @@ export class PixiMatchRenderer {
 					handling: frame.ball.holderId === player.pid,
 					stamina: player.stamina,
 					action: player.action,
+					shotType: (player as { shotType?: string }).shotType,
 					actionProgress: player.actionProgress,
 					jumpZ: player.jumpZ,
 					facing: player.facing,
@@ -792,48 +799,58 @@ export class PixiMatchRenderer {
 			const target = handlerBall ?? frame.ball;
 			if (this.snapVisual || !this.ballVisual) {
 				this.ballVisual = { x: target.x, y: target.y, z: target.z };
-				this.ballRelocate = null;
-			} else if (this.ballRelocate) {
-				const rel = this.ballRelocate;
-				rel.elapsedMs += wallStepMs;
-				const t = Math.max(0, Math.min(1, rel.elapsedMs / rel.durationMs));
-				const ease = t * t * (3 - 2 * t);
-				this.ballVisual = {
-					x: rel.from.x + (target.x - rel.from.x) * ease,
-					y: rel.from.y + (target.y - rel.from.y) * ease,
-					z:
-						rel.from.z +
-						(target.z - rel.from.z) * ease +
-						Math.sin(Math.PI * t) * rel.arc,
-				};
-				if (t >= 1) {
-					this.ballRelocate = null;
-				}
-			} else if (handlerBall) {
-				// Ballon tenu : le dribble (rebond z de 0,04 a 1,06 m, 2,5 Hz)
-				// doit rester lisible. Le lissage 35 ms ecrasait l'amplitude et
-				// donnait une balle collee au jeton ; on suit la pose directement.
-				this.ballVisual = { x: target.x, y: target.y, z: target.z };
+				this.ballFade = null;
+				this.ballAlpha = 1;
 			} else {
 				const dx = target.x - this.ballVisual.x;
 				const dy = target.y - this.ballVisual.y;
 				const dz = target.z - this.ballVisual.z;
 				const horiz = Math.hypot(dx, dy);
-				if (horiz > 2.0 || this.lastStepMs <= 0) {
-					if (this.lastStepMs <= 0) {
-						this.ballVisual = { x: target.x, y: target.y, z: target.z };
+				const stepMs = Math.max(0, this.lastStepMs);
+				// Teleportation moteur (remise en jeu, fin de lancer franc, change de
+				// possession) : fondu sortie/entree au lieu d'un arc qui faisait
+				// "voler" le ballon a travers le terrain.
+				if (!handlerBall && horiz > 2.0 && stepMs > 0 && !this.ballFade) {
+					this.ballFade = { phase: "out", elapsedMs: 0 };
+				}
+				if (this.ballFade) {
+					const fade = this.ballFade;
+					fade.elapsedMs += stepMs;
+					if (fade.phase === "out") {
+						this.ballAlpha = Math.max(0, 1 - fade.elapsedMs / 110);
+						if (fade.elapsedMs >= 110) {
+							this.ballVisual = {
+								x: target.x,
+								y: target.y,
+								z: target.z,
+							};
+							this.ballFade = { phase: "in", elapsedMs: 0 };
+						}
 					} else {
-						// Relocalisation (remise en jeu, lancer franc) : petit arc
-						// visuel au lieu d'un bond de 25 m entre deux images.
-						this.ballRelocate = {
-							from: { ...this.ballVisual },
-							elapsedMs: 0,
-							durationMs: Math.max(150, Math.min(320, horiz * 12)),
-							arc: Math.min(2.2, horiz * 0.08),
+						this.ballVisual = { x: target.x, y: target.y, z: target.z };
+						this.ballAlpha = Math.min(1, fade.elapsedMs / 140);
+						if (fade.elapsedMs >= 140) {
+							this.ballFade = null;
+							this.ballAlpha = 1;
+						}
+					}
+				} else if (handlerBall) {
+					// Ballon tenu : dribble du poseur (avatar). Le passage
+					// main <-> dribble (reception, lacher) est raccorde par un lissage
+					// court au lieu d'un saut sec ; ensuite on suit la pose directement
+					// pour ne pas ecraser l'amplitude du rebond.
+					if (horiz + Math.abs(dz) > 0.35) {
+						const k = 1 - Math.exp(-Math.min(150, stepMs) / 45);
+						this.ballVisual = {
+							x: this.ballVisual.x + dx * k,
+							y: this.ballVisual.y + dy * k,
+							z: this.ballVisual.z + dz * k,
 						};
+					} else {
+						this.ballVisual = { x: target.x, y: target.y, z: target.z };
 					}
 				} else {
-					const k = 1 - Math.exp(-Math.min(150, this.lastStepMs) / 35);
+					const k = 1 - Math.exp(-Math.min(150, stepMs) / 35);
 					this.ballVisual = {
 						x: this.ballVisual.x + dx * k,
 						y: this.ballVisual.y + dy * k,
@@ -842,6 +859,12 @@ export class PixiMatchRenderer {
 				}
 			}
 			updateBall(this.ballRef, transform, this.ballVisual);
+			if (this.ballAlpha < 1) {
+				this.ballRef.sprite.alpha = this.ballAlpha;
+				this.ballRef.shadow.alpha *= this.ballAlpha;
+			} else {
+				this.ballRef.sprite.alpha = 1;
+			}
 		}
 		this.snapVisual = false;
 		this.view.hud.update(frame);
@@ -1212,7 +1235,8 @@ export class PixiMatchRenderer {
 		this.labelShown.clear();
 		this.animator.reset();
 		this.ballVisual = null;
-		this.ballRelocate = null;
+		this.ballFade = null;
+		this.ballAlpha = 1;
 		this.snapVisual = true;
 		this.playersBuilt = false;
 		this.playersRef = null;

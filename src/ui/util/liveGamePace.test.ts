@@ -1,8 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
 	initialPaceFromSchedule,
+	nextPlayTick,
+	paceFromSpan,
 	paceLabel,
 	PaceEstimator,
+	playDelayMs,
+	scheduleSpan,
 } from "./liveGamePace.ts";
 
 /**
@@ -132,5 +136,73 @@ describe("paceLabel", () => {
 	test("libelle court pour les logs", () => {
 		expect(paceLabel(240, 60)).toBe("4.0 s de jeu / s murale");
 		expect(paceLabel(null, 60)).toBe("rythme inconnu");
+	});
+});
+
+describe("planification en temps de jeu", () => {
+	test("nextPlayTick trouve le prochain play textuel sans consommer", () => {
+		const events = [
+			{ type: "init" },
+			{ type: "stat", s: "pts" },
+			{ type: "timeouts" },
+			{ type: "period", tick: 720, clock: 0 },
+			{ type: "fgaAtRim", tick: 800 },
+		];
+		const copy = events.slice();
+		expect(nextPlayTick(events)).toBe(720);
+		expect(events.length).toBe(copy.length);
+		expect(nextPlayTick(events, 4)).toBe(800);
+		// Moteur natif (sans tick) : pas de planification en temps de jeu.
+		expect(nextPlayTick([{ type: "stat" }, { type: "fg" }])).toBeNull();
+		expect(nextPlayTick([])).toBeNull();
+	});
+
+	test("scheduleSpan et paceFromSpan : rythme constant du calendrier", () => {
+		const entries = [
+			{},
+			{ tick: 1000 },
+			{ tick: 4000 },
+			{ tick: 4400 },
+			{ tick: 12000 },
+		];
+		const span = scheduleSpan(entries);
+		expect(span).toEqual({ spanTicks: 11000, gaps: 3 });
+		// Duree murale = gaps x duree d'un arret : meme volume qu'avant.
+		expect(paceFromSpan(span.spanTicks, span.gaps, 1116)).toBeCloseTo(
+			(11000 / (3 * 1116)) * 1000,
+			0,
+		);
+		expect(paceFromSpan(0, 3, 1116)).toBeNull();
+		expect(paceFromSpan(1000, 0, 1116)).toBeNull();
+	});
+
+	test("playDelayMs : delai proportionnel au temps de jeu, borne bas", () => {
+		// 240 ticks/s : 600 ticks de jeu = 2,5 s murales.
+		expect(
+			playDelayMs({
+				nextTick: 700,
+				cursorTick: 100,
+				pace: 240,
+				fallbackMs: 1500,
+			}),
+		).toBeCloseTo(2500, 6);
+		// Play deja derriere le curseur (resync) : delai minimal, pas de saut.
+		expect(
+			playDelayMs({
+				nextTick: 100,
+				cursorTick: 400,
+				pace: 240,
+				fallbackMs: 1500,
+			}),
+		).toBe(30);
+		// Sans tick ni rythme (moteur natif) : cadence fixe.
+		expect(
+			playDelayMs({
+				nextTick: null,
+				cursorTick: 0,
+				pace: null,
+				fallbackMs: 1116,
+			}),
+		).toBe(1116);
 	});
 });

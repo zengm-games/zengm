@@ -38,19 +38,19 @@ const STRIDE_REACH = 0.62;
 const BOB_AMPLITUDE = 0.05;
 /**
  * Ballon porte : position dans le repere du porteur (m). Le dribble doit se
- * lire : au sol le ballon reste pres du corps, a la main il monte franchement
- * (z 0,04 -> 1,06 m) et s'ecarte du jeton. 1.26.0.
+ * lire sans faire "sauter" le ballon au-dessus du jeton : rebond bas et lateral
+ * (z 0,05 -> 0,78 m, ~0,6 m a cote du corps), cadence liee a la course.
  */
-const BALL_HAND_FORWARD = 0.46;
-const BALL_HAND_SIDE = 0.56;
-const BALL_DRIBBLE_LOW = 0.04;
-const BALL_DRIBBLE_HIGH = 1.06;
+const BALL_HAND_FORWARD = 0.36;
+const BALL_HAND_SIDE = 0.62;
+const BALL_DRIBBLE_LOW = 0.05;
+const BALL_DRIBBLE_HIGH = 0.78;
 /** Main du porteur dans le repere du cap, en fraction de rayon de dessin. */
 const HAND_BALL_FORWARD = 0.58;
 const HAND_BALL_SIDE = 0.64;
-/** Dribble : periode au sol, legerement plus rapide en course. */
-const DRIBBLE_BASE_HZ = 2.5;
-const DRIBBLE_SLOPE_HZ = 0.12;
+/** Dribble : cadence au sol (Hz de temps de jeu), acceleree par la course. */
+const DRIBBLE_BASE_HZ = 1.05;
+const DRIBBLE_SLOPE_HZ = 0.45;
 /** Au-dela de ce pas de temps on considere qu'il y a eu un saut (seek, rembobinage). */
 const MAX_STEP_SECONDS = 1;
 
@@ -87,8 +87,10 @@ export type PoseSample = {
 	 */
 	stamina?: number;
 	/** Telemetrie moteur optionnelle : geste en cours (tir, passe, reception). */
-	action?: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND";
+	action?: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND" | "FREE_THROW";
 	actionProgress?: number;
+	/** Type du tir en cours (`SHOOT`), pour differencier layup / jumper / 3 pts. */
+	shotType?: string;
 	/** Hauteur de saut publiee par le moteur (m). */
 	jumpZ?: number;
 	/** Orientation du corps (radians) ; absente = suit la vitesse. */
@@ -115,8 +117,8 @@ export type AvatarPose = {
 	bob: number;
 	/** Le joueur tient le ballon. */
 	handling: boolean;
-	/** Geste en cours (telemetrie) : tir, passe, ou aucun. */
-	gesture: "none" | "shoot" | "pass" | "receive" | "rebound";
+	/** Geste en cours (telemetrie) : tir, passe, lancer franc, ou aucun. */
+	gesture: "none" | "shoot" | "pass" | "receive" | "rebound" | "freeThrow";
 	/** Avancement du geste [0..1]. */
 	gesturePhase: number;
 	/** Hauteur du saut en fraction de rayon [0..1]. */
@@ -362,16 +364,20 @@ export class AvatarAnimator {
 		// Ballon porte : dans la main du porteur, qui rebondit au sol.
 		let ball: AvatarPose["ball"] = null;
 		if (sample.handling === true) {
-			joint.dribble =
-				(joint.dribble + step * (DRIBBLE_BASE_HZ + DRIBBLE_SLOPE_HZ * speed)) %
-				1;
+			// Cadence liee a la course : lent a l'arret, ~2 Hz en sprint.
+			const dribbleHz =
+				DRIBBLE_BASE_HZ + DRIBBLE_SLOPE_HZ * strideFrequency(speed);
+			joint.dribble = (joint.dribble + step * dribbleHz) % 1;
 			const cos = Math.cos(joint.heading);
 			const sin = Math.sin(joint.heading);
-			const bounce = Math.abs(Math.sin(joint.dribble * Math.PI * 2));
-			// Le ballon monte de la main au sol : au sol il revient pres du
-			// corps, en haut il s'ecarte vers la main (trajectoire lisible).
-			const forward = BALL_HAND_FORWARD * (0.45 + 0.55 * bounce);
-			const side = BALL_HAND_SIDE * (0.42 + 0.58 * bounce);
+			// Parabole de rebond (contact net au sol, sommet arrondi) plutot que
+			// |sin| : le ballon monte et retombe comme une balle.
+			const p = joint.dribble;
+			const bounce = 4 * p * (1 - p);
+			// Au sol le ballon revient pres du corps, en haut il s'ecarte vers la
+			// main : trajectoire lisible sans survoler le jeton.
+			const forward = BALL_HAND_FORWARD * (0.7 + 0.3 * bounce);
+			const side = BALL_HAND_SIDE * (0.72 + 0.28 * bounce);
 			ball = {
 				x: sample.x + cos * forward - sin * side,
 				y: sample.y + sin * forward + cos * side,
@@ -388,6 +394,19 @@ export class AvatarAnimator {
 		let gesture: AvatarPose["gesture"] = "none";
 		let gesturePhase = 0;
 		let jump = clamp((sample.jumpZ ?? 0) / 0.45, 0, 1);
+		// Le type de tir module la detente : layup proche du cercle = saut
+		// court, trois points = detente pleine.
+		if (sample.action === "SHOOT" && sample.shotType) {
+			if (
+				sample.shotType === "atRim" ||
+				sample.shotType === "putBack" ||
+				sample.shotType === "tipIn"
+			) {
+				jump *= 0.72;
+			} else if (sample.shotType === "threePointer") {
+				jump = Math.min(1, jump * 1.08);
+			}
+		}
 		const swing = wave * (0.25 + 0.45 * duty);
 		let handL = { f: -swing, s: -0.42 };
 		let handR = { f: swing, s: 0.42 };
@@ -397,6 +416,14 @@ export class AvatarAnimator {
 			const up = 0.5 + 0.28 * Math.sin(Math.PI * gesturePhase);
 			handL = { f: up, s: -0.24 };
 			handR = { f: up, s: 0.24 };
+		} else if (sample.action === "FREE_THROW") {
+			// Lancer franc : meme geste de tir, plus pose (bras au-dessus de
+			// la tete, progression pilotee par le vol du ballon).
+			gesture = "freeThrow";
+			gesturePhase = clamp(sample.actionProgress ?? 0, 0, 1);
+			const up = 0.52 + 0.24 * Math.sin(Math.PI * gesturePhase);
+			handL = { f: up, s: -0.22 };
+			handR = { f: up, s: 0.22 };
 		} else if (sample.action === "PASS") {
 			gesture = "pass";
 			gesturePhase = clamp(sample.actionProgress ?? 0, 0, 1);

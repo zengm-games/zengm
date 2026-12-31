@@ -523,6 +523,8 @@ describe("PixiMatchRenderer (vue injectee)", () => {
 		const before = renderer.tickCursor;
 
 		// Temps mort : le play-by-play ne fournit plus d'arret pendant 4 s.
+		// Le curseur continue au rythme nominal (planification en temps de jeu)
+		// sans ralentir ni s'epingler.
 		const deltas: number[] = [];
 		let previous = before;
 		for (let frame = 0; frame < 240; frame++) {
@@ -531,14 +533,10 @@ describe("PixiMatchRenderer (vue injectee)", () => {
 			previous = renderer.tickCursor;
 		}
 
-		// Le rendu continue d'avancer a chaque image : c'est le defaut corrige
-		// (joueurs figes entre les arrets du play-by-play).
-		expect(renderer.tickCursor).toBeGreaterThan(before + 300);
+		expect(renderer.tickCursor).toBeGreaterThan(before + 900);
 		expect(deltas.every((delta) => delta >= 0)).toBe(true);
-		expect(deltas.filter((delta) => delta === 0).length).toBeLessThanOrEqual(
-			16,
-		);
-		expect(renderer.getSyncInfo().pinnedMs).toBeGreaterThan(0);
+		expect(deltas.every((delta) => Math.abs(delta - 4) < 0.01)).toBe(true);
+		expect(renderer.getSyncInfo().pinnedMs).toBe(0);
 		// Le HUD est alimente a chaque image, donc le score/chrono vivent aussi.
 		expect(view.hudSpies.update.mock.calls.length).toBeGreaterThan(290);
 		renderer.destroy();

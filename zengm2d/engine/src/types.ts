@@ -141,8 +141,18 @@ export type TrajectoryPlayer = {
 	 * Telemetrie corporelle (observation seule, hors simHash) : geste en cours et
 	 * hauteur de saut, pour que le rendu distingue un tir, une passe et une course.
 	 * Schema additif : les trajectoires enregistrees avant 1.15.0 n'en portent pas.
+	 * 1.27.0 : `FREE_THROW` (tireur de lancer franc) et `shotType` (type de tir,
+	 * pour distinguer layup / jumper / trois points cote rendu).
 	 */
-	action?: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND";
+	action?: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND" | "FREE_THROW";
+	/** Type du tir en cours (present avec `action === "SHOOT"`), 1.27.0. */
+	shotType?:
+		| "atRim"
+		| "lowPost"
+		| "midRange"
+		| "threePointer"
+		| "putBack"
+		| "tipIn";
 	/** Avancement du geste [0..1] (release -> arrivee). */
 	actionProgress?: number;
 	/** Hauteur du saut (m), 0 au sol (tir, rebond). */

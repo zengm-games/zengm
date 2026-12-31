@@ -440,3 +440,73 @@ test("direct segmente avec temps-mort et tactiques : le box score live reste exa
 	const replayed = simulateFromReplay(descriptor);
 	assert.strictEqual(replayed.simHash, finalResult.simHash);
 });
+
+test("re-simulation du 1er segment (temps-mort en Q1) : le delta garde init + stats", async () => {
+	resetG();
+	const teams: [any, any] = [makeTeam(0, 0.1), makeTeam(1, 0)];
+	const setup = await prepareZengm2dMatch({
+		gid: 94,
+		day: 6,
+		teams,
+		homeCourtFactor: 1,
+		neutralSite: false,
+	});
+	const base = new MatchSimulation(setup.matchOptions);
+	const baseSnapshot = base.snapshot();
+	// Etat du traducteur d'un segment de 1er quart-temps : vide, comme dans
+	// liveStart (le snapshot est pris avant la traduction initiale).
+	const translatorBaseState = new PlayByPlayTranslator(setup.config).snapshot();
+
+	const sim = MatchSimulation.restore(setup.matchOptions, baseSnapshot);
+	sim.addCoachingCommand({ tick: 300, kind: "timeout", team: 0 });
+	sim.runToPeriodEnd();
+	const events = sim.log.events;
+	let endIndex = events.length;
+	for (let i = events.length - 1; i >= 0; i--) {
+		if (events[i]?.type === "PERIOD_END") {
+			endIndex = i + 1;
+			break;
+		}
+	}
+	const partial = sim.resultSoFar();
+	const translator = PlayByPlayTranslator.fromSnapshot(
+		setup.config,
+		translatorBaseState,
+	);
+	const segPlays = translator.translate(
+		events.slice(0, endIndex),
+		partial.boxScore,
+		{
+			init: true,
+			reconcile: true,
+		},
+	);
+	// Sans `init`, tous les events `stat` disparaissent (box score live fige).
+	assert.ok(
+		segPlays.filter((p) => (p as any).type === "stat").length > 0,
+		"aucun event stat dans le delta",
+	);
+	assert.equal((segPlays[0] as any)?.type, "init");
+
+	const boxScore = makeInitialBoxScore(partial as any);
+	const quarters: string[] = [];
+	for (const play of segPlays) {
+		processLiveGameEvents({
+			events: [play],
+			boxScore,
+			overtimes: 0,
+			quarters,
+			sportState: undefined,
+		});
+	}
+	const engineTeam = partial.boxScore.teams[0];
+	const uiTeam = boxScore.teams[1];
+	assert.ok(
+		Math.abs(uiTeam.pts - engineTeam.pts) < 1e-9,
+		`pts ${uiTeam.pts} != ${engineTeam.pts}`,
+	);
+	assert.ok(
+		Math.abs(uiTeam.fga - engineTeam.fga) < 1e-9,
+		`fga ${uiTeam.fga} != ${engineTeam.fga}`,
+	);
+});

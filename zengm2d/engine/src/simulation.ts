@@ -316,8 +316,20 @@ import type {
  *   61 % pour la neurale), stealSkillLever 0,90 -> 0,95, stealReachSkill 0,85
  *   -> 0,90, shootingFoul base 0,152/0,064 -> 0,141/0,058 ; zonePriors et
  *   possessionShotAt inchanges depuis 1.25.0.
+ * 1.27.0 : trajectoire visuelle du ballon (aucune decision ni RNG modifie ;
+ * memes evenements, meme box score, meme simHash qu'en 1.26.0) :
+ * - tir : le ballon quitte reellement les mains a `RELEASE_Z` (0,32) ; l'arc
+ *   n'est plus sureleve de 0,73 m et arrive au cerceau peint (z = 0) au lieu
+ *   de retomber d'un coup depuis z ~0,8 ;
+ * - passe : arc resolu de 1,05 a 1,10 (hauteur reelle du ballon porte et
+ *   d'arrivee) au lieu de 1,6 -> 1,5 ;
+ * - lancer franc : le ballon monte de la main du tireur et decrit un arc
+ *   balistique jusqu'au cerceau, arrivee au tick du lancer (`FT_FLIGHT_TICKS`) ;
+ *   entre deux tentatives il revient du cerceau vers la main ;
+ * - telemetrie de rendu : `action: "FREE_THROW"` pour le tireur, `shotType` sur
+ *   le tir en vol, saut du tireur ramene au lacher (fin du vol a 45 %).
  */
-export const ENGINE_VERSION = "1.26.0";
+export const ENGINE_VERSION = "1.27.0";
 
 /** Distance max qu'une nouvelle cible de zone peut imposer au receveur (m). */
 const MAX_RETARGET_MOVE_M = 5;
@@ -683,6 +695,17 @@ type FreeThrowState = {
 	nextTick: number;
 	andOne: boolean;
 };
+
+/**
+ * Lancer franc : duree du vol (ticks) jusqu'au cerceau et intervalle entre deux
+ * tentatives. Le vol est purement visuel (la position du ballon n'entre dans
+ * aucune decision : le resultat reste tire a `nextTick`, comme avant) mais il
+ * doit arriver au cerceau au tick du lancer, sans saut de position.
+ */
+const FT_FLIGHT_TICKS = 24;
+const FT_ATTEMPT_GAP_TICKS = 40;
+/** Hauteur de la main du tireur de lancer franc (repere de projection). */
+const FT_RELEASE_Z = 1.45;
 
 type ReboundState = {
 	shooterId: number;
@@ -1378,6 +1401,27 @@ export class MatchSimulation {
 		const cloned = cloneSnapshotValue(command);
 		cloned.tick = Math.max(0, Math.floor(cloned.tick));
 		this.coachingQueue.push({ command: cloned, order: this.coachingOrder++ });
+		this.coachingQueue.sort(
+			(a, b) => a.command.tick - b.command.tick || a.order - b.order,
+		);
+	}
+
+	/**
+	 * Remplace la file de coaching par une timeline complete (rejeu/resync d'un
+	 * rendu depuis un snapshot). Les commandes anterieures au tick courant sont
+	 * deja appliquees dans l'etat restaure ; seules les suivantes sont requeuees.
+	 */
+	setCoachingQueue(commands: CoachingCommand[]): void {
+		this.coachingQueue = [];
+		this.coachingOrder = 0;
+		for (const raw of commands) {
+			if (!raw || raw.tick < this.tick) {
+				continue;
+			}
+			const cloned = cloneSnapshotValue(raw);
+			cloned.tick = Math.max(0, Math.floor(cloned.tick));
+			this.coachingQueue.push({ command: cloned, order: this.coachingOrder++ });
+		}
 		this.coachingQueue.sort(
 			(a, b) => a.command.tick - b.command.tick || a.order - b.order,
 		);
@@ -3047,6 +3091,13 @@ export class MatchSimulation {
 		// peint du panier : la balle rentre dans le cerceau dessine ou tape son
 		// bord / la planche, au lieu de finir ~3 m au-dessus.
 		const RELEASE_Z = 0.32;
+		// Le ballon quitte reellement les mains a RELEASE_Z : sans ce recalage
+		// il partait de z=1.05 (hauteur du ballon porte) alors que la vitesse
+		// etait resolue pour 0.32 -> tout l'arc flottait 0,73 m trop haut et
+		// retombait d'un coup au cerceau (z 0.76-0.87 -> 0.18/0.25).
+		this.ballX = shooter.x;
+		this.ballY = shooter.y;
+		this.ballZ = RELEASE_Z;
 		if (made) {
 			shooter.stat.fga++;
 			shooter.stat.fg++;
@@ -3366,8 +3417,8 @@ export class MatchSimulation {
 			this.passTarget = target.pid;
 			const travel = passFlightTime(dist);
 			const vel = solveBallisticVelocity(
-				{ x: passer.x, y: passer.y, z: 1.6 },
-				{ x: target.x, y: target.y, z: 1.5 },
+				{ x: passer.x, y: passer.y, z: 1.05 },
+				{ x: target.x, y: target.y, z: 1.1 },
 				travel,
 			);
 			this.ballVx = vel.vx;
@@ -3746,7 +3797,7 @@ export class MatchSimulation {
 				this.changePossession();
 			}
 		} else {
-			ft.nextTick = this.tick + 40;
+			ft.nextTick = this.tick + FT_ATTEMPT_GAP_TICKS;
 		}
 	}
 
@@ -3754,14 +3805,63 @@ export class MatchSimulation {
 	// Ballon
 	// ------------------------------------------------------------------
 
+	/**
+	 * Ballon d'un lancer franc : dans la main du tireur, puis arc balistique
+	 * jusqu'au cerceau qui arrive au tick du lancer (`ft.nextTick`). Entre deux
+	 * tentatives, le ballon revient du cerceau vers la main du tireur.
+	 * Purement visuel : les decisions et le resultat restent tires a `nextTick`.
+	 */
+	private updateFreeThrowBall(ft: FreeThrowState, shooter: SimPlayer): void {
+		const hoop = this.attackHoopNow(ft.team);
+		const dx = hoop.x - shooter.x;
+		const dy = hoop.y - shooter.y;
+		const len = Math.hypot(dx, dy) || 1;
+		// Main du tireur : legerement devant lui, vers le panier.
+		const handX = shooter.x + (dx / len) * 0.35;
+		const handY = shooter.y + (dy / len) * 0.35;
+		const handZ = FT_RELEASE_Z;
+		const remaining = ft.nextTick - this.tick;
+		if (remaining <= FT_FLIGHT_TICKS && remaining >= 0) {
+			// Vol : balistique de la main au cerceau (arrivee z = 0 au tick T).
+			const elapsed = FT_FLIGHT_TICKS - remaining;
+			const total = FT_FLIGHT_TICKS / this.cfg.ticksPerSecond;
+			const t = elapsed / this.cfg.ticksPerSecond;
+			const vel = solveBallisticVelocity(
+				{ x: handX, y: handY, z: handZ },
+				{ x: hoop.x, y: hoop.y, z: 0 },
+				total,
+			);
+			this.ballX = handX + vel.vx * t;
+			this.ballY = handY + vel.vy * t;
+			this.ballZ = handZ + vel.vz * t - 4.905 * t * t;
+			return;
+		}
+		if (ft.index >= 1) {
+			// Retour du cerceau vers la main entre deux tentatives.
+			const previousAttempt = ft.nextTick - FT_ATTEMPT_GAP_TICKS;
+			const backWindow = FT_ATTEMPT_GAP_TICKS - FT_FLIGHT_TICKS;
+			const since = this.tick - previousAttempt;
+			if (since >= 0 && since < backWindow) {
+				const k = since / backWindow;
+				const ease = k * k * (3 - 2 * k);
+				this.ballX = hoop.x + (handX - hoop.x) * ease;
+				this.ballY = hoop.y + (handY - hoop.y) * ease;
+				this.ballZ = handZ * ease + Math.sin(Math.PI * k) * 0.8;
+				return;
+			}
+		}
+		// Avant le lancer (placement, main levee) : ballon dans la main.
+		this.ballX = handX;
+		this.ballY = handY;
+		this.ballZ = handZ;
+	}
+
 	private updateBall(): void {
 		if (this.ballMode === "dead") {
 			if (this.freeThrows) {
 				const shooter = this.findPlayer(this.freeThrows.shooterId);
 				if (shooter) {
-					this.ballX = shooter.x;
-					this.ballY = shooter.y;
-					this.ballZ = 1.2;
+					this.updateFreeThrowBall(this.freeThrows, shooter);
 				}
 			}
 			return;
@@ -4525,13 +4625,21 @@ export class MatchSimulation {
 			this.ballMode === "pass"
 				? Math.max(1, this.passArriveTick - this.lastPassTick)
 				: 1;
+		const freeThrow = this.freeThrows;
 		for (const p of this.players) {
 			if (!p.onCourt) {
 				continue;
 			}
-			let action: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND" | undefined;
+			let action:
+				| "SHOOT"
+				| "PASS"
+				| "RECEIVE"
+				| "REBOUND"
+				| "FREE_THROW"
+				| undefined;
 			let actionProgress: number | undefined;
 			let jumpZ: number | undefined;
+			let shotType: TrajectoryPlayer["shotType"];
 			let facing: number | undefined;
 			if (p.team !== this.possession) {
 				facing = Math.atan2(this.ballY - p.y, this.ballX - p.x);
@@ -4549,8 +4657,25 @@ export class MatchSimulation {
 					Math.min(1, (this.tick - shotFlight.releaseTick) / span),
 				);
 				action = "SHOOT";
+				shotType = shotFlight.shotType;
 				actionProgress = Math.round(k * 1000) / 1000;
-				jumpZ = Math.round(0.38 * Math.sin(Math.PI * k) * 1000) / 1000;
+				// Le saut se termine avant l'arrivee du ballon (detente autour du
+				// lacher, pas une levitation pendant tout le vol).
+				const hop = Math.min(1, k / 0.45);
+				jumpZ = Math.round(0.38 * Math.sin(Math.PI * hop) * 1000) / 1000;
+			} else if (freeThrow && freeThrow.shooterId === p.pid) {
+				// Tireur de lancer franc : geste de tir jusqu'au lancer, bras
+				// leves ; le ballon part de sa main (updateFreeThrowBall).
+				const remaining = freeThrow.nextTick - this.tick;
+				action = "FREE_THROW";
+				if (remaining <= FT_FLIGHT_TICKS && remaining >= 0) {
+					const k = 1 - remaining / FT_FLIGHT_TICKS;
+					actionProgress = Math.round(k * 1000) / 1000;
+					jumpZ = Math.round(0.18 * Math.sin(Math.PI * k) * 1000) / 1000;
+				} else {
+					actionProgress = 0;
+					jumpZ = 0;
+				}
 			} else if (this.ballMode === "pass") {
 				const k = Math.max(
 					0,
@@ -4593,6 +4718,7 @@ export class MatchSimulation {
 				...(facing !== undefined
 					? { facing: Math.round(facing * 1000) / 1000 }
 					: {}),
+				...(shotType !== undefined ? { shotType } : {}),
 				...(action !== undefined ? { action, actionProgress, jumpZ } : {}),
 			});
 		}

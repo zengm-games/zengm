@@ -317,10 +317,15 @@ const resimulateCurrentSegment = async (session: LiveSession) => {
 		session.translatorBaseState,
 	);
 	const partial = sim.resultSoFar();
+	// Le premier segment est traduit avec `init` (equipes/joueurs + titulaires) :
+	// le snapshot du traducteur pris avant la traduction initiale est vide, donc
+	// une re-simulation du 1er quart-temps doit refaire le meme `init`, sinon
+	// tous les evenements `stat` disparaissent du delta (box score live fige,
+	// index `consumedPlays` decale) — reproduit par un temps-mort en Q1.
 	const segPlays = translator.translate(
 		sim.log.events.slice(session.baseEventIndex, endIndex),
 		partial.boxScore,
-		{ reconcile: true },
+		{ init: session.baseEventIndex === 0, reconcile: true },
 	);
 	session.sim = sim;
 	session.translator = translator;

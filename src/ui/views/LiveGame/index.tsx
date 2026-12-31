@@ -22,7 +22,10 @@ import useLocalStorageState from "use-local-storage-state";
 import { processLiveGameEvents } from "../../util/processLiveGameEvents.ts";
 import {
 	initialPaceFromSchedule,
-	PaceEstimator,
+	nextPlayTick,
+	paceFromSpan,
+	playDelayMs,
+	scheduleSpan,
 } from "../../util/liveGamePace.ts";
 import {
 	BoxScoreWrapper,
@@ -544,10 +547,17 @@ export const LiveGame = (props: LiveGameProps) => {
 		tick: resume?.tick ?? 0,
 		pace: initialResumePace,
 	});
-	const match2dPace = useRef(new PaceEstimator());
-	if (initialResumePace != null && match2dPace.current.pace === null) {
-		match2dPace.current.pace = initialResumePace;
-	}
+	// Rythme constant du rendu 2D (ticks moteur par seconde murale), deduit du
+	// calendrier du play-by-play : la duree murale d'un play est proportionnelle
+	// a son temps de jeu (plus de modulation 0,45x-1,6x ni de rattrapage).
+	const playRateRef = useRef<number | null>(initialResumePace);
+	const spanTotalsRef = useRef<{ spanTicks: number; gaps: number }>({
+		spanTicks: 0,
+		gaps: 0,
+	});
+	const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	/** Tick moteur reellement affiche par la 2D (curseur du renderer). */
+	const tickAccessorRef = useRef<(() => number) | null>(null);
 	const [started, setStarted] = useState(false);
 	const [confetti, setConfetti] = useState<{
 		colors?: [string, string, string];
@@ -641,6 +651,55 @@ export const LiveGame = (props: LiveGameProps) => {
 		setV2({ info, coaching });
 	}, []);
 
+	const clearPlayTimer = useCallback(() => {
+		if (playTimerRef.current !== null) {
+			clearTimeout(playTimerRef.current);
+			playTimerRef.current = null;
+		}
+	}, []);
+
+	/** Rythme constant courant d'apres les ticks accumules et la vitesse choisie. */
+	const currentPlayRate = useCallback((): number | null => {
+		const totals = spanTotalsRef.current;
+		return paceFromSpan(
+			totals.spanTicks,
+			totals.gaps,
+			speedToMs(speedRef.current || DEFAULT_SPEED),
+		);
+	}, []);
+
+	/** Enregistre le calendrier d'un segment (ou du match) et met a jour le rythme. */
+	const registerSchedule = useCallback(
+		(entries: readonly { tick?: number }[]): number | null => {
+			const span = scheduleSpan(entries);
+			const totals = spanTotalsRef.current;
+			totals.spanTicks += span.spanTicks;
+			totals.gaps += span.gaps;
+			const rate = paceFromSpan(
+				totals.spanTicks,
+				totals.gaps,
+				speedToMs(speedRef.current || DEFAULT_SPEED),
+			);
+			playRateRef.current = rate;
+			return rate;
+		},
+		[],
+	);
+
+	const applyPlayRate = useCallback((): number | null => {
+		const rate = currentPlayRate();
+		playRateRef.current = rate;
+		if (rate !== null) {
+			setMatch2dClock((prev) =>
+				prev.pace === rate ? prev : { ...prev, pace: rate },
+			);
+		}
+		return rate;
+	}, [currentPlayRate]);
+
+	/** Planifie le prochain play en temps de jeu (voir scheduleNextPlay). */
+	const scheduleNextPlayRef = useRef<() => void>(() => {});
+
 	// Make sure to call setPlayIndex after calling this! Can't be done inside because React is not always smart enough to batch renders
 	const processToNextPause = useCallback(
 		(force?: boolean): number => {
@@ -679,14 +738,11 @@ export const LiveGame = (props: LiveGameProps) => {
 			possessionChange.current = output.possessionChange;
 			sportState.current = output.sportState;
 			if (output.tick !== undefined) {
-				// Un arret du play-by-play : on en profite pour mesurer le rythme
-				// reel (ticks moteur par seconde murale) qui pilote le rendu 2D.
+				// Tick du play livre : le rendu 2D s'y cale (le rythme, lui, est
+				// constant et vient du calendrier, pas des arrivees).
 				const tick = output.tick;
-				const pace = match2dPace.current.push(tick, performance.now());
 				setMatch2dClock((prev) =>
-					prev.tick === tick && prev.pace === pace
-						? prev
-						: { tick, pace: pace ?? prev.pace },
+					prev.tick === tick ? prev : { ...prev, tick },
 				);
 			}
 
@@ -706,10 +762,7 @@ export const LiveGame = (props: LiveGameProps) => {
 
 			if (events.current && events.current.length > 0) {
 				if (!pausedRef.current) {
-					setTimeout(() => {
-						processToNextPause();
-						setPlayIndex((prev) => prev + 1);
-					}, speedToMs(speedRef.current));
+					scheduleNextPlayRef.current();
 				}
 			} else {
 				const v2State = v2Ref.current;
@@ -807,6 +860,41 @@ export const LiveGame = (props: LiveGameProps) => {
 		},
 		[props.confetti, props.otl, lid],
 	);
+
+	/**
+	 * Planifie le prochain play en TEMPS DE JEU : le delai mural vaut
+	 * `(tick du prochain play - tick affiche) / rythme`. Le curseur 2D arrive
+	 * donc sur le tick du play quand le minuteur echoue, a vitesse constante.
+	 * Les arrets irreguliers du moteur (0,5 s a 22 s de jeu) ne font plus
+	 * varier la vitesse de lecture : seul le rythme moyen du calendrier compte.
+	 */
+	const scheduleNextPlay = useCallback(() => {
+		clearPlayTimer();
+		if (pausedRef.current) {
+			return;
+		}
+		const queue = events.current;
+		if (!queue || queue.length === 0) {
+			return;
+		}
+		const liveCursor = tickAccessorRef.current?.();
+		const cursorTick =
+			typeof liveCursor === "number" && Number.isFinite(liveCursor)
+				? liveCursor
+				: clockStateRef.current.tick;
+		const delay = playDelayMs({
+			nextTick: nextPlayTick(queue),
+			cursorTick,
+			pace: playRateRef.current,
+			fallbackMs: speedToMs(speedRef.current || DEFAULT_SPEED),
+		});
+		playTimerRef.current = setTimeout(() => {
+			playTimerRef.current = null;
+			processToNextPause();
+			setPlayIndex((prev) => prev + 1);
+		}, delay);
+	}, [clearPlayTimer, processToNextPause]);
+	scheduleNextPlayRef.current = scheduleNextPlay;
 
 	const buildSavedSnapshot = useCallback(
 		(override?: {
@@ -1013,6 +1101,10 @@ export const LiveGame = (props: LiveGameProps) => {
 
 		return () => {
 			componentIsMounted.current = false;
+			if (playTimerRef.current !== null) {
+				clearTimeout(playTimerRef.current);
+				playTimerRef.current = null;
+			}
 			if (v2ActiveRef.current && !v2FinishedRef.current) {
 				const gid = v2GidRef.current;
 				if (gid !== undefined) {
@@ -1028,19 +1120,14 @@ export const LiveGame = (props: LiveGameProps) => {
 			events.current = events2;
 			receivedPlaysRef.current = events2.length;
 			consumedPlaysRef.current = 0;
-			// Rythme initial : deduit du calendrier complet du play-by-play, pour
-			// que la visionneuse 2D soit synchrone des la premiere image.
-			match2dPace.current.clear();
-			setMatch2dClock({
-				tick: 0,
-				pace: initialPaceFromSchedule(events2, speedToMs(speedRef.current)),
-			});
-			setTimeout(() => {
-				processToNextPause();
-				setPlayIndex((prev) => prev + 1);
-			}, speedToMs(DEFAULT_SPEED));
+			// Rythme constant deduit du calendrier du segment : duree murale d'un
+			// play proportionnelle a son temps de jeu, des la premiere image.
+			spanTotalsRef.current = { spanTicks: 0, gaps: 0 };
+			const pace = registerSchedule(events2);
+			setMatch2dClock({ tick: 0, pace });
+			scheduleNextPlay();
 		},
-		[processToNextPause],
+		[registerSchedule, scheduleNextPlay],
 	);
 
 	useEffect(() => {
@@ -1050,12 +1137,15 @@ export const LiveGame = (props: LiveGameProps) => {
 		setStarted(true);
 		if (resume) {
 			// Reprise : boxScore/events/entrees sont deja restaures. On signale
-			// seulement la lecture active et on relance la boucle.
+			// seulement la lecture active et on relance la boucle (le calendrier
+			// restant a deja fourni le rythme via initialResumePace).
+			spanTotalsRef.current = { spanTicks: 0, gaps: 0 };
+			const resumedRate = registerSchedule(events.current ?? []);
+			if (resumedRate === null) {
+				playRateRef.current = initialResumePace;
+			}
+			scheduleNextPlay();
 			localActions.update({ liveGameInProgress: true });
-			setTimeout(() => {
-				processToNextPause();
-				setPlayIndex((prev) => prev + 1);
-			}, speedToMs(DEFAULT_SPEED));
 		} else {
 			clearSavedLiveGame(lid);
 			initialBoxScoreRef.current = cloneJson(props.initialBoxScore ?? {});
@@ -1088,6 +1178,9 @@ export const LiveGame = (props: LiveGameProps) => {
 		lid,
 		processToNextPause,
 		applyV2Data,
+		registerSchedule,
+		scheduleNextPlay,
+		initialResumePace,
 		props,
 	]);
 
@@ -1095,15 +1188,25 @@ export const LiveGame = (props: LiveGameProps) => {
 		const speed = event.target.value;
 		setSpeed(speed);
 		speedRef.current = Number.parseInt(speed);
-		// Nouveau rythme de play-by-play : la fenetre de mesure repart de zero
-		// (le dernier rythme connu sert de valeur d'attente).
-		match2dPace.current.reset();
+		// Nouveau rythme : meme calendrier, autre duree murale par play. Le
+		// minuteur en attente est recalcule avec le nouveau rythme.
+		const rate = currentPlayRate();
+		playRateRef.current = rate;
+		if (rate !== null) {
+			setMatch2dClock((prev) =>
+				prev.pace === rate ? prev : { ...prev, pace: rate },
+			);
+		}
+		if (!pausedRef.current) {
+			scheduleNextPlay();
+		}
 	};
 
 	const handlePause = useCallback(() => {
 		setPaused(true);
 		pausedRef.current = true;
-	}, []);
+		clearPlayTimer();
+	}, [clearPlayTimer]);
 
 	/** Applique le delta renvoye par la session V2 : remplace la file de plays
 	 * restante a partir du point consomme et met a jour l'etat de session. */
@@ -1149,9 +1252,17 @@ export const LiveGame = (props: LiveGameProps) => {
 		setV2Error(null);
 		setPaused(true);
 		pausedRef.current = true;
-		// Position logique = dernier play consomme (la file restante n'est pas jouee).
+		clearPlayTimer();
+		// Position logique = tick reellement affiche par la 2D (le moteur local
+		// a simule jusqu'au curseur, pas seulement jusqu'au dernier play texte).
+		// Le temps-mort s'applique donc la ou le spectateur voit le match : pas
+		// de rembobinage ni de rejeu des secondes deja montrees.
 		const consumed = receivedPlaysRef.current - (events.current?.length ?? 0);
-		const tick = clockStateRef.current.tick;
+		const liveCursor = tickAccessorRef.current?.();
+		const tick =
+			typeof liveCursor === "number" && Number.isFinite(liveCursor)
+				? Math.ceil(liveCursor)
+				: clockStateRef.current.tick;
 		try {
 			const payload = (await toWorker("actions", "liveTimeout", {
 				gid,
@@ -1167,7 +1278,7 @@ export const LiveGame = (props: LiveGameProps) => {
 			v2BusyRef.current = false;
 			setV2Busy(false);
 		}
-	}, [applyV2Payload]);
+	}, [applyV2Payload, clearPlayTimer]);
 
 	const handleV2Resume = useCallback(
 		async (tactics: TeamTactics) => {
@@ -1195,16 +1306,14 @@ export const LiveGame = (props: LiveGameProps) => {
 					})) as LiveDeltaPayload;
 					v2QuarterBreakRef.current = false;
 					applyV2Payload(payload, consumed);
+					// Nouveau quart-temps : son calendrier rejoint les ticks accumules
+					// et le rythme constant est mis a jour avant de reprendre.
+					registerSchedule(payload.events ?? []);
+					applyPlayRate();
 					setV2Panel(null);
 					setPaused(false);
 					pausedRef.current = false;
-					setTimeout(
-						() => {
-							processToNextPause();
-							setPlayIndex((prev) => prev + 1);
-						},
-						speedToMs(speedRef.current || DEFAULT_SPEED),
-					);
+					scheduleNextPlay();
 				} else {
 					if (changed) {
 						const payload = (await toWorker("actions", "liveTactics", {
@@ -1219,8 +1328,9 @@ export const LiveGame = (props: LiveGameProps) => {
 					setV2Panel(null);
 					setPaused(false);
 					pausedRef.current = false;
-					processToNextPause();
-					setPlayIndex((prev) => prev + 1);
+					// Le premier play du delta (temps-mort) est au tick du curseur :
+					// le minuteur le joue a son echeance.
+					scheduleNextPlay();
 				}
 			} catch (error) {
 				setV2Error(`Action impossible : ${(error as Error).message}`);
@@ -1229,7 +1339,7 @@ export const LiveGame = (props: LiveGameProps) => {
 				setV2Busy(false);
 			}
 		},
-		[applyV2Payload, processToNextPause],
+		[applyV2Payload, applyPlayRate, registerSchedule, scheduleNextPlay],
 	);
 
 	const handlePlay = useCallback(() => {
@@ -1241,11 +1351,13 @@ export const LiveGame = (props: LiveGameProps) => {
 		// Without pausedRef check, this was a race condition and could lead to incorrect post-game records (counting as 2 or more wins)
 		if (pausedRef.current) {
 			pausedRef.current = false;
-			processToNextPause();
+			// Reprise : le prochain play reste planifie en temps de jeu a partir
+			// du curseur fige (le minuteur recalcule le temps restant).
+			scheduleNextPlay();
 		}
 
 		setPlayIndex((prev) => prev + 1);
-	}, [processToNextPause, setPlayIndex]);
+	}, [scheduleNextPlay, setPlayIndex]);
 
 	const handleNextPlay = useCallback(() => {
 		if (v2PanelRef.current) {
@@ -1851,7 +1963,15 @@ export const LiveGame = (props: LiveGameProps) => {
 		typeof boxScore.current.time === "string" && boxScore.current.time
 			? boxScore.current.time
 			: "";
-	const lbTime = lbBoxTime || lbFormatClock(liveFrame?.gameClock ?? 0);
+	// Horloge du bandeau : quand la 2D tourne, c'est l'horloge du terrain
+	// (curseur du renderer, qui avance en continu au rythme du match) et non le
+	// chrono du dernier play texte, qui resterait fige jusqu'au play suivant.
+	// Au moment ou un play est affiche, les deux coincident (le play est joue
+	// quand le curseur atteint son tick).
+	const lbLiveTime =
+		show2D && liveFrame ? lbFormatClock(liveFrame.gameClock) : "";
+	const lbTime =
+		lbLiveTime || lbBoxTime || lbFormatClock(liveFrame?.gameClock ?? 0);
 	const lbGameClockSeconds = lbParseClock(lbTime);
 	const lbShotClock = Math.max(0, Math.ceil(liveFrame?.shotClock ?? 24));
 	const lbHomeAbbrev = lbHome?.abbrev ?? "HOM";
@@ -2225,6 +2345,7 @@ export const LiveGame = (props: LiveGameProps) => {
 												targetTick={match2dClock.tick}
 												tickPace={match2dClock.pace}
 												onLiveState={setLiveFrame}
+												tickAccessorRef={tickAccessorRef}
 											/>
 										) : null}
 									</div>
@@ -2666,6 +2787,7 @@ export const LiveGame = (props: LiveGameProps) => {
 													targetTick={match2dClock.tick}
 													tickPace={match2dClock.pace}
 													onLiveState={setLiveFrame}
+													tickAccessorRef={tickAccessorRef}
 												/>
 											) : null}
 											<BroadcastBar

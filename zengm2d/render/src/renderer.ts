@@ -270,6 +270,7 @@ export class MatchRenderer {
 					handling: frame.ball.holderId === player.pid,
 					stamina: player.stamina,
 					action: player.action,
+					shotType: (player as { shotType?: string }).shotType,
 					actionProgress: player.actionProgress,
 					jumpZ: player.jumpZ,
 					facing: player.facing,

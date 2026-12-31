@@ -111,7 +111,7 @@ test("rythme mesure : des arrets irreguliers ne produisent pas de rafale", () =>
 	assert.ok(maxDelta <= 7, `saut max ${maxDelta.toFixed(2)} ticks/image`);
 });
 
-test("un arret long ne fige plus le rendu (reprise au ralenti bornee)", () => {
+test("entre deux plays, le curseur garde le rythme nominal (jamais ralenti)", () => {
 	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
 	clock.setTargetTick(0);
 	let pbp = 0;
@@ -122,9 +122,10 @@ test("un arret long ne fige plus le rendu (reprise au ralenti bornee)", () => {
 	}
 	const aligned = clock.cursor;
 
-	// Le play-by-play ne fournit plus aucun arret pendant 4 s murales (temps
-	// mort, arbitrage video, fin de periode).
-	const ticks = frames(clock, 240);
+	// Le prochain evenement texte est 20 s de jeu plus loin (arret long du
+	// play-by-play) : le curseur doit continuer a 240 ticks/s, sans ralentir
+	// ni s'epingler. C'est l'app qui planifie le play suivant en temps de jeu.
+	const ticks = frames(clock, 120);
 	const deltas = ticks.map(
 		(tick, index) => tick - (index === 0 ? aligned : ticks[index - 1]!),
 	);
@@ -132,17 +133,31 @@ test("un arret long ne fige plus le rendu (reprise au ralenti bornee)", () => {
 		deltas.every((delta) => delta >= 0),
 		"le curseur recule",
 	);
-	// Le rendu ne s'immobilise pas : au pire un maintien de 250 ms (pinGraceMs)
-	// au plafond d'avance, puis reprise au ralenti (45 % du rythme).
-	const held = deltas.filter((delta) => delta === 0).length;
-	assert.ok(held <= 20, `images figees : ${held}`);
 	assert.ok(
-		clock.cursor > aligned + 300,
-		`curseur immobile : ${clock.cursor - aligned}`,
+		deltas.every((delta) => Math.abs(delta - 4) < 0.01),
+		`ralentissement entre deux plays : ${deltas.slice(0, 5).join(",")}`,
 	);
-	// Jamais plus de 15 s de jeu d'avance sur le play-by-play.
-	assert.ok(clock.cursor <= aligned + 15 * 60 + 1);
-	assert.ok(clock.pinnedMs > 0, "le plafond n'a pas ete atteint");
+	assert.ok(
+		clock.cursor > aligned + 470,
+		`curseur trop lent : ${clock.cursor - aligned}`,
+	);
+	assert.equal(clock.pinnedMs, 0);
+});
+
+test("un retard sur le dernier play est rattrape sans depasser 1,6x", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
+	clock.setTargetTick(600);
+	const first = clock.step(FRAME_MS, 100000);
+	assert.ok(first.tick <= 6, `premiere image : ${first.tick} ticks`);
+	const ticks = frames(clock, 120);
+	const deltas = ticks.map(
+		(tick, index) => tick - (index === 0 ? first.tick : ticks[index - 1]!),
+	);
+	assert.ok(
+		Math.max(...deltas) <= 6.5,
+		`rafale detectee : ${Math.max(...deltas).toFixed(2)} ticks/image`,
+	);
+	assert.ok(clock.cursor >= 600, `retard non resorbe : ${clock.cursor}`);
 });
 
 test("un arret suivant relance le rendu au rythme plein", () => {

@@ -194,8 +194,20 @@ import type { InjuryReport, MatchOptions, MatchResult, SimPlayer, TeamSide, Team
  *   61 % pour la neurale), stealSkillLever 0,90 -> 0,95, stealReachSkill 0,85
  *   -> 0,90, shootingFoul base 0,152/0,064 -> 0,141/0,058 ; zonePriors et
  *   possessionShotAt inchanges depuis 1.25.0.
+ * 1.27.0 : trajectoire visuelle du ballon (aucune decision ni RNG modifie ;
+ * memes evenements, meme box score, meme simHash qu'en 1.26.0) :
+ * - tir : le ballon quitte reellement les mains a `RELEASE_Z` (0,32) ; l'arc
+ *   n'est plus sureleve de 0,73 m et arrive au cerceau peint (z = 0) au lieu
+ *   de retomber d'un coup depuis z ~0,8 ;
+ * - passe : arc resolu de 1,05 a 1,10 (hauteur reelle du ballon porte et
+ *   d'arrivee) au lieu de 1,6 -> 1,5 ;
+ * - lancer franc : le ballon monte de la main du tireur et decrit un arc
+ *   balistique jusqu'au cerceau, arrivee au tick du lancer (`FT_FLIGHT_TICKS`) ;
+ *   entre deux tentatives il revient du cerceau vers la main ;
+ * - telemetrie de rendu : `action: "FREE_THROW"` pour le tireur, `shotType` sur
+ *   le tir en vol, saut du tireur ramene au lacher (fin du vol a 45 %).
  */
-export declare const ENGINE_VERSION = "1.26.0";
+export declare const ENGINE_VERSION = "1.27.0";
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
  * Elles ont ete ajustees pour que les distributions produites tombent dans la
@@ -657,6 +669,12 @@ export declare class MatchSimulation {
      * commande dont le tick est deja atteint s'applique au prochain tick.
      */
     addCoachingCommand(command: CoachingCommand): void;
+    /**
+     * Remplace la file de coaching par une timeline complete (rejeu/resync d'un
+     * rendu depuis un snapshot). Les commandes anterieures au tick courant sont
+     * deja appliquees dans l'etat restaure ; seules les suivantes sont requeuees.
+     */
+    setCoachingQueue(commands: CoachingCommand[]): void;
     /** Applique les commandes de coaching dues (tick atteint, etat sur pour un temps-mort). */
     private processCoaching;
     private canApplyTimeout;
@@ -786,6 +804,13 @@ export declare class MatchSimulation {
     private foulOut;
     private setupFreeThrows;
     private updateFreeThrows;
+    /**
+     * Ballon d'un lancer franc : dans la main du tireur, puis arc balistique
+     * jusqu'au cerceau qui arrive au tick du lancer (`ft.nextTick`). Entre deux
+     * tentatives, le ballon revient du cerceau vers la main du tireur.
+     * Purement visuel : les decisions et le resultat restent tires a `nextTick`.
+     */
+    private updateFreeThrowBall;
     private updateBall;
     /**
      * Chute filet apres un panier marque : le ballon continue sa physique depuis

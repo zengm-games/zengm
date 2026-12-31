@@ -148,6 +148,114 @@ export const initialPaceFromSchedule = (
 	return normalize((spanTicks / ((ticks.length - 1) * wallMsPerStop)) * 1000);
 };
 
+/** Rythme constant deduit d'une etendue de ticks et d'un nombre d'intervalles. */
+export const paceFromSpan = (
+	spanTicks: number,
+	gaps: number,
+	wallMsPerStop: number,
+): number | null => {
+	if (
+		!Number.isFinite(spanTicks) ||
+		!Number.isFinite(gaps) ||
+		!(wallMsPerStop > 0) ||
+		spanTicks <= 0 ||
+		gaps <= 0
+	) {
+		return null;
+	}
+	return normalize((spanTicks / (gaps * wallMsPerStop)) * 1000);
+};
+
+/**
+ * Etendue de ticks et nombre d'intervalles d'un calendrier de plays. Sert a
+ * agreger les segments d'un direct (un quart-temps a la fois) sans compter
+ * deux fois les ticks.
+ */
+export const scheduleSpan = (
+	entries: readonly PaceEntry[],
+): { spanTicks: number; gaps: number } => {
+	let first: number | null = null;
+	let last = 0;
+	let count = 0;
+	for (const entry of entries) {
+		const tick = entry?.tick;
+		if (typeof tick !== "number" || !Number.isFinite(tick)) {
+			continue;
+		}
+		if (first === null) {
+			first = tick;
+		}
+		last = tick;
+		count += 1;
+	}
+	if (first === null || count < 2) {
+		return { spanTicks: 0, gaps: 0 };
+	}
+	return { spanTicks: Math.max(0, last - first), gaps: count - 1 };
+};
+
+/**
+ * Tick du prochain evenement textuel de la file, sans la consommer. Les
+ * evenements `stat`, `timeouts` et `init` ne declenchent pas d'arret dans
+ * `processLiveGameEvents` : ils portent le meme tick ou moins et sont sautes.
+ * Retourne `null` si l'evenement n'a pas de tick (moteur natif).
+ */
+export const nextPlayTick = (
+	events: readonly unknown[],
+	from = 0,
+): number | null => {
+	for (let i = from; i < events.length; i++) {
+		const event = events[i] as
+			| { type?: string; tick?: unknown }
+			| null
+			| undefined;
+		if (!event) {
+			continue;
+		}
+		if (
+			event.type === "stat" ||
+			event.type === "timeouts" ||
+			event.type === "init"
+		) {
+			continue;
+		}
+		return typeof event.tick === "number" && Number.isFinite(event.tick)
+			? event.tick
+			: null;
+	}
+	return null;
+};
+
+/** Delai minimal entre deux plays (ms) : laisse React peindre sans rafale. */
+export const MIN_PLAY_DELAY_MS = 30;
+
+/**
+ * Delai mural avant le prochain play, planifie en TEMPS DE JEU : le curseur
+ * (a `pace` ticks/s) atteint le tick du play quand le minuteur echoue.
+ * Un play sans tick (moteur natif) retombe sur la cadence fixe `fallbackMs`.
+ */
+export const playDelayMs = (options: {
+	nextTick: number | null;
+	cursorTick: number;
+	pace: number | null;
+	fallbackMs: number;
+}): number => {
+	const { nextTick, cursorTick, pace, fallbackMs } = options;
+	if (
+		nextTick === null ||
+		!Number.isFinite(nextTick) ||
+		!Number.isFinite(cursorTick) ||
+		!(pace && pace > 0)
+	) {
+		return Math.max(MIN_PLAY_DELAY_MS, fallbackMs);
+	}
+	const delta = nextTick - cursorTick;
+	if (!Number.isFinite(delta)) {
+		return Math.max(MIN_PLAY_DELAY_MS, fallbackMs);
+	}
+	return Math.max(MIN_PLAY_DELAY_MS, (delta / pace) * 1000);
+};
+
 /** Libelle court pour les logs et le diagnostic. */
 export const paceLabel = (
 	pace: number | null,

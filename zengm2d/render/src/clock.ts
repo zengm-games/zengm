@@ -5,22 +5,21 @@
  * Deux modes :
  *  - **lecture libre** (`targetTick === null`) : le curseur avance au rythme
  *    demande (`speed * ticksPerSecond`), comme dans la demo ;
- *  - **lecture synchronisee** (l'app fournit le tick du play-by-play et le
- *    rythme mesure `pace`) : le curseur suit le rythme reel du play-by-play.
+ *  - **lecture synchronisee** (l'app fournit le tick du dernier play et un
+ *    rythme `pace` constant) : le curseur avance au rythme `pace` et ne
+ *    ralentit jamais. Le play-by-play est *planifie en temps de jeu* par l'app
+ *    (chaque arret est joue quand le curseur atteint son tick), donc entre
+ *    deux arrets le curseur cours normalement vers le tick du prochain : etre
+ *    en avance sur le dernier play recu est l'etat normal, pas une anomalie.
  *
- * Pourquoi un rythme mesure plutot que `speed * ticksPerSecond` ? Le
- * play-by-play de ZenGM affiche un arret toutes les `speedToMs(speed)`
- * millisecondes, et chaque arret couvre un nombre variable de ticks moteur
- * (~4,5 s de jeu en moyenne au reglage par defaut, soit ~240 ticks/s murale).
- * Un rendu cale sur 4x7 = 28 s de jeu par seconde murale (1680 ticks/s) atteint
- * donc son plafond en une ou deux images puis reste **fige** jusqu'a l'arret
- * suivant : mesure sur le moteur 2D, ~85 % du temps. D'ou :
- *  - un rythme mesure (`pace`) qui suit le play-by-play ;
- *  - un temps d'avance borne (`leadSeconds`) qui absorbe la variance des arrets ;
- *  - une reprise au ralenti (`creepFactor`) si le plafond est atteint : l'image
- *    ne se fige jamais, elle ralentit ;
- *  - un rattrapage borne si le rendu prend du retard, et un `seek` pour les
- *    sauts (avance rapide, rembobinage, changement de match).
+ * Historique : l'ancienne horloge suivait un play-by-play a cadence murale
+ * fixe (un arret toutes les 1,1 s, 0 a 22 s de jeu par arret). Pour absorber
+ * cette irregularite elle modulait sa vitesse entre 0,45x et 1,6x du rythme,
+ * ce qui faisait alterner sprints et ralentissements des joueurs (mesure :
+ * 16-17 % des images au rattrapage max, 26-29 % au ralenti). Le ralentissement
+ * "en avance sur le play-by-play" est supprime ici ; il ne reste qu'un
+ * rattrapage borne et lisse quand le curseur est reellement *en retard* sur
+ * le dernier play (hoquet machine, onglet gele).
  *
  * Le module est pur (aucune dependance au DOM ni au moteur) : il est teste
  * directement dans `tests/clock.test.ts`.
@@ -31,7 +30,7 @@ export type ClockStep = {
 	tick: number;
 	/** Le play-by-play a saute : l'appelant resynchronise sa banniere. */
 	seek: boolean;
-	/** Le plafond est atteint (le rendu ralentit au lieu de se figer). */
+	/** Reserve a la compatibilite : plus jamais vrai en lecture synchronisee. */
 	pinned: boolean;
 };
 
@@ -39,21 +38,20 @@ export type PlaybackClockOptions = {
 	ticksPerSecond: number;
 	/** Vitesse de lecture libre (mode demo) ; defaut 1. */
 	speed?: number;
-	/** Rythme mesure (ticks moteur par seconde murale) ; null = lecture libre. */
+	/** Rythme en temps de jeu (ticks moteur par seconde murale) ; null = libre. */
 	pace?: number | null;
-	/** Temps d'avance autorise sur le play-by-play (secondes de jeu). */
-	leadSeconds?: number;
-	/** Avance maximale quand le plafond est atteint (secondes de jeu). */
-	maxLeadSeconds?: number;
-	/** Saut au-dela duquel on repositionne le curseur (secondes de jeu). */
+	/** Saut en avant au-dela duquel on repositionne le curseur (secondes de jeu). */
 	seekSeconds?: number;
 	/** Retard a partir duquel on rattrape (secondes de jeu). */
 	catchUpSeconds?: number;
 	/** Facteur de rattrapage maximal (multiple du rythme). */
 	maxCatchUpFactor?: number;
-	/** Duree de blocage au plafond avant la reprise au ralenti (ms). */
+	/** Zone morte de la correction de retard (secondes de jeu). */
+	deadbandSeconds?: number;
+	/** Options historiques conservees pour compatibilite (plus utilisees). */
+	leadSeconds?: number;
+	maxLeadSeconds?: number;
 	pinGraceMs?: number;
-	/** Vitesse de reprise au plafond (fraction du rythme). */
 	creepFactor?: number;
 };
 
@@ -66,22 +64,22 @@ export class PlaybackClock {
 	ticksPerSecond: number;
 	speed: number;
 	pace: number | null = null;
-	/** Tick du play-by-play ; null = lecture libre. */
+	/** Tick du dernier play livre ; null = lecture libre. */
 	targetTick: number | null = null;
-	leadSeconds: number;
-	maxLeadSeconds: number;
 	seekSeconds: number;
 	catchUpSeconds: number;
 	maxCatchUpFactor: number;
+	deadbandSeconds: number;
+	/** Options historiques (compatibilite de l'API). */
+	leadSeconds: number;
+	maxLeadSeconds: number;
 	pinGraceMs: number;
 	creepFactor: number;
-	/** Duree cumulee passee au plafond (ms). */
+	/** Toujours 0 : l'horloge ne s'epingle plus sur le play-by-play. */
 	pinnedMs = 0;
 	/**
-	 * Debit effectif lisse (ticks/s). Le rattrapage ne saute plus d'un facteur
-	 * 1 a 6 d'une image a l'autre : la vitesse converge vers le debit souhaite
-	 * avec une constante de temps ~0.25 s, ce qui evite les bonds de positions
-	 * a chaque arret du play-by-play.
+	 * Debit effectif lisse (ticks/s). Le rattrapage converge vers le debit
+	 * souhaite avec une constante de temps ~0.25 s pour eviter les bonds.
 	 */
 	private smoothRate: number | null = null;
 	/** Constante de temps du lissage de vitesse (s murales). */
@@ -91,16 +89,12 @@ export class PlaybackClock {
 		this.ticksPerSecond = Math.max(1, options.ticksPerSecond);
 		this.speed = options.speed ?? 1;
 		this.pace = normalizePace(options.pace);
-		this.leadSeconds = options.leadSeconds ?? 6;
-		this.maxLeadSeconds = options.maxLeadSeconds ?? 15;
 		this.seekSeconds = options.seekSeconds ?? 20;
 		this.catchUpSeconds = options.catchUpSeconds ?? 2;
-		// Plafond de rattrapage volontairement bas (1,6x) : au-dela, le rendu
-		// bondissait de 9-13 ticks par image a chaque arret du play-by-play.
 		this.maxCatchUpFactor = options.maxCatchUpFactor ?? 1.6;
-		// Aucun maintien au plafond par defaut : mesure faite sur le moteur 2D,
-		// chaque maintien (meme 250 ms) est percu comme un arret du jeu. Le
-		// ralenti (`creepFactor`) prend le relais immediatement.
+		this.deadbandSeconds = options.deadbandSeconds ?? 0.25;
+		this.leadSeconds = options.leadSeconds ?? 6;
+		this.maxLeadSeconds = options.maxLeadSeconds ?? 15;
 		this.pinGraceMs = options.pinGraceMs ?? 0;
 		this.creepFactor = options.creepFactor ?? 0.45;
 	}
@@ -126,12 +120,24 @@ export class PlaybackClock {
 		return Math.max(1, this.catchUpSeconds * this.ticksPerSecond);
 	}
 
+	private get deadbandTicks(): number {
+		return Math.max(0, this.deadbandSeconds * this.ticksPerSecond);
+	}
+
 	setPace(pace: number | null | undefined): void {
-		this.pace = normalizePace(pace);
+		const next = normalizePace(pace);
+		if (next !== this.pace) {
+			this.pace = next;
+			this.smoothRate = null;
+		}
 	}
 
 	setSpeed(speed: number): void {
-		this.speed = Math.max(0.25, Math.min(16, speed));
+		const next = Math.max(0.25, Math.min(16, speed));
+		if (next !== this.speed) {
+			this.speed = next;
+			this.smoothRate = null;
+		}
 	}
 
 	/** Positionnement direct (slider, rembobinage, saut). */
@@ -142,9 +148,10 @@ export class PlaybackClock {
 	}
 
 	/**
-	 * Applique la position du play-by-play. Retourne `true` si le curseur a ete
-	 * repositionne (rembobinage ou saut) : l'appelant resynchronise alors sa
-	 * banniere de commentaire.
+	 * Applique le tick du dernier play livre. Retourne `true` si le curseur a
+	 * ete repositionne : rembobinage/nouvelle timeline (le tick recule) ou
+	 * saut en avant au-dela de `seekSeconds` (reprise, onglet gele) — l'appelant
+	 * resynchronise alors sa banniere de commentaire.
 	 */
 	setTargetTick(tick: number | null): boolean {
 		if (tick === null || !Number.isFinite(tick)) {
@@ -153,8 +160,17 @@ export class PlaybackClock {
 			return false;
 		}
 		const clamped = Math.max(0, tick);
+		const previous = this.targetTick;
 		this.targetTick = clamped;
-		if (Math.abs(clamped - this.cursor) > this.seekTicks) {
+		// Les ticks d'un match ne reculent jamais : une baisse signale un
+		// rembobinage, une nouvelle timeline ou un autre match.
+		const rewound = previous !== null && clamped < previous;
+		// Un saut en avant important (reprise, onglet gele, seek) saute l'action
+		// manquee au lieu de la traverser en accelere.
+		const jumped = clamped - this.cursor > this.seekTicks;
+		// Une cible loin derriere le curseur est un rembobinage (seek manuel).
+		const behind = clamped < this.cursor - this.seekTicks;
+		if (rewound || jumped || behind) {
 			this.seek(clamped);
 			return true;
 		}
@@ -168,7 +184,6 @@ export class PlaybackClock {
 	step(deltaMs: number, maxTick = Number.MAX_SAFE_INTEGER): ClockStep {
 		const dt = Math.max(0, deltaMs) / 1000;
 		const target = this.targetTick;
-
 		const base = this.rate;
 		if (this.smoothRate === null) {
 			this.smoothRate = base;
@@ -181,57 +196,29 @@ export class PlaybackClock {
 			return { tick: this.cursor, seek: false, pinned: false };
 		}
 
+		// En avance sur le dernier play (ou dans la zone morte) : rythme nominal.
+		// Entre deux arrets, le curseur court vers le tick du prochain evenement,
+		// que l'app planifie en temps de jeu : aucun ralentissement.
 		const error = target - this.cursor;
 		let desiredRate = base;
-		if (error > this.catchUpTicks) {
-			// En retard (image lente, onglet en arriere-plan…) : rattrapage borne,
-			// mais lisse plus bas par la regulation de vitesse.
+		if (error > this.deadbandTicks) {
+			// En retard sur le dernier play (hoquet machine, onglet gele) :
+			// rattrapage borne, lisse plus bas par la regulation de vitesse.
 			desiredRate =
-				base * Math.min(this.maxCatchUpFactor, 1 + error / this.catchUpTicks);
-		} else if (error > Math.max(2, this.ticksPerSecond * 0.5)) {
-			// Petit retard (fin d'un arret du play-by-play) : legere acceleration
-			// progressive au lieu d'un bond, avec une zone morte de 0,5 s de jeu
-			// pour ne pas osciller sur une derive normale.
-			const excess = error - this.ticksPerSecond * 0.5;
-			desiredRate = base * (1 + 0.5 * (excess / this.catchUpTicks));
-		} else if (error < 0) {
-			// En avance sur le play-by-play : on ralentit, mais jamais sous
-			// `creepFactor` du rythme. Un ralenti reste du mouvement continu,
-			// un arret (l'ancien comportement) est ce qu'on veut eviter.
-			desiredRate = Math.max(
-				base * this.creepFactor,
-				base * (1 + error / this.leadTicks),
-			);
+				base *
+				Math.min(
+					this.maxCatchUpFactor,
+					1 + (error - this.deadbandTicks) / this.catchUpTicks,
+				);
 		}
 		const blend = dt > 0 ? 1 - Math.exp(-dt / this.rateTauSeconds) : 0;
 		this.smoothRate += (desiredRate - this.smoothRate) * blend;
 		const rate = Math.max(
-			base * this.creepFactor,
+			base,
 			Math.min(base * this.maxCatchUpFactor, this.smoothRate),
 		);
 
-		const ceiling = Math.min(maxTick, target + this.leadTicks);
-		let next = this.cursor + dt * rate;
-		let pinned = false;
-		if (next >= ceiling) {
-			next = ceiling;
-			pinned = true;
-			this.pinnedMs += Math.max(0, deltaMs);
-			if (this.pinnedMs > this.pinGraceMs) {
-				// Le play-by-play ne fournit pas encore d'arret : on avance au
-				// ralenti (jamais un arret complet, c'est le defaut corrige),
-				// borne par `maxLeadSeconds` pour ne pas devancer le direct.
-				const creepCeiling = Math.min(maxTick, target + this.maxLeadTicks);
-				next = Math.min(
-					creepCeiling,
-					Math.max(next, this.cursor + dt * base * this.creepFactor),
-				);
-			}
-		} else {
-			this.pinnedMs = 0;
-		}
-
-		this.cursor = Math.max(0, Math.min(maxTick, next));
-		return { tick: this.cursor, seek: false, pinned };
+		this.cursor = Math.max(0, Math.min(maxTick, this.cursor + dt * rate));
+		return { tick: this.cursor, seek: false, pinned: false };
 	}
 }

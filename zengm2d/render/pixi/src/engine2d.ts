@@ -550,8 +550,10 @@ export const updateAvatar = (
 	// restent droits, comme sur la reference SimCast Live.
 	parts.turn.rotation = pose.heading;
 	parts.turn.scale.set(1 + 0.05 * pose.duty, 1);
-	const lift = 1 + 0.12 * pose.jump;
-	parts.token.position.set(0, -rise * 0.25);
+	// Saut : le jeton monte pour de bon (au lieu de grossir) ; la legere mise a
+	// l'echelle evoque le buste qui s'eleve sans lire comme un zoom.
+	const lift = 1 + 0.07 * pose.jump;
+	parts.token.position.set(0, -rise * 0.42);
 	parts.token.scale.set(lift, lift);
 	parts.shadow.rotation = pose.heading;
 	parts.shadow.scale.set(

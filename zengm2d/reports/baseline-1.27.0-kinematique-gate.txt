@@ -1,0 +1,16 @@
+OK   speed_mps                       p90   moteur 3.26 / reel 3.65 = 0.89
+OK   accel_mps2                      p90   moteur 1.87 / reel 1.72 = 1.09
+OK   accel_mps2                      p99   moteur 3.26 / reel 3.90 = 0.84
+OK   decel_mps2                      p90   moteur 1.29 / reel 1.64 = 0.79
+OK   turn_rate_radps                 p50   moteur 0.34 / reel 0.43 = 0.80
+OK   turn_rate_radps                 p90   moteur 1.32 / reel 1.77 = 0.75
+OK   containment_m                   p50   moteur 2.13 / reel 2.20 = 0.97
+OK   containment_m                   p90   moteur 4.07 / reel 4.61 = 0.88
+OK   distance_per_minute_m           p50   moteur 109.34 / reel 102.60 = 1.07
+OK   distance_per_minute_m           p90   moteur 135.74 / reel 134.55 = 1.01
+OK   offense_hull_area_m2            p50   moteur 39.39, plancher 23.9
+OK   nearest_teammate_m              p50   moteur 3.64, plancher 2.54
+OK   speed_mps                       p50   moteur 1.78, plancher 0.95
+OK   decel_mps2                      p99   moteur 3.61, plafond 6.8
+OK   turn_rate_radps                 p99   moteur 4.62, plafond 8.3
+porte cinematique : 15/15 clauses OK

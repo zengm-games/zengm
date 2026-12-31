@@ -4,7 +4,8 @@
  * `LivePlayback` (le moteur avance en direct, mode temps reel).
  */
 import type { MatchEvent } from "../../engine/src/events.ts";
-import type { MatchSimulation } from "../../engine/src/simulation.ts";
+import type { CoachingCommand } from "../../engine/src/coaching.ts";
+import { MatchSimulation } from "../../engine/src/simulation.ts";
 import type {
 	TrajectoryFrame,
 	TrajectoryPlayer,
@@ -185,6 +186,15 @@ export class LivePlayback implements PlaybackSource {
 	buffer: TrajectoryFrame[];
 	capacity: number;
 	started: boolean;
+	/**
+	 * Snapshots periodiques du moteur (tous les 5 s de jeu, 24 derniers =
+	 * 2 min) : une commande de coaching plus ancienne que le curseur rejoue
+	 * depuis le dernier snapshot au lieu de reconstruire tout le match.
+	 */
+	snapshots: { tick: number; snapshot: unknown }[] = [];
+	snapshotIntervalTicks = 300;
+	maxSnapshots = 24;
+	private lastSnapshotBucket = -1;
 
 	constructor(sim: MatchSimulation, meta: MatchMeta, capacity = 60) {
 		this.sim = sim;
@@ -216,25 +226,87 @@ export class LivePlayback implements PlaybackSource {
 		}
 	}
 
+	/** Snapshot si l'on vient de changer de tranche de `snapshotIntervalTicks`. */
+	private maybeSnapshot(): void {
+		const bucket = Math.floor(this.sim.tick / this.snapshotIntervalTicks);
+		if (bucket === this.lastSnapshotBucket) {
+			return;
+		}
+		this.lastSnapshotBucket = bucket;
+		this.snapshots.push({ tick: this.sim.tick, snapshot: this.sim.snapshot() });
+		if (this.snapshots.length > this.maxSnapshots) {
+			this.snapshots.shift();
+		}
+	}
+
 	advanceTo(tick: number): void {
 		if (!this.started) {
 			this.sim.startGame();
 			this.push(this.sim.currentFrame());
+			this.snapshots = [{ tick: this.sim.tick, snapshot: this.sim.snapshot() }];
+			this.lastSnapshotBucket = Math.floor(
+				this.sim.tick / this.snapshotIntervalTicks,
+			);
 			this.started = true;
 		}
 		const target = Math.floor(tick);
-		// On avance tick par tick pour conserver un tampon interpolable. Pas de
-		// plafond arbitraire : une reprise de sauvegarde ou un seek doit atteindre
-		// le tick demande en une passe (l'ancien plafond de 1200 ticks/frame
-		// affichait des bonds de 20 s de jeu pendant plusieurs images).
+		// On avance tick par tick pour conserver un tampon interpolable. Au-dela
+		// de `capacity` ticks d'ecart (seek, reprise, saut), les ticks sautes ne
+		// sont pas materialises en frames : seul le dernier `capacity` sert a
+		// l'affichage (une reprise de sauvegarde n'alloue plus 40 000 frames).
 		const steps = Math.max(0, target - this.sim.tick);
+		const frameFrom = steps > this.capacity ? steps - this.capacity : 0;
 		for (let i = 0; i < steps; i++) {
 			this.sim.advanceTicks(1);
-			this.push(this.sim.currentFrame());
+			this.maybeSnapshot();
+			if (i >= frameFrom) {
+				this.push(this.sim.currentFrame());
+			}
 			if (this.sim.finished) {
 				break;
 			}
 		}
+	}
+
+	/**
+	 * Rejoue la timeline de coaching depuis le dernier snapshot anterieur a
+	 * `commandTick`, sans reconstruire le match. Retourne false si aucun
+	 * snapshot exploitable (l'appelant retombe alors sur une reconstruction).
+	 */
+	resyncCoaching(timeline: CoachingCommand[], commandTick?: number): boolean {
+		if (!this.started || this.snapshots.length === 0) {
+			return false;
+		}
+		const limit =
+			commandTick !== undefined && Number.isFinite(commandTick)
+				? Math.min(commandTick, this.sim.tick)
+				: this.sim.tick;
+		let chosen: { tick: number; snapshot: unknown } | null = null;
+		for (const entry of this.snapshots) {
+			if (entry.tick <= limit) {
+				chosen = entry;
+			}
+		}
+		if (!chosen) {
+			return false;
+		}
+		const chosenTick = chosen.tick;
+		const targetTick = this.sim.tick;
+		const restored = MatchSimulation.restore(
+			this.sim.opts,
+			chosen.snapshot as any,
+		);
+		restored.setCoachingQueue(timeline);
+		this.sim = restored;
+		this.events = restored.log.events;
+		this.buffer = [];
+		this.started = true;
+		this.snapshots = this.snapshots.filter((entry) => entry.tick <= chosenTick);
+		this.lastSnapshotBucket = Math.floor(
+			chosenTick / this.snapshotIntervalTicks,
+		);
+		this.advanceTo(targetTick);
+		return true;
 	}
 
 	private nearest(tick: number): {

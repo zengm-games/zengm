@@ -4,7 +4,8 @@ import {
 	type RatingKeyNotHgt,
 } from "./genRatingLuck.basketball.ts";
 import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
-import { getRawOvr, OVR_WEIGHTS, rawOvrToOvr } from "./ovr.basketball.ts";
+import { getRawOvr, rawOvrToOvr } from "./ovr.basketball.ts";
+import { OVR_WEIGHTS } from "./ovrFormula.basketball.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
 
 const MAX_AGE = 29;

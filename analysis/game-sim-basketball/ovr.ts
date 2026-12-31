@@ -6,7 +6,7 @@ import type { OvrResult } from "./types.ts";
 const HELP = `Usage: node analysis/game-sim-basketball/ovr.ts [options]
 
 Finds the player and team ovr formulas that best predict who wins, and prints
-the numbers to put in player/ovr.basketball.ts and team/ovr.basketball.ts
+the numbers to put in player/ovrFormula.basketball.ts and team/ovr.basketball.ts
 
 Run this after any change that affects how valuable ratings are. After a big
 change, run it again with the new numbers, because coaches use ovr too.
@@ -401,7 +401,7 @@ const main = async (pool: Pool) => {
 	const regular = fitTeams(regularData, getOvrs(regularData));
 	const playoffs = fitTeams(playoffsData, getOvrs(playoffsData));
 
-	console.log("In player/ovr.basketball.ts\n\nOVR_WEIGHTS\n");
+	console.log("In player/ovrFormula.basketball.ts\n\nOVR_WEIGHTS\n");
 	for (const [i, key] of keys.entries()) {
 		console.log(
 			`\t${key}: { weight: ${rounded.weights[i]}, mean: ${rounded.means[i]} },`,

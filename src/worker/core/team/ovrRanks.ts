@@ -1,6 +1,6 @@
 import { TEAM_OVR_RANK_KEYS } from "../../../common/constants.ts";
 import { getThreePointImportance } from "../../util/getThreePointImportance.ts";
-import { OVR_TALL, OVR_WEIGHTS } from "../player/ovr.basketball.ts";
+import { OVR_TALL, OVR_WEIGHTS } from "../player/ovrFormula.basketball.ts";
 import ovr from "./ovr.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
 

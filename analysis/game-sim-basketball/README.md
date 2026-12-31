@@ -38,7 +38,7 @@ The random numbers are seeded, so running it twice gives the same results. If yo
 
     node analysis/game-sim-basketball/ovr.ts
 
-This sims about 900,000 games to find the player and team ovr formulas that best predict who wins, and prints the numbers to put in `src/worker/core/player/ovr.basketball.ts` and `src/worker/core/team/ovr.basketball.ts`. It takes about 5 minutes with 8 CPU cores. Run it again after any change that affects how valuable ratings are. This replaces `analysis/player-ovr-basketball` and `analysis/team-ovr-basketball`.
+This sims about 900,000 games to find the player and team ovr formulas that best predict who wins, and prints the numbers to put in `src/worker/core/player/ovrFormula.basketball.ts` and `src/worker/core/team/ovr.basketball.ts`. It takes about 5 minutes with 8 CPU cores. Run it again after any change that affects how valuable ratings are. This replaces `analysis/player-ovr-basketball` and `analysis/team-ovr-basketball`.
 
 The weight of `tp` in player ovr gets multiplied by the 3 point tendency setting, up to 1. That matched the best weight when running this with different `--settings`, and all the other weights stayed about the same.
 

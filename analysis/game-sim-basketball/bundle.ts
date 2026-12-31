@@ -41,7 +41,8 @@ export { PICK_PLAYER_POWERS } from "${src}/worker/core/GameSim.basketball/pickPl
 export { getRebounderWeight } from "${src}/worker/core/GameSim.basketball/rebounding.ts";
 export { getTurnoverWeights } from "${src}/worker/core/GameSim.basketball/turnovers.ts";
 export { getChangeDistribution } from "${src}/worker/core/player/developSeason.basketball.ts";
-export { getRawOvr, OVR_TALL } from "${src}/worker/core/player/ovr.basketball.ts";
+export { getRawOvr } from "${src}/worker/core/player/ovr.basketball.ts";
+export { OVR_TALL } from "${src}/worker/core/player/ovrFormula.basketball.ts";
 export { getThreePointImportance } from "${src}/worker/util/getThreePointImportance.ts";
 export { COMPOSITE_WEIGHTS } from "${src}/common/constants.ts";
 `;

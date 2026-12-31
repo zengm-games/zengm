@@ -2,6 +2,7 @@ import {
 	DEFAULT_PLAY_THROUGH_INJURIES,
 	DEFAULT_STADIUM_CAPACITY,
 	EXHIBITION_GAME_SETTINGS,
+	OVR_RESCALE_OFFSET,
 	PHASE,
 } from "../../common/constants.ts";
 import { last, orderBy } from "../../common/utils.ts";
@@ -200,7 +201,7 @@ const getSeasonInfoLeague = async ({
 				// Update player values, since it will be needed for either depth chart or rosterOrder
 				g.setWithoutSavingToDB("season", season);
 				g.setWithoutSavingToDB("numActiveTeams", 2);
-				local.playerOvrMean = 48;
+				local.playerOvrMean = 48 + OVR_RESCALE_OFFSET;
 				local.playerOvrStd = 10;
 				local.playerOvrMeanStdStale = false;
 				for (const p of teamPlayers) {

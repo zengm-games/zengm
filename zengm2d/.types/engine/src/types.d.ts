@@ -138,6 +138,23 @@ export type TrajectoryPlayer = {
      * monte-du-corps, torse en avant, respiration plus forte a l'arret.
      */
     stamina: number;
+    /**
+     * Telemetrie corporelle (observation seule, hors simHash) : geste en cours et
+     * hauteur de saut, pour que le rendu distingue un tir, une passe et une course.
+     * Schema additif : les trajectoires enregistrees avant 1.15.0 n'en portent pas.
+     */
+    action?: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND";
+    /** Avancement du geste [0..1] (release -> arrivee). */
+    actionProgress?: number;
+    /** Hauteur du saut (m), 0 au sol (tir, rebond). */
+    jumpZ?: number;
+    /**
+     * Orientation du corps (radians, 0 = +x) distincte de la vitesse : un
+     * defenseur qui glisse lateralement ou recule regarde le ballon ; le porteur
+     * regarde le panier. Absente pour les autres joueurs (le rendu suit alors la
+     * direction du deplacement).
+     */
+    facing?: number;
 };
 export type TrajectoryFrame = {
     tick: number;
@@ -195,6 +212,14 @@ export type MatchOptions = {
     /** Contraintes tactiques issues de la vue tactique (spec J8). */
     tactic?: import("./tacticConstraints.ts").TacticConstraints;
     /**
+     * Tactiques d'equipe (moteur 1.18.0), par camp. Neutre si absent : le
+     * comportement d'un match sans tactiques est identique a la baseline.
+     */
+    tactics?: {
+        home?: import("./tactics.ts").TeamTactics;
+        away?: import("./tactics.ts").TeamTactics;
+    };
+    /**
      * Blessures : probabilite par joueur et par minute de jeu. Par defaut la
      * valeur calibree de `TUNING.injuryPerPlayerMinute` ; permettre de la
      * surcharger laisse l'appelant (ZenGM) appliquer son propre reglage.
@@ -203,6 +228,14 @@ export type MatchOptions = {
     engineVersion?: string;
     modelVersion?: string;
     neutralSite?: boolean;
+    /** Temps-morts disponibles par equipe (defaut : 2, comme ZenGM). */
+    timeoutsPerTeam?: number;
+    /**
+     * Commandes de coaching programmees (temps-morts, changements de tactiques
+     * en direct). Appliquees a leur tick moteur dans l'ordre de la liste ; sans
+     * commande, le comportement est identique a la baseline.
+     */
+    coaching?: import("./coaching.ts").CoachingCommand[];
 };
 export type InjuryReport = {
     pid: number;
@@ -242,6 +275,8 @@ export type MatchResult = {
         coverage: CoverageKind | null;
         /** Nee d'une contre-attaque ? */
         transition: boolean;
+        /** Planifiee dans les deux dernieres minutes (clutch) ? */
+        clutch: boolean;
         /** Prolongee par un rebond offensif ? */
         extended: boolean;
         points: number;

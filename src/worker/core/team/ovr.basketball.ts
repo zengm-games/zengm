@@ -1,3 +1,4 @@
+import { OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 import { g } from "../../util/index.ts";
 
@@ -22,7 +23,8 @@ const ovr = (
 		.sort((a, b) => b.ratings.ovr - a.ratings.ovr)
 		.map((p) => {
 			if (rating === undefined) {
-				return p.ratings.ovr;
+				// The MOV model below is calibrated on the legacy (pre-rescale) ovr scale
+				return p.ratings.ovr - OVR_RESCALE_OFFSET;
 			}
 
 			const val = (p.ratings as any)[rating];

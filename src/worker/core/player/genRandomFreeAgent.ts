@@ -2,7 +2,11 @@ import type { Player } from "../../../common/types.ts";
 import { g } from "../../util/index.ts";
 import develop from "./develop.ts";
 import generate from "./generate.ts";
-import { PHASE, PLAYER } from "../../../common/constants.ts";
+import {
+	OVR_RESCALE_OFFSET,
+	PHASE,
+	PLAYER,
+} from "../../../common/constants.ts";
 import { idb } from "../../db/index.ts";
 import name from "./name.ts";
 import { DEFAULT_LEVEL } from "../../../common/budgetLevels.ts";
@@ -48,7 +52,7 @@ const genRandomFreeAgent = async (): Promise<Player> => {
 		);
 		p.ratings[0].season = g.get("season"); // HACK!!!
 		await develop(p, 0);
-		if (p.ratings[0].ovr <= 40) {
+		if (p.ratings[0].ovr <= 40 + OVR_RESCALE_OFFSET) {
 			await idb.cache.players.add(p); // Create pid
 			return p as Player;
 		}

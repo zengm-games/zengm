@@ -7,7 +7,13 @@ export {
 	ENGINE_VERSION,
 	TUNING,
 	overallRating,
+	                   
 } from "./simulation.js";
+export {
+	DEFAULT_TIMEOUTS_PER_TEAM,
+	TIMEOUT_STAMINA_RECOVERY,
+	                     
+} from "./coaching.js";
 export { NBA_CONFIG, FIBA_CONFIG,                  } from "./sportConfig.js";
 export { Rng,               } from "./rng.js";
 export {
@@ -65,6 +71,18 @@ export {
 	ZENGM_RATINGS_ORDER,
 	                      
 } from "./attributes.js";
+export {
+	PLAYER_ROLES,
+	PLAY_ACTIONS,
+	PLAY_PRESETS,
+	neutralTeamTactics,
+	resolveTeamTactics,
+	                
+	             
+	                
+	                 
+	                         
+} from "./tactics.js";
 export { HOOP_X_INSET, RIM_HEIGHT, attackHoop, hopPositions } from "./court.js";
 export {
 	arrayToPlayerInput,

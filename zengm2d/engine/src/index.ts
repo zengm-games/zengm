@@ -7,7 +7,13 @@ export {
 	ENGINE_VERSION,
 	TUNING,
 	overallRating,
+	type MatchSnapshot,
 } from "./simulation.ts";
+export {
+	DEFAULT_TIMEOUTS_PER_TEAM,
+	TIMEOUT_STAMINA_RECOVERY,
+	type CoachingCommand,
+} from "./coaching.ts";
 export { NBA_CONFIG, FIBA_CONFIG, type SportConfig } from "./sportConfig.ts";
 export { Rng, type RngState } from "./rng.ts";
 export {
@@ -65,6 +71,18 @@ export {
 	ZENGM_RATINGS_ORDER,
 	type EngineAttributes,
 } from "./attributes.ts";
+export {
+	PLAYER_ROLES,
+	PLAY_ACTIONS,
+	PLAY_PRESETS,
+	neutralTeamTactics,
+	resolveTeamTactics,
+	type PlayAction,
+	type PlaySet,
+	type PlayerRole,
+	type TeamTactics,
+	type ResolvedTeamTactics,
+} from "./tactics.ts";
 export { HOOP_X_INSET, RIM_HEIGHT, attackHoop, hopPositions } from "./court.ts";
 export {
 	arrayToPlayerInput,

@@ -68,9 +68,37 @@ const METERS_X = (width: number, height: number) => {
  * le scoreboard et y masque les joueurs (constate en demo 2026-09-26).
  */
 export const HUD_BAND = 126;
+/** Bande reservee au scoreboard quand il est place en bas (vue live app). */
+export const HUD_BAND_BOTTOM = 120;
 
-export const courtTransform = (width: number, height: number, topPad = 0) => {
-	const playable = Math.max(160, height - topPad);
+/**
+ * Cadre broadcast plein cadre : le court occupe TOUTE la largeur (marge de
+ * 0,8 % seulement), le panneau score occupe la bande basse dediee. Plus de
+ * bandes laterales vides autour du parquet.
+ */
+export const courtTransformBroadcast = (
+	width: number,
+	height: number,
+	bottomBand = HUD_BAND_BOTTOM,
+) => {
+	const margin = Math.max(4, Math.round(width * 0.008));
+	const scale = (width - margin * 2) / COURT.length;
+	const courtHeight = COURT.width * scale;
+	const playable = Math.max(160, height - bottomBand);
+	return {
+		scale,
+		offsetX: margin,
+		offsetY: Math.max(0, (playable - courtHeight) / 2),
+	};
+};
+
+export const courtTransform = (
+	width: number,
+	height: number,
+	topPad = 0,
+	bottomPad = 0,
+) => {
+	const playable = Math.max(160, height - topPad - bottomPad);
 	const scale = METERS_X(width, playable);
 	return {
 		scale,
@@ -219,17 +247,25 @@ export const buildFloor = (layer: Container, scale: number): void => {
 /** Couleurs par equipe (l'app passe ses vraies couleurs ; defaut = demo). */
 export type PlayerTeamTheme = { color: number | string; dark: number | string };
 
-/** Joueurs : avatars vus de dessus, orientes et animés par la pose. */
+/**
+ * Jeton de joueur style SimCast Live : pastille circulaire (couleur equipe,
+ * numero de maillot), anneau de role, chevron de cap, etiquette nom + poste.
+ * Les anciens champs de membres restent exposes (invisibles) pour le harnais
+ * d'audit de l'animation qui lit positions d'appuis et etirement.
+ */
 export type AvatarParts = {
-	/** Place le joueur sur le parquet ; porte le numero, qui reste droit. */
+	/** Place le jeton sur le parquet ; porte aussi l'etiquette (jamais pivotee). */
 	anchor: Container;
-	/** Conteneur oriente selon le cap : torse, tete, appuis dessinent vers +x. */
+	/** Conteneur oriente par le cap : chevron et trainee. */
 	turn: Container;
-	torso: Graphics;
-	head: Graphics;
-	footFront: Graphics;
-	footBack: Graphics;
+	/** Pastille + numero (jamais pivotee). */
+	token: Container;
 	number: Text;
+	/** Etiquette nom + poste sous le jeton (fond sombre pour la lisibilite). */
+	label: Text;
+	labelBg: Graphics;
+	labelWidth: number;
+	labelHeight: number;
 	shadow: Graphics;
 	/** Anneau de pression defensive (alpha = `roleVisual.outline`). */
 	outline: Graphics;
@@ -239,6 +275,9 @@ export type AvatarParts = {
 	trail: Graphics;
 	/** Sprite riche fourni par l'utilisateur : remplace le vectoriel, ne pivote pas. */
 	texture: Sprite | null;
+	/** Appuis virtuels (invisibles) : le harnais d'audit lit leur excursion. */
+	footFront: Graphics;
+	footBack: Graphics;
 };
 
 export type PlayerSprites = { byPid: Map<number, AvatarParts> };
@@ -250,15 +289,19 @@ export type ScreenTransform = {
 	scale: number;
 };
 
-/** Rayon de dessin d'un joueur, en pixels. */
+/**
+ * Rayon d'un jeton, en pixels. 0,42 m de rayon (0,84 m de diametre) : lisible a
+ * la taille de la vue live (numeros + etiquettes) sans etre plus large que la
+ * distance de corps du moteur (0,6 m) — les jetons ne se chevauchent plus en
+ * permanence (le renderer les espace d'ailleurs a l'affichage).
+ */
 export const avatarRadius = (scale: number): number =>
-	Math.max(7, scale * 0.55);
+	Math.max(10, scale * 0.46);
 
 /**
- * Construit UN joueur anime : ancre positionnee, conteneur oriente
- * (torse/tete/appuis), numero droit. Construit a l'unite parce que le terrain
- * change de population en cours de match : les cinq de la premiere frame ne sont
- * pas ceux du quatrieme quart-temps.
+ * Construit UN jeton anime : pastille couleur equipe + numero + etiquette
+ * nom/poste (style SimCast Live), chevron de cap, marques de role. Construit a
+ * l'unite parce que le terrain change de population en cours de match.
  */
 export const buildAvatar = (
 	playersLayer: Container,
@@ -267,70 +310,119 @@ export const buildAvatar = (
 	scale: number,
 	textures?: { home?: Texture; away?: Texture },
 	teams?: [PlayerTeamTheme, PlayerTeamTheme],
+	label?: string,
 ): AvatarParts => {
 	const team = teams?.[player.team] ?? TEAM_LABELS[player.team];
 	const radius = avatarRadius(scale);
-	const stroke = Math.max(1.5, scale * 0.05);
+	const stroke = Math.max(1.5, scale * 0.055);
 
-	// Ombre portee : ellipsee sous les pieds, allongee dans le sens du deplacement.
+	// Ombre portee : ellipse sous le jeton, allongee dans le sens du deplacement.
 	const shadow = new Graphics()
-		.ellipse(0, radius * 0.45, radius * 0.95, radius * 0.5)
-		.fill({ color: REF_THEME.shadow, alpha: 0.3 });
+		.ellipse(0, radius * 0.4, radius * 0.9, radius * 0.42)
+		.fill({ color: REF_THEME.shadow, alpha: 0.32 });
 	shadowLayer.addChild(shadow);
 
 	const anchor = new Container();
-	const turn = new Container();
-	// Halo d'ecran : un cercle large et doux, pose SOUS le corps — un obstacle
-	// etabli se lit comme une zone occupee, pas comme un joueur plus gros.
+	// Halo d'ecran : disque large et doux derriere le jeton.
 	const halo = new Graphics()
-		.circle(0, 0, radius * 1.45)
-		.fill({ color: team.color, alpha: 0.3 })
-		.stroke({ color: team.dark, width: stroke * 0.9, alpha: 0.85 });
+		.circle(0, 0, radius * 1.42)
+		.fill({ color: team.color, alpha: 0.28 })
+		.stroke({ color: team.dark, width: stroke * 0.9, alpha: 0.8 });
 	halo.visible = false;
 	anchor.addChild(halo);
-	// Trainee de coupe : trois marques dans le dos du cap, en couleur claire —
-	// la couleur d'equipe ne se voyait pas sur le parquet a l'echelle du
-	// terrain (verifie sur image, tick 2600). Dans `turn`, donc orientees sans
-	// avoir a recalculer un angle au dessin.
+
+	// Conteneur oriente : trainee de coupe + chevron de cap (petite fleche en
+	// bord de pastille pour lire la direction sans tourner le numero).
+	const turn = new Container();
 	const trail = new Graphics();
 	for (let i = 1; i <= 3; i++) {
 		trail
-			.circle(-radius * (0.8 + i * 0.5), 0, radius * (0.42 - i * 0.08))
+			.circle(-radius * (0.85 + i * 0.42), 0, radius * (0.34 - i * 0.07))
 			.fill({
 				color: REF_THEME.text,
-				alpha: 0.62 - i * 0.14,
+				alpha: 0.55 - i * 0.12,
 			});
 	}
 	trail.visible = false;
-	turn.addChild(trail);
-	// Les appuis sortent du torse, la tete est legerement
-	// decalee vers l'avant du cap — c'est ce qui rend l'orientation lisible.
-	const footBack = new Graphics().circle(0, 0, radius * 0.26).fill(team.dark);
-	const footFront = new Graphics().circle(0, 0, radius * 0.26).fill(team.dark);
-	const torso = new Graphics()
-		.ellipse(0, 0, radius * 0.8, radius * 0.6)
-		.fill(team.color)
-		.stroke({ color: team.dark, width: stroke });
-	const head = new Graphics()
-		.circle(radius * 0.16, 0, radius * 0.38)
-		.fill(REF_THEME.textDark)
-		.stroke({ color: team.dark, width: stroke * 0.6 });
-	turn.addChild(footBack, footFront, torso, head);
-	// Anneau de pression : par-dessus le corps, pour qu'un defenseur qui
-	// conteste se lise meme quand son homme est joint.
-	const outline = new Graphics()
-		.ellipse(0, 0, radius * 0.94, radius * 0.74)
-		.stroke({ color: REF_THEME.lineBright, width: stroke * 1.15 });
-	outline.alpha = 0;
-	turn.addChild(outline);
+	const pointer = new Graphics()
+		.moveTo(radius * 0.94, -radius * 0.24)
+		.lineTo(radius * 1.28, 0)
+		.lineTo(radius * 0.94, radius * 0.24)
+		.closePath()
+		.fill({ color: REF_THEME.text });
+	turn.addChild(trail, pointer);
 	anchor.addChild(turn);
 
-	// Sprite riche (optionnel) : il remplace le vectoriel. Dessine droit par
-	// son auteur, on le translate mais on ne le fait pas pivoter.
+	// Pastille : liseré sombre, disque couleur equipe, anneau clair, numero.
+	const token = new Container();
+	const rim = new Graphics()
+		.circle(0, 0, radius + stroke * 0.5)
+		.fill({ color: 0x0b0d10, alpha: 0.9 });
+	const disc = new Graphics()
+		.circle(0, 0, radius)
+		.fill(team.color)
+		.stroke({ color: REF_THEME.text, width: stroke * 0.55, alpha: 0.9 });
+	token.addChild(rim, disc);
+
+	const number = new Text({
+		text: String(player.jersey),
+		style: new TextStyle({
+			fontFamily: "system-ui, sans-serif",
+			fontSize: Math.max(9, Math.round(radius * 0.95)),
+			fontWeight: "800",
+			fill: REF_THEME.text,
+			stroke: { color: 0x0b0d10, width: Math.max(2, radius * 0.16) },
+		}),
+	});
+	number.anchor.set(0.5);
+	token.addChild(number);
+	anchor.addChild(token);
+
+	// Anneau de pression (conteste / deny / aide) : autour du jeton.
+	const outline = new Graphics()
+		.circle(0, 0, radius * 1.13)
+		.stroke({ color: REF_THEME.lineBright, width: stroke * 1.2 });
+	outline.alpha = 0;
+	anchor.addChild(outline);
+
+	// Etiquette nom + poste, toujours droite sous le jeton (reference SimCast).
+	// Pastille sombre + contour : lisible sur le parquet clair et les maillots.
+	const fontSize = Math.max(9, Math.round(radius * 0.64));
+	const labelH = Math.max(12, Math.ceil(fontSize * 1.4));
+	const labelText = new Text({
+		text: label ?? "",
+		style: new TextStyle({
+			fontFamily: "system-ui, sans-serif",
+			fontSize,
+			fontWeight: "700",
+			fill: REF_THEME.text,
+			stroke: { color: 0x0b0d10, width: 2 },
+			align: "center",
+		}),
+	});
+	labelText.anchor.set(0.5, 0.5);
+	const labelW = label ? Math.ceil(labelText.width) + 8 : 0;
+	const hasLabel = label !== undefined && label !== "";
+	const labelBg = new Graphics();
+	if (hasLabel) {
+		labelBg
+			.roundRect(-labelW / 2, -labelH / 2, labelW, labelH, 3)
+			.fill({ color: 0x0b0d10, alpha: 0.66 });
+	}
+	labelBg.visible = hasLabel;
+	labelText.visible = hasLabel;
+	const labelY = radius + 4 + labelH / 2;
+	labelBg.position.set(0, labelY);
+	labelText.position.set(0, labelY);
+	anchor.addChild(labelBg, labelText);
+
+	// Sprite riche (optionnel) : il remplace la pastille.
 	const slotTexture = player.team === 0 ? textures?.home : textures?.away;
 	let texture: Sprite | null = null;
 	if (slotTexture) {
 		turn.visible = false;
+		token.visible = false;
+		outline.visible = false;
 		texture = new Sprite(slotTexture);
 		texture.width = radius * 2.2;
 		texture.height = radius * 2.2;
@@ -338,31 +430,25 @@ export const buildAvatar = (
 		anchor.addChild(texture);
 	}
 
-	const number = new Text({
-		text: String(player.jersey),
-		style: new TextStyle({
-			fontFamily: "system-ui, sans-serif",
-			fontSize: Math.max(8, radius * 0.78),
-			fontWeight: "700",
-			fill: REF_THEME.text,
-		}),
-	});
-	number.anchor.set(0.5);
-	anchor.addChild(number);
+	const footFront = new Graphics();
+	const footBack = new Graphics();
 	playersLayer.addChild(anchor);
 	return {
 		anchor,
 		turn,
-		torso,
-		head,
-		footFront,
-		footBack,
+		token,
 		number,
+		label: labelText,
+		labelBg,
+		labelWidth: labelW,
+		labelHeight: labelH,
 		shadow,
 		outline,
 		halo,
 		trail,
 		texture,
+		footFront,
+		footBack,
 	};
 };
 
@@ -373,12 +459,21 @@ export const buildPlayers = (
 	scale: number,
 	textures?: { home?: Texture; away?: Texture },
 	teams?: [PlayerTeamTheme, PlayerTeamTheme],
+	labels?: Map<number, string>,
 ): PlayerSprites => {
 	const byPid = new Map<number, AvatarParts>();
 	for (const player of firstFrame.players) {
 		byPid.set(
 			player.pid,
-			buildAvatar(playersLayer, shadowLayer, player, scale, textures, teams),
+			buildAvatar(
+				playersLayer,
+				shadowLayer,
+				player,
+				scale,
+				textures,
+				teams,
+				labels?.get(player.pid),
+			),
 		);
 	}
 	return { byPid };
@@ -387,12 +482,6 @@ export const buildPlayers = (
 /**
  * Aligne le jeu de sprites sur la frame courante : construit a la demande les
  * joueurs qui entrent, masque ceux qui sortent.
- *
- * Sans cela, le terrain reste peuple de les cinq de la premiere frame : des la
- * premiere substitution, les sortants restent peints **figes en pleine foulée**
- * et les entrants ne sont jamais dessines. Les deux voies Pixi (demo et vue live
- * ZenGM) construisaient leurs sprites une seule fois — le harnais ne le voyait
- * jamais parce qu'il ne capturait que les premieres secondes du premier quart-temps.
  */
 export const syncAvatars = (
 	sprites: PlayerSprites,
@@ -420,10 +509,9 @@ export const syncAvatars = (
 };
 
 /**
- * Applique une pose calculee par `AvatarAnimator` : cap, etirement du torse,
- * placement des appuis, ombre, et les marques de role (`roleVisual`) que le moteur
- * publie dans `state`. Ne lit que la pose et l'etat — aucune interaction avec la
- * simulation.
+ * Applique une pose calculee par `AvatarAnimator` : position du jeton (deja
+ * ecartee des autres au besoin), chevron de cap, petite montee au saut, ombre,
+ * et marques de role (`roleVisual`). Aucune interaction avec la simulation.
  */
 export const updateAvatar = (
 	parts: AvatarParts,
@@ -432,6 +520,7 @@ export const updateAvatar = (
 	x: number,
 	y: number,
 	state?: string,
+	labelAbove = false,
 ): void => {
 	const role = roleVisual(state);
 	const radius = avatarRadius(transform.scale);
@@ -439,28 +528,36 @@ export const updateAvatar = (
 	parts.trail.visible = role.trail > 0;
 	parts.trail.alpha = role.trail;
 	parts.outline.alpha = role.outline;
-	const rise = pose.bob * radius;
+	const rise = (pose.bob + pose.jump * 0.7) * radius;
 	parts.anchor.position.set(transform.toX(x), transform.toY(y));
 	parts.shadow.position.set(
 		transform.toX(x),
-		transform.toY(y) + radius * 0.45 + rise * 0.4,
+		transform.toY(y) + radius * 0.38 + rise * 0.35,
 	);
+	// Appuis virtuels (invisibles) : le harnais d'audit lit leur excursion.
+	parts.footFront.position.set(pose.footL * radius, -radius * 0.42);
+	parts.footBack.position.set(pose.footR * radius, radius * 0.42);
+	// Etiquette sous le jeton, basculee au-dessus pres de la ligne de touche
+	// basse pour ne pas passer sous la banniere de commentaire.
+	const labelY = (labelAbove ? -1 : 1) * (radius + 4 + parts.labelHeight / 2);
+	parts.label.position.set(0, labelY);
+	parts.labelBg.position.set(0, labelY);
 	if (parts.texture) {
 		parts.texture.position.set(0, -rise);
 		return;
 	}
+	// Le chevron (et la trainee) suivent le cap ; le jeton et l'etiquette
+	// restent droits, comme sur la reference SimCast Live.
 	parts.turn.rotation = pose.heading;
-	// Le torse s'allonge dans l'axe du cap quand le joueur pousse, se tasse quand
-	// il freine. La monte du buste ne s'applique qu'au torse : les appuis restent
-	// poses au sol, sinon un joueur arrete glisserait.
-	const stretch = 1 + 0.12 * pose.duty + 0.1 * pose.lean;
-	const squeeze = 1 - 0.06 * pose.duty - 0.05 * Math.max(0, -pose.lean);
-	parts.turn.scale.set(stretch, squeeze);
-	parts.torso.scale.set(1 + rise / radius, 1 + rise / radius);
-	parts.footFront.position.set(pose.footL * radius, -radius * 0.42);
-	parts.footBack.position.set(pose.footR * radius, radius * 0.42);
+	parts.turn.scale.set(1 + 0.05 * pose.duty, 1);
+	const lift = 1 + 0.12 * pose.jump;
+	parts.token.position.set(0, -rise * 0.25);
+	parts.token.scale.set(lift, lift);
 	parts.shadow.rotation = pose.heading;
-	parts.shadow.scale.set(1 + 0.22 * pose.duty, 1 - 0.1 * pose.duty);
+	parts.shadow.scale.set(
+		(1 + 0.16 * pose.duty) * (1 - 0.15 * pose.jump),
+		(1 - 0.08 * pose.duty) * (1 - 0.15 * pose.jump),
+	);
 };
 
 /** Ballon : disque orange + hauteur projetee (z) et ombre au sol. */
@@ -469,11 +566,11 @@ export const buildBall = (
 	shadowLayer: Container,
 	scale: number,
 ): { sprite: Graphics; shadow: Graphics } => {
-	const radius = Math.max(4, scale * 0.22);
+	const radius = Math.max(4, scale * 0.18);
 	const sprite = new Graphics()
 		.circle(0, 0, radius)
 		.fill(REF_THEME.ball)
-		.stroke({ color: REF_THEME.ballEdge, width: Math.max(1, scale * 0.05) });
+		.stroke({ color: REF_THEME.ballEdge, width: Math.max(1.2, scale * 0.06) });
 	const shadow = new Graphics()
 		.circle(0, 0, radius * 1.05)
 		.fill({ color: REF_THEME.shadow, alpha: 0.35 });

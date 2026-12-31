@@ -7,26 +7,70 @@ import DropdownLinks from "../DropdownLinks.tsx";
 import LogoAndText from "../LogoAndText.tsx";
 import PlayMenu from "../PlayMenu.tsx";
 import { menuItems } from "../../util/menuItems.tsx";
-import type { Phase } from "../../../common/types.ts";
+import type { MenuItemHeader, Phase } from "../../../common/types.ts";
 import type { LeagueUrlParts } from "../../router/types.ts";
 
-const PhaseStatusBlock = () => {
-	const { liveGameInProgress, phase, phaseText, statusText } = useLocal([
+const IS_APPLE = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+
+const PRIMARY_MENUS = ["League", "Team", "Players", "Stats"];
+
+const primaryMenuItems = menuItems.filter((menuItem) => {
+	if (menuItem.type === "header") {
+		return PRIMARY_MENUS.includes(menuItem.long);
+	}
+	return Boolean(menuItem.nonLeague && !menuItem.commandPaletteOnly);
+});
+
+const toolsItem = menuItems.find(
+	(menuItem): menuItem is MenuItemHeader =>
+		menuItem.type === "header" && menuItem.long === "Tools",
+);
+const helpItem = menuItems.find(
+	(menuItem): menuItem is MenuItemHeader =>
+		menuItem.type === "header" && menuItem.long === "Help",
+);
+
+const moreMenuItems: MenuItemHeader[] = [];
+if (toolsItem || helpItem) {
+	moreMenuItems.push({
+		type: "header",
+		long: "?",
+		short: "?",
+		league: true,
+		nonLeague: true,
+		children: [
+			...(helpItem
+				? [{ type: "text" as const, text: "Help" }, ...helpItem.children]
+				: []),
+			...(toolsItem
+				? [{ type: "text" as const, text: "Tools" }, ...toolsItem.children]
+				: []),
+		],
+	});
+}
+
+const ContextBlock = () => {
+	const {
+		liveGameInProgress,
+		phase,
+		phaseText,
+		statusText,
+		teamInfoCache,
+		userTid,
+	} = useLocal([
 		"liveGameInProgress",
 		"phase",
 		"phaseText",
 		"statusText",
+		"teamInfoCache",
+		"userTid",
 	]);
 
 	// Hide phase and status, to prevent revealing that the playoffs has ended, thus spoiling a 3-0/3-1/3-2 finals
 	// game. This is needed because game sim happens before the results are displayed in liveGame.
-	const text = (
-		<>
-			{liveGameInProgress ? "Live game" : phaseText}
-			<br />
-			{liveGameInProgress ? "in progress" : statusText}
-		</>
-	);
+	const text = liveGameInProgress
+		? "Live game · in progress"
+		: `${phaseText} · ${statusText}`;
 
 	const urls: Record<Phase, LeagueUrlParts> = {
 		[PHASE.EXPANSION_DRAFT]: ["draft"],
@@ -46,21 +90,14 @@ const PhaseStatusBlock = () => {
 	};
 	const urlParts = urls[phase];
 
+	const team = teamInfoCache[userTid];
+	const teamName = team ? `${team.region} ${team.name}` : "League";
+
 	return (
-		<div className="dropdown-links navbar-nav flex-shrink-1 overflow-hidden text-nowrap">
-			<div className="nav-item">
-				<a
-					href={helpers.leagueUrl(urlParts)}
-					className="nav-link"
-					style={{
-						lineHeight: 1.35,
-						padding: "9px 0 8px 16px",
-					}}
-				>
-					{text}
-				</a>
-			</div>
-		</div>
+		<a href={helpers.leagueUrl(urlParts)} className="nav-context">
+			<span className="nav-context-top">{teamName}</span>
+			<span className="nav-context-sub">{text}</span>
+		</a>
 	);
 };
 
@@ -125,29 +162,65 @@ export const NavBar = ({ updating }: { updating: boolean }) => {
 				</button>
 				<LogoAndText gold={gold} inLeague={inLeague} updating={updating} />
 				{inLeague ? (
-					<Nav navbar>
-						<PlayMenu
-							lid={lid}
-							spectator={spectator}
-							options={playMenuOptions}
-						/>
-					</Nav>
+					<>
+						<span className="nav-divider d-none d-md-block" />
+						<div className="d-none d-md-flex">
+							<ContextBlock />
+						</div>
+						<Nav navbar>
+							<PlayMenu
+								lid={lid}
+								spectator={spectator}
+								options={playMenuOptions}
+							/>
+						</Nav>
+					</>
 				) : null}
-				{inLeague ? <PhaseStatusBlock /> : null}
-				<div className="flex-grow-1" />
-				<div className="d-none d-sm-flex">
+				<div className="nav-primary d-none d-md-flex">
 					<DropdownLinks
 						godMode={godMode}
 						inLeague={inLeague}
 						lid={lid}
-						menuItems={menuItems.filter(
-							(menuItem) => !menuItem.commandPaletteOnly,
-						)}
+						menuItems={primaryMenuItems}
 					/>
 				</div>
-				<Nav id="top-user-block" navbar>
-					<Nav.Item>{userBlock}</Nav.Item>
-				</Nav>
+				<div className="flex-grow-1" />
+				<div className="nav-right d-flex align-items-center">
+					<button
+						type="button"
+						className="nav-search d-none d-md-inline-flex"
+						aria-label="Search"
+						onClick={() => {
+							window.dispatchEvent(new CustomEvent("openCommandPalette"));
+						}}
+					>
+						<svg
+							viewBox="0 0 16 16"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="1.8"
+							aria-hidden="true"
+						>
+							<circle cx="7" cy="7" r="4.6" />
+							<path d="m10.6 10.6 3.4 3.4" />
+						</svg>
+						<span>Search</span>
+						<kbd>{IS_APPLE ? "⌘K" : "Ctrl K"}</kbd>
+					</button>
+					<div className="d-none d-sm-flex">
+						<DropdownLinks
+							className="nav-more"
+							godMode={godMode}
+							hideTitle
+							inLeague={inLeague}
+							lid={lid}
+							menuItems={moreMenuItems}
+						/>
+					</div>
+					<Nav id="top-user-block" navbar>
+						<Nav.Item>{userBlock}</Nav.Item>
+					</Nav>
+				</div>
 			</div>
 		</Navbar>
 	);

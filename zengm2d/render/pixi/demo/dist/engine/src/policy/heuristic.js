@@ -16,6 +16,7 @@ import { distance } from "../court.js";
 import { ACTIONS, PASS_SLOT_COUNT } from "../features.js";
 import { shotMakeProbability, SHOT_VALUE,               } from "../shooting.js";
 import { ZONE_ATTACK_BONUS_M } from "../tacticConstraints.js";
+import { passMarginFactor } from "../tactics.js";
              
 	               
 	            
@@ -32,6 +33,54 @@ const CONTEST_DISTANCE = 2.3;
 const SHOT_TIME_PREFERENCE_SLOPE = 0.088;
 
 const actionIndex = (name        )         => ACTIONS.indexOf(name);
+
+/** Distance d'un point au segment [a,b] : lecture du couloir de passe. */
+const distanceToSegment = (
+	px        ,
+	py        ,
+	ax        ,
+	ay        ,
+	bx        ,
+	by        ,
+)         => {
+	const abx = bx - ax;
+	const aby = by - ay;
+	const len2 = abx * abx + aby * aby || 1;
+	const t = Math.max(
+		0,
+		Math.min(1, ((px - ax) * abx + (py - ay) * aby) / len2),
+	);
+	return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
+};
+
+/** Meilleur defenseur dans le couloir passeur -> receveur (0 = libre). */
+const laneContest = (
+	view            ,
+	handler                  ,
+	mate                  ,
+)         => {
+	let nearest = Infinity;
+	for (const def of view.players) {
+		if (!def.onCourt || def.team === handler.team) {
+			continue;
+		}
+		nearest = Math.min(
+			nearest,
+			distanceToSegment(
+				def.x,
+				def.y,
+				handler.x,
+				handler.y,
+				mate.x,
+				mate.y,
+			),
+		);
+	}
+	if (!Number.isFinite(nearest)) {
+		return 0;
+	}
+	return Math.max(0, Math.min(1, (2.0 - nearest) / 2.0));
+};
 
 /** Vrai si au moins un slot de passe est ouvert dans le masque (schema v3). */
 const anyPassSlotOpen = (view            )          => {
@@ -112,6 +161,7 @@ export class HeuristicPolicy                        {
 		}
 
 		const dist = distance(handler, view.hoop);
+		const fastBreak = view.transition?.fastBreak === true;
 		const options               = [];
 		const offer = (shotType          , feasible         ) => {
 			if (!feasible) {
@@ -141,10 +191,20 @@ export class HeuristicPolicy                        {
 				score += 0.12;
 			}
 			score += (view.shotQuality - 0.5) * 0.2;
-			// Gestion du rythme : tirer tot coute cher, sauf occasion exceptionnelle
-			// (contre-attaque). C'est ce qui produit des possessions de ~13 s.
+			// Gestion du rythme : tirer tot coute cher, sauf en contre-attaque.
+			// C'est ce qui produit des possessions de ~13 s en attaque placee.
 			const remaining = view.plannedShotAt - view.possessionElapsed;
-			if (remaining > 0) {
+			if (fastBreak) {
+				// Le contre-attaqueur ne paie pas l'attente du plan : il finit au
+				// cercle si le tir est ouvert.
+				if (
+					shotType === "atRim" ||
+					shotType === "putBack" ||
+					shotType === "tipIn"
+				) {
+					score += 0.12;
+				}
+			} else if (remaining > 0) {
 				score -= remaining * SHOT_TIME_PREFERENCE_SLOPE;
 			}
 			options.push({ action: name, shotType, score });
@@ -154,7 +214,12 @@ export class HeuristicPolicy                        {
 		offer("atRim", dist <= 3.2 + zoneBonus);
 		offer("lowPost", dist > 1.2 && dist <= 4.8 + zoneBonus);
 		offer("midRange", dist > 2.6 && dist <= view.cfg.threePointRadius + 0.6);
-		offer("threePointer", dist >= view.cfg.threePointRadius - 0.4);
+		// En contre-attaque nette on attaque le cercle : pas de trois points
+		// hâtif qui transformait chaque rebond en pluie de tirs exterieurs.
+		offer(
+			"threePointer",
+			!fastBreak && dist >= view.cfg.threePointRadius - 0.4,
+		);
 
 		options.sort((a, b) => b.score - a.score);
 		const selfBest = options.length > 0 ? options[0] : null;
@@ -197,6 +262,11 @@ export class HeuristicPolicy                        {
 					continue;
 				}
 				const mateDist = distance(mate, view.hoop);
+				// En contre-attaque nette, on ne passe qu'a un coequipier qui
+				// avance : une passe vers un traînant est interdite.
+				if (fastBreak && mateDist > dist - 0.5) {
+					continue;
+				}
 				const contest = contestOnPlayer(view, mate);
 				const zone           =
 					mateDist > view.cfg.threePointRadius
@@ -220,10 +290,19 @@ export class HeuristicPolicy                        {
 					(zone === "atRim" ? 0.12 : 0) +
 					(1 - contest - 0.5) * 0.2;
 				// Risque de passe : interception, perte de rythme. Il croit avec la
-				// circulation deja jouee (0,18 + 0,12/passe) : sans cela, un coequipier
+				// circulation deja jouee (0,18 + 0,18/passe) : sans cela, un coequipier
 				// demarque bat systematiquement le porteur presse et la balle tourne
 				// jusqu'au cap (4,3 passes/possession mesurees, mur au cap).
 				score -= 0.18 + 0.18 * view.passCount;
+				// En contre-attaque, la progression vers le panier et le couloir
+				// pesent : une passe en avant vers un homme demarque vaut mieux
+				// qu'une passe traverse. En attaque placee, le bareme reste celui
+				// calibre (pas de derive des stats de ligue).
+				if (fastBreak) {
+					score += Math.max(-0.45, Math.min(0.15, (dist - mateDist) * 0.03));
+					score -= Math.max(0, distance(handler, mate) - 5.5) * 0.02;
+					score -= laneContest(view, handler, mate) * 0.18;
+				}
 				if (!passBest || score > passBest.score) {
 					passBest = { pid: mate.pid, score };
 				}
@@ -240,14 +319,29 @@ export class HeuristicPolicy                        {
 				},
 			];
 		}
-		// Une passe tactique forcee prime (elle provient du set dessine).
+		// Une passe tactique forcee prime (elle provient du set dessine), sauf
+		// si elle envoie la balle en arriere en pleine contre-attaque.
 		if (forcedPassPid !== null) {
-			return [passDecision(view, handler, forcedPassPid)];
+			const forcedMate = view.players.find((p) => p.pid === forcedPassPid);
+			const forcedBackward = forcedMate
+				? distance(forcedMate, view.hoop) > dist - 0.5
+				: true;
+			if (!fastBreak || !forcedBackward) {
+				return [passDecision(view, handler, forcedPassPid)];
+			}
 		}
 		// Marge 0,1 (etait 0,2 + penalite de risque 0,18) : la circulation de balle
 		// est le moteur visible d'un systeme offensif — mesuré : cap 2 passes =
 		// 1,81 passe/possession, le porteur fixe son spot puis tire.
-		if (passBest && (!selfBest || passBest.score > selfBest.score + 0.2)) {
+		// Tactique `ballMovement` (moteur 1.18.0) : 50 -> marge 0.2 exactement ;
+		// plus haut = seuil plus bas (plus de circulation), plus bas = seuil monte.
+		const passMargin =
+			0.2 *
+			(2 -
+				passMarginFactor(
+					view.ballMovement === undefined ? 50 : view.ballMovement,
+				));
+		if (passBest && (!selfBest || passBest.score > selfBest.score + passMargin)) {
 			return [passDecision(view, handler, passBest.pid)];
 		}
 		// Seuil de tir realiste : un trois points doit valoir au moins 1.0 point
@@ -267,6 +361,7 @@ export class HeuristicPolicy                        {
 		// Circulation : meme sans avantage net, faire tourner le ballon deplace
 		// la defense (0,15, recale : a 0,45 chaque possession montait au cap).
 		if (
+			!fastBreak &&
 			passBest &&
 			view.possessionElapsed < view.plannedShotAt - 3 &&
 			view.rng.bool(0.15)

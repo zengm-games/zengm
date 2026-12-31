@@ -20,7 +20,7 @@ export const NEURAL_RL_POLICY_ID = "neural-rl-v1";
  * garde de `selection.ts`.
  */
 export const NEURAL_POLICY_WEIGHTS_PATH =
-	"zengm2d/ml/models/policy-v4/weights/weights.json";
+	"zengm2d/ml/models/policy-v6/weights/weights.json";
 
 /**
  * Poids RL denses (policy-rl-v4, 312 episodes) — experimentaux : 38,5 % de win
@@ -34,7 +34,7 @@ export const loadNeuralWeights = async ()                         => {
 	// Attribut d'import obligatoire en Node (ESM) pour un module JSON ; les
 	// bundlers (rolldown) le comprennent aussi et en font un chunk separe.
 	const mod = await import(
-		"../../../ml/models/policy-v4/weights/weights.json",
+		"../../../ml/models/policy-v6/weights/weights.json",
 		{ with: { type: "json" } }
 	);
 	return mod.default                            ;

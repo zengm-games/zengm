@@ -13,10 +13,10 @@ import { simulateMatch } from "../src/simulation.ts";
 import { syntheticTeams } from "./fixtures.ts";
 
 const PRIORS: Record<ZoneKey, number> = {
-	threePointer: 0.39,
-	atRim: 0.34,
-	lowPost: 0.1,
-	midRange: 0.17,
+	threePointer: 0.355,
+	atRim: 0.38,
+	lowPost: 0.09,
+	midRange: 0.175,
 };
 /** Rendement de ligue par plan, aux memes valeurs que `TUNING.planMemory.baselinePoints`. */
 const BASELINE: Record<ZoneKey, number> = {

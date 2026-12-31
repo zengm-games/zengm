@@ -3,17 +3,15 @@ import type { SimPlayer } from "./types.ts";
 /**
  * Frottement applique a la vitesse, par tick.
  *
- * Mesure et non supposition : c'est lui, pas l'espacement, qui borne la vitesse
- * utile a `aMax * dt * k / (1 - k)` — ~4,3 m/s pour un athlete a 8 m/s^2, alors
- * que `maxPlayerSpeed` (spec 6.1) monte a 8. Le relacher a 0,99 porte le p99
- * mesure a 6,66 m/s (reel 4,93) et l'acceleration au p90 a 3,37 (reel 1,72) ; a
- * 0,975 le p99 tombe juste (4,60) mais la vitesse mediane glisse de 1,06 a
- * 0,91 m/s (reel 1,42). La queue et le milieu de la distribution reelle ne se
- * reglent pas par cette constante : il faut un deplacement rectiligne soutenu
- * (relocation d'un spot a l'autre), et la pointe suppose de retoucher le bareme
- * `speed` -> m/s, donc la spec. Les deux sont ouverts, aucun n'est gratuit.
+ * En 1.3.0 ce frottement etait 0,97 et plafonnait la vitesse utile a
+ * `aMax * dt * k / (1 - k)` (~4,3 m/s pour un athlete a 8 m/s^2), alors que
+ * `maxPlayerSpeed` (spec 6.1) promettait jusqu'a 8 m/s : p99 mesure 3,87 m/s
+ * contre 4,93 reels et max 3,97 contre 5,53. Depuis 1.14.0 le frottement est
+ * 0,985 et le bareme `speed` a ete resserre a 4,0-5,9 m/s (attributes.ts) :
+ * p99 4,90 et max 5,19 mesures. Relacher davantage (0,99) avec l'ancien bareme
+ * portait le p99 a 6,66 m/s et l'acceleration p90 a 3,37 (reel 1,72).
  */
-export declare const PLAYER_VELOCITY_DAMPING = 0.97;
+export declare const PLAYER_VELOCITY_DAMPING = 0.985;
 export declare const GRAVITY = 9.81;
 export declare const FLOOR_RESTITUTION = 0.75;
 export declare const FLOOR_TANGENTIAL_LOSS = 0.18;
@@ -29,8 +27,8 @@ export declare const MAX_SEPARATION_STEP = 0.02;
  * max observee 4,79 m/s pour un plafond a 6,94.
  *
  * Deuxieme effet de bord du meme fait : la vitesse mediane (1,16 m/s) est collee
- * au plancher d'arrivee `ARRIVAL_MIN_SPEED_MPS` (1,2), donc la fatigue ne mord
- * que sur les deplacements soutenus (p90 3,83 m/s), pas sur le jeu de pieds.
+ * au plancher d'arrivee `ARRIVAL_MIN_SPEED_MPS` (0,30 depuis 1.14.0), donc la
+ * fatigue ne mord que sur les deplacements soutenus, pas sur le jeu de pieds.
  * C'est le comportement voulu — un joueur vide change d'appuis, il ne marche pas
  * plus lentement. La forme de la courbe est dans `attributes.FATIGUE_CURVATURE`.
  */
@@ -38,13 +36,23 @@ export declare const FATIGUE_ACCEL_PENALTY = 0.55;
 /** Multiplicateur [1 - penalty .. 1] applique a l'acceleration. */
 export declare const fatigueMultiplier: (staminaNow: number) => number;
 /**
- * Plancher de la vitesse d'approche (m/s). Un joueur « a sa place » n'est jamais
- * immobile : l'horloge de dribble et les appuis le font deplacer d'un demi-metre
- * en continu. Sans ce plancher, le frein a l'arrivee impose une allure de marche
- * des qu'il reste 30 cm — et la vitesse mediane retombait a 1,00 m/s contre 1,42
- * mesure sur le reel.
+ * Plancher de la vitesse d'approche (m/s). En 1.3.0 il fallait 1,2 m/s pour que
+ * la vitesse mediane atteigne 1,42 (le mouvement n'etait que du sur-place
+ * oscillant). Avec l'espacement elargi et les changements de spot, la vitesse
+ * mediane etait montee a 2,38 m/s : le plancher est redescendu a 0,30 pour
+ * laisser le joueur s'arreter a sa place (vitesse mediane 1,65 m/s, reel 1,42).
  */
-export declare const ARRIVAL_MIN_SPEED_MPS = 1.2;
+export declare const ARRIVAL_MIN_SPEED_MPS = 0.3;
+/**
+ * Deceleration d'approche (m/s^2) utilisee pour plafonner la vitesse a mesure
+ * qu'on approche la cible. Le plafond precedent utilisait l'acceleration MAXIMALE
+ * du joueur (`sqrt(2 * aMax * d)` = 2,7 m/s a 1 m, 3,8 a 2 m) : le joueur
+ * foncait sur son spot puis freinait au dernier tick, ce qui remplissait la
+ * distribution la ou le reel a son median (1,42 m/s) et la vidait entre 1 et
+ * 2 m/s. Une deceleration confortable de 1,2 m/s^2 donne 1,55 m/s a 1 m et
+ * 2,2 a 2 m — l'allure d'un joueur qui rejoint sa place, pas d'un sprint.
+ */
+export declare const ARRIVAL_COMFORT_DECEL_MPS2 = 1.2;
 /**
  * Rayon d'arrivee (m) sous lequel on freine au lieu de pousser. Mesure : le
  * porter a 0,10 puis 0,18 m coutait 11 et 21 % de vitesse mediane (1,06 -> 0,94 ->

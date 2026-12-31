@@ -140,7 +140,7 @@ const TRAJECTORY_PLAN = [
 			projectRoot,
 			"ml",
 			"models",
-			"policy-v4",
+			"policy-v6",
 			"weights",
 			"weights.json",
 		),

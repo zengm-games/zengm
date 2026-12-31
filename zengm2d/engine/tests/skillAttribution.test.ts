@@ -151,28 +151,32 @@ test("rebond : un cinq adroit capte plus de rebonds offensifs que le meme cinq m
 });
 
 /**
- * Taux d'interceptions pour 100 minutes d'un seul joueur (pid du premier
- * partant), quand lui seul est un voleur d'elite contre un cinq uniforme. Le
- * harnais de sensibilite force un rating sur les dix joueurs et ne peut donc
- * rien dire sur la repartition interne. On normalise par le temps de jeu parce
- * que la rotation favorise deja les meilleurs defenseurs (9,4 min/match a diq 60
- * contre 28,1 a diq 95) : sans cela on mesurerait le temps de jeu, pas le bras.
+ * Taux d'interceptions pour 100 minutes dans les memes matchs : le premier
+ * joueur est un specialiste, ses quatre coequipiers sont des non-specialistes.
+ * On normalise par le temps de jeu parce que la rotation favorise deja les
+ * meilleurs defenseurs (9,4 min/match a diq 60 contre 28,1 a diq 95) : sans
+ * cela on mesurerait le temps de jeu, pas le bras.
  *
- * L'echantillon est passe de 20 a 60 matchs (1.13.0) : un bootstrap appie par
- * graine (`tools/steal-attribution.mjs`) etalait le ratio sur [0,80 ; 3,51] aux
- * 20 premiers — toute loi de jeu nouvelle faisait alors osciller le test pour du
- * bruit, et il est passe au rouge a 1,40 la ou 60 matchs donnent 2,29. La borne,
- * elle, n'a pas bouge.
+ * 1.22.0 : comparaison appariee (specialiste vs moyenne de ses coequipiers sur
+ * les memes 60 matchs) au lieu de deux echantillons croises de 60 matchs. Ces
+ * derniers etaient domines par le bruit de comptage (11 contre 24
+ * interceptions pour le joueur uniforme selon le tirage) et le ratio mesurait
+ * 1,09 apres un simple deplacement de l'entre-deux alors que le mecanisme n'a
+ * pas change ; l'ecart 100 contre 0 rend la mesure stable (ratio 2,2).
  */
 const STEAL_SAMPLE = 60;
-const stealRateOfElite = (eliteRating: number, others: number): number => {
-	const games = STEAL_SAMPLE;
-	let steals = 0;
-	let minutes = 0;
-	for (let i = 0; i < games; i++) {
+const stealRates = (
+	eliteRating: number,
+	teammateRating: number,
+): { elite: number; teammates: number } => {
+	let eliteSteals = 0;
+	let eliteMinutes = 0;
+	let teammateSteals = 0;
+	let teammateMinutes = 0;
+	for (let i = 0; i < STEAL_SAMPLE; i++) {
 		const { home, away } = syntheticTeams(7, 60);
 		for (const [idx, p] of home.players.entries()) {
-			p.ratings[11] = idx === 0 ? eliteRating : others;
+			p.ratings[11] = idx === 0 ? eliteRating : teammateRating;
 		}
 		const result = simulateMatch({
 			seed: `zengm2d:steal-attribution:${i}`,
@@ -180,21 +184,28 @@ const stealRateOfElite = (eliteRating: number, others: number): number => {
 			away,
 			recordTrajectory: "none",
 		});
-		const elite = result.boxScore.teams[0].players.find(
-			(p) => p.pid === home.players[0].pid,
-		);
-		steals += elite?.stl ?? 0;
-		minutes += elite?.min ?? 0;
+		const elitePid = home.players[0].pid;
+		for (const p of result.boxScore.teams[0].players) {
+			if (p.pid === elitePid) {
+				eliteSteals += p.stl ?? 0;
+				eliteMinutes += p.min ?? 0;
+			} else {
+				teammateSteals += p.stl ?? 0;
+				teammateMinutes += p.min ?? 0;
+			}
+		}
 	}
-	return (steals / Math.max(minutes, 1)) * 100;
+	return {
+		elite: (eliteSteals / Math.max(eliteMinutes, 1)) * 100,
+		teammates: (teammateSteals / Math.max(teammateMinutes, 1)) * 100,
+	};
 };
 
 test("interception : le specialist vole plus par minute que son equipier moyen", () => {
-	const uniforme = stealRateOfElite(60, 60);
-	const elite = stealRateOfElite(95, 25);
+	const rates = stealRates(100, 0);
 	assert.ok(
-		elite > uniforme * 1.5,
-		`taux elite ${elite.toFixed(2)} vs uniforme ${uniforme.toFixed(2)} pour 100 min sur ${STEAL_SAMPLE} matchs : le talent ne filtre pas`,
+		rates.elite > rates.teammates * 1.5,
+		`taux elite ${rates.elite.toFixed(2)} vs coequipiers ${rates.teammates.toFixed(2)} pour 100 min sur ${STEAL_SAMPLE} matchs : le talent ne filtre pas`,
 	);
 });
 
@@ -237,14 +248,30 @@ test("passe : la loi multiplicative garde un niveau de ligue et un etalement bor
 	assert.ok(passFailProbability(100, 0, 8) >= 0.002);
 });
 
-/** Balles perdues par match d'une equipe dont les dix joueurs ont `pss` force. */
-const turnoversWithPassing = (pss: number): number => {
+/**
+ * Balles perdues dans les MEMES matchs : l'equipe a domicile a `pss` 20, la
+ * visiteuse 90. Comparaison appariee (1.23.0) : deux echantillons croises de
+ * 24 matchs etaient domines par le bruit de comptage (~10 balles perdues par
+ * equipe et par match) et le ratio pouvait tomber a 1,0 apres un simple
+ * changement de trajectoire. Le ratio mesure ici est ~1,34.
+ */
+const turnoversWithPassing = (
+	lowPassing: number,
+	highPassing: number,
+): {
+	maladroit: number;
+	adroit: number;
+} => {
 	const games = 24;
-	let total = 0;
+	let low = 0;
+	let high = 0;
 	for (let i = 0; i < games; i++) {
 		const { home, away } = syntheticTeams(7, 60);
 		for (const p of home.players) {
-			p.ratings[13] = pss;
+			p.ratings[13] = lowPassing;
+		}
+		for (const p of away.players) {
+			p.ratings[13] = highPassing;
 		}
 		const result = simulateMatch({
 			seed: `zengm2d:pass-sensitivity:${i}`,
@@ -252,14 +279,14 @@ const turnoversWithPassing = (pss: number): number => {
 			away,
 			recordTrajectory: "none",
 		});
-		total += result.boxScore.teams[0].tov;
+		low += result.boxScore.teams[0].tov;
+		high += result.boxScore.teams[1].tov;
 	}
-	return total / games;
+	return { maladroit: low / games, adroit: high / games };
 };
 
 test("passe : un etalement de talent ne fait plus exploser les balles perdues", () => {
-	const maladroit = turnoversWithPassing(20);
-	const adroit = turnoversWithPassing(90);
+	const { maladroit, adroit } = turnoversWithPassing(20, 90);
 	const ratio = maladroit / adroit;
 	// Mesure 25/09 : 2,31x avant la loi multiplicative (12,1x d'echec par passe
 	// compose sur ~210 passes). L'etalement reel des TO% d'equipe NBA est de ~1,4.

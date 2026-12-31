@@ -1,8 +1,22 @@
 import { PHASE } from "../../common/constants.ts";
 import { draft, game, season, trade } from "../core/index.ts";
+import {
+	liveAbort,
+	liveApplyTactics,
+	liveCallTimeout,
+	liveCoachingEligible,
+	liveNextSegment,
+	liveFinishForSave,
+	liveStart,
+} from "../core/game/liveSession.ts";
 import { idb } from "../db/index.ts";
-import { g, helpers, toUI, updateStatus } from "../util/index.ts";
+import { g, helpers, logEvent, toUI, updateStatus } from "../util/index.ts";
 import type { Conditions, TradeTeams } from "../../common/types.ts";
+import type {
+	LiveApplyTacticsParam,
+	LiveNextSegmentParam,
+	LiveTimeoutParam,
+} from "../../common/liveCoaching.ts";
 
 type TradeForOptions = {
 	dpid?: number;
@@ -160,6 +174,49 @@ const addToTradingBlock = (
 };
 
 const liveGame = async (gid: number, conditions: Conditions) => {
+	// Session V2 (coaching en direct + snapshot) quand le moteur 2D est actif et
+	// que le match est eligible ; sinon direct historique pre-simule.
+	if (await liveCoachingEligible(gid)) {
+		let payload;
+		try {
+			payload = await liveStart(gid, conditions);
+		} catch (error) {
+			logEvent(
+				{
+					type: "error",
+					text: `Direct indisponible : ${(error as Error).message}`,
+					showNotification: true,
+					saveToDb: false,
+				},
+				conditions,
+			);
+			return;
+		}
+		await toUI(
+			"realtimeUpdate",
+			[
+				[],
+				helpers.leagueUrl(["live_game"]),
+				{
+					fromAction: true,
+					gidOneGame: gid,
+					playByPlay: payload.events,
+					zengm2d: payload.zengm2d,
+					liveV2: {
+						initialBoxScore: payload.initialBoxScore,
+						confetti: payload.confetti,
+						otl: payload.otl,
+						quarterLength: payload.quarterLength,
+						coaching: payload.coaching,
+						info: payload.info,
+					},
+				},
+			],
+			conditions,
+		);
+		return;
+	}
+
 	await toUI(
 		"realtimeUpdate",
 		[
@@ -174,6 +231,19 @@ const liveGame = async (gid: number, conditions: Conditions) => {
 	game.play(1, conditions, true, gid, true);
 };
 
+const liveNext = (param: LiveNextSegmentParam, conditions: Conditions) =>
+	liveNextSegment(param, conditions);
+
+const liveTimeout = (param: LiveTimeoutParam, conditions: Conditions) =>
+	liveCallTimeout(param, conditions);
+
+const liveTactics = (param: LiveApplyTacticsParam, conditions: Conditions) =>
+	liveApplyTactics(param, conditions);
+
+const liveAbandon = ({ gid }: { gid: number }) => liveAbort(gid);
+
+const liveFinishSave = ({ gid }: { gid: number }) => liveFinishForSave(gid);
+
 const simGame = async (gid: number, conditions: Conditions) => {
 	await game.play(1, conditions, true, gid);
 };
@@ -186,7 +256,12 @@ const simToGame = async (gid: number, conditions: Conditions) => {
 
 export default {
 	addToTradingBlock,
+	liveAbandon,
+	liveFinishSave,
 	liveGame,
+	liveNext,
+	liveTactics,
+	liveTimeout,
 	simGame,
 	simToGame,
 	tradeFor,

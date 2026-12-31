@@ -5,6 +5,7 @@ import {
 } from "../../../../common/types.ts";
 import { idb } from "../../../db/index.ts";
 import logEvent from "../../../util/logEvent.ts";
+import { defaultRealTeamInfo } from "../../../../common/nbaTeams.ts";
 
 const getRealTeamPlayerData = async (
 	{
@@ -56,6 +57,10 @@ const getRealTeamPlayerData = async (
 						conditions,
 					);
 				}
+			} else {
+				// Aucun realTeamInfo personnalise : appliquer les noms, couleurs
+				// et logos NBA 2026-27 par defaut.
+				realTeamInfo = defaultRealTeamInfo;
 			}
 		}
 	}

@@ -132,9 +132,16 @@ export const fatigueDepletion = (staminaNow        )         => {
 	return depleted ** FATIGUE_CURVATURE;
 };
 
-/** Vitesse maximale du joueur (m/s), spec section 6.1. */
+/**
+ * Vitesse maximale du joueur (m/s), spec section 6.1.
+ *
+ * Bareme resserre (phase 3 du plan realisme) : l'ancien 4,5 + 3,5 x speed/100
+ * promettait jusqu'a 8 m/s, inatteignable tant que le frottement plafonnait a
+ * ~4,3 et au-dessus du max reel (5,53 m/s sur SportVU 2015-16). 4,0 a 5,9 m/s
+ * couvre le p99 reel (4,93) et le max (5,53) sans inventer de sprinteurs a 8.
+ */
 export const maxPlayerSpeed = (a                  )         =>
-	4.5 + 3.5 * (a.speed / 100);
+	4.0 + 1.9 * (a.speed / 100);
 
 /** Acceleration maximale (m/s^2), spec section 6.1. */
 export const maxPlayerAcceleration = (a                  )         =>

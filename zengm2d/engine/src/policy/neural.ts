@@ -51,6 +51,36 @@ const maskedArgmax = (output: number[], actionMask: number[]): number => {
 	return best;
 };
 
+/**
+ * Tactiques (moteur 1.20.0) : la circulation demandee (`ballMovement`) module
+ * la probabilite des actions PASS_TO_* par un facteur multiplicatif applique
+ * apres la softmax du reseau (equilibre exact a 50). Aucun reentrainement :
+ * le modele reste `policy-v6` / schema v3, et la neutralite est intacte.
+ */
+const PASS_MOVEMENT_GAIN = 0.6;
+
+const applyPassMovementBias = (
+	output: number[],
+	actionMask: number[],
+	ballMovement: number | undefined,
+): number[] => {
+	const movement = ballMovement === undefined ? 50 : ballMovement;
+	if (movement === 50) {
+		return output;
+	}
+	const factor = Math.exp(((movement - 50) / 50) * PASS_MOVEMENT_GAIN);
+	if (factor === 1) {
+		return output;
+	}
+	const adjusted = output.slice();
+	for (let i = 0; i < ACTIONS.length; i++) {
+		if (ACTIONS[i].startsWith("PASS_TO_") && actionMask[i] === 1) {
+			adjusted[i] = adjusted[i] * factor;
+		}
+	}
+	return adjusted;
+};
+
 /** Tirage dans la distribution masquee (exploration d'entrainement). */
 const maskedSample = (
 	output: number[],
@@ -132,6 +162,8 @@ export class NeuralPolicy implements MatchPolicy {
 	}
 
 	move(view: PolicyView): MoveIntent[] {
+		// Le mouvement collectif partage (roles, coupes, ecrans) est deja dans
+		// `movement.ts` ; cette politique n'a rien de specifique a ajouter.
 		return this.fallback.move(view);
 	}
 
@@ -151,7 +183,11 @@ export class NeuralPolicy implements MatchPolicy {
 
 	decide(view: PolicyView): ActionDecision[] {
 		try {
-			const output = this.probabilities(view);
+			const output = applyPassMovementBias(
+				this.probabilities(view),
+				view.actionMask,
+				view.ballMovement,
+			);
 			// Masquage des actions impossibles, puis argmax deterministe — ou tirage
 			// masque en mode exploration (entrainement uniquement).
 			const best = this.explore

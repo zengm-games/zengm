@@ -295,6 +295,14 @@ export const menuItems: (MenuItemLink | MenuItemHeader)[] = [
 				path: ["roster"],
 				text: "Roster",
 			},
+			{
+				type: "link",
+				active: (pageID) => pageID === "tactics",
+				league: true,
+				commandPalette: true,
+				path: ["tactics"],
+				text: "Tactics",
+			},
 			...(bySport({
 				baseball: true,
 				basketball: false,

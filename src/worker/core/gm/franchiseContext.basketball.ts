@@ -5,7 +5,7 @@
  * Le contexte est volontairement limite aux champs du contrat v1 : le modele
  * recoit le rendu textuel canonique de `contract.py` (to_prompt_text).
  */
-import { PHASE } from "../../../common/constants.ts";
+import { OVR_RESCALE_OFFSET, PHASE } from "../../../common/constants.ts";
 import {
 	LAYA_GM_CONTEXT_SCHEMA,
 	type LayaGmContext,
@@ -100,7 +100,9 @@ export const buildFranchiseContext = async (
 			avgAge: Math.round(avg(ages) * 10) / 10,
 			coreAge:
 				Math.round(avg(sortedByOvr.map((p) => season - p.born.year)) * 10) / 10,
-			starOvr: ovrs.length > 0 ? Math.max(...ovrs) : 0,
+			// Legacy overall scale: the GM rules thresholds (62/58) and their Python
+			// twin (zengm2d/gm/rules.py) are calibrated on it.
+			starOvr: ovrs.length > 0 ? Math.max(...ovrs) - OVR_RESCALE_OFFSET : 0,
 			injuredCount,
 			draftPicksNext,
 		},

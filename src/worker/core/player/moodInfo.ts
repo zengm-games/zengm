@@ -1,4 +1,8 @@
-import { PHASE, PLAYER } from "../../../common/constants.ts";
+import {
+	OVR_RESCALE_OFFSET,
+	PHASE,
+	PLAYER,
+} from "../../../common/constants.ts";
 import { g, helpers } from "../../util/index.ts";
 import { idb } from "../../db/index.ts";
 import moodComponents from "./moodComponents.ts";
@@ -129,7 +133,8 @@ const moodInfo = async (
 			tid +
 			p.pid +
 			p.stats.length +
-			last(p.ratings).ovr +
+			last(p.ratings).ovr -
+			OVR_RESCALE_OFFSET +
 			(p.stats.at(-1)?.min ?? 0);
 
 		if (isSport("baseball")) {

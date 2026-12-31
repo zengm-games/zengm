@@ -5,7 +5,10 @@
  */
 import type { MatchEvent } from "../../engine/src/events.ts";
 import type { MatchSimulation } from "../../engine/src/simulation.ts";
-import type { TrajectoryFrame } from "../../engine/src/types.ts";
+import type {
+	TrajectoryFrame,
+	TrajectoryPlayer,
+} from "../../engine/src/types.ts";
 import { lerp } from "./geometry.ts";
 
 export type TeamMeta = { tid: number; abbrev: string; name: string };
@@ -38,28 +41,53 @@ export interface PlaybackSource {
 	eventsUpTo(tick: number): MatchEvent[];
 }
 
+/**
+ * Interpole deux frames par identifiant de joueur, jamais par position dans le
+ * tableau. Les listes de joueurs sur le terrain dependent des remplacements :
+ * apparier par index faisait sauter un remplacant sur la position de son
+ * coequipier sorti pendant une fraction de frame (teleportation visible).
+ */
+const interpolatePlayers = (
+	a: TrajectoryFrame,
+	b: TrajectoryFrame,
+	t: number,
+): TrajectoryPlayer[] => {
+	const aByPid = new Map(a.players.map((p) => [p.pid, p]));
+	const bByPid = new Map(b.players.map((p) => [p.pid, p]));
+	// Le roster affiche est celui de la frame la plus proche : un remplacant
+	// apparait a sa position reelle (et non interpole depuis le sortant).
+	const roster = (t < 0.5 ? a : b).players;
+	const players: TrajectoryPlayer[] = [];
+	for (const reference of roster) {
+		const pa = aByPid.get(reference.pid);
+		const pb = bByPid.get(reference.pid);
+		if (pa && pb) {
+			players.push({
+				...reference,
+				x: lerp(pa.x, pb.x, t),
+				y: lerp(pa.y, pb.y, t),
+				vx: lerp(pa.vx, pb.vx, t),
+				vy: lerp(pa.vy, pb.vy, t),
+			});
+		} else if (pa ?? pb) {
+			players.push({ ...(pa ?? pb)! });
+		}
+	}
+	return players;
+};
+
 const interpolateFrames = (
 	a: TrajectoryFrame,
 	b: TrajectoryFrame,
 	t: number,
 ): TrajectoryFrame => {
-	const players = a.players.map((player, index) => {
-		const next = b.players[index] ?? player;
-		return {
-			...player,
-			x: lerp(player.x, next.x, t),
-			y: lerp(player.y, next.y, t),
-			vx: lerp(player.vx, next.vx, t),
-			vy: lerp(player.vy, next.vy, t),
-			state: t < 0.5 ? player.state : next.state,
-		};
-	});
+	const reference = t < 0.5 ? a : b;
 	return {
-		...a,
+		...reference,
 		tick: a.tick,
 		gameClock: lerp(a.gameClock, b.gameClock, t),
 		shotClock: lerp(a.shotClock, b.shotClock, t),
-		players,
+		players: interpolatePlayers(a, b, t),
 		ball: {
 			x: lerp(a.ball.x, b.ball.x, t),
 			y: lerp(a.ball.y, b.ball.y, t),
@@ -195,8 +223,11 @@ export class LivePlayback implements PlaybackSource {
 			this.started = true;
 		}
 		const target = Math.floor(tick);
-		// On avance tick par tick pour conserver un tampon interpolable.
-		const steps = Math.min(1200, Math.max(0, target - this.sim.tick));
+		// On avance tick par tick pour conserver un tampon interpolable. Pas de
+		// plafond arbitraire : une reprise de sauvegarde ou un seek doit atteindre
+		// le tick demande en une passe (l'ancien plafond de 1200 ticks/frame
+		// affichait des bonds de 20 s de jeu pendant plusieurs images).
+		const steps = Math.max(0, target - this.sim.tick);
 		for (let i = 0; i < steps; i++) {
 			this.sim.advanceTicks(1);
 			this.push(this.sim.currentFrame());

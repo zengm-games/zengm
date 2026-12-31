@@ -1,0 +1,2069 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SimCast Live — Direction C · Arène</title>
+		<link rel="stylesheet" href="fonts/fonts.css" />
+		<style>
+			:root {
+				--bg: #05070c;
+				--ink: #f3f0e6;
+				--muted: #93a0ae;
+				--amber: #ffb020;
+				--led: #ffd27a;
+				--bos: #007a33;
+				--bos-hi: #6dffb0;
+				--nyk: #006bb6;
+				--nyk-hi: #ff9b52;
+				--red: #ff5b5b;
+				--display: "Anton", "Arial Narrow", sans-serif;
+				--body: "Space Grotesk", system-ui, sans-serif;
+				--mono: "Space Mono", ui-monospace, monospace;
+			}
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			html,
+			body {
+				height: 100%;
+			}
+			body {
+				background: var(--bg);
+				color: var(--ink);
+				font-family: var(--body);
+				overflow: hidden;
+				-webkit-font-smoothing: antialiased;
+			}
+			button {
+				font: inherit;
+				color: inherit;
+				cursor: pointer;
+			}
+
+			.arena {
+				position: relative;
+				width: 100vw;
+				height: 100dvh;
+				overflow: hidden;
+				background:
+					radial-gradient(
+						1200px 600px at 50% -12%,
+						rgba(255, 210, 122, 0.14),
+						transparent 62%
+					),
+					radial-gradient(
+						900px 620px at 4% 104%,
+						rgba(0, 122, 51, 0.34),
+						transparent 60%
+					),
+					radial-gradient(
+						900px 620px at 96% 104%,
+						rgba(0, 107, 182, 0.34),
+						transparent 60%
+					),
+					#05070c;
+				display: grid;
+				grid-template-rows: 88px 1fr 116px;
+				grid-template-columns: minmax(0, 1fr);
+				padding: 0 22px;
+			}
+			.arena > * {
+				min-width: 0;
+			}
+			.beam {
+				position: absolute;
+				top: -140px;
+				width: 46vw;
+				height: 92vh;
+				pointer-events: none;
+				filter: blur(6px);
+				opacity: 0.5;
+			}
+			.beam.l {
+				left: 4vw;
+				background: linear-gradient(
+					180deg,
+					rgba(109, 255, 176, 0.2),
+					transparent 70%
+				);
+				clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+			}
+			.beam.r {
+				right: 4vw;
+				background: linear-gradient(
+					180deg,
+					rgba(255, 155, 82, 0.2),
+					transparent 70%
+				);
+				clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+			}
+			.bg-word {
+				position: absolute;
+				top: 50%;
+				transform: translateY(-50%);
+				font: 400 460px/0.8 var(--display);
+				letter-spacing: 0.01em;
+				pointer-events: none;
+				user-select: none;
+			}
+			.bg-word.l {
+				left: -56px;
+				color: rgba(0, 122, 51, 0.16);
+				-webkit-text-stroke: 2px rgba(109, 255, 176, 0.13);
+			}
+			.bg-word.r {
+				right: -44px;
+				color: rgba(0, 107, 182, 0.18);
+				-webkit-text-stroke: 2px rgba(255, 155, 82, 0.13);
+			}
+			.grain {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				opacity: 0.5;
+				background-image: radial-gradient(
+					rgba(255, 255, 255, 0.05) 1px,
+					transparent 1.2px
+				);
+				background-size: 4px 4px;
+				mix-blend-mode: overlay;
+			}
+
+			/* ---------- Header / Jumbotron ---------- */
+			.hud-top {
+				position: relative;
+				z-index: 10;
+				display: grid;
+				grid-template-columns: 1fr auto 1fr;
+				align-items: center;
+				gap: 14px;
+				padding-top: 12px;
+			}
+			.hud-top > :first-child {
+				justify-self: start;
+			}
+			.hud-right {
+				justify-self: end;
+			}
+			.quit-pill {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				background: rgba(8, 11, 16, 0.82);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				padding: 7px 10px 7px 8px;
+				border-radius: 8px;
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.12em;
+				color: #e6e9ee;
+				transition:
+					border-color 0.15s,
+					background 0.15s;
+			}
+			.quit-pill:hover {
+				background: rgba(24, 29, 38, 0.95);
+				border-color: rgba(255, 255, 255, 0.32);
+			}
+			.quit-pill .key {
+				background: var(--amber);
+				color: #16110a;
+				padding: 4px 5px;
+				border-radius: 3px;
+				font-weight: 700;
+			}
+			.venue {
+				font: 700 8px/1.5 var(--mono);
+				letter-spacing: 0.14em;
+				color: #7f8b98;
+				text-transform: uppercase;
+			}
+			.venue b {
+				display: block;
+				color: #d9dfe6;
+				font-weight: 700;
+			}
+
+			.jumbotron {
+				position: relative;
+				width: min(600px, 46vw);
+				height: 74px;
+				flex: none;
+				display: grid;
+				grid-template-columns: 1fr 148px 1fr;
+				align-items: center;
+				background: linear-gradient(
+					180deg,
+					#141922 0%,
+					#0a0d12 55%,
+					#07090d 100%
+				);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				border-radius: 10px;
+				box-shadow:
+					0 18px 40px rgba(0, 0, 0, 0.65),
+					inset 0 1px 0 rgba(255, 255, 255, 0.1),
+					0 0 0 4px rgba(0, 0, 0, 0.35);
+				overflow: hidden;
+			}
+			.jumbotron::before {
+				content: "";
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				z-index: 3;
+				background-image: radial-gradient(
+					rgba(2, 3, 5, 0.42) 0.9px,
+					transparent 1px
+				);
+				background-size: 2.5px 2.5px;
+			}
+			.jumbotron::after {
+				content: "";
+				position: absolute;
+				left: 0;
+				right: 0;
+				top: 0;
+				height: 1px;
+				background: linear-gradient(
+					90deg,
+					transparent,
+					rgba(255, 255, 255, 0.35),
+					transparent
+				);
+			}
+			.jb-team {
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				padding: 0 14px;
+				position: relative;
+				z-index: 1;
+			}
+			.jb-team img {
+				width: 36px;
+				height: 36px;
+				object-fit: contain;
+				filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+			}
+			.jb-team .txt {
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+			}
+			.jb-team .ab {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.16em;
+			}
+			.jb-team.bos .ab {
+				color: var(--bos-hi);
+			}
+			.jb-team.nyk .ab {
+				color: var(--nyk-hi);
+			}
+			.jb-team .nm {
+				font: 700 7.5px/1 var(--mono);
+				letter-spacing: 0.08em;
+				color: #72808e;
+				text-transform: uppercase;
+			}
+			.jb-team .sc {
+				margin-left: auto;
+				font: 400 44px/0.9 var(--display);
+				color: var(--led);
+				text-shadow: 0 0 16px rgba(255, 190, 70, 0.55);
+				letter-spacing: 0.02em;
+			}
+			.jb-team.nyk {
+				flex-direction: row-reverse;
+			}
+			.jb-team.nyk .txt {
+				align-items: flex-end;
+			}
+			.jb-team.nyk .sc {
+				margin-left: 0;
+				margin-right: auto;
+			}
+			.jb-clock {
+				position: relative;
+				z-index: 1;
+				height: 100%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 4px;
+				border-left: 1px solid rgba(255, 255, 255, 0.1);
+				border-right: 1px solid rgba(255, 255, 255, 0.1);
+				background: rgba(0, 0, 0, 0.25);
+			}
+			.jb-clock .t {
+				font: 700 22px/1 var(--mono);
+				color: #fff;
+				letter-spacing: -0.01em;
+				text-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+			}
+			.jb-clock .meta {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.08em;
+				color: var(--led);
+			}
+			.jb-clock .q {
+				background: rgba(255, 210, 122, 0.16);
+				border: 1px solid rgba(255, 210, 122, 0.35);
+				padding: 2px 4px;
+			}
+			.jb-clock .sc2 {
+				background: var(--amber);
+				color: #17110a;
+				padding: 2px 4px;
+				border-radius: 2px;
+			}
+
+			.hud-right {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+			}
+			.live-tag {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.14em;
+				color: #ffd7d7;
+			}
+			.live-tag i {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: var(--red);
+				box-shadow: 0 0 12px rgba(255, 91, 91, 0.9);
+				animation: blink 1.5s ease-in-out infinite;
+			}
+			@keyframes blink {
+				50% {
+					opacity: 0.35;
+				}
+			}
+			.hud-btn {
+				width: 38px;
+				height: 38px;
+				border-radius: 10px;
+				background: rgba(8, 11, 16, 0.82);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				display: grid;
+				place-items: center;
+				font: 700 11px/1 var(--mono);
+				color: #e6e9ee;
+				transition:
+					background 0.15s,
+					border-color 0.15s;
+			}
+			.hud-btn:hover {
+				background: rgba(24, 29, 38, 0.95);
+				border-color: rgba(255, 255, 255, 0.32);
+			}
+			.hud-btn:focus-visible,
+			.quit-pill:focus-visible {
+				outline: 2px solid var(--amber);
+				outline-offset: 2px;
+			}
+
+			/* ---------- Stage ---------- */
+			.stage {
+				position: relative;
+				z-index: 5;
+				min-height: 0;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+			.court-unit {
+				width: min(1160px, 100%);
+				display: flex;
+				flex-direction: column;
+				filter: drop-shadow(0 34px 60px rgba(0, 0, 0, 0.65));
+			}
+			.ribbon {
+				position: relative;
+				height: 30px;
+				overflow: hidden;
+				background: #06080c;
+				border: 1px solid rgba(255, 255, 255, 0.09);
+				display: flex;
+				align-items: center;
+			}
+			.ribbon.top {
+				border-bottom: 0;
+				border-radius: 4px 4px 0 0;
+			}
+			.ribbon.bottom {
+				border-top: 0;
+				border-radius: 0 0 4px 4px;
+			}
+			.ribbon::before,
+			.ribbon::after {
+				content: "";
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				width: 40px;
+				z-index: 2;
+				pointer-events: none;
+			}
+			.ribbon::before {
+				left: 0;
+				background: linear-gradient(90deg, #06080c, transparent);
+			}
+			.ribbon::after {
+				right: 0;
+				background: linear-gradient(270deg, #06080c, transparent);
+			}
+			.ribbon .scan {
+				position: absolute;
+				inset: 0;
+				z-index: 1;
+				pointer-events: none;
+				background-image: radial-gradient(
+					rgba(0, 0, 0, 0.55) 1px,
+					transparent 1.1px
+				);
+				background-size: 3px 3px;
+			}
+			.marquee {
+				display: inline-flex;
+				align-items: center;
+				white-space: nowrap;
+				font: 700 9.5px/1 var(--mono);
+				letter-spacing: 0.22em;
+				color: var(--led);
+				text-shadow: 0 0 9px rgba(255, 190, 70, 0.5);
+				animation: marquee 46s linear infinite;
+				will-change: transform;
+			}
+			.marquee span {
+				padding: 0 8px;
+			}
+			.marquee .g {
+				color: var(--bos-hi);
+				text-shadow: 0 0 9px rgba(109, 255, 176, 0.5);
+			}
+			.marquee .o {
+				color: var(--nyk-hi);
+				text-shadow: 0 0 9px rgba(255, 155, 82, 0.5);
+			}
+			.marquee .d {
+				color: #59636f;
+				padding: 0 2px;
+			}
+			@keyframes marquee {
+				from {
+					transform: translateX(0);
+				}
+				to {
+					transform: translateX(-50%);
+				}
+			}
+			.arena.paused .marquee,
+			.arena.paused .wheel-ring,
+			.arena.paused .callout .word {
+				animation-play-state: paused;
+			}
+
+			.court-frame {
+				position: relative;
+				aspect-ratio: 1600 / 851;
+				border-left: 1px solid rgba(255, 255, 255, 0.12);
+				border-right: 1px solid rgba(255, 255, 255, 0.12);
+				background: #0a0c10;
+				overflow: hidden;
+			}
+			.court-frame img.court {
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: fill;
+				filter: saturate(1.02) contrast(1.04) brightness(0.92);
+				user-select: none;
+			}
+			.court-frame .spot {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				background:
+					radial-gradient(
+						60% 80% at 50% 42%,
+						transparent 42%,
+						rgba(2, 3, 6, 0.52) 100%
+					),
+					linear-gradient(
+						180deg,
+						rgba(2, 3, 6, 0.42),
+						transparent 12%,
+						transparent 88%,
+						rgba(2, 3, 6, 0.46)
+					);
+			}
+			.court-frame .beam-over {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				opacity: 0.5;
+				background: conic-gradient(
+					from 215deg at 50% -20%,
+					transparent 0deg,
+					rgba(255, 210, 122, 0.14) 16deg,
+					transparent 34deg,
+					transparent 60deg,
+					rgba(255, 210, 122, 0.1) 76deg,
+					transparent 96deg
+				);
+				mix-blend-mode: screen;
+			}
+
+			.token {
+				position: absolute;
+				left: var(--x);
+				top: var(--y);
+				transform: translate(-50%, -50%);
+				width: 34px;
+				height: 34px;
+				display: grid;
+				place-items: center;
+				z-index: 4;
+			}
+			.token .dot {
+				width: 34px;
+				height: 34px;
+				border-radius: 50%;
+				display: grid;
+				place-items: center;
+				font: 800 12.5px/1 var(--body);
+				color: #fff;
+				border: 2px solid rgba(5, 8, 11, 0.9);
+				transition: transform 0.2s;
+			}
+			.token.bos .dot {
+				background: linear-gradient(160deg, #17b463, #006b2c);
+				box-shadow:
+					0 0 0 2px rgba(109, 255, 176, 0.34),
+					0 0 16px rgba(70, 235, 145, 0.45),
+					0 4px 10px rgba(0, 0, 0, 0.5);
+			}
+			.token.nyk .dot {
+				background: linear-gradient(160deg, #2e8ae0, #0a5595);
+				box-shadow:
+					0 0 0 2px rgba(255, 155, 82, 0.42),
+					0 0 16px rgba(255, 155, 82, 0.35),
+					0 4px 10px rgba(0, 0, 0, 0.5);
+			}
+			.token .name {
+				position: absolute;
+				top: calc(100% + 5px);
+				left: 50%;
+				transform: translateX(-50%);
+				background: rgba(5, 7, 12, 0.88);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				padding: 2px 7px;
+				border-radius: 4px;
+				font: 700 9.5px/1.25 var(--body);
+				color: #eef1f5;
+				white-space: nowrap;
+				letter-spacing: 0.01em;
+			}
+			.token.handler .dot {
+				box-shadow:
+					0 0 0 2px rgba(5, 8, 11, 0.9),
+					0 0 0 4.5px var(--amber),
+					0 0 24px rgba(255, 176, 32, 0.7);
+			}
+			.token.handler .name {
+				border-color: var(--amber);
+				color: #ffe2ad;
+			}
+			.token .tag {
+				position: absolute;
+				bottom: calc(100% + 6px);
+				left: 50%;
+				transform: translateX(-50%);
+				background: var(--amber);
+				color: #17110a;
+				font: 700 7.5px/1 var(--mono);
+				letter-spacing: 0.12em;
+				padding: 3px 6px;
+				border-radius: 3px;
+				white-space: nowrap;
+				box-shadow: 0 0 16px rgba(255, 176, 32, 0.5);
+			}
+			.ball {
+				position: absolute;
+				left: 71.8%;
+				top: 27.6%;
+				width: 12px;
+				height: 12px;
+				border-radius: 50%;
+				background: radial-gradient(
+					circle at 34% 30%,
+					#ffe0a3,
+					#f08c1e 62%,
+					#8f3f08
+				);
+				box-shadow:
+					0 0 0 2px rgba(5, 7, 12, 0.7),
+					0 0 18px rgba(255, 160, 40, 0.95);
+				z-index: 6;
+				animation: ballGlow 1.7s ease-in-out infinite alternate;
+			}
+			@keyframes ballGlow {
+				from {
+					transform: scale(1);
+				}
+				to {
+					transform: scale(1.14);
+				}
+			}
+
+			.side-tag {
+				position: absolute;
+				top: 50%;
+				transform: translateY(-50%);
+				font: 700 8px/1.4 var(--mono);
+				letter-spacing: 0.26em;
+				color: rgba(255, 255, 255, 0.22);
+				writing-mode: vertical-rl;
+				text-transform: uppercase;
+				pointer-events: none;
+			}
+			.side-tag.l {
+				left: 26px;
+			}
+			.side-tag.r {
+				right: 26px;
+				transform: translateY(-50%) rotate(180deg);
+			}
+
+			/* ---------- Footer ---------- */
+			.arena-bottom {
+				position: relative;
+				z-index: 12;
+				display: flex;
+				align-items: center;
+				gap: 18px;
+				padding-bottom: 10px;
+			}
+			.player2 {
+				position: relative;
+				flex: none;
+				width: 372px;
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				background: rgba(8, 11, 16, 0.93);
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				padding: 9px 14px 9px 8px;
+				clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%, 0 16px);
+				filter: drop-shadow(0 16px 34px rgba(0, 0, 0, 0.5));
+			}
+			.p2-num {
+				width: 64px;
+				height: 64px;
+				flex: none;
+				display: grid;
+				place-items: center;
+				font: 400 52px/0.9 var(--display);
+				color: var(--bos-hi);
+				background: radial-gradient(
+					circle at 50% 40%,
+					rgba(0, 122, 51, 0.55),
+					rgba(0, 40, 18, 0.7)
+				);
+				border: 1px solid rgba(109, 255, 176, 0.35);
+				text-shadow: 0 0 18px rgba(109, 255, 176, 0.5);
+			}
+			.p2-body {
+				min-width: 0;
+				flex: 1;
+			}
+			.p2-kicker {
+				font: 700 7.5px/1 var(--mono);
+				letter-spacing: 0.18em;
+				color: var(--amber);
+				display: flex;
+				justify-content: space-between;
+				gap: 8px;
+			}
+			.p2-kicker em {
+				font-style: normal;
+				color: #7f8b98;
+				letter-spacing: 0.1em;
+			}
+			.p2-name {
+				display: flex;
+				align-items: baseline;
+				gap: 7px;
+				margin-top: 4px;
+			}
+			.p2-name b {
+				font: 400 24px/0.95 var(--display);
+				letter-spacing: 0.03em;
+				color: #fff;
+				text-transform: uppercase;
+			}
+			.p2-name span {
+				font: 700 8px/1 var(--mono);
+				color: #9aa6b2;
+				letter-spacing: 0.08em;
+			}
+			.p2-stats {
+				display: flex;
+				gap: 12px;
+				margin-top: 6px;
+			}
+			.p2-stats span {
+				font: 700 8px/1 var(--mono);
+				color: #8f9ba7;
+				letter-spacing: 0.06em;
+			}
+			.p2-stats b {
+				font: 700 13px/1 var(--mono);
+				color: var(--led);
+				margin-right: 2px;
+			}
+
+			.callout {
+				flex: 1;
+				min-width: 0;
+				text-align: center;
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				padding-bottom: 4px;
+			}
+			.callout .kick {
+				font: 700 8.5px/1 var(--mono);
+				letter-spacing: 0.2em;
+				color: #aab4bf;
+				text-transform: uppercase;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.callout .kick b {
+				color: var(--amber);
+			}
+			.callout .word {
+				font: 400 clamp(46px, 5.4vw, 76px)/0.86 var(--display);
+				letter-spacing: 0.02em;
+				color: #fff;
+				text-transform: uppercase;
+				transform: skew(-5deg) rotate(-1.2deg);
+				text-shadow:
+					3px 3px 0 #007a33,
+					6px 6px 0 #043d1c,
+					0 0 34px rgba(109, 255, 176, 0.35);
+				animation:
+					slam 0.9s cubic-bezier(0.16, 1, 0.3, 1) both,
+					breathe 2.6s 1s ease-in-out infinite alternate;
+				margin: 3px 0 6px;
+			}
+			@keyframes slam {
+				0% {
+					opacity: 0;
+					transform: skew(-8deg) rotate(-2deg) scale(1.35);
+				}
+				62% {
+					opacity: 1;
+					transform: skew(-5deg) rotate(-1.2deg) scale(0.97);
+				}
+				100% {
+					opacity: 1;
+					transform: skew(-5deg) rotate(-1.2deg) scale(1);
+				}
+			}
+			@keyframes breathe {
+				from {
+					text-shadow:
+						3px 3px 0 #007a33,
+						6px 6px 0 #043d1c,
+						0 0 30px rgba(109, 255, 176, 0.3);
+				}
+				to {
+					text-shadow:
+						3px 3px 0 #007a33,
+						6px 6px 0 #043d1c,
+						0 0 46px rgba(109, 255, 176, 0.55);
+				}
+			}
+			.callout .sub {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				font: 700 9.5px/1 var(--mono);
+				letter-spacing: 0.1em;
+				color: #dfe4ea;
+			}
+			.callout .plus {
+				background: var(--amber);
+				color: #17110a;
+				padding: 4px 7px;
+				border-radius: 3px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+			}
+
+			.wheel-wrap {
+				position: relative;
+				flex: none;
+				width: 186px;
+				height: 112px;
+			}
+			.wheel {
+				position: absolute;
+				right: 2px;
+				bottom: -6px;
+				width: 168px;
+				height: 168px;
+			}
+			.wheel svg {
+				width: 100%;
+				height: 100%;
+				overflow: visible;
+			}
+			.wheel-seg {
+				cursor: pointer;
+				transition:
+					opacity 0.15s,
+					filter 0.15s;
+			}
+			.wheel-seg:hover {
+				filter: brightness(1.25) drop-shadow(0 0 10px currentColor);
+			}
+			.wheel-seg:focus-visible {
+				outline: 2px solid #fff;
+				outline-offset: 2px;
+			}
+			.wheel-center {
+				cursor: pointer;
+				transition: transform 0.18s;
+				transform-origin: 100px 100px;
+			}
+			.wheel-center:hover {
+				transform: scale(1.04);
+			}
+			.wheel-label {
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.1em;
+				fill: #ccd5de;
+				text-anchor: middle;
+				pointer-events: none;
+			}
+			.wheel-center text {
+				pointer-events: none;
+			}
+
+			/* ---------- Overlays ---------- */
+			.overlay {
+				position: fixed;
+				inset: 0;
+				z-index: 60;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: rgba(3, 5, 8, 0.8);
+				backdrop-filter: blur(8px);
+				opacity: 0;
+				visibility: hidden;
+				transition:
+					opacity 0.22s,
+					visibility 0.22s;
+			}
+			.overlay.open {
+				opacity: 1;
+				visibility: visible;
+			}
+			.overlay .sheet {
+				transform: translateY(12px) scale(0.98);
+				transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+			}
+			.overlay.open .sheet {
+				transform: none;
+			}
+
+			/* Pause menu */
+			.pause-sheet {
+				width: min(980px, calc(100vw - 32px));
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				background: linear-gradient(
+					120deg,
+					rgba(0, 122, 51, 0.22),
+					rgba(5, 8, 12, 0.96) 42%,
+					rgba(5, 8, 12, 0.96) 58%,
+					rgba(0, 107, 182, 0.2)
+				);
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+				clip-path: polygon(
+					0 0,
+					calc(100% - 26px) 0,
+					100% 26px,
+					100% 100%,
+					26px 100%,
+					0 calc(100% - 26px)
+				);
+			}
+			.pause-left {
+				padding: 34px 30px 30px 36px;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				gap: 24px;
+			}
+			.pause-left .eyebrow {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.22em;
+				color: var(--amber);
+			}
+			.pause-left h2 {
+				font: 400 clamp(66px, 8vw, 108px)/0.86 var(--display);
+				letter-spacing: 0.01em;
+				text-transform: uppercase;
+				margin: 8px 0 12px;
+				text-shadow: 4px 4px 0 #007a33;
+			}
+			.pause-score {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font: 700 13px/1 var(--mono);
+				color: #e7ebf0;
+			}
+			.pause-score img {
+				width: 28px;
+				height: 28px;
+				object-fit: contain;
+			}
+			.pause-score span {
+				color: #8b97a4;
+				font-size: 9px;
+				letter-spacing: 0.1em;
+				margin-left: 6px;
+			}
+			.pause-right {
+				padding: 26px 28px 24px 10px;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				gap: 7px;
+			}
+			.pm-item {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				text-align: left;
+				background: rgba(255, 255, 255, 0.025);
+				border: 1px solid rgba(255, 255, 255, 0.09);
+				padding: 13px 14px;
+				transition:
+					background 0.15s,
+					border-color 0.15s,
+					transform 0.15s;
+			}
+			.pm-item:hover {
+				background: rgba(255, 255, 255, 0.075);
+				border-color: rgba(255, 210, 122, 0.5);
+				transform: translateX(4px);
+			}
+			.pm-item:focus-visible {
+				outline: 2px solid var(--amber);
+				outline-offset: 2px;
+			}
+			.pm-item .n {
+				font: 700 10px/1 var(--mono);
+				color: #6f7c89;
+				width: 22px;
+			}
+			.pm-item b {
+				display: block;
+				font: 400 22px/1 var(--display);
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+			}
+			.pm-item small {
+				display: block;
+				font: 500 10px/1.35 var(--body);
+				color: #8b97a4;
+				margin-top: 2px;
+			}
+			.pm-item.primary {
+				background: var(--amber);
+				border-color: var(--amber);
+			}
+			.pm-item.primary:hover {
+				background: #ffc04a;
+			}
+			.pm-item.primary b {
+				color: #17110a;
+			}
+			.pm-item.primary small {
+				color: rgba(23, 17, 10, 0.72);
+			}
+			.pm-item.primary .n {
+				color: rgba(23, 17, 10, 0.6);
+			}
+			.pause-foot {
+				padding: 0 28px 20px 10px;
+				font: 600 8.5px/1 var(--mono);
+				letter-spacing: 0.12em;
+				color: #6e7b88;
+				display: flex;
+				justify-content: space-between;
+			}
+
+			/* Timeout takeover */
+			.overlay.timeout {
+				backdrop-filter: blur(4px);
+			}
+			.to-sheet {
+				width: min(1180px, calc(100vw - 32px));
+				background:
+					radial-gradient(
+						700px 400px at 8% 0%,
+						rgba(0, 122, 51, 0.5),
+						transparent 60%
+					),
+					radial-gradient(
+						700px 400px at 92% 100%,
+						rgba(0, 107, 182, 0.5),
+						transparent 60%
+					),
+					#080b10;
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				padding: 26px 30px 24px;
+				clip-path: polygon(
+					0 0,
+					calc(100% - 24px) 0,
+					100% 24px,
+					100% 100%,
+					0 100%
+				);
+				box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+			}
+			.to-head {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 16px;
+			}
+			.to-head .k {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.22em;
+				color: var(--amber);
+			}
+			.to-head .m {
+				font: 700 10px/1 var(--mono);
+				color: #9aa6b2;
+				letter-spacing: 0.08em;
+			}
+			.to-title {
+				font: 400 clamp(56px, 7.4vw, 100px)/0.9 var(--display);
+				letter-spacing: 0.01em;
+				text-transform: uppercase;
+				margin: 6px 0 4px;
+				text-shadow: 4px 4px 0 #07552a;
+			}
+			.to-sub {
+				font: 600 12px/1.5 var(--body);
+				color: #b7c2cd;
+			}
+			.to-sub b {
+				color: #fff;
+			}
+			.to-cards {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 11px;
+				margin: 18px 0 18px;
+			}
+			.to-card {
+				position: relative;
+				text-align: left;
+				padding: 14px 14px 13px;
+				background: rgba(255, 255, 255, 0.035);
+				border: 1px solid rgba(255, 255, 255, 0.12);
+				transition:
+					background 0.16s,
+					border-color 0.16s,
+					transform 0.16s;
+				color: var(--ink);
+			}
+			.to-card:hover {
+				background: rgba(255, 255, 255, 0.08);
+				border-color: rgba(255, 210, 122, 0.55);
+				transform: translateY(-3px);
+			}
+			.to-card.sel {
+				border-color: var(--amber);
+				box-shadow:
+					0 0 0 1px var(--amber) inset,
+					0 0 30px rgba(255, 176, 32, 0.12);
+			}
+			.to-card .no {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.16em;
+				color: var(--amber);
+			}
+			.to-card b {
+				display: block;
+				font: 400 26px/1 var(--display);
+				letter-spacing: 0.03em;
+				text-transform: uppercase;
+				margin: 7px 0 4px;
+			}
+			.to-card small {
+				display: block;
+				font: 500 10.5px/1.4 var(--body);
+				color: #96a2ae;
+			}
+			.to-card .go {
+				position: absolute;
+				right: 12px;
+				top: 12px;
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.1em;
+				color: #6f7c89;
+			}
+			.to-card.sel .go {
+				color: var(--amber);
+			}
+			.to-actions {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+			}
+			.btn-arcade {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				background: var(--amber);
+				border: 0;
+				color: #17110a;
+				font: 700 11px/1 var(--mono);
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				padding: 13px 18px;
+				border-radius: 6px;
+				transition:
+					background 0.15s,
+					transform 0.12s;
+			}
+			.btn-arcade:hover {
+				background: #ffc04a;
+			}
+			.btn-arcade:active {
+				transform: translateY(1px);
+			}
+			.btn-ghost {
+				background: rgba(255, 255, 255, 0.04);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				color: #e7ebf0;
+				font: 700 10px/1 var(--mono);
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				padding: 12px 16px;
+				border-radius: 6px;
+			}
+			.btn-ghost:hover {
+				background: rgba(255, 255, 255, 0.1);
+			}
+
+			/* Stats overlay */
+			.stats-sheet {
+				width: min(1120px, calc(100vw - 32px));
+				max-height: calc(100vh - 40px);
+				background: #080b10;
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				clip-path: polygon(
+					0 0,
+					calc(100% - 24px) 0,
+					100% 24px,
+					100% 100%,
+					0 100%
+				);
+				box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+			.st-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 18px 22px 12px;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+			}
+			.st-head .k {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.2em;
+				color: var(--amber);
+			}
+			.st-head h3 {
+				font: 400 34px/0.95 var(--display);
+				letter-spacing: 0.03em;
+				text-transform: uppercase;
+				margin-top: 4px;
+			}
+			.st-head h3 span {
+				color: #6f7c89;
+				font-size: 18px;
+				letter-spacing: 0.06em;
+				margin-left: 8px;
+			}
+			.st-close {
+				width: 32px;
+				height: 32px;
+				background: rgba(255, 255, 255, 0.05);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				color: #e7ebf0;
+				font: 600 13px/1 var(--mono);
+			}
+			.st-body {
+				padding: 16px 22px 22px;
+				overflow: auto;
+				display: grid;
+				grid-template-columns: 1fr 210px 1fr;
+				gap: 20px;
+			}
+			.st-team {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding-bottom: 10px;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+				margin-bottom: 8px;
+			}
+			.st-team img {
+				width: 34px;
+				height: 34px;
+				object-fit: contain;
+			}
+			.st-team .nm {
+				font: 700 11px/1 var(--mono);
+				letter-spacing: 0.14em;
+			}
+			.st-team.bos .nm {
+				color: var(--bos-hi);
+			}
+			.st-team.nyk .nm {
+				color: var(--nyk-hi);
+			}
+			.st-team .sc {
+				margin-left: auto;
+				font: 400 38px/0.9 var(--display);
+				color: var(--led);
+			}
+			.st-row {
+				display: grid;
+				grid-template-columns: 1fr 34px 34px 34px 34px;
+				align-items: center;
+				padding: 6px 0;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+				font: 500 10px/1 var(--mono);
+				color: #dfe5eb;
+			}
+			.st-row.head {
+				color: #6f7c89;
+				font-size: 7.5px;
+				letter-spacing: 0.1em;
+				border-bottom-color: rgba(255, 255, 255, 0.12);
+			}
+			.st-row .p {
+				font-family: var(--body);
+				font-weight: 600;
+				font-size: 10.5px;
+			}
+			.st-row span:not(.p) {
+				text-align: right;
+			}
+			.st-row.head span:not(.p) {
+				text-align: right;
+			}
+			.st-mid {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+				justify-content: center;
+			}
+			.st-cmp {
+			}
+			.st-cmp .vals {
+				display: flex;
+				justify-content: space-between;
+				font: 600 9.5px/1 var(--mono);
+				color: #dfe5eb;
+				margin-bottom: 4px;
+			}
+			.st-cmp .k {
+				text-align: center;
+				font: 700 7px/1 var(--mono);
+				letter-spacing: 0.1em;
+				color: #6f7c89;
+				text-transform: uppercase;
+				margin-bottom: 4px;
+			}
+			.st-cmp .bars {
+				display: flex;
+				gap: 4px;
+				height: 5px;
+			}
+			.st-cmp .bars i {
+				flex: 1;
+				background: rgba(255, 255, 255, 0.09);
+				position: relative;
+				overflow: hidden;
+			}
+			.st-cmp .bars i::after {
+				content: "";
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				width: var(--w, 50%);
+			}
+			.st-cmp .bars i.l::after {
+				right: 0;
+				background: var(--bos-hi);
+			}
+			.st-cmp .bars i.r::after {
+				left: 0;
+				background: var(--nyk-hi);
+			}
+
+			@media (max-height: 820px) {
+				.arena {
+					grid-template-rows: 78px 1fr 94px;
+				}
+				.jumbotron {
+					height: 64px;
+				}
+				.player2 {
+					padding-top: 6px;
+					padding-bottom: 6px;
+				}
+				.p2-num {
+					width: 54px;
+					height: 54px;
+					font-size: 42px;
+				}
+			}
+			@media (max-width: 1080px) {
+				.court-unit {
+					width: min(920px, 100%);
+				}
+				.bg-word {
+					font-size: 340px;
+				}
+				.side-tag {
+					display: none;
+				}
+				.player2 {
+					width: 320px;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					animation-duration: 0.001ms !important;
+					animation-iteration-count: 1 !important;
+					transition-duration: 0.001ms !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="arena" id="arena">
+			<div class="beam l"></div>
+			<div class="beam r"></div>
+			<div class="bg-word l" aria-hidden="true">BOS</div>
+			<div class="bg-word r" aria-hidden="true">NYK</div>
+			<div class="grain" aria-hidden="true"></div>
+
+			<!-- Header -->
+			<header class="hud-top">
+				<div style="display: flex; align-items: center; gap: 12px">
+					<button class="quit-pill" type="button" data-action="exit">
+						<span class="key">ESC</span> ← Quitter
+					</button>
+					<div class="venue">
+						<b>TD Garden · Boston</b>SimCast Live · Saison 2026-27
+					</div>
+				</div>
+
+				<div
+					class="jumbotron"
+					aria-label="Tableau d'affichage : Boston 96, New York 93, Q4 06:42"
+				>
+					<div class="jb-team bos">
+						<img src="assets/BOS.svg" alt="Boston Celtics" />
+						<div class="txt">
+							<span class="ab">BOS</span><span class="nm">Celtics · 24-8</span>
+						</div>
+						<span class="sc">96</span>
+					</div>
+					<div class="jb-clock">
+						<span class="t">06:42</span>
+						<div class="meta">
+							<span class="q">Q4</span><span>SHOT</span
+							><span class="sc2">14</span>
+						</div>
+					</div>
+					<div class="jb-team nyk">
+						<img src="assets/NYK.svg" alt="New York Knicks" />
+						<div class="txt">
+							<span class="ab">NYK</span><span class="nm">Knicks · 21-11</span>
+						</div>
+						<span class="sc">93</span>
+					</div>
+				</div>
+
+				<div class="hud-right">
+					<span class="live-tag"><i></i> DIRECT</span>
+					<button
+						class="hud-btn"
+						type="button"
+						data-action="pause"
+						id="pauseBtn"
+						aria-label="Pause"
+					>
+						❚❚
+					</button>
+					<button
+						class="hud-btn"
+						type="button"
+						data-action="stats"
+						aria-label="Statistiques"
+					>
+						≡
+					</button>
+				</div>
+			</header>
+
+			<!-- Stage -->
+			<main class="stage" aria-label="Terrain officiel du TD Garden">
+				<span class="side-tag l">Boston Celtics · 96 · TD Garden</span>
+				<span class="side-tag r">New York Knicks · 93 · 21-11</span>
+
+				<div class="court-unit">
+					<div class="ribbon top" aria-hidden="true">
+						<div class="marquee">
+							<span class="g">BOSTON CELTICS 96</span><span class="d">◆</span>
+							<span class="o">NEW YORK KNICKS 93</span><span class="d">◆</span>
+							<span>Q4 · 06:42</span><span class="d">◆</span>
+							<span class="g">TATUM 28 PTS</span><span class="d">◆</span>
+							<span class="o">BRUNSON 26 PTS</span><span class="d">◆</span>
+							<span class="g">BROWN 19 PTS</span><span class="d">◆</span>
+							<span class="o">TOWNS 18 PTS · 11 REB</span
+							><span class="d">◆</span> <span>TD GARDEN · BOSTON</span
+							><span class="d">◆</span> <span class="g">BOSTON CELTICS 96</span
+							><span class="d">◆</span> <span class="o">NEW YORK KNICKS 93</span
+							><span class="d">◆</span> <span>Q4 · 06:42</span
+							><span class="d">◆</span> <span class="g">TATUM 28 PTS</span
+							><span class="d">◆</span> <span class="o">BRUNSON 26 PTS</span
+							><span class="d">◆</span> <span class="g">BROWN 19 PTS</span
+							><span class="d">◆</span>
+							<span class="o">TOWNS 18 PTS · 11 REB</span
+							><span class="d">◆</span> <span>TD GARDEN · BOSTON</span
+							><span class="d">◆</span>
+						</div>
+						<div class="scan"></div>
+					</div>
+
+					<div class="court-frame">
+						<img
+							class="court"
+							src="assets/bos.webp"
+							alt="Parquet officiel du TD Garden"
+							draggable="false"
+						/>
+						<div class="beam-over"></div>
+						<div class="spot"></div>
+
+						<div class="token bos handler" style="--x: 70%; --y: 30%">
+							<span class="dot">0</span><span class="tag">BALLE</span
+							><span class="name">Tatum, SF</span>
+						</div>
+						<div class="token nyk" style="--x: 66.2%; --y: 41%">
+							<span class="dot">11</span><span class="name">Brunson, PG</span>
+						</div>
+						<div class="token bos" style="--x: 64.5%; --y: 20%">
+							<span class="dot">4</span><span class="name">Holiday, PG</span>
+						</div>
+						<div class="token nyk" style="--x: 56.8%; --y: 31%">
+							<span class="dot">25</span><span class="name">Bridges, SF</span>
+						</div>
+						<div class="token bos" style="--x: 94.5%; --y: 10.5%">
+							<span class="dot">9</span><span class="name">White, PG</span>
+						</div>
+						<div class="token nyk" style="--x: 88.6%; --y: 18.5%">
+							<span class="dot">3</span><span class="name">Hart, SG</span>
+						</div>
+						<div class="token bos" style="--x: 69.5%; --y: 72.5%">
+							<span class="dot">7</span><span class="name">Brown, SG</span>
+						</div>
+						<div class="token nyk" style="--x: 62%; --y: 61.5%">
+							<span class="dot">8</span><span class="name">Anunoby, PF</span>
+						</div>
+						<div class="token bos" style="--x: 87.2%; --y: 52.5%">
+							<span class="dot">8</span><span class="name">Porziņģis, C</span>
+						</div>
+						<div class="token nyk" style="--x: 81.6%; --y: 64%">
+							<span class="dot">32</span><span class="name">Towns, C</span>
+						</div>
+						<div class="ball" aria-hidden="true"></div>
+					</div>
+
+					<div class="ribbon bottom" aria-hidden="true">
+						<div class="marquee" style="animation-duration: 52s">
+							<span class="g">POSSESSION BOSTON</span><span class="d">◆</span>
+							<span>SHOT CLOCK 14</span><span class="d">◆</span>
+							<span class="g">FG BOS 48%</span><span class="d">◆</span>
+							<span class="o">FG NYK 45%</span><span class="d">◆</span>
+							<span class="g">3PT 14/36</span><span class="d">◆</span>
+							<span class="o">3PT 11/30</span><span class="d">◆</span>
+							<span>REB 34–31</span><span class="d">◆</span>
+							<span class="o">TEMPS-MORTS NYK 2</span><span class="d">◆</span>
+							<span class="g">TEMPS-MORTS BOS 2</span><span class="d">◆</span>
+							<span class="g">POSSESSION BOSTON</span><span class="d">◆</span>
+							<span>SHOT CLOCK 14</span><span class="d">◆</span>
+							<span class="g">FG BOS 48%</span><span class="d">◆</span>
+							<span class="o">FG NYK 45%</span><span class="d">◆</span>
+							<span class="g">3PT 14/36</span><span class="d">◆</span>
+							<span class="o">3PT 11/30</span><span class="d">◆</span>
+							<span>REB 34–31</span><span class="d">◆</span>
+							<span class="o">TEMPS-MORTS NYK 2</span><span class="d">◆</span>
+							<span class="g">TEMPS-MORTS BOS 2</span><span class="d">◆</span>
+						</div>
+						<div class="scan"></div>
+					</div>
+				</div>
+			</main>
+
+			<!-- Footer -->
+			<footer class="arena-bottom">
+				<aside class="player2" aria-label="Joueur en feu : Jayson Tatum">
+					<div class="p2-num">0</div>
+					<div class="p2-body">
+						<div class="p2-kicker">
+							<span>JOUEUR EN FEU</span><em>Q4 · 06:42</em>
+						</div>
+						<div class="p2-name">
+							<b>Jayson Tatum</b><span>SF · 31 MIN</span>
+						</div>
+						<div class="p2-stats">
+							<span><b>28</b>PTS</span><span><b>7</b>REB</span
+							><span><b>5</b>AST</span><span><b>+14</b>PLUS/MOINS</span>
+						</div>
+					</div>
+				</aside>
+
+				<div class="callout" role="status">
+					<div class="kick"><b>Q4 · 06:42</b> · DERNIER PANIER</div>
+					<div class="word">Dunk !</div>
+					<div class="sub">
+						<span class="plus">+2 BOS</span> TATUM (28 PTS) · PASSE DE WHITE ·
+						96–93
+					</div>
+				</div>
+
+				<div class="wheel-wrap">
+					<div class="wheel" aria-label="Pupitre de coaching">
+						<svg
+							viewBox="-6 -6 212 212"
+							role="group"
+							aria-label="Actions de coaching"
+						>
+							<defs>
+								<radialGradient id="amberGrad" cx="50%" cy="35%" r="75%">
+									<stop offset="0%" stop-color="#ffd27a" />
+									<stop offset="55%" stop-color="#ffb020" />
+									<stop offset="100%" stop-color="#d98a0c" />
+								</radialGradient>
+							</defs>
+							<!-- segments -->
+							<g fill="none" stroke-width="17" stroke-linecap="butt">
+								<path
+									class="wheel-seg"
+									data-action="stats"
+									d="M 107.74 26.41 A 74 74 0 0 1 173.59 92.26"
+									stroke="#6dffb0"
+								/>
+								<path
+									class="wheel-seg"
+									data-action="pause"
+									d="M 173.59 107.74 A 74 74 0 0 1 107.74 173.59"
+									stroke="#ffd27a"
+								/>
+								<path
+									class="wheel-seg"
+									data-action="quarter"
+									d="M 92.26 173.59 A 74 74 0 0 1 26.41 107.74"
+									stroke="#ff9b52"
+								/>
+								<path
+									class="wheel-seg"
+									data-action="exit"
+									d="M 26.41 92.26 A 74 74 0 0 1 92.26 26.41"
+									stroke="#ff5b5b"
+								/>
+							</g>
+							<!-- labels -->
+							<text class="wheel-label" x="167.9" y="32.1">STATS</text>
+							<text class="wheel-label" x="167.9" y="167.9">PAUSE</text>
+							<text class="wheel-label" x="32.1" y="167.9">FIN Q.</text>
+							<text class="wheel-label" x="32.1" y="32.1">QUITTER</text>
+							<!-- center button -->
+							<g
+								class="wheel-center"
+								data-action="timeout"
+								role="button"
+								tabindex="0"
+								aria-label="Demander un temps-mort, 2 restants"
+							>
+								<circle
+									cx="100"
+									cy="100"
+									r="46"
+									fill="url(#amberGrad)"
+									stroke="#17110a"
+									stroke-width="3"
+								/>
+								<circle
+									cx="100"
+									cy="100"
+									r="38"
+									fill="none"
+									stroke="rgba(23,17,10,.28)"
+									stroke-width="1"
+									stroke-dasharray="2 4"
+								/>
+								<text
+									x="100"
+									y="92"
+									text-anchor="middle"
+									font-family="'Space Mono', monospace"
+									font-weight="700"
+									font-size="7.2"
+									letter-spacing=".8"
+									fill="#17110a"
+								>
+									TEMPS-MORT
+								</text>
+								<text
+									x="100"
+									y="118"
+									text-anchor="middle"
+									font-family="'Anton', sans-serif"
+									font-size="26"
+									fill="#17110a"
+								>
+									2
+								</text>
+								<text
+									x="100"
+									y="128"
+									text-anchor="middle"
+									font-family="'Space Mono', monospace"
+									font-weight="700"
+									font-size="5.6"
+									letter-spacing="1"
+									fill="rgba(23,17,10,.7)"
+								>
+									RESTANTS
+								</text>
+							</g>
+						</svg>
+					</div>
+				</div>
+			</footer>
+		</div>
+
+		<!-- Pause / exit menu -->
+		<div
+			class="overlay"
+			id="exitOverlay"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="pauseTitle"
+		>
+			<div class="sheet pause-sheet">
+				<div class="pause-left">
+					<div>
+						<div class="eyebrow">SIMCAST LIVE · TD GARDEN</div>
+						<h2 id="pauseTitle">Pause</h2>
+						<div class="pause-score">
+							<img src="assets/BOS.svg" alt="" /> BOS 96
+							<span>Q4 · 06:42</span>
+							93 NYK <img src="assets/NYK.svg" alt="" />
+						</div>
+					</div>
+					<div
+						style="
+							font: 600 9px/1.6 var(--mono);
+							color: #7f8b98;
+							letter-spacing: 0.04em;
+						"
+					>
+						Boston +3 · balle Boston · shot clock 14<br />
+						Tatum 28 PTS · Brunson 26 PTS
+					</div>
+				</div>
+				<div class="pause-right">
+					<button class="pm-item primary" type="button" data-close="exit">
+						<span class="n">01</span>
+						<span
+							><b>Reprendre le match</b
+							><small
+								>Retourner au direct, exactement où tu l'as laissé.</small
+							></span
+						>
+					</button>
+					<button class="pm-item" type="button" data-close="exit">
+						<span class="n">02</span>
+						<span
+							><b>Sauvegarder pour plus tard</b
+							><small
+								>Le match est figé à 06:42, Q4. Reprise depuis le
+								calendrier.</small
+							></span
+						>
+					</button>
+					<button class="pm-item" type="button" data-close="exit">
+						<span class="n">03</span>
+						<span
+							><b>Simuler la fin</b
+							><small>Le 4ᵉ quart-temps est joué instantanément.</small></span
+						>
+					</button>
+					<button class="pm-item" type="button" data-close="exit">
+						<span class="n">04</span>
+						<span
+							><b>Quitter vers le calendrier</b
+							><small
+								>Abandonner le direct et revenir à la journée.</small
+							></span
+						>
+					</button>
+					<div class="pause-foot">
+						<span>↩ ÉCHAP POUR REPRENDRE</span><span>ZENGM 2D · 1.24.0</span>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Timeout takeover -->
+		<div
+			class="overlay timeout"
+			id="timeoutOverlay"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="toTitle"
+		>
+			<div class="sheet to-sheet">
+				<div class="to-head">
+					<div class="k">TEMPS-MORT · BOSTON CELTICS</div>
+					<div class="m">Q4 · 06:42 · 2 RESTANTS</div>
+				</div>
+				<div class="to-title" id="toTitle">Temps-mort !</div>
+				<div class="to-sub">
+					<b>BOS 96 – 93 NYK</b> · balle Boston · shot clock 14 · TD Garden
+				</div>
+				<div class="to-cards" role="group" aria-label="Système à jouer">
+					<button class="to-card" type="button">
+						<span class="no">SYSTÈME 01</span><span class="go">+ CHOISIR</span>
+						<b>Jeu rapide</b>
+						<small
+							>Remise directe vers Tatum, écran de Porziņģis, attaque du cercle
+							avant que la défense ne soit placée.</small
+						>
+					</button>
+					<button class="to-card sel" type="button">
+						<span class="no">SYSTÈME 02</span><span class="go">✓ ACTIF</span>
+						<b>Isolation Tatum</b>
+						<small
+							>Espacement 4 extérieurs, Tatum seul face à Brunson sur l'aile
+							droite : drive ou tir à 3 points.</small
+						>
+					</button>
+					<button class="to-card" type="button">
+						<span class="no">SYSTÈME 03</span><span class="go">+ CHOISIR</span>
+						<b>Corner White</b>
+						<small
+							>Drive de Brown ligne de fond et passe croisée vers White dans le
+							coin opposé.</small
+						>
+					</button>
+				</div>
+				<div class="to-actions">
+					<button class="btn-arcade" type="button" data-close="timeout">
+						▶ Reprendre le match
+					</button>
+					<button class="btn-ghost" type="button" data-close="timeout">
+						Retour au terrain
+					</button>
+					<span
+						style="
+							margin-left: auto;
+							font: 600 8.5px/1 var(--mono);
+							letter-spacing: 0.12em;
+							color: #6f7c89;
+						"
+						>TEMPS-MORT 2 → 1 APRÈS REPRISE</span
+					>
+				</div>
+			</div>
+		</div>
+
+		<!-- Stats overlay -->
+		<div
+			class="overlay"
+			id="statsOverlay"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="statsTitle"
+		>
+			<div class="sheet stats-sheet">
+				<div class="st-head">
+					<div>
+						<div class="k">SIMCAST LIVE · Q4 06:42</div>
+						<h3 id="statsTitle">Stats live <span>BOS 96 – 93 NYK</span></h3>
+					</div>
+					<button
+						class="st-close"
+						type="button"
+						data-close="stats"
+						aria-label="Fermer"
+					>
+						✕
+					</button>
+				</div>
+				<div class="st-body">
+					<div>
+						<div class="st-team bos">
+							<img src="assets/BOS.svg" alt="" /><span class="nm"
+								>BOSTON CELTICS</span
+							><span class="sc">96</span>
+						</div>
+						<div class="st-row head">
+							<span class="p">JOUEUR</span><span>MIN</span><span>PTS</span
+							><span>REB</span><span>AST</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Jayson Tatum</span><span>31</span><span>28</span
+							><span>7</span><span>5</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Jaylen Brown</span><span>29</span><span>19</span
+							><span>4</span><span>2</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Derrick White</span><span>27</span><span>14</span
+							><span>2</span><span>6</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Kristaps Porziņģis</span><span>24</span
+							><span>12</span><span>8</span><span>1</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Jrue Holiday</span><span>26</span><span>8</span
+							><span>3</span><span>4</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Al Horford</span><span>12</span><span>6</span
+							><span>4</span><span>1</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Payton Pritchard</span><span>14</span
+							><span>5</span><span>2</span><span>3</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Sam Hauser</span><span>11</span><span>4</span
+							><span>1</span><span>0</span>
+						</div>
+					</div>
+					<div class="st-mid" aria-label="Comparaison des équipes">
+						<div class="st-cmp">
+							<div class="k">Points</div>
+							<div class="vals"><span>96</span><span>93</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 100%"></i
+								><i class="r" style="--w: 97%"></i>
+							</div>
+						</div>
+						<div class="st-cmp">
+							<div class="k">Réussite aux tirs</div>
+							<div class="vals"><span>48%</span><span>45%</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 48%"></i
+								><i class="r" style="--w: 45%"></i>
+							</div>
+						</div>
+						<div class="st-cmp">
+							<div class="k">3 points</div>
+							<div class="vals"><span>14/36</span><span>11/30</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 39%"></i
+								><i class="r" style="--w: 37%"></i>
+							</div>
+						</div>
+						<div class="st-cmp">
+							<div class="k">Rebonds</div>
+							<div class="vals"><span>34</span><span>31</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 68%"></i
+								><i class="r" style="--w: 62%"></i>
+							</div>
+						</div>
+						<div class="st-cmp">
+							<div class="k">Passes décisives</div>
+							<div class="vals"><span>22</span><span>19</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 58%"></i
+								><i class="r" style="--w: 50%"></i>
+							</div>
+						</div>
+						<div class="st-cmp">
+							<div class="k">Ballons perdus</div>
+							<div class="vals"><span>8</span><span>10</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 40%"></i
+								><i class="r" style="--w: 50%"></i>
+							</div>
+						</div>
+						<div class="st-cmp">
+							<div class="k">Points dans la raquette</div>
+							<div class="vals"><span>42</span><span>36</span></div>
+							<div class="bars">
+								<i class="l" style="--w: 56%"></i
+								><i class="r" style="--w: 48%"></i>
+							</div>
+						</div>
+					</div>
+					<div>
+						<div class="st-team nyk">
+							<img src="assets/NYK.svg" alt="" /><span class="nm"
+								>NEW YORK KNICKS</span
+							><span class="sc">93</span>
+						</div>
+						<div class="st-row head">
+							<span class="p">JOUEUR</span><span>MIN</span><span>PTS</span
+							><span>REB</span><span>AST</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Jalen Brunson</span><span>32</span><span>26</span
+							><span>3</span><span>8</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Karl-Anthony Towns</span><span>30</span
+							><span>18</span><span>11</span><span>2</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Mikal Bridges</span><span>31</span><span>15</span
+							><span>3</span><span>2</span>
+						</div>
+						<div class="st-row">
+							<span class="p">OG Anunoby</span><span>28</span><span>11</span
+							><span>4</span><span>1</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Josh Hart</span><span>29</span><span>10</span
+							><span>9</span><span>4</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Miles McBride</span><span>15</span><span>6</span
+							><span>1</span><span>2</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Mitchell Robinson</span><span>13</span
+							><span>4</span><span>6</span><span>0</span>
+						</div>
+						<div class="st-row">
+							<span class="p">Cameron Payne</span><span>10</span><span>3</span
+							><span>1</span><span>2</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<script>
+			const arena = document.getElementById("arena");
+			const open = (id) =>
+				document.getElementById(id + "Overlay")?.classList.add("open");
+			const closeAll = () =>
+				document
+					.querySelectorAll(".overlay.open")
+					.forEach((o) => o.classList.remove("open"));
+			document.querySelectorAll("[data-action]").forEach((el) => {
+				el.addEventListener("click", (e) => {
+					e.stopPropagation();
+					const a = el.dataset.action;
+					if (a === "exit") open("exit");
+					if (a === "timeout") open("timeout");
+					if (a === "stats") open("stats");
+					if (a === "pause") {
+						const on = arena.classList.toggle("paused");
+						const b = document.getElementById("pauseBtn");
+						if (b) b.textContent = on ? "▶" : "❚❚";
+					}
+					if (a === "quarter") open("timeout");
+				});
+			});
+			document.querySelectorAll("[data-close]").forEach((b) =>
+				b.addEventListener("click", (e) => {
+					e.stopPropagation();
+					closeAll();
+				}),
+			);
+			document.querySelectorAll(".overlay").forEach((ov) =>
+				ov.addEventListener("click", (e) => {
+					if (e.target === ov) ov.classList.remove("open");
+				}),
+			);
+			document.querySelectorAll(".to-card").forEach((c) =>
+				c.addEventListener("click", () => {
+					document.querySelectorAll(".to-card").forEach((x) => {
+						x.classList.remove("sel");
+						const g = x.querySelector(".go");
+						if (g) g.textContent = "+ CHOISIR";
+					});
+					c.classList.add("sel");
+					const g = c.querySelector(".go");
+					if (g) g.textContent = "✓ ACTIF";
+				}),
+			);
+			document
+				.querySelector(".wheel-center")
+				?.addEventListener("keydown", (e) => {
+					if (e.key === "Enter" || e.key === " ") open("timeout");
+				});
+			document.addEventListener("keydown", (e) => {
+				if (e.key === "Escape") closeAll();
+				if (e.key.toLowerCase() === "t") open("timeout");
+				if (e.key.toLowerCase() === "s") open("stats");
+				if (e.key.toLowerCase() === "p") {
+					const on = arena.classList.toggle("paused");
+					const b = document.getElementById("pauseBtn");
+					if (b) b.textContent = on ? "▶" : "❚❚";
+				}
+			});
+		</script>
+	</body>
+</html>

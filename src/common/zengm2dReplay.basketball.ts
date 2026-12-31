@@ -15,6 +15,8 @@ import type {
 } from "../../zengm2d/engine/src/types.ts";
 import type { MatchPolicy } from "../../zengm2d/engine/src/policy/policy.ts";
 import type { SportConfig } from "../../zengm2d/engine/src/sportConfig.ts";
+import type { TeamTactics } from "./tactics.ts";
+import type { CoachingCommand } from "../../zengm2d/engine/src/coaching.ts";
 
 /** Politique ayant produit le match : le rejeu doit utiliser la meme. */
 export type Zengm2dPolicySelection = "heuristic" | "neural" | "neural-rl";
@@ -32,6 +34,16 @@ export type Zengm2dReplayDescriptor = {
 	neutralSite: boolean;
 	home: TeamInput;
 	away: TeamInput;
+	/** Tactiques d'equipe utilisees pour ce match (absentes = neutres). */
+	tactics?: {
+		home?: TeamTactics;
+		away?: TeamTactics;
+	};
+	/**
+	 * Commandes de coaching en direct (temps-morts, changements de tactiques)
+	 * appliquees pendant le match. Absent = match joue sans coaching.
+	 */
+	coaching?: CoachingCommand[];
 };
 
 /**
@@ -61,5 +73,7 @@ export const engineOptionsFromReplay = (
 	injuryPerPlayerMinute: replay.injuryPerPlayerMinute,
 	modelVersion: replay.modelVersion,
 	neutralSite: replay.neutralSite,
+	...(replay.tactics ? { tactics: replay.tactics } : {}),
+	...(replay.coaching ? { coaching: replay.coaching } : {}),
 	...(options.policy ? { policy: options.policy } : {}),
 });

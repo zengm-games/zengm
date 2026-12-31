@@ -29,6 +29,12 @@ const periodLabelFr = (period        )         =>
 	                                        
 	                                                                      
 	                     
+	   
+	                                                                        
+	                                                                  
+	                                                                  
+	   
+	                            
   
 
 export const buildHud = (
@@ -45,23 +51,25 @@ export const buildHud = (
 	const away = options.teams?.[1] ?? TEAM_LABELS[1];
 	const periodName = options.periodName ?? periodLabelFr;
 
+	const bottom = options.position === "bottom";
 	const panel = new Graphics();
 	const panelWidth = Math.min(600, width - 24);
 	const panelHeight = 104;
+	const panelY = bottom ? height - panelHeight - 10 : 14;
 	panel
-		.roundRect((width - panelWidth) / 2, 14, panelWidth, panelHeight, 6)
+		.roundRect((width - panelWidth) / 2, panelY, panelWidth, panelHeight, 6)
 		.fill({ color: 0x0b0d10, alpha: 0.86 });
 	panel
-		.rect((width - panelWidth) / 2, 14, panelWidth, panelHeight)
+		.rect((width - panelWidth) / 2, panelY, panelWidth, panelHeight)
 		.stroke({ color: REF_THEME.lineBright, width: 1, alpha: 0.35 });
 	layer.addChild(panel);
 
 	const blockWidth = 160;
 	const leftBlock = new Graphics()
-		.rect((width - panelWidth) / 2, 14, blockWidth, panelHeight)
+		.rect((width - panelWidth) / 2, panelY, blockWidth, panelHeight)
 		.fill(home.color);
 	const rightBlock = new Graphics()
-		.rect((width + panelWidth) / 2 - blockWidth, 14, blockWidth, panelHeight)
+		.rect((width + panelWidth) / 2 - blockWidth, panelY, blockWidth, panelHeight)
 		.fill(away.color);
 	layer.addChild(leftBlock, rightBlock);
 
@@ -106,8 +114,10 @@ export const buildHud = (
 			: (width + panelWidth) / 2 - blockWidth / 2;
 
 	// Nom complet du club : l'habillage broadcast des vrais clubs (le logo seul ne
-	// dit pas qui joue a un spectateur occasionnel). Tronque pour tenir dans le bloc.
-	const MAX_NAME_CHARS = 20;
+	// dit pas qui joue a un spectateur occasionnel). Les noms NBA les plus longs
+	// (Golden State Warriors, Minnesota Timberwolves) tiennent dans le bloc
+	// grace a une police reduite plutot qu'une troncature.
+	const MAX_NAME_CHARS = 24;
 	const teamNameText = (team         , x        , y        )       => {
 		if (!team.name) {
 			return;
@@ -118,17 +128,17 @@ export const buildHud = (
 				: team.name;
 		const text = new Text({
 			text: label.toUpperCase(),
-			style: style(12, "700", REF_THEME.text),
+			style: style(label.length > 19 ? 10 : 12, "700", REF_THEME.text),
 		});
 		text.anchor.set(0.5);
 		text.position.set(x, y);
 		layer.addChild(text);
 	};
 
-	const homeIdentity = teamIdentity(home, blockCenter(0), 14 + 26);
-	const awayIdentity = teamIdentity(away, blockCenter(1), 14 + 26);
-	teamNameText(home, blockCenter(0), 14 + 48);
-	teamNameText(away, blockCenter(1), 14 + 48);
+	const homeIdentity = teamIdentity(home, blockCenter(0), panelY + 26);
+	const awayIdentity = teamIdentity(away, blockCenter(1), panelY + 26);
+	teamNameText(home, blockCenter(0), panelY + 48);
+	teamNameText(away, blockCenter(1), panelY + 48);
 	const homeScore = new Text({ text: "0", style: style(34) });
 	const awayScore = new Text({ text: "0", style: style(34) });
 	const clock = new Text({ text: "12:00", style: style(32) });
@@ -156,18 +166,19 @@ export const buildHud = (
 	shotClock.anchor.set(0.5);
 
 	const panelX = (width - panelWidth) / 2;
-	homeScore.position.set(panelX + blockWidth / 2, 14 + 78);
-	awayScore.position.set(panelX + panelWidth - blockWidth / 2, 14 + 78);
-	clock.position.set(width / 2, 14 + 40);
-	period.position.set(width / 2, 14 + 78);
-	shotClock.position.set(width / 2 + 104, 14 + 46);
-	possession.position.set(width / 2 - 104, 14 + 46);
+	homeScore.position.set(panelX + blockWidth / 2, panelY + 78);
+	awayScore.position.set(panelX + panelWidth - blockWidth / 2, panelY + 78);
+	clock.position.set(width / 2, panelY + 40);
+	period.position.set(width / 2, panelY + 78);
+	shotClock.position.set(width / 2 + 104, panelY + 46);
+	possession.position.set(width / 2 - 104, panelY + 46);
 
 	// Banniere de commentaire (style broadcast : bandeau jaune bas de canvas).
 	const bannerHeight = 30;
+	const bannerY = bottom ? 0 : height - bannerHeight;
 	const bannerBar = options.commentary
 		? new Graphics()
-				.rect(0, height - bannerHeight, width, bannerHeight)
+				.rect(0, bannerY, width, bannerHeight)
 				.fill(REF_THEME.lineBright)
 		: null;
 	if (bannerBar) {
@@ -182,7 +193,7 @@ export const buildHud = (
 		),
 	});
 	bannerText.anchor.set(0.5, 0.5);
-	bannerText.position.set(width / 2, height - bannerHeight / 2);
+	bannerText.position.set(width / 2, bannerY + bannerHeight / 2);
 	if (bannerBar) {
 		layer.addChild(bannerText);
 	}

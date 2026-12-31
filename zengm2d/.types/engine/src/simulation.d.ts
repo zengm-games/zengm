@@ -6,7 +6,9 @@ import { Rng } from "./rng.ts";
 import { type ShotType } from "./shooting.ts";
 import { type SportConfig } from "./sportConfig.ts";
 import { type TacticConstraints } from "./tacticConstraints.ts";
+import { type TeamTactics } from "./tactics.ts";
 import { type TrajectoryMode } from "./trajectory.ts";
+import { type CoachingCommand } from "./coaching.ts";
 import type { InjuryReport, MatchOptions, MatchResult, SimPlayer, TeamSide, TeamStats, TrajectoryFrame } from "./types.ts";
 /**
  * Version du comportement du moteur. Un rejeu est une RE-SIMULATION a partir du
@@ -80,8 +82,120 @@ import type { InjuryReport, MatchOptions, MatchResult, SimPlayer, TeamSide, Team
  * boucle attaque↔defense devient bidirectionnelle. Facteur unique ajoute a ce
  * palier — `transitionBias` reste calcule et non consomme, pour que la calibration
  * n'impute qu'une loi.
+ * 1.14.0 : realisme cinematique (phases 1 a 3 du plan). La reference SportVU etait
+ * restee au moteur 1.3.0 : la porte mesurait 9/15 clauses et l'enveloppe offensive
+ * etait tombee a 14,6 m2 (0,32x). Correctifs de mouvement : echange des cibles au
+ * pass (l'ancien porteur ne reste plus plante pres du cercle), carte des spots
+ * elargie, couloirs de transition et trailer axial, profondeur defensive reelle
+ * (deny 2,4 m, aide 3,6 m / pas 1,2 m), un seul coupeur par possession, retrait du
+ * « clear out » continu devenu inutile, frein d'approche a deceleration confortable
+ * (1,2 m/s2) au lieu de l'acceleration maximale, frottement 0,975 -> 0,985 et
+ * bareme `speed` 4,0-5,9 m/s (spec 6.1). Recalibration des leviers statistiques
+ * (`shooting.SHOT_BASE`, `blockProbability`, `shootingFoulProbability`,
+ * `TUNING.assistRate`). Porte cinematique 15/15, stats 0/17 hors tolerance.
+ * 1.15.0 : phase 4 (comportements collectifs) + phase 5 (telemetrie corporelle).
+ * Securite sur tir : pendant le vol (`ballMode === "shot"`), les defenseurs dont
+ * l'homme est a un spot eloigne (> 7,5 m) percent vers le milieu du terrain
+ * (`state = "SAFETY"`) — la nouvelle attaque retrouve deux coureurs deja avances
+ * au changement de possession. Drive courbe : le porteur decale sa cible autour
+ * d'un defenseur present dans son couloir (arc, pas ligne droite). Telemetrie de
+ * trajectoire additive (`action`, `actionProgress`, `jumpZ`) : tir, passe,
+ * reception, hauteur de saut — observation seule, hors simHash.
+ * 1.16.0 : anticipation de la remise en jeu apres panier marque. Pendant la chute
+ * au filet (`ballMode === "drop"`), la defense qui va prendre le ballon part deja
+ * vers les couloirs de transition, a la hauteur des spots de ses hommes
+ * (`state = "SAFETY"`) — elle ne reste plus plantee sous le cercle jusqu'a la
+ * remise en jeu. Effet mesure : enveloppe p50 38,5 -> 40,5 m2 (0,90x du reel),
+ * plus-proche-coequipier 3,59 -> 3,74 m, distance/min 112,8 -> 110,1 ; porte 15/15.
+ * 1.17.0 : phase 7 — politique neuronale reentrainee. Poids `policy-v6` sur le
+ * dataset `basket-v8` (moteur 1.16.0, 60 matchs) : la politique `neural` passe de
+ * 8/17 hors bornes documentees a 0/17 sur 200 matchs ; l'heuristique est
+ * inchangee, seuls les matchs joues en mode neural changent.
+ * 1.18.0 : tactiques d'equipe (`tactics.ts`, `MatchOptions.tactics`). Neutres,
+ * elles reproduisent la baseline au bit pres (memes `simHash`) ; actives, elles
+ * deplacent des log-facteurs bornes : rythme (plannedShotAt), profil de tir
+ * (zone), volume PnR, transition, circulation (marge de passe heuristique),
+ * roles (porteur/poseur/coupeur/poste/tireur), priorite de couverture
+ * (drop/switch/ice), profondeur d'aide, pression et appariements (stopper
+ * adverse / pids). Un systeme nomme (playbook) ajoute un biais de zone, force
+ * ou non l'ecran sur ballon et designe porteur/poseur. Les dessins tactiques
+ * (J8) alimentent aussi le mouvement (courses, ecrans).
+ * 1.19.0 : plans de fin de match (`clutchSet`, `clutchZone`, `clutchCoverage`).
+ * Dans les deux dernieres minutes (period >= numPeriods, clock <= lateClock),
+ * le systeme actif et la priorite de couverture peuvent etre surcharges et une
+ * zone cible peut etre ajoutee. Neutres par defaut : comportement 1.18.0 inchange.
+ * 1.20.0 : `TeamTactics.drawings` (dessins du tableau tactique rattaches a une
+ * equipe) compiles en contraintes J8 par cote et fusionnes avec le `tactic`
+ * global ; la politique neuronale lit `ballMovement` par un biais multiplicatif
+ * post-softmax sur PASS_TO_* (neutre 50 = identique, aucun reentrainement).
+ * 1.21.0 : plan de match (`TeamTactics.plans`) — regles situationnelles (periode,
+ * ecart de score) evaluees a chaque possession : systeme, zone, tempo, priorite
+ * de couverture ; la surcharge clutch des 2 dernieres minutes reste prioritaire.
+ * Neutre (plans vide) : comportement 1.20.0 inchange.
+ * 1.22.0 : placement d'entre-deux realiste (sauteurs au rond central, les
+ * quatre autres espaces dans leur propre moitie) ; l'ancien cercle unique de
+ * 2,4 m empilait les dix joueurs au centre.
+ * 1.23.0 : continuite des positions (lancers francs joues en marchant vers
+ * leurs spots, remplacants qui entrent depuis le banc, ballon au tireur) et
+ * contre-attaque consciente (contexte de transition expose a la politique et
+ * au mouvement, porteur avance, passes arriere interdites en contre-attaque).
+ * 1.24.0 : coaching en direct — snapshot/restore complet de MatchSimulation
+ * (RNG, joueurs, fatigue, memoires, tactiques resolues, journal, file de
+ * commandes), pauses de fin de periode (`runToPeriodEnd`), temps-morts
+ * (`timeoutsLeft`, `TIMEOUT_STAMINA_RECOVERY`, evenement TIMEOUT, remise en jeu
+ * par l'equipe en possession) et changement de tactiques en cours de match
+ * (`setTeamTactics`). Les commandes (`MatchOptions.coaching` /
+ * `addCoachingCommand`) portent leur tick et se rejouent a l'identique ; une
+ * commande de tactiques neutres laisse le match identique au bit pres et un
+ * match sans commande garde le deroulement de la 1.23.0.
+ * 1.25.0 : coordination decision/mouvement issue de la revue du plan de
+ * possession. `PolicyView` expose `coordination` (phase d'ecran, poseur,
+ * mismatch apres switch) ; l'heuristique lit le couloir de passe en attaque
+ * placee (penalite 0,12), la qualite du defenseur sur un coequipier
+ * (`defenseIQ`), evalue `lowPost` pour un partenaire (et `lowPost` cote tir
+ * utilise `insideShooting`), consomme l'avantage de transition
+ * (`numbersAdvantage`/`clearPathToRim`), recompense le mismatch petit-sur-grand
+ * et ne force une passe dessinee que si le porteur est au depart du trace.
+ * Mouvement : poseur d'ecran choisi par score multicritere (taille, mobilite,
+ * QI, finition, proximite), drop PnR dynamique sur la ligne de drive courante,
+ * aide defensive modulee par la menace du porteur au cercle, course dessinee
+ * deviee par un defenseur sur le trace, jitter 0,20 -> 0,07 m, lacet de course
+ * sur les courses longues et acceleration de proximite plafonnee dans
+ * `steerPlayer` (`maxPlayerAcceleration` 4+5x -> 2,5+3,15x pour tenir la porte
+ * cinematique). Recalibration 200 matchs des deux politiques : zonePriors
+ * 0.355/0.38/0.09/0.175, possessionShotAt 16,2 s, deadBallReboundRate 0,15,
+ * assistRate 0,73, turnoverPerDecision 0,00176, block base 0,112,
+ * stealCreditRate 0,66, stealSkillLever 0,90, stealReachSkill 0,85,
+ * shootingFoul base 0,152 / trois 0,064 ; seuil de tir a trois heuristique
+ * 0,97, risque de passe de base 0,34 (+ marge de passe 0,34), bonus mismatch
+ * 0,62, penalite sans avantage en contre-attaque 1,20.
+ * 1.26.0 : lecture de l'espace libre et fin des tirs sans cerceau.
+ * - `OpenSpace` (couloir vers le cercle, raquette, isolement 1v1) est expose
+ *   dans `PolicyView.space` ; `EngineAttributes.ballHandling` est derive du
+ *   dribble + vitesse.
+ * - Decision : boulevard ouvert (couloir >= 3,5 m, porteur a >= 3 m de son
+ *   defenseur, raquette vide, <= 9 m du panier) -> le porteur prend le
+ *   boulevard au dribble ; un fort dribbleur isole elimine son defenseur vers
+ *   le cote oppose pour creer de l'espace ; en transition active (`active`,
+ *   pas seulement `fastBreak`), la passe en arriere est interdite (heuristique
+ *   et masque) ; les coupes evitent une raquette avec >= 2 defenseurs.
+ * - Mouvement : cibles de drive vers le cercle sur boulevard/contre-attaque
+ *   et cible de creation d'espace laterale en isolement (ancre sur le spot).
+ * - Tir : l'arc vise le cerceau PEINT au sol (z de projection 0 a l'arrivee,
+ *   fini le panier 3 m au-dessus du dessin) ; un tir manque touche le bord du
+ *   cerceau ou la planche (`missContactPoint`), et le rebond part du point
+ *   d'impact au lieu du centre du panier.
+ * - Rendu : dribble lisible (ballon z 0,04 -> 1,06 m, offset main 0,46/0,56,
+ *   sans lissage du ballon tenu).
+ * - Recalibration 200 matchs des deux politiques : offensiveReboundBase
+ *   0,229 -> 0,232, assistRate 0,73 -> 0,68, turnoverPerDecision 0,00176 ->
+ *   0,00195, block base 0,112 -> 0,105 avec facteur concave
+ *   `0,25 + 0,75 x contest` (l'heuristique prend 48 % de tirs contestes contre
+ *   61 % pour la neurale), stealSkillLever 0,90 -> 0,95, stealReachSkill 0,85
+ *   -> 0,90, shootingFoul base 0,152/0,064 -> 0,141/0,058 ; zonePriors et
+ *   possessionShotAt inchanges depuis 1.25.0.
  */
-export declare const ENGINE_VERSION = "1.13.0";
+export declare const ENGINE_VERSION = "1.26.0";
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
  * Elles ont ete ajustees pour que les distributions produites tombent dans la
@@ -242,8 +356,8 @@ export declare const TUNING: {
     stealRadius: number;
     /**
      * Part de `stealing` dans le choix de l'intercepteur, le reste allant a la
-     * proximite. 0.6 laisse un voleur a 90 battre un mollasson a 20 deux fois plus
-     * souvent a distance egale, sans jamais faire gagner un grand bras a 5 m.
+     * proximite. 1.25.0 : 0,85 -> 0,90 (le specialist doit rester au-dessus de
+     * 1,5x ses coequipiers apres le nouveau mouvement defensif).
      */
     stealSkillLever: number;
     /**
@@ -328,6 +442,12 @@ type FlightInfo = {
     /** Marqueur et position au release : le MAKE n'est journalise qu'a l'arrivee. */
     defenderId?: number;
     releasePos?: [number, number, number];
+    /** Point d'impact visuel d'un tir manque (cerceau ou panneau), en repere de jeu. */
+    contact?: {
+        x: number;
+        y: number;
+        kind: "rim" | "backboard";
+    };
 };
 type FreeThrowState = {
     shooterId: number;
@@ -348,8 +468,37 @@ type ReboundState = {
     x: number;
     y: number;
 };
+/**
+ * Point d'impact d'un tir manque (moteur 1.26.0) : bord du cerceau ou planche.
+ * Repere jeu, z de projection a 0 (les cerceaux sont peints au sol dans le
+ * rendu). Fonction pure pour les tests et pour `executeShot`.
+ */
+export declare const missContactPoint: (hoop: {
+    x: number;
+    y: number;
+}, shooter: {
+    x: number;
+    y: number;
+}, cfg: SportConfig, rng: Rng) => {
+    x: number;
+    y: number;
+    kind: "rim" | "backboard";
+};
 export declare const shotActionNameOf: (shotType: ShotType) => string;
 export declare const overallRating: (p: SimPlayer) => number;
+/**
+ * Snapshot serialisable d'une simulation en cours (round-trip JSON sur).
+ * Contient tout l'etat mutable : RNG, joueurs (stamina comprise), memoires,
+ * tactiques resolues, journal d'evenements et file de commandes de coaching.
+ */
+export type MatchSnapshot = {
+    schema: "zengm2d.snapshot.v1";
+    engineVersion: string;
+    seed: string;
+    tick: number;
+    period: number;
+    state: Record<string, unknown>;
+};
 export declare class MatchSimulation {
     opts: MatchOptions;
     cfg: SportConfig;
@@ -417,6 +566,8 @@ export declare class MatchSimulation {
     coveragePlanned: CoverageKind | null;
     /** La possession en cours est-elle nee d'une contre-attaque ? */
     possessionWasTransition: boolean;
+    /** La possession a-t-elle ete planifiee en fin de match (clutch) ? */
+    possessionWasClutch: boolean;
     /**
      * L'ecran sur ballon VouLU par le plan de possession. `ballScreenPlanned` est
      * remise a false des que le tir part (`resolveShot`), ce qui ferait passer une
@@ -431,6 +582,8 @@ export declare class MatchSimulation {
         screened: boolean;
         coverage: CoverageKind | null;
         transition: boolean;
+        /** Planifiee dans les deux dernieres minutes (clutch) ? */
+        clutch: boolean;
         extended: boolean;
         points: number;
     }[];
@@ -440,6 +593,12 @@ export declare class MatchSimulation {
     passArriveTick: number;
     freeThrows: FreeThrowState | null;
     rebound: ReboundState | null;
+    /** Dernier rebondeur credite : geste de saut a l'ecran (18 ticks, 0,3 s). */
+    reboundAnim: {
+        pid: number;
+        startTick: number;
+        endTick: number;
+    } | null;
     moveIntents: Record<number, MoveIntent>;
     lastDecisionTick: number;
     lastMoveTick: number;
@@ -463,6 +622,13 @@ export declare class MatchSimulation {
     lastInjuryCheckTick: number;
     /** Contraintes tactiques actives (J8), fournies via MatchOptions.tactic. */
     tacticConstraints: TacticConstraints | null;
+    /** Tactiques d'equipe par camp (moteur 1.18.0), toujours resolues. */
+    private teamTactics;
+    /** Temps-morts restants par camp (coaching en direct, 1.24.0). */
+    timeoutsLeft: [number, number];
+    /** Commandes de coaching en attente, triees par tick puis ordre d'arrivee. */
+    private coachingQueue;
+    private coachingOrder;
     constructor(opts: MatchOptions);
     /** Blessures en cours de match (hazard par joueur et par minute). */
     private maybeInjure;
@@ -475,7 +641,46 @@ export declare class MatchSimulation {
     run(): MatchResult;
     /** Avance de `n` ticks (utilise par le rendu temps reel). */
     advanceTicks(n: number): void;
+    /**
+     * Avance jusqu'a la prochaine fin de periode (ou la fin du match) : c'est
+     * la pause naturelle du direct (quart-temps / prolongations).
+     */
+    runToPeriodEnd(): "period" | "final";
+    /**
+     * Resultat partiel a l'instant courant (box score et stats cumulees). Le
+     * `simHash` n'est une identite de rejeu qu'une fois le match termine.
+     */
+    resultSoFar(): MatchResult;
+    /**
+     * Ajoute une commande de coaching en attente. Les commandes sont appliquees
+     * a leur tick (bornes par l'ordre d'arrivee), avant le tick suivant ; une
+     * commande dont le tick est deja atteint s'applique au prochain tick.
+     */
+    addCoachingCommand(command: CoachingCommand): void;
+    /** Applique les commandes de coaching dues (tick atteint, etat sur pour un temps-mort). */
+    private processCoaching;
+    private canApplyTimeout;
+    private applyTimeoutCommand;
+    /** Change les tactiques d'un camp en cours de match (effet immediat). */
+    setTeamTactics(team: TeamSide, tactics: TeamTactics): void;
+    private rebuildTacticConstraints;
+    /**
+     * Etat complet et serialisable a l'instant courant. `MatchSimulation.restore`
+     * reconstruit une simulation qui reprend exactement au tick courant (meme
+     * RNG, memes joueurs/fatigue, memes memoires, memes tactiques).
+     */
+    snapshot(): MatchSnapshot;
+    static restore(opts: MatchOptions, snapshot: MatchSnapshot): MatchSimulation;
     startGame(): void;
+    /** Position de banc deterministe (sur la touche, etalee autour du milieu). */
+    private benchSpot;
+    private seatOnBench;
+    /** Un entrant vient du banc, pas de son ancienne position perimee. */
+    private enterFromBench;
+    /** Apres sortie du porteur (faute elim., blessure), le ballon reste sur le
+     * terrain : on designe le coequipier le plus proche plutot que l'entrant
+     * encore au banc. */
+    private reassignHandlerAfterRemoval;
     private placeForTip;
     private advanceTick;
     private policyPlayers;
@@ -496,6 +701,8 @@ export declare class MatchSimulation {
     private zoneTarget;
     private refreshMovement;
     private integratePlayers;
+    /** Contexte de contre-attaque : purement geometrique, sans RNG. */
+    private transitionContext;
     private buildView;
     private computeActionMask;
     private maybeDecide;
@@ -512,6 +719,16 @@ export declare class MatchSimulation {
     private contestLevel;
     startPossession(team: TeamSide, reason: string, shotClockReset?: number): void;
     private plannedShotAtRange;
+    /** Fin de match : dernier(s) periode(s) et deux dernieres minutes reglementaires. */
+    private isClutchTime;
+    /** La regle de plan de match matche-t-elle l'etat courant pour ce camp ? */
+    private ruleMatches;
+    /** Systeme actif d'un camp : plans de match, puis surcharge clutch. */
+    private activeSetFor;
+    /** Tempo effectif (plan de match), neutre = reglage d'equipe. */
+    private tempoFor;
+    /** Priorites de couverture effectives (plan de match, puis clutch). */
+    private coverageFor;
     private pickHandler;
     /**
      * Plan de possession : engageur, instant de tir vise, zone, ecran sur ballon.

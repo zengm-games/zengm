@@ -361,6 +361,11 @@ const start = async () => {
 					focusY: frame.ball.y,
 					handling: frame.ball.holderId === player.pid,
 					stamina: player.stamina,
+					action: player.action,
+					actionProgress: player.actionProgress,
+					jumpZ: player.jumpZ,
+					facing: player.facing,
+					state: player.state,
 				},
 				dtSeconds,
 			);

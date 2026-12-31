@@ -10,7 +10,9 @@
  * `tools/calibrate.mjs`, et la porte `tests/realism.test.ts`).
  */
 import { clampPosition, type Vec2 } from "../court.ts";
+import { helpDepthFactor, pressureFactor } from "../tactics.ts";
 import type { MoveIntent, PolicyPlayerView, PolicyView } from "./policy.ts";
+import { spaceOf, type OpenSpace } from "./space.ts";
 
 const clampToCourt = (x: number, y: number, view: PolicyView): Vec2 =>
 	clampPosition(x, y, view.cfg);
@@ -18,16 +20,22 @@ const clampToCourt = (x: number, y: number, view: PolicyView): Vec2 =>
 /**
  * Oscillation deterministe et douce : rend le mouvement credible sans RNG.
  *
- * Regle mesuree sur la comparaison SportVU : ni plus court ni plus fort. Remplacer
- * cette periode de 5,5 s par 2,2 s (pour approcher la vitesse mediane reelle de
- * 1,42 m/s) faisait exploser l'acceleration (x2,01 au p90), le demi-tour (x2,46)
- * et la distance par minute (x1,19) — un joueur qui s'agite n'est pas un joueur
- * qui marche. L'ecart de vitesse mediane se règle par un deplacement rectiligne
- * (relocation d'un spot a l'autre), pas par une amplitude plus nerveuse : c'est la
- * voie ouverte, documentee dans `reports/kinematique-reelle-vs-moteur.md`.
+ * En 1.3.0, 0,45 m sur 5,5 s : trop lente pour fournir des demi-tours, trop
+ * large pour ne pas peser sur la distance (le re-tester a 2,2 s faisait
+ * exploser acceleration et demi-tours). Depuis 1.14.0 : 0,20 m sur ~3 s —
+ * une amplitude plus petite et un rythme plus vif donnent des appuis qui
+ * tournent (turn_rate p50 0,34 contre 0,43 reels) sans la distance d'une
+ * oscillation large (distance/min 109 contre 103 reels). Le re-essai a
+ * 0,14 m / 2,3 s a fait chuter le turn_rate p50 a 0,28 et grimper le p90 a
+ * 2,34 : c'est le couple amplitude/periode qui compte, pas l'un des deux.
+ *
+ * 1.25.0 : 0,20 m -> 0,07 m. A 0,20 m un joueur au repos parcourait 23 m/min
+ * (acceleration p95 7 m/s2) pour suivre sa cible oscillante : un jeu de pieds
+ * doit rester un ajustement, pas une course. Mesure : 7 m/min et 1,7 m/s2.
  */
+const JITTER_AMPLITUDE_M = 0.07;
 const jitter = (tick: number, pid: number, phase: number): number =>
-	Math.sin((tick + pid * 17 + phase * 31) * 0.019) * 0.45;
+	Math.sin((tick + pid * 17 + phase * 31) * 0.035) * JITTER_AMPLITUDE_M;
 
 /** Interpolation avec acceleration et decelution : pas de demarrage a cold. */
 const smoothstep = (x: number): number => x * x * (3 - 2 * x);
@@ -50,24 +58,163 @@ const LANE_RADIUS = 2.6;
 const CUT_OUT_S = 1.25;
 const CUT_HOLD_S = 0.9;
 const CUT_BACK_S = 1.7;
-/** Deux coupeurs par possession, espaces de quelques secondes. */
-const CUTTERS_PER_POSSESSION = 2;
+/** Un coupeur par possession : deux coupes enchainees vidaient le perimetre. */
+const CUTTERS_PER_POSSESSION = 1;
 const CUT_FIRST_S = 1.6;
 const CUT_SPACING_S = 4.2;
 /** Pres de la fin du plan de possession, on ne relance pas une coupe. */
 const CUT_LATE_MARGIN_S = 1.5;
-/** Distance max qu'un defenseur cote faible parcourt pour venir en aide (m). */
-const MAX_HELP_SAG_M = 2.6;
 /**
- * Couloir de jeu du porteur (m). Un coequipier dont le spot est laisse a portee
- * de bras du ballon en est deplace : c'est la « clear out » reelle, sans laquelle
- * le poste bas et le porteur se marchent dessus. Mesure cinematique : dans le demi-
- * terrain pose, le porteur etait le voisin le plus proche d'un coequipier jusqu'a
- * 57 % des frames selon la carte des spots (48 % avec l'ancienne), a ~0,8 m.
+ * Distance max qu'un defenseur cote faible parcourt pour venir en aide (m).
+ * Mesure 1.13.0 : 2,6 m de repli vers le point d'aide, ADDITIONNES aux 2,4 m
+ * de deny, envoyaient le defenseur du coin a ~1,2 m du cercle : les cinq
+ * defenseurs etaient dans un rayon de 8 m du panier dans 86 % des changements
+ * de possession, donc la nouvelle attaque repartait d'un paquet. Un pas d'aide
+ * suffit : 1,2 m.
  */
-const SPACING_CLEAR_M = 2.6;
-/** En dessous de cette distance au porteur (m), la direction prend le panier. */
-const SPACING_BLEND_M = 0.5;
+const MAX_HELP_SAG_M = 1.2;
+/* --------------------------------------------------------- drive courbe */
+
+/**
+ * Contournement du defenseur sur la ligne de drive. Si un defenseur se trouve
+ * dans le couloir devant le porteur (moins de 3,2 m devant, moins de 1,1 m
+ * lateralement), la cible du porteur est decalee du cote oppose jusqu'a 1,4 m :
+ * le chemin devient un arc autour du corps au lieu d'une ligne droite qui
+ * traverserait le defenseur (separe ensuite par `separateBodies`). Determination
+ * pure, sans RNG.
+ */
+const DRIVE_LOOKAHEAD_M = 3.2;
+const DRIVE_LANE_M = 1.1;
+const DRIVE_BEND_MAX_M = 1.4;
+const driveCurve = (
+	view: PolicyView,
+	p: { pid: number; team: 0 | 1; x: number; y: number },
+	target: Vec2,
+): Vec2 => {
+	const dx = target.x - p.x;
+	const dy = target.y - p.y;
+	const tdist = Math.hypot(dx, dy);
+	if (tdist < 1.2) {
+		return target;
+	}
+	const ux = dx / tdist;
+	const uy = dy / tdist;
+	let blockerPerp: number | null = null;
+	let blockerProj = Infinity;
+	for (const d of view.players) {
+		if (!d.onCourt || d.team === p.team || d.pid === p.pid) {
+			continue;
+		}
+		const rx = d.x - p.x;
+		const ry = d.y - p.y;
+		const proj = rx * ux + ry * uy;
+		if (proj < 0.2 || proj > Math.min(DRIVE_LOOKAHEAD_M, tdist)) {
+			continue;
+		}
+		const perp = rx * -uy + ry * ux;
+		if (Math.abs(perp) > DRIVE_LANE_M) {
+			continue;
+		}
+		if (proj < blockerProj) {
+			blockerProj = proj;
+			blockerPerp = perp;
+		}
+	}
+	if (blockerPerp === null) {
+		return target;
+	}
+	const side = blockerPerp >= 0 ? -1 : 1;
+	const bend = Math.min(
+		DRIVE_BEND_MAX_M,
+		0.8 + (DRIVE_LANE_M - Math.abs(blockerPerp)),
+	);
+	const c = clampToCourt(
+		target.x + -uy * side * bend,
+		target.y + ux * side * bend,
+		view,
+	);
+	return c;
+};
+
+/* ------------------------------------------------- securite sur le tir */
+
+/**
+ * Combien de defenseurs percent vers le milieu du terrain pendant le vol du
+ * tir ? Les deux hommes dont l'homme est le plus loin du cercle (ailes / tete,
+ * spots > 7,5 m) : ce sont les garçons de perimeter qui prennent l'avance de
+ * contre-attaque des que la defense recupere le rebond. Regle geometrique
+ * pure (pas de RNG) : un defenseur dont l'homme est a son spot loin du cercle
+ * vise le point de couloir (mi-terrain, meme y) pendant `ballMode === "shot"`.
+ */
+const LEAK_OUT_MIN_SPOT_M = 7.5;
+const LEAK_OUT_MAX_MAN_OFFSET_M = 1.5;
+
+/* ------------------------------------------------------- profondeur defense */
+
+/**
+ * Profondeur du defenseur entre son homme et le panier (m). Mesure 1.13.0 :
+ * contention p50 1,34 m contre 2,20 reels (0,61x) — les cinq defenseurs
+ * collaient l'attaque au contact (le fix 1.10.0 les a du bon cote, a 1,6 m,
+ * puis le plan de possession et les coupes ont tasse le demi-terrain). Ces
+ * valeurs ramenent la ligne de defense dans la bande reelle ; elles deplacent
+ * aussi les attaquants (moins de corps au contact) et changent donc la
+ * calibration — re-mesure 200 matchs obligatoire.
+ */
+const DENY_DEPTH_M = 2.4;
+const CONTEST_DEPTH_PRESSURE_M = 1.3;
+const CONTEST_DEPTH_LOOSE_M = 1.75;
+const TRAIL_DEPTH_BASE_M = 2.3;
+const TRAIL_DEPTH_IQ_SPAN_M = 1.1;
+/**
+ * Aide cote faible : le defenseur lache plus loin de son homme que le deny
+ * (3,6 m vers le panier, + le pas d'aide plafonne). La contention p50 reste
+ * tenue par le defenseur du porteur ; c'est la queue p90 (reel 4,61 m) qui a
+ * besoin d'un defenseur d'aide vraiment loin de tout attaquant, comme en zone
+ * lachee reelle.
+ */
+const HELP_DEPTH_M = 3.6;
+const SWITCH_DEPTH_M = 2.0;
+const SWITCH_HANDLER_DEPTH_M = 1.5;
+const ICE_DEPTH_M = 1.3;
+const ICE_TAG_DEPTH_M = 1.2;
+
+/* -------------------------------------------------------------- transition */
+
+/**
+ * Couloirs de transition. Un joueur encore dans SA moitie et loin de son spot
+ * (plus de `TRANSITION_MIN_DIST_M`) court d'abord vers un couloir lateral au
+ * milieu du terrain, a la hauteur du spot qu'il va occuper, puis rejoint son
+ * spot une fois le milieu franchi. Sans ce point de passage, les cinq
+ * attaquants partent en paquet du panier qu'ils defendaient et la ligne droite
+ * vers un coin ne les ecarte que tard : l'enveloppe des frames de transition
+ * etait a ~10 m2 (moteur 1.13.0) contre ~45 en pose.
+ * Un coureur axial (tete de raquette, porteur) n'a pas de detour : sa cible
+ * est deja au centre.
+ */
+const TRANSITION_MIN_DIST_M = 8;
+/** Le coureur axial (tete de raquette) laisse partir les ailiers avant de monter. */
+const TRANSITION_TRAILER_DELAY_S = 1.2;
+const transitionLane = (
+	view: PolicyView,
+	p: { x: number; y: number },
+	spot: Vec2,
+): Vec2 | null => {
+	if (dist(p, spot) <= TRANSITION_MIN_DIST_M) {
+		return null;
+	}
+	const midX = view.cfg.courtLength / 2;
+	const dir = view.hoop.x >= midX ? 1 : -1;
+	if ((p.x - midX) * dir >= 0) {
+		return null;
+	}
+	const dy = spot.y - view.hoop.y;
+	if (Math.abs(dy) < 1.5) {
+		return view.possessionElapsed < TRANSITION_TRAILER_DELAY_S
+			? { x: p.x, y: p.y }
+			: null;
+	}
+	return { x: midX, y: spot.y };
+};
 
 /* ------------------------------------------------------------------ ecrans */
 
@@ -112,15 +259,11 @@ const BALL_SCREEN_HANDLER_BEND_M = 0.9;
  * se lit a l'oeil — le porteur est pousse le long de la ligne de fond.
  */
 const BALL_SCREEN_ICE_DENY_M = 1.15;
-/** Sous ICE, le grand remplace l'aide axiale refusee : il serre le roll. */
-const BALL_SCREEN_ICE_TAG_M = 0.9;
-/** Profondeur de contestation sur un homme herite par un switch (m). */
-const BALL_SCREEN_SWITCH_DEPTH_M = 1.2;
+
+export type BallScreenPhase = "walk" | "set" | "hold" | "after";
 
 /** Phase du PnR a un instant de possession ; null = termine (ou pas de plan). */
-const ballScreenPhase = (
-	elapsed: number,
-): "walk" | "set" | "hold" | "after" | null => {
+export const ballScreenPhase = (elapsed: number): BallScreenPhase | null => {
 	const set = BALL_SCREEN_FIRST_S + BALL_SCREEN_SET_S;
 	const hold = set + BALL_SCREEN_HOLD_S;
 	const after = hold + BALL_SCREEN_AFTER_S;
@@ -151,13 +294,149 @@ type BallScreenPlan = {
 	drop: Vec2;
 };
 
+const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
+
+/**
+ * Score de selection d'un poseur d'ecran : etre grand ne suffit pas. On pese la
+ * taille (surface d'ecran), la mobilite (vitesse + detente), le QI offensif
+ * (l'angle et le timing), la finition apres le roll et la proximite au porteur.
+ * Deterministe, sans RNG.
+ */
+const ballScreenScore = (
+	p: PolicyPlayerView,
+	handler: PolicyPlayerView,
+): number => {
+	const height = clampUnit((p.attrs.height - 1.8) / 0.35);
+	const speed = clampUnit(p.attrs.speed / 100);
+	const jumping = clampUnit(p.attrs.jumping / 100);
+	const iq = clampUnit(p.attrs.offenseIQ / 100);
+	const finishing = clampUnit(p.attrs.insideShooting / 100);
+	const proximity = 1 - clampUnit(dist(p, handler) / 8);
+	return (
+		0.38 * height +
+		0.18 * speed +
+		0.1 * jumping +
+		0.18 * iq +
+		0.08 * finishing +
+		0.08 * proximity
+	);
+};
+
+/** Poseur d'ecran sur ballon : designe par le systeme, role roller, sinon score. */
+export const pickBallScreenSetter = (
+	view: PolicyView,
+	handler?: PolicyPlayerView | null,
+): PolicyPlayerView | null => {
+	const handlerPlayer =
+		handler ??
+		(view.handlerPid === null
+			? null
+			: (view.players.find((p) => p.pid === view.handlerPid && p.onCourt) ??
+				null));
+	if (!handlerPlayer) {
+		return null;
+	}
+	const candidates = view.players.filter(
+		(p) => p.onCourt && p.team === view.possession && p.pid !== view.handlerPid,
+	);
+	const designatedPid =
+		view.designatedScreenerPid ??
+		candidates.find((p) => view.roles?.[p.pid] === "roller")?.pid ??
+		null;
+	const designated =
+		designatedPid !== null
+			? (candidates.find((p) => p.pid === designatedPid) ?? null)
+			: null;
+	if (designated) {
+		return designated;
+	}
+	if (candidates.length === 0) {
+		return null;
+	}
+	return candidates
+		.slice()
+		.sort(
+			(a, b) =>
+				ballScreenScore(b, handlerPlayer) - ballScreenScore(a, handlerPlayer) ||
+				a.pid - b.pid,
+		)[0]!;
+};
+
+export type ScreenCoordination = {
+	screenPhase: BallScreenPhase | null;
+	screenSetterPid: number | null;
+	screenMismatch: "handler" | "roller" | null;
+};
+
+const nearestDefenderTo = (
+	view: PolicyView,
+	p: { x: number; y: number; team: 0 | 1 },
+): PolicyPlayerView | null => {
+	let nearest: PolicyPlayerView | null = null;
+	let best = Infinity;
+	for (const d of view.players) {
+		if (!d.onCourt || d.team === p.team) {
+			continue;
+		}
+		const dd = dist(d, p);
+		if (dd < best) {
+			best = dd;
+			nearest = d;
+		}
+	}
+	return nearest;
+};
+
+/**
+ * Etat de coordination du PnR, derive de la geometrie quand le moteur ne l'a pas
+ * deja pose dans `view.coordination`. Le mismatch n'existe que lorsque l'ecran
+ * est pose (hold/after) sur un switch : avant l'ecran, personne n'a change
+ * d'adversaire.
+ */
+export const screenCoordination = (view: PolicyView): ScreenCoordination => {
+	if (!view.ballScreen) {
+		return { screenPhase: null, screenSetterPid: null, screenMismatch: null };
+	}
+	const phase = ballScreenPhase(view.possessionElapsed);
+	const setter = pickBallScreenSetter(view);
+	const setterPid = setter ? setter.pid : null;
+	let mismatch: "handler" | "roller" | null = null;
+	if (
+		view.ballScreenCoverage === "switch" &&
+		(phase === "hold" || phase === "after") &&
+		setter
+	) {
+		const handler = view.players.find(
+			(p) => p.pid === view.handlerPid && p.onCourt,
+		);
+		if (handler) {
+			const onHandler = nearestDefenderTo(view, handler);
+			const onSetter = nearestDefenderTo(view, setter);
+			if (onHandler && onSetter) {
+				const rollerDiff = setter.attrs.height - onSetter.attrs.height;
+				const handlerDiff = handler.attrs.height - onHandler.attrs.height;
+				if (rollerDiff >= 0.04 && rollerDiff > handlerDiff) {
+					mismatch = "roller";
+				} else if (handlerDiff >= 0.04 && handlerDiff > rollerDiff) {
+					mismatch = "handler";
+				}
+			}
+		}
+	}
+	return {
+		screenPhase: phase,
+		screenSetterPid: setterPid,
+		screenMismatch: mismatch,
+	};
+};
+
 /**
  * Plan d'ecran sur ballon. L'EXISTENCE du plan est decidee par le moteur au
  * plan de possession (`view.ballScreen`, tire sur le canal "poss") ; ici, tout
  * reste deterministe et calcule sur la geometrie courante, comme l'ecran sans
- * ballon : le poseur le plus grand rejoint un point devant le porteur, le
- * porteur double l'epaule la plus ecartee de son defenseur, le poseur roule
- * court, et le defenseur du porteur coule derriere l'ecran (drop coverage).
+ * ballon : le poseur choisi par `pickBallScreenSetter` rejoint un point devant
+ * le porteur, le porteur double l'epaule la plus ecartee de son defenseur, le
+ * poseur roule court, et le defenseur du porteur coule derriere l'ecran (drop).
  */
 const ballScreenPlan = (
 	view: PolicyView,
@@ -174,12 +453,9 @@ const ballScreenPlan = (
 	if (dist(handler, view.hoop) < BALL_SCREEN_MIN_RIM_M) {
 		return null;
 	}
-	// Le poseur : le plus grand coequipier sur le terrain (jamais le porteur).
-	const setter = view.players
-		.filter(
-			(p) => p.onCourt && p.team === view.possession && p.pid !== handlerPid,
-		)
-		.sort((a, b) => b.attrs.height - a.attrs.height || a.pid - b.pid)[0];
+	// Le poseur : choix multicritere (taille, mobilite, QI, finition, proximite),
+	// jamais le porteur. Un systeme nomme (ou un role "roller") garde la priorite.
+	const setter = pickBallScreenSetter(view, handler);
 	if (!setter) {
 		return null;
 	}
@@ -194,11 +470,28 @@ const ballScreenPlan = (
 	const dx = view.hoop.x - anchor.x;
 	const dy = view.hoop.y - anchor.y;
 	const len = Math.hypot(dx, dy) || 1;
-	const point = clampToCourt(
+	let point = clampToCourt(
 		anchor.x + (dx / len) * BALL_SCREEN_GAP_M,
 		anchor.y + (dy / len) * BALL_SCREEN_GAP_M,
 		view,
 	);
+	// Ecran dessine (J8) : si un segment part du porteur, son arrivee devient le
+	// point d'ecran (le poseur s'y immobilise).
+	const drawnScreen = view.tactic?.screens
+		.filter(
+			(screen) =>
+				(screen.team === null || screen.team === view.possession) &&
+				dist(screen.from, handler) <= 3.5,
+		)
+		.sort(
+			(a, b) =>
+				dist(a.from, handler) - dist(b.from, handler) ||
+				a.to.x - b.to.x ||
+				a.to.y - b.to.y,
+		)[0];
+	if (drawnScreen) {
+		point = clampToCourt(drawnScreen.to.x, drawnScreen.to.y, view);
+	}
 	// Le porteur a deja quitte son spot vers le cercle : l'ecran ne le rattrape
 	// pas, la possession continue sans PnR (le plan devient nul).
 	if (dist(handler, point) > 4.5) {
@@ -412,39 +705,6 @@ const laneTarget = (view: PolicyView, pid: number): Vec2 => {
 };
 
 /**
- * « Clear out » : deplace un spot pris par le couloir du porteur. La poussee est
- * continue (proportionnelle au recouvrement, dirigee a l'opposee du ballon), donc
- * la cible glisse avec le porteur et le joueur revient seul des qu'il le lache :
- * aucun etat a memoriser, aucune bascule image par image.
- */
-const clearOut = (spot: Vec2, handler: Vec2, hoop: Vec2): Vec2 => {
-	const d = dist(spot, handler);
-	if (d >= SPACING_CLEAR_M) {
-		return spot;
-	}
-	const awayX = spot.x - handler.x;
-	const awayY = spot.y - handler.y;
-	const away = Math.hypot(awayX, awayY);
-	const outwardX = spot.x - hoop.x;
-	const outwardY = spot.y - hoop.y;
-	const outward = Math.hypot(outwardX, outwardY) || 1;
-	// Sous SPACING_BLEND_M, « s'eloigner du porteur » devient une direction de
-	// bruit : sans mélange progressif vers une direction stable (l'exterieur du
-	// panier), 5 cm de ballon deplacaient la cible de 1,6 m — un coequipier qui
-	// teleporte d'un cote puis de l'autre a chaque dribble.
-	const blend = Math.min(1, away / SPACING_BLEND_M);
-	const ux =
-		(away > 1e-6 ? awayX / away : 0) * blend +
-		(outwardX / outward) * (1 - blend);
-	const uy =
-		(away > 1e-6 ? awayY / away : 0) * blend +
-		(outwardY / outward) * (1 - blend);
-	const norm = Math.hypot(ux, uy) || 1;
-	const push = SPACING_CLEAR_M - d;
-	return { x: spot.x + (ux / norm) * push, y: spot.y + (uy / norm) * push };
-};
-
-/**
  * Qui coupe et a quel instant de la possession. Les plus vifs et les plus
  * intelligents offensivement prennent l'initiative — ce sont aussi ceux qui
  * finissent au panier, donc le lien attribut -> deplacement est conserve.
@@ -460,14 +720,18 @@ const cutSchedule = (
 	const offense = view.players.filter(
 		(p) => p.onCourt && p.team === view.possession && p.pid !== handlerPid,
 	);
+	const roleRank = (pid: number): number =>
+		view.roles?.[pid] === "cutter" ? 1 : 0;
 	const ranked = offense
 		.slice()
 		.filter((p) => p.pid !== plan?.setterPid && p.pid !== ballSetterPid)
 		.sort(
 			(a, b) =>
+				roleRank(b.pid) - roleRank(a.pid) ||
 				b.attrs.speed +
 					b.attrs.offenseIQ * 0.5 -
-					(a.attrs.speed + a.attrs.offenseIQ * 0.5) || a.pid - b.pid,
+					(a.attrs.speed + a.attrs.offenseIQ * 0.5) ||
+				a.pid - b.pid,
 		)
 		.filter((p) => {
 			const spot = view.spotAssignments[p.pid];
@@ -492,17 +756,285 @@ const cutSchedule = (
 	return schedule;
 };
 
+/** Point courant d'un trace dessine (J8) : segment par segment, t dans [0,1]. */
+const pointAlongPolyline = (
+	points: Array<{ x: number; y: number }>,
+	t: number,
+): Vec2 | null => {
+	if (points.length < 2) {
+		return null;
+	}
+	const clamped = clamp01(t);
+	let total = 0;
+	const lengths: number[] = [];
+	for (let i = 1; i < points.length; i++) {
+		const len = dist(points[i - 1], points[i]);
+		lengths.push(len);
+		total += len;
+	}
+	if (total <= 1e-6) {
+		return points[0];
+	}
+	let remaining = clamped * total;
+	for (let i = 0; i < lengths.length; i++) {
+		if (remaining <= lengths[i] || i === lengths.length - 1) {
+			const ratio = lengths[i] > 1e-6 ? Math.min(1, remaining / lengths[i]) : 0;
+			return {
+				x: points[i].x + (points[i + 1].x - points[i].x) * ratio,
+				y: points[i].y + (points[i + 1].y - points[i].y) * ratio,
+			};
+		}
+		remaining -= lengths[i];
+	}
+	return points[points.length - 1];
+};
+
+/**
+ * Courses dessinees (J8) : attribue chaque trace a un attaquant (pid explicite
+ * s'il y en a un, sinon le spot le plus proche du depart, dans 3,5 m), sans
+ * jamais attribuer deux fois le meme trace. Deterministe (tri par pid).
+ */
+const drawnRunsFor = (
+	view: PolicyView,
+): Map<number, { x: number; y: number }[]> => {
+	const out = new Map<number, { x: number; y: number }[]>();
+	const runs = view.tactic?.runs;
+	if (!runs || runs.length === 0) {
+		return out;
+	}
+	const usable = runs.filter(
+		(run) =>
+			(run.team === null || run.team === view.possession) &&
+			run.points.length >= 2,
+	);
+	if (usable.length === 0) {
+		return out;
+	}
+	const offense = view.players
+		.filter(
+			(p) =>
+				p.onCourt && p.team === view.possession && p.pid !== view.handlerPid,
+		)
+		.slice()
+		.sort((a, b) => a.pid - b.pid);
+	const used = new Set<number>();
+	// 1. pid explicite (un pid de joueur, pas un index de spot).
+	for (let ri = 0; ri < usable.length; ri++) {
+		const run = usable[ri];
+		const pid = run.pid === null ? NaN : Number(run.pid);
+		if (
+			Number.isInteger(pid) &&
+			offense.some((p) => p.pid === pid) &&
+			!out.has(pid)
+		) {
+			out.set(pid, run.points);
+			used.add(ri);
+		}
+	}
+	// 2. traces anonymes : au spot le plus proche du depart (<= 3,5 m).
+	for (const player of offense) {
+		if (out.has(player.pid)) {
+			continue;
+		}
+		const base = view.spotAssignments[player.pid] ?? {
+			x: player.x,
+			y: player.y,
+		};
+		let bestIndex = -1;
+		let bestDistance = 3.5;
+		for (let ri = 0; ri < usable.length; ri++) {
+			if (used.has(ri)) {
+				continue;
+			}
+			const d = dist(usable[ri].points[0], base);
+			if (d <= bestDistance) {
+				bestDistance = d;
+				bestIndex = ri;
+			}
+		}
+		if (bestIndex >= 0) {
+			out.set(player.pid, usable[bestIndex].points);
+			used.add(bestIndex);
+		}
+	}
+	return out;
+};
+
+/** Un defenseur sur le trace fait devier la course (intention, pas obligation). */
+const RUN_AVOID_RADIUS_M = 1.2;
+const RUN_AVOID_BEND_M = 0.9;
+const adaptRunPoint = (
+	view: PolicyView,
+	runner: PolicyPlayerView,
+	point: Vec2,
+): Vec2 => {
+	let nearest: PolicyPlayerView | null = null;
+	let best = Infinity;
+	for (const d of view.players) {
+		if (!d.onCourt || d.team === runner.team) {
+			continue;
+		}
+		const dd = dist(d, point);
+		if (dd < best) {
+			best = dd;
+			nearest = d;
+		}
+	}
+	if (!nearest || best > RUN_AVOID_RADIUS_M) {
+		return point;
+	}
+	const ux = point.x - runner.x;
+	const uy = point.y - runner.y;
+	const len = Math.hypot(ux, uy);
+	if (len < 0.1) {
+		return point;
+	}
+	const perpX = -uy / len;
+	const perpY = ux / len;
+	const side =
+		(nearest.x - point.x) * perpX + (nearest.y - point.y) * perpY >= 0 ? -1 : 1;
+	const bend = Math.min(RUN_AVOID_BEND_M, 0.4 + (RUN_AVOID_RADIUS_M - best));
+	return clampToCourt(
+		point.x + perpX * side * bend,
+		point.y + perpY * side * bend,
+		view,
+	);
+};
+
+/**
+ * Leger lacet de course : un joueur qui couvre plusieurs metres ne suit pas une
+ * corde parfaite. Deterministe (sin de tick, pid), perpendiculaire a la
+ * trajectoire, proportionnel a la distance restante (plafonne a 0,45 m). Sert
+ * la lecture du mouvement et le turn_rate de la porte cinematique ; a l'arret
+ * (cible proche) il s'eteint, donc aucun jitter parasite.
+ */
+const runSway = (
+	view: PolicyView,
+	p: { pid: number; x: number; y: number },
+	target: Vec2,
+	state: string,
+): Vec2 => {
+	if (
+		state === "SCREEN" ||
+		state === "SWITCH" ||
+		state === "ICE" ||
+		state === "TAG" ||
+		(state === "HANDLER" && view.transition?.fastBreak === true)
+	) {
+		return target;
+	}
+	const dx = target.x - p.x;
+	const dy = target.y - p.y;
+	const len = Math.hypot(dx, dy);
+	if (len < 1.5) {
+		return target;
+	}
+	const amplitude = Math.min(0.85, len * 0.27);
+	const wave = Math.sin((view.tick + p.pid * 29) * 0.035);
+	const perpX = -dy / len;
+	const perpY = dx / len;
+	return clampToCourt(
+		target.x + perpX * amplitude * wave,
+		target.y + perpY * amplitude * wave,
+		view,
+	);
+};
+
+/**
+ * Cible de 1v1 : le porteur attaque le cote oppose a son defenseur direct
+ * (pas le corps du defenseur), avec une amplitude proportionnelle a son
+ * avantage de dribble. Recalcule a chaque rafraichissement : le defenseur
+ * bouge, le porteur reactive — dribble de creation d'espace. Deterministe.
+ */
+const isolationSpaceTarget = (
+	view: PolicyView,
+	p: PolicyPlayerView,
+	base: Vec2,
+	space: OpenSpace,
+): Vec2 => {
+	const dx = view.hoop.x - p.x;
+	const dy = view.hoop.y - p.y;
+	const len = Math.hypot(dx, dy) || 1;
+	const fx = dx / len;
+	const fy = dy / len;
+	const perpX = -fy;
+	const perpY = fx;
+	let defender: PolicyPlayerView | null = null;
+	let nearest = Infinity;
+	for (const d of view.players) {
+		if (!d.onCourt || d.team === p.team) {
+			continue;
+		}
+		const dd = dist(d, p);
+		if (dd < nearest) {
+			nearest = dd;
+			defender = d;
+		}
+	}
+	let side = 1;
+	if (defender) {
+		const lateral = (defender.x - p.x) * perpX + (defender.y - p.y) * perpY;
+		if (Math.abs(lateral) > 0.15) {
+			side = lateral >= 0 ? -1 : 1;
+		} else {
+			// Defenseur pile devant : on prend le cote qui eloigne du centre
+			// de l'aide (cote faible) ; a defaut, le cote du milieu de terrain.
+			let helpLateral = 0;
+			let helpNearest = Infinity;
+			for (const d of view.players) {
+				if (!d.onCourt || d.team === p.team || d.pid === defender.pid) {
+					continue;
+				}
+				const dd = dist(d, p);
+				if (dd < helpNearest && dd <= 6) {
+					helpNearest = dd;
+					helpLateral = (d.x - p.x) * perpX + (d.y - p.y) * perpY;
+				}
+			}
+			if (Math.abs(helpLateral) > 0.2) {
+				side = helpLateral >= 0 ? -1 : 1;
+			} else {
+				const center = view.cfg.courtWidth / 2;
+				side = (center - p.y) * perpY >= 0 ? 1 : -1;
+			}
+		}
+	}
+	const advantage = Math.max(0, Math.min(1, space.isolationAdvantage / 60));
+	// Creation d'espace : on reste ancré sur la cible de spacing et on decale
+	// lateralement (le defenseur est elimine d'un cote), avec un pas leger vers
+	// le panier. On ne court pas vers le cercle a chaque rafraichissement :
+	// c'est le boulevard qui autorise l'attaque du cercle.
+	const forward = 0.35 + 0.45 * advantage;
+	const lateral = 1.15 + 0.95 * advantage;
+	return clampToCourt(
+		base.x + perpX * side * lateral + fx * forward,
+		base.y + perpY * side * lateral + fy * forward,
+		view,
+	);
+};
+
 export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 	const intents: MoveIntent[] = [];
+	// Tactiques defensives (moteur 1.18.0) : facteurs exactement 1 si neutres.
+	const helpFactor =
+		view.defenseHelp !== undefined ? helpDepthFactor(view.defenseHelp) : 1;
+	const pressure =
+		view.defensePressure !== undefined
+			? pressureFactor(view.defensePressure)
+			: 1;
 	const offense = view.possession;
 	const players = view.players;
-
+	// Contre-attaque : pas d'ecran ni de coupe planifies, le porteur attaque le
+	// cercle et les autres courent dans les couloirs.
+	const fastBreak = view.transition?.fastBreak === true;
+	const space = spaceOf(view);
 	// PnR : si la possession a planifie un ecran sur ballon, il REMPLACE l'ecran
 	// sans ballon (une possession, une action centrale lisible).
-	const ballPlan = ballScreenPlan(view, view.handlerPid);
+	const ballPlan = fastBreak ? null : ballScreenPlan(view, view.handlerPid);
 	const ballStage =
 		ballPlan === null ? null : ballScreenPhase(view.possessionElapsed);
-	const plan = ballPlan === null ? screenPlan(view, view.handlerPid) : null;
+	const plan =
+		fastBreak || ballPlan !== null ? null : screenPlan(view, view.handlerPid);
 	// Position courante du porteur : seule reference de la « clear out ». Elle est
 	// lisible par le joueur, pas memorisee, donc le deplacement reste continu.
 	const handlerNow =
@@ -513,18 +1045,19 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 	// l'instant (rejoindre, tenir, relacher).
 	const screenStage =
 		plan === null ? null : screenPhase(view.possessionElapsed);
-	const schedule = cutSchedule(
-		view,
-		view.handlerPid,
-		plan,
-		ballPlan?.setterPid ?? null,
-	);
+	const schedule = fastBreak
+		? new Map<number, number>()
+		: cutSchedule(view, view.handlerPid, plan, ballPlan?.setterPid ?? null);
 	const cutAmount = new Map<number, number>();
 	if (schedule.size > 0) {
 		// Deja du monde dans la raquette : on n'y envoie pas tout le monde.
 		const inLane = players.filter(
 			(p) =>
 				p.onCourt && p.team === offense && dist(p, view.hoop) < LANE_RADIUS,
+		).length;
+		const laneDefenders = players.filter(
+			(p) =>
+				p.onCourt && p.team !== offense && dist(p, view.hoop) < LANE_RADIUS,
 		).length;
 		const late =
 			view.possessionElapsed > view.plannedShotAt - CUT_LATE_MARGIN_S;
@@ -539,12 +1072,23 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 			const alreadyCutting = [...cutAmount.values()].filter(
 				(v) => v > 0.5,
 			).length;
-			if (inLane + alreadyCutting >= LANE_LIMIT) {
+			if (inLane + alreadyCutting >= LANE_LIMIT || laneDefenders >= 2) {
 				continue;
 			}
 			cutAmount.set(pid, progress);
 		}
 	}
+
+	// Dessins tactiques (J8) : courses hors ballon et trace de dribble du porteur.
+	const drawnRuns = drawnRunsFor(view);
+	const offenseTactic = view.tactic;
+	const drawnDribble =
+		offenseTactic?.dribbles.find((d) => d.team === null || d.team === offense)
+			?.points ?? null;
+	const drawnProgress =
+		view.plannedShotAt > 0
+			? clamp01(view.possessionElapsed / view.plannedShotAt)
+			: 0;
 
 	for (const p of players) {
 		if (!p.onCourt) {
@@ -613,15 +1157,63 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 				state = "CUT";
 				wobble = 0;
 			}
-			if (state === "SPOT" && handlerNow !== null) {
-				target = clearOut(target, handlerNow, view.hoop);
+			if (state === "SPOT" && spot) {
+				const lane = transitionLane(view, p, spot);
+				if (lane) {
+					target = lane;
+				}
 			}
+			// Course dessinee (J8) : suit le trace a la meme horloge que le plan.
+			const drawnRun = drawnRuns.get(p.pid);
+			if (drawnRun && state === "SPOT") {
+				const point = pointAlongPolyline(drawnRun, drawnProgress);
+				if (point) {
+					target = adaptRunPoint(view, p, point);
+					state = "CUT";
+					wobble = 0;
+				}
+			}
+			if (isHandler && state === "HANDLER" && !ballDrive) {
+				const drawnPoint = drawnDribble
+					? pointAlongPolyline(drawnDribble, drawnProgress)
+					: null;
+				const ballHandling = p.attrs.ballHandling ?? 50;
+				const isolationDrive =
+					!fastBreak &&
+					space.isolation &&
+					ballHandling >= 55 &&
+					space.isolationAdvantage > 0;
+				if (fastBreak || space.boulevard) {
+					// Contre-attaque ou boulevard : le porteur attaque le cercle
+					// (point devant l'arceau), pas sa tache de spacing sur l'arc.
+					const towardCenter = view.hoop.x < view.cfg.courtLength / 2 ? 1 : -1;
+					target = driveCurve(view, p, {
+						x: view.hoop.x + towardCenter * 0.9,
+						y: view.hoop.y,
+					});
+					wobble = 0;
+				} else if (drawnPoint) {
+					target = drawnPoint;
+					wobble = 0;
+				} else if (isolationDrive) {
+					target = driveCurve(
+						view,
+						p,
+						isolationSpaceTarget(view, p, target, space),
+					);
+					wobble = 0;
+				} else {
+					target = driveCurve(view, p, target);
+				}
+			}
+
 			// Le porteur presse quand le shot clock s'epuise.
 			const urgency = view.shotClock < 6 ? 1.35 : 1;
 			const amplitude = isHandler ? wobble * 0.7 * urgency : wobble;
+			const swayed = runSway(view, p, target, state);
 			const jx = amplitude * jitter(view.tick, p.pid, 0);
 			const jy = amplitude * jitter(view.tick, p.pid, 1);
-			const c = clampToCourt(target.x + jx, target.y + jy, view);
+			const c = clampToCourt(swayed.x + jx, swayed.y + jy, view);
 			intents.push({
 				pid: p.pid,
 				x: c.x,
@@ -651,8 +1243,30 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 			const dy = view.hoop.y - manPlayer.y;
 			const len = Math.hypot(dx, dy) || 1;
 			const guardingHandler = manPlayer.pid === view.handlerPid;
+			const manSpot = view.spotAssignments[manPlayer.pid];
+			const leakOut =
+				view.ballMode === "shot" &&
+				!guardingHandler &&
+				manSpot !== undefined &&
+				dist(manPlayer, manSpot) < LEAK_OUT_MAX_MAN_OFFSET_M &&
+				dist(manSpot, view.hoop) > LEAK_OUT_MIN_SPOT_M;
 			const manCutting = cutAmount.get(manPlayer.pid) ?? 0;
-			const awayFromBall = dist(manPlayer, view.ball) > 4.5;
+			// Aide contextuelle : on n'aide pas seulement parce que son homme est
+			// loin du ballon, mais selon la menace reelle du porteur sur le cercle.
+			const handlerNowForHelp =
+				view.handlerPid === null
+					? null
+					: (players.find((q) => q.pid === view.handlerPid && q.onCourt) ??
+						null);
+			const handlerHoopDist = handlerNowForHelp
+				? dist(handlerNowForHelp, view.hoop)
+				: 12;
+			const ballThreat = clamp01((8 - handlerHoopDist) / 4);
+			const helpScale = 1.3 + 1.25 * ballThreat;
+			const awayFromBall =
+				dist(manPlayer, view.ball) > 4.5 &&
+				helpScale > 1.3 &&
+				view.ballMode !== "shot";
 			let tx: number;
 			let ty: number;
 			let state: string;
@@ -678,8 +1292,8 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 				const sx = view.hoop.x - setterPlayer.x;
 				const sy = view.hoop.y - setterPlayer.y;
 				const sl = Math.hypot(sx, sy) || 1;
-				tx = setterPlayer.x + (sx / sl) * 1.6;
-				ty = setterPlayer.y + (sy / sl) * 1.6;
+				tx = setterPlayer.x + (sx / sl) * SWITCH_DEPTH_M;
+				ty = setterPlayer.y + (sy / sl) * SWITCH_DEPTH_M;
 				state = "SWITCH";
 			} else if (guardingSetter && switchNow && handlerNow) {
 				// ... et l'homme du poseur herite du PORTEUR : le petit se retrouve
@@ -687,13 +1301,13 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 				const hx = view.hoop.x - handlerNow.x;
 				const hy = view.hoop.y - handlerNow.y;
 				const hl = Math.hypot(hx, hy) || 1;
-				tx = handlerNow.x + (hx / hl) * BALL_SCREEN_SWITCH_DEPTH_M;
-				ty = handlerNow.y + (hy / hl) * BALL_SCREEN_SWITCH_DEPTH_M;
+				tx = handlerNow.x + (hx / hl) * SWITCH_HANDLER_DEPTH_M;
+				ty = handlerNow.y + (hy / hl) * SWITCH_HANDLER_DEPTH_M;
 				state = "SWITCH";
 			} else if (guardingHandler && coverage === "ice") {
 				// ICE : denial axial, drive renvoye vers la ligne de fond.
 				const towardMiddle = manPlayer.y <= view.cfg.courtWidth / 2 ? 1 : -1;
-				tx = manPlayer.x + (dx / len) * 1.0;
+				tx = manPlayer.x + (dx / len) * ICE_DEPTH_M;
 				ty = manPlayer.y + towardMiddle * BALL_SCREEN_ICE_DENY_M;
 				state = "ICE";
 			} else if (guardingSetter && coverage === "ice") {
@@ -702,19 +1316,35 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 				const rx = view.hoop.x - manPlayer.x;
 				const ry = view.hoop.y - manPlayer.y;
 				const rl = Math.hypot(rx, ry) || 1;
-				tx = manPlayer.x + (rx / rl) * BALL_SCREEN_ICE_TAG_M;
-				ty = manPlayer.y + (ry / rl) * BALL_SCREEN_ICE_TAG_M;
+				tx = manPlayer.x + (rx / rl) * ICE_TAG_DEPTH_M;
+				ty = manPlayer.y + (ry / rl) * ICE_TAG_DEPTH_M;
 				state = "TAG";
 			} else if (guardingHandler && ballPlan && ballStage !== null) {
 				// DROP (couverture historique du moteur, reste le defaut) : on ne
-				// franchit pas l'ecran, on coule derriere, sur la ligne de drive, a
-				// hauteur du poseur. Le porteur garde un instant libre, le roll reste
-				// couvert par le deny du poseur (deja cote panier depuis le fix 1.10.0).
-				tx = ballPlan.drop.x;
-				ty = ballPlan.drop.y;
+				// franchit pas l'ecran, on coule derriere, sur la ligne de drive
+				// ACTUELLE du porteur. La profondeur suit sa progression et le roll
+				// reste couvert par le deny du poseur (cote panier depuis 1.10.0).
+				// Un point fige ne suivait ni le drive ni l'evolution du roll.
+				const hx = handlerNow ? handlerNow.x : manPlayer.x;
+				const hy = handlerNow ? handlerNow.y : manPlayer.y;
+				const ddx = view.hoop.x - hx;
+				const ddy = view.hoop.y - hy;
+				const dlen = Math.hypot(ddx, ddy) || 1;
+				const dropReach = Math.max(
+					0,
+					Math.min(
+						BALL_SCREEN_GAP_M + BALL_SCREEN_DROP_M,
+						dlen - BALL_SCREEN_ROLL_RIM_M,
+					),
+				);
+				tx = hx + (ddx / dlen) * dropReach;
+				ty = hy + (ddy / dlen) * dropReach;
 				state = "DROP";
 			} else if (guardingHandler) {
-				const depth = view.contest > 0.5 ? 0.9 : 1.2;
+				const depth =
+					(view.contest > 0.5
+						? CONTEST_DEPTH_PRESSURE_M
+						: CONTEST_DEPTH_LOOSE_M) * pressure;
 				tx = manPlayer.x + (dx / len) * depth;
 				ty = manPlayer.y + (dy / len) * depth;
 				state = "CONTEST";
@@ -722,7 +1352,8 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 				// Il coupe : on le talonne entre lui et le cercle. Un defenseur
 				// alerte reste au contact, un autre retarde.
 				const grip = 0.35 + 0.65 * clamp01(p.attrs.defenseIQ / 100);
-				const depth = 1.9 - 1.3 * grip;
+				const depth =
+					(TRAIL_DEPTH_BASE_M - TRAIL_DEPTH_IQ_SPAN_M * grip) * pressure;
 				tx = manPlayer.x + (dx / len) * depth;
 				ty = manPlayer.y + (dy / len) * depth;
 				state = "TRAIL";
@@ -736,23 +1367,48 @@ export const computeMoveIntents = (view: PolicyView): MoveIntent[] => {
 					y: view.hoop.y + (view.ball.y >= view.hoop.y ? 0.9 : -0.9),
 				};
 				const toHelp = dist({ x: manPlayer.x, y: manPlayer.y }, help);
-				const sag = Math.min(0.45, MAX_HELP_SAG_M / Math.max(0.001, toHelp));
-				tx = manPlayer.x + (dx / len) * 1.6 + (help.x - manPlayer.x) * sag;
-				ty = manPlayer.y + (dy / len) * 1.6 + (help.y - manPlayer.y) * sag;
+				const sag = Math.min(
+					0.45,
+					(MAX_HELP_SAG_M * helpScale * helpFactor) / Math.max(0.001, toHelp),
+				);
+				tx =
+					manPlayer.x +
+					(dx / len) * (HELP_DEPTH_M * helpFactor) +
+					(help.x - manPlayer.x) * sag;
+				ty =
+					manPlayer.y +
+					(dy / len) * (HELP_DEPTH_M * helpFactor) +
+					(help.y - manPlayer.y) * sag;
 				state = "HELP";
 			} else {
 				// DENY (ecran PnR y compris) : entre son homme et le panier attaque.
 				// Pour l'homme du POSEUR, cette regle le place naturellement derriere
 				// l'ecran : il contient le roll sans logique dediee (v1).
-				tx = manPlayer.x + (dx / len) * 1.6;
-				ty = manPlayer.y + (dy / len) * 1.6;
+				tx = manPlayer.x + (dx / len) * (DENY_DEPTH_M * pressure);
+				ty = manPlayer.y + (dy / len) * (DENY_DEPTH_M * pressure);
 				state = "DENY";
+			}
+			const dropBreak = view.ballMode === "drop" && manSpot !== undefined;
+			if (dropBreak && manSpot) {
+				// Panier marque : pendant la chute au filet, la defense qui va
+				// prendre le ballon part deja vers les couloirs de transition, a
+				// la hauteur des spots de ses hommes. Sans cette anticipation, les
+				// cinq joueurs ne bougeaient qu'apres la remise en jeu.
+				tx = view.cfg.courtLength / 2;
+				ty = manSpot.y;
+				state = "SAFETY";
+			} else if (leakOut && manSpot) {
+				// Securite sur tir : on part vers le milieu, a la hauteur du spot.
+				tx = view.cfg.courtLength / 2;
+				ty = manSpot.y;
+				state = "SAFETY";
 			}
 			// Jeu de pieds : le defenseur ne se fige pas, il ajuste ses appuis.
 			const shuffle = guardingHandler ? 0.5 : 0.9;
+			const swayed = runSway(view, p, { x: tx, y: ty }, state);
 			const c = clampToCourt(
-				tx + jitter(view.tick, p.pid, 2) * shuffle,
-				ty + jitter(view.tick, p.pid, 3) * shuffle,
+				swayed.x + jitter(view.tick, p.pid, 2) * shuffle,
+				swayed.y + jitter(view.tick, p.pid, 3) * shuffle,
 				view,
 			);
 			intents.push({ pid: p.pid, x: c.x, y: c.y, state });

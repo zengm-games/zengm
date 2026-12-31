@@ -35,7 +35,7 @@
 		"render/pixi/src/theme.ts",
 		"render/pixi/src/courtTheme.ts",
 		// Poids des politiques neuronales (import paresseux depuis engine/src/policy).
-		"ml/models/policy-v4/weights/weights.json",
+		"ml/models/policy-v6/weights/weights.json",
 		"ml/models/policy-rl-v4/weights/weights.json"
 	]
 }

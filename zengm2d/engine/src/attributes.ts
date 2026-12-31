@@ -38,6 +38,8 @@ export type EngineAttributes = {
 	defenseIQ: number;
 	rebounding: number;
 	passing: number;
+	/** Maniement de balle (dribble, creation d'espace) <- drb + vitesse. */
+	ballHandling: number;
 	defense: number;
 	blocking: number;
 	stealing: number;
@@ -109,6 +111,7 @@ export const deriveEngineAttributes = (ratings: number[]): EngineAttributes => {
 		defenseIQ: clamp100(0.5 * diq + 0.3 * oiq + 0.2 * spd),
 		rebounding: clamp100(0.6 * reb + 0.2 * stre + 0.2 * jmp),
 		passing: pss,
+		ballHandling: clamp100(0.8 * drb + 0.2 * spd),
 		defense: clamp100(0.6 * diq + 0.4 * drb),
 		blocking: clamp100(0.5 * jmp + 0.3 * diq + 0.2 * hgt),
 		stealing: clamp100(0.5 * diq + 0.3 * spd + 0.2 * drb),
@@ -132,13 +135,23 @@ export const fatigueDepletion = (staminaNow: number): number => {
 	return depleted ** FATIGUE_CURVATURE;
 };
 
-/** Vitesse maximale du joueur (m/s), spec section 6.1. */
+/**
+ * Vitesse maximale du joueur (m/s), spec section 6.1.
+ *
+ * Bareme resserre (phase 3 du plan realisme) : l'ancien 4,5 + 3,5 x speed/100
+ * promettait jusqu'a 8 m/s, inatteignable tant que le frottement plafonnait a
+ * ~4,3 et au-dessus du max reel (5,53 m/s sur SportVU 2015-16). 4,0 a 5,9 m/s
+ * couvre le p99 reel (4,93) et le max (5,53) sans inventer de sprinteurs a 8.
+ */
 export const maxPlayerSpeed = (a: EngineAttributes): number =>
-	4.5 + 3.5 * (a.speed / 100);
+	4.0 + 1.9 * (a.speed / 100);
 
 /** Acceleration maximale (m/s^2), spec section 6.1. */
 export const maxPlayerAcceleration = (a: EngineAttributes): number =>
-	4 + 5 * ((0.7 * a.speed + 0.3 * a.jumping) / 100);
+	// 1.25.0 : 4 + 5 x -> 2,5 + 3,15 x (-30 % a 70/50) : la porte cinematique
+	// demande accel p90 <= 1,3x le reel ; le lacet de course et l'aide plus
+	// profonde avaient pousse la mesure a 2,33 m/s2 contre 2,24 max.
+	2.5 + 3.15 * ((0.7 * a.speed + 0.3 * a.jumping) / 100);
 
 /** Vitesse max de la balle portee. */
 export const dribbleSpeed = (a: EngineAttributes): number =>

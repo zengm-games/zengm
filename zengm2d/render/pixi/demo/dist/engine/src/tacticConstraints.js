@@ -152,3 +152,49 @@ export const inAttackZone = (
 			point.y >= zone.y &&
 			point.y <= zone.y + zone.h,
 	);
+
+
+/**
+ * Fusionne plusieurs jeux de contraintes (J8 global + dessins d'equipe) en un
+ * seul objet structurellement identique. `null` si aucun n'est fourni ; un
+ * seul jeu est renvoye tel quel (identite de comportement si neutre).
+ */
+export const mergeTacticConstraints = (
+	...parts                                             
+)                           => {
+	const valid = parts.filter(
+		(part)                            => part !== null && part !== undefined,
+	);
+	if (valid.length === 0) {
+		return null;
+	}
+	if (valid.length === 1) {
+		return valid[0];
+	}
+	const merged                    = {
+		runs: [],
+		dribbles: [],
+		screens: [],
+		zones: [],
+		passes: [],
+		instructions: [],
+		stats: { runs: 0, dribbles: 0, screens: 0, zones: 0, passes: 0, instructions: 0 },
+	};
+	for (const part of valid) {
+		merged.runs.push(...part.runs);
+		merged.dribbles.push(...part.dribbles);
+		merged.screens.push(...part.screens);
+		merged.zones.push(...part.zones);
+		merged.passes.push(...part.passes);
+		merged.instructions.push(...part.instructions);
+	}
+	merged.stats = {
+		runs: merged.runs.length,
+		dribbles: merged.dribbles.length,
+		screens: merged.screens.length,
+		zones: merged.zones.length,
+		passes: merged.passes.length,
+		instructions: merged.instructions.length,
+	};
+	return merged;
+};

@@ -20,6 +20,8 @@ export type EngineAttributes = {
     defenseIQ: number;
     rebounding: number;
     passing: number;
+    /** Maniement de balle (dribble, creation d'espace) <- drb + vitesse. */
+    ballHandling: number;
     defense: number;
     blocking: number;
     stealing: number;
@@ -59,7 +61,14 @@ export declare const deriveEngineAttributes: (ratings: number[]) => EngineAttrib
 export declare const FATIGUE_CURVATURE = 2;
 /** Part [0..1] de performance emportee par la fatigue, a la forme prescrite. */
 export declare const fatigueDepletion: (staminaNow: number) => number;
-/** Vitesse maximale du joueur (m/s), spec section 6.1. */
+/**
+ * Vitesse maximale du joueur (m/s), spec section 6.1.
+ *
+ * Bareme resserre (phase 3 du plan realisme) : l'ancien 4,5 + 3,5 x speed/100
+ * promettait jusqu'a 8 m/s, inatteignable tant que le frottement plafonnait a
+ * ~4,3 et au-dessus du max reel (5,53 m/s sur SportVU 2015-16). 4,0 a 5,9 m/s
+ * couvre le p99 reel (4,93) et le max (5,53) sans inventer de sprinteurs a 8.
+ */
 export declare const maxPlayerSpeed: (a: EngineAttributes) => number;
 /** Acceleration maximale (m/s^2), spec section 6.1. */
 export declare const maxPlayerAcceleration: (a: EngineAttributes) => number;

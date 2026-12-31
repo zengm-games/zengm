@@ -21,6 +21,10 @@ import leagueFileUpload, {
 } from "./leagueFileUpload.ts";
 import processInputs from "./processInputs.ts";
 import {
+	normalizeTeamTactics,
+	type TeamTactics,
+} from "../../common/tactics.ts";
+import {
 	allStar,
 	contractNegotiation,
 	draft,
@@ -1425,9 +1429,7 @@ const exportPlayerAveragesCsv = async (season: number | "all") => {
 
 	for (const table of Object.values(PLAYER_STATS_TABLES)) {
 		if (table) {
-			stats.push(
-				...table.stats.filter((stat) => !stat.endsWith("Max")),
-			);
+			stats.push(...table.stats.filter((stat) => !stat.endsWith("Max")));
 		}
 	}
 
@@ -4283,6 +4285,25 @@ const updatePlayThroughInjuries = async ({
 	}
 };
 
+const updateTeamTactics = async ({
+	tid,
+	tactics,
+}: {
+	tid: number;
+	tactics: TeamTactics;
+}) => {
+	if (!g.get("userTids").includes(tid)) {
+		throw new Error("Tactics can only be updated for your team");
+	}
+	const t = await idb.cache.teams.get(tid);
+	if (!t) {
+		throw new Error("Team not found");
+	}
+	t.tactics = normalizeTeamTactics(tactics);
+	await idb.cache.teams.put(t);
+	await toUI("realtimeUpdate", [["team"]]);
+};
+
 const updatePlayerWatch = async ({
 	pid,
 	watch,
@@ -5431,6 +5452,7 @@ const api = {
 		updatePlayingTime,
 		updatePlayoffTeams,
 		updateTeamInfo,
+		updateTeamTactics,
 		updateTrade,
 		upgrade65,
 		upgrade65Estimate,

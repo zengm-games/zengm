@@ -8,6 +8,7 @@ import { NoGamesMessage } from "./GameLog.tsx";
 import allowForceTie from "../../common/allowForceTie.ts";
 import { ForceWin } from "../components/ForceWin.tsx";
 import { ScoreBox } from "../components/ScoreBox/index.tsx";
+import { SavedLiveGameBanner } from "./LiveGame/SavedLiveGameBanner.tsx";
 
 const DailySchedule = ({
 	cid,
@@ -74,6 +75,7 @@ const DailySchedule = ({
 
 	return (
 		<>
+			<SavedLiveGameBanner />
 			<MoreLinks type="schedule" page="daily_schedule" />
 
 			{noGamesMessage ? (

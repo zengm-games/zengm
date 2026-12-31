@@ -5,7 +5,7 @@ import { helpers } from "../../util/helpers.ts";
 import { getCols } from "../../../common/getCols.ts";
 import type { View } from "../../../common/types.ts";
 import { SeasonIcons } from "../../components/SeasonIcons.tsx";
-import TopStuff from "./TopStuff.tsx";
+import Cockpit from "./Cockpit.tsx";
 import { PLAYER } from "../../../common/constants.ts";
 import HideableSection from "../../components/HideableSection.tsx";
 import { StatsTable } from "./StatsTable.tsx";
@@ -21,25 +21,17 @@ import { wrappedSeasonAwards } from "./SeasonAwards.tsx";
 import { orderBy } from "../../../common/utils.ts";
 import type { LeagueUrlParts } from "../../router/types.ts";
 
-const Player2 = ({
-	bestPos,
-	customMenu,
-	events,
-	feats,
-	jerseyNumberInfos,
-	leaders,
-	player,
-	randomDebutsForeverPids,
-	ratings,
-	retired,
-	statTables,
-	statSummary,
-	teamColors,
-	teamJersey,
-	teamName,
-	teamURL,
-	willingToSign,
-}: View<"player">) => {
+const Player2 = (props: View<"player">) => {
+	const {
+		customMenu,
+		events,
+		feats,
+		leaders,
+		player,
+		ratings,
+		retired,
+		statTables,
+	} = props;
 	const { challengeNoRatings, season: currentSeason } = useLocal([
 		"challengeNoRatings",
 		"season",
@@ -97,21 +89,7 @@ const Player2 = ({
 
 	return (
 		<>
-			<TopStuff
-				bestPos={bestPos}
-				currentSeason={currentSeason}
-				jerseyNumberInfos={jerseyNumberInfos}
-				player={player}
-				randomDebutsForeverPids={randomDebutsForeverPids}
-				retired={retired}
-				showRatings={showRatings}
-				statSummary={statSummary}
-				teamColors={teamColors}
-				teamJersey={teamJersey}
-				teamName={teamName}
-				teamURL={teamURL}
-				willingToSign={willingToSign}
-			/>
+			<Cockpit {...props} />
 
 			{statTables.map(({ name, onlyShowIf, stats, superCols }) => (
 				<StatsTable

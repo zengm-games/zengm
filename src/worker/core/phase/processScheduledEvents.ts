@@ -21,6 +21,7 @@ import local from "../../util/local.ts";
 import { last, orderBy } from "../../../common/utils.ts";
 import { getNumPlayersTradedAwayNormalizedAll } from "../../core/player/getNumPlayersTradedAwayNormalized.ts";
 import { applyRealTeamInfo } from "../../../common/applyRealTeamInfo.ts";
+import { defaultRealTeamInfo } from "../../../common/nbaTeams.ts";
 import { formatList } from "../../../common/formatList.ts";
 
 const processTeamInfo = async (
@@ -526,9 +527,10 @@ export const processScheduledEvents = async (
 	const scheduledEvents = await idb.cache.scheduledEvents.getAll();
 	const eventLogTexts: string[] = [];
 
-	const realTeamInfo = (await idb.meta.get("attributes", "realTeamInfo")) as
-		| RealTeamInfo
-		| undefined;
+	const realTeamInfo =
+		((await idb.meta.get("attributes", "realTeamInfo")) as
+			| RealTeamInfo
+			| undefined) ?? defaultRealTeamInfo;
 
 	const unretiredPids = [];
 

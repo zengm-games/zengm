@@ -45,18 +45,18 @@ modifier le moteur statistique existant. Il apporte :
 
 ## 2. Décisions d'architecture (et justifications)
 
-| # | Décision | Justification | Conséquence |
-|---|---|---|---|
-| D1 | Le moteur est **déterministe et pur** : aucune horloge murale, aucun `Math.random`, toute l'aléa passe par une instance `Rng` semée | Exigence d'acceptation « même seed => même match » | Le rendu ne peut pas influencer la simulation |
-| D2 | Le moteur tourne à **tick fixe 60 Hz** de temps de jeu, `dt = 1/60 s` | Stabilité numérique, reproductibilité bit-à-bit, budget de calcul connu | La durée de match se compte en ticks, jamais en secondes réelles |
-| D3 | La **décision stratégique** (passer/tirer/écran…) est prise à des **points de décision** discrets (machine à états), le **mouvement** est continu à chaque tick | Séparer « quoi faire » (IA/apprentissage) de « comment bouger » (physique) rend l'apprentissage tractable | L'action de l'IA est un choix discret + un vecteur de cible de déplacement |
-| D4 | La politique de décision est **pluggable** derrière une interface `MatchPolicy` : `HeuristicPolicy` (règles, mode de repli) et `NeuralPolicy` (modèle) | Exigence « modèle absent / inférence échouée => comportement défini » | Le moteur fonctionne toujours, même sans modèle |
-| D5 | Le modèle est exporté en **deux formats** : `tfjs` (navigateur, chemin nominal) et **JSON de poids** + inférence pure TS (`NeuralNet`) | Le JSON de poids est testable sans dépendance réseau et garantit une inférence de secours sans `@tensorflow/tfjs` | Deux chemins d'inférence, une seule source d'entraînement |
-| D6 | Le moteur produit un **flux de trajectoire** (`TrajectoryFrame[]`) distinct du **flux d'événements** | Le rendu peut se mettre en pause, revenir en arrière, ralentir, sans toucher au moteur | Le rendu est un simple consommateur de données |
-| D7 | L'enregistrement d'un match est **immutable** et identifié par `{engineVersion, modelVersion, seed, teamsHash}` | Traçabilité et rejouabilité (exigence) | Un match peut être rejoué à l'identique tant que la version de moteur existe |
-| D8 | L'intégration ZenGM passe par un **adaptateur isolé** (`integration/`) qui ne modifie aucun fichier du cœur ZenGM en amont | Le fork reste rebasable sur l'amont | Les points d'accroche sont documentés et testés contre des fixtures |
-| D9 | Les unités sont **métriques** (m, m/s, s) et le terrain suit la géométrie FIBA (28 m x 15 m) | Repère unique, vérifiable, indépendant du pixel | Le rendu applique une transformation m->px |
-| D10 | Les statistiques de référence vivent dans un fichier **versionné** (`references/league-references.json`) et les seuils de tolérance y sont explicites | Rendre le « réalisme » falsifiable | Le rapport de validation est reproductible |
+| #   | Décision                                                                                                                                                        | Justification                                                                                                     | Conséquence                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| D1  | Le moteur est **déterministe et pur** : aucune horloge murale, aucun `Math.random`, toute l'aléa passe par une instance `Rng` semée                             | Exigence d'acceptation « même seed => même match »                                                                | Le rendu ne peut pas influencer la simulation                                |
+| D2  | Le moteur tourne à **tick fixe 60 Hz** de temps de jeu, `dt = 1/60 s`                                                                                           | Stabilité numérique, reproductibilité bit-à-bit, budget de calcul connu                                           | La durée de match se compte en ticks, jamais en secondes réelles             |
+| D3  | La **décision stratégique** (passer/tirer/écran…) est prise à des **points de décision** discrets (machine à états), le **mouvement** est continu à chaque tick | Séparer « quoi faire » (IA/apprentissage) de « comment bouger » (physique) rend l'apprentissage tractable         | L'action de l'IA est un choix discret + un vecteur de cible de déplacement   |
+| D4  | La politique de décision est **pluggable** derrière une interface `MatchPolicy` : `HeuristicPolicy` (règles, mode de repli) et `NeuralPolicy` (modèle)          | Exigence « modèle absent / inférence échouée => comportement défini »                                             | Le moteur fonctionne toujours, même sans modèle                              |
+| D5  | Le modèle est exporté en **deux formats** : `tfjs` (navigateur, chemin nominal) et **JSON de poids** + inférence pure TS (`NeuralNet`)                          | Le JSON de poids est testable sans dépendance réseau et garantit une inférence de secours sans `@tensorflow/tfjs` | Deux chemins d'inférence, une seule source d'entraînement                    |
+| D6  | Le moteur produit un **flux de trajectoire** (`TrajectoryFrame[]`) distinct du **flux d'événements**                                                            | Le rendu peut se mettre en pause, revenir en arrière, ralentir, sans toucher au moteur                            | Le rendu est un simple consommateur de données                               |
+| D7  | L'enregistrement d'un match est **immutable** et identifié par `{engineVersion, modelVersion, seed, teamsHash}`                                                 | Traçabilité et rejouabilité (exigence)                                                                            | Un match peut être rejoué à l'identique tant que la version de moteur existe |
+| D8  | L'intégration ZenGM passe par un **adaptateur isolé** (`integration/`) qui ne modifie aucun fichier du cœur ZenGM en amont                                      | Le fork reste rebasable sur l'amont                                                                               | Les points d'accroche sont documentés et testés contre des fixtures          |
+| D9  | Les unités sont **métriques** (m, m/s, s) et le terrain suit la géométrie FIBA (28 m x 15 m)                                                                    | Repère unique, vérifiable, indépendant du pixel                                                                   | Le rendu applique une transformation m->px                                   |
+| D10 | Les statistiques de référence vivent dans un fichier **versionné** (`references/league-references.json`) et les seuils de tolérance y sont explicites           | Rendre le « réalisme » falsifiable                                                                                | Le rapport de validation est reproductible                                   |
 
 ### Chaîne d'exécution
 
@@ -104,16 +104,16 @@ Les attributs de joueur proviennent des ratings ZenGM, mapping documenté
 
 ## 4. Modèle temporel
 
-| Paramètre | Valeur par défaut (NBA) | Valeur FIBA | Notes |
-|---|---|---|---|
-| `ticksPerSecond` | 60 | 60 | Fréquence de simulation du temps de jeu |
-| `dt` | `1/60` s | `1/60` s | Fixe, jamais variable |
-| Périodes | 4 | 4 | `numPeriods` |
-| Durée période | 12 min | 10 min | `periodSeconds` |
-| Prolongations | 5 min, illimitées | 5 min | égalité après temps réglementaire |
-| Shot clock | 24 s (14 s après faute/reprise au frontcourt sous 14 s) | identique | |
-| Temps mort par équipe | 7 (NBA) | 5 | 4e QT : max 4 |
-| Temps réel par période | `periodSeconds / timeScale` | | `timeScale` par défaut = 8 (48 min => 6 min réelles) |
+| Paramètre              | Valeur par défaut (NBA)                                 | Valeur FIBA | Notes                                                |
+| ---------------------- | ------------------------------------------------------- | ----------- | ---------------------------------------------------- |
+| `ticksPerSecond`       | 60                                                      | 60          | Fréquence de simulation du temps de jeu              |
+| `dt`                   | `1/60` s                                                | `1/60` s    | Fixe, jamais variable                                |
+| Périodes               | 4                                                       | 4           | `numPeriods`                                         |
+| Durée période          | 12 min                                                  | 10 min      | `periodSeconds`                                      |
+| Prolongations          | 5 min, illimitées                                       | 5 min       | égalité après temps réglementaire                    |
+| Shot clock             | 24 s (14 s après faute/reprise au frontcourt sous 14 s) | identique   |                                                      |
+| Temps mort par équipe  | 7 (NBA)                                                 | 5           | 4e QT : max 4                                        |
+| Temps réel par période | `periodSeconds / timeScale`                             |             | `timeScale` par défaut = 8 (48 min => 6 min réelles) |
 
 - Le temps de jeu avance par `tickGameSeconds(dt, state)` qui retire le temps
   réglementaire, les violations, les temps morts et les arrêts de jeu.
@@ -142,21 +142,21 @@ Injury --> INJURY_STOPPAGE (etat lateral, rend la main a l'etat interrompu)
 
 ### États et invariants
 
-| État | Invariant | Sorties possibles |
-|---|---|---|
-| `PRE_GAME` | 5 actifs par équipe, scores à 0 | `TIP_OFF` |
-| `TIP_OFF` | ballon au centre, 2 sauteurs, RNG `tip` | `INBOUND` (possession) |
-| `INBOUND` | ballon tenu, hors des limites, 5 s pour remettre | `ADVANCE`, `VIOLATION` |
-| `ADVANCE` | ballon tenu ou libre, shot clock décrémente | toutes les actions |
-| `SHOT_IN_FLIGHT` | ballon en vol balistique, tireur figé sur son geste | `MAKE`, `MISS`, `BLOCK`, `FOUL` |
-| `LOOSE_BALL` | ballon libre (rebond, passe ratée) | `REBOUND`/`POSSESSION`, `OUT_OF_BOUNDS` |
-| `FREE_THROWS` | 1 à 3 LF, joueurs alignés, ballon tenu | `MAKE`/`MISS`, dernier LF raté => `LOOSE_BALL` |
-| `TIMEOUT` | chrono arrêté | `ADVANCE` |
-| `SUBSTITUTION` | ordre de rotation stable, 5 actifs | `ADVANCE` |
-| `PERIOD_END` | chrono réglementaire = 0 | `OVERTIME_OR_FINAL` |
-| `OVERTIME_OR_FINAL` | égalité => +5 min | `FINAL` |
-| `INJURY_STOPPAGE` | remplacement obligatoire si joueur blessé | état interrompu |
-| `FINAL` | score figé, box score scellé | — |
+| État                | Invariant                                           | Sorties possibles                              |
+| ------------------- | --------------------------------------------------- | ---------------------------------------------- |
+| `PRE_GAME`          | 5 actifs par équipe, scores à 0                     | `TIP_OFF`                                      |
+| `TIP_OFF`           | ballon au centre, 2 sauteurs, RNG `tip`             | `INBOUND` (possession)                         |
+| `INBOUND`           | ballon tenu, hors des limites, 5 s pour remettre    | `ADVANCE`, `VIOLATION`                         |
+| `ADVANCE`           | ballon tenu ou libre, shot clock décrémente         | toutes les actions                             |
+| `SHOT_IN_FLIGHT`    | ballon en vol balistique, tireur figé sur son geste | `MAKE`, `MISS`, `BLOCK`, `FOUL`                |
+| `LOOSE_BALL`        | ballon libre (rebond, passe ratée)                  | `REBOUND`/`POSSESSION`, `OUT_OF_BOUNDS`        |
+| `FREE_THROWS`       | 1 à 3 LF, joueurs alignés, ballon tenu              | `MAKE`/`MISS`, dernier LF raté => `LOOSE_BALL` |
+| `TIMEOUT`           | chrono arrêté                                       | `ADVANCE`                                      |
+| `SUBSTITUTION`      | ordre de rotation stable, 5 actifs                  | `ADVANCE`                                      |
+| `PERIOD_END`        | chrono réglementaire = 0                            | `OVERTIME_OR_FINAL`                            |
+| `OVERTIME_OR_FINAL` | égalité => +5 min                                   | `FINAL`                                        |
+| `INJURY_STOPPAGE`   | remplacement obligatoire si joueur blessé           | état interrompu                                |
+| `FINAL`             | score figé, box score scellé                        | —                                              |
 
 Transitions interdites : aucune action de jeu depuis `FINAL` ; aucune
 `SUBSTITUTION` en `SHOT_IN_FLIGHT`.
@@ -169,9 +169,14 @@ Le moteur ne cherche pas la fidélité Newtonienne mais la **crédibilité visue
 et statistique**, avec des règles simples et déterministes.
 
 1. **Joueur** : particule à position `(x,y)` et vitesse `(vx,vy)`.
-   Accélération bornée : `aMax = f(spd, agilite)` dans [4, 9] m/s2.
-   Vitesse max : `vMax = 4.5 + 3.5 * (spd/100)` m/s (environ 4,5-8 m/s).
-   Frottement : `v <- v * 0.90` par tick en l'absence d'accélération.
+   Accélération bornée : `aMax = f(spd, jmp)` dans [4, 9] m/s2.
+   Vitesse max : `vMax = 4.0 + 1.9 * (spd/100)` m/s (environ 4,0-5,9 m/s ;
+   recalée en 1.14.0 sur le réel mesuré : p99 4,93 m/s, max 5,53 m/s).
+   Frottement d'intégration : `v <- v * 0.985` par tick (contre 0,97 avant
+   1.14.0, qui plafonnait la vitesse utile à ~4,3 m/s) ; dans le rayon
+   d'arrivée, `v <- v * 0.9`.
+   Vitesse d'approche plafonnée par `sqrt(2 * 1.2 * d)` m/s (décélération
+   confortable : l'ancien plafond par `aMax` faisait foncer sur la cible).
    Distance minimale entre joueurs « corps » : 0,6 m (résolution par
    séparation symétrique, déterministe, ordre fixe par `playerId`).
 2. **Ballon** : état `(x, y, z, vx, vy, vz)`.
@@ -203,17 +208,17 @@ n'altère pas la reproductibilité quand le code évolue.
 
 ### 7.1 Espace d'action (par joueur porteur)
 
-| Action | Condition de validité | Paramètres |
-|---|---|---|
-| `HOLD` | toujours | — |
-| `DRIBBLE_TO` | porteur | `(x,y)` cible |
-| `PASS` | coéquipier visible non couvert | `targetPlayerId` |
-| `SHOOT` | sous le shot clock ou tir ouvert | `shotType` dans {atRim, lowPost, midRange, threePointer} |
-| `SCREEN` | non porteur | `screenForPlayerId`, `(x,y)` |
-| `CUT` | non porteur | `(x,y)` |
-| `SPOT_UP` / `SPACE` | non porteur | `(x,y)` |
-| `CONTEST` / `PROTECT_RIM` / `DENY` / `STEAL_ATTEMPT` | défenseur | cible |
-| `BOX_OUT` | défenseur, ballon en vol | — |
+| Action                                               | Condition de validité            | Paramètres                                               |
+| ---------------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
+| `HOLD`                                               | toujours                         | —                                                        |
+| `DRIBBLE_TO`                                         | porteur                          | `(x,y)` cible                                            |
+| `PASS`                                               | coéquipier visible non couvert   | `targetPlayerId`                                         |
+| `SHOOT`                                              | sous le shot clock ou tir ouvert | `shotType` dans {atRim, lowPost, midRange, threePointer} |
+| `SCREEN`                                             | non porteur                      | `screenForPlayerId`, `(x,y)`                             |
+| `CUT`                                                | non porteur                      | `(x,y)`                                                  |
+| `SPOT_UP` / `SPACE`                                  | non porteur                      | `(x,y)`                                                  |
+| `CONTEST` / `PROTECT_RIM` / `DENY` / `STEAL_ATTEMPT` | défenseur                        | cible                                                    |
+| `BOX_OUT`                                            | défenseur, ballon en vol         | —                                                        |
 
 Le **mouvement** de chaque joueur est recalculé à chaque tick comme
 `move(state) -> (targetX, targetY)` ; la politique discrète est consultée aux
@@ -224,18 +229,18 @@ ou immédiatement après un événement).
 
 ```ts
 export interface MatchPolicy {
-  readonly id: string;          // "heuristic-v1" | "neural-policy-v1"
-  readonly version: string;
-  readonly kind: "heuristic" | "neural";
+	readonly id: string; // "heuristic-v1" | "neural-policy-v1"
+	readonly version: string;
+	readonly kind: "heuristic" | "neural";
 
-  /** Décision discrète pour le porteur et les joueurs concernés. */
-  decide(ctx: DecisionContext): Decision[];
+	/** Décision discrète pour le porteur et les joueurs concernés. */
+	decide(ctx: DecisionContext): Decision[];
 
-  /** Cible de déplacement par joueur, à chaque tick. */
-  move(ctx: MoveContext): MoveIntent[];
+	/** Cible de déplacement par joueur, à chaque tick. */
+	move(ctx: MoveContext): MoveIntent[];
 
-  /** Appelé quand l'inférence a échoué : la politique doit se dégrader proprement. */
-  onInferenceError?(error: Error, ctx: DecisionContext): void;
+	/** Appelé quand l'inférence a échoué : la politique doit se dégrader proprement. */
+	onInferenceError?(error: Error, ctx: DecisionContext): void;
 }
 ```
 
@@ -257,44 +262,44 @@ Chaque événement est un objet plat, sérialisable en JSON :
 
 ```ts
 type MatchEvent = {
-  schema: "zengm2d.events.v1";
-  seq: number;            // ordre total, monotone, commence à 0
-  tick: number;           // tick de simulation (temps de jeu)
-  clock: number;          // secondes restantes dans la période
-  period: number;         // 1..4 puis 5,6,... pour les prolongations
-  type: MatchEventType;   // cf. table ci-dessous
-  team: 0 | 1 | null;     // équipe concernée (null = neutre)
-  playerId?: number;      // auteur principal
-  targetId?: number;      // destinataire / victime
-  pos?: [number, number, number]; // position monde au moment de l'événement
-  data?: Record<string, unknown>; // charge utile spécifique au type
+	schema: "zengm2d.events.v1";
+	seq: number; // ordre total, monotone, commence à 0
+	tick: number; // tick de simulation (temps de jeu)
+	clock: number; // secondes restantes dans la période
+	period: number; // 1..4 puis 5,6,... pour les prolongations
+	type: MatchEventType; // cf. table ci-dessous
+	team: 0 | 1 | null; // équipe concernée (null = neutre)
+	playerId?: number; // auteur principal
+	targetId?: number; // destinataire / victime
+	pos?: [number, number, number]; // position monde au moment de l'événement
+	data?: Record<string, unknown>; // charge utile spécifique au type
 };
 ```
 
-| `type` | `data` (extrait) |
-|---|---|
-| `PERIOD_START` | `{ period }` |
-| `TIP_OFF` | `{ winnerId }` |
-| `INBOUND` | `{ from: [x,y] }` |
-| `PASS` | `{ complete: boolean, distance: number }` |
-| `DRIBBLE_MOVE` | `{ from:[x,y], to:[x,y] }` (agrégé, non émis par tick) |
-| `SCREEN_SET` | `{ forPlayerId }` |
-| `SHOT` | `{ shotType, value: 2 ou 3, distance, contested, shooterRating }` |
-| `MAKE` | `{ shotType, value, assistedBy?, pointsAfter: [n,n] }` |
-| `MISS` | `{ shotType, value, reboundHint: "short" ou "long" }` |
-| `BLOCK` | `{ blockedBy }` |
-| `REBOUND` | `{ offensive: boolean }` |
-| `STEAL` | `{ stolenFrom }` |
-| `TURNOVER` | `{ kind: "badPass" ou "travel" ou "shotClock" ou "offFoul" ou "lostBall" }` |
-| `FOUL` | `{ kind: "personal" ou "shooting" ou "offensive" ou "technical", onPlayerId, shooting: boolean }` |
-| `FREE_THROW` | `{ attempt: 1 ou 2 ou 3, made: boolean }` |
-| `SUBSTITUTION` | `{ outId, inId }` |
-| `TIMEOUT` | `{ remaining }` |
-| `INJURY` | `{ kind, severity: "game" ou "temporary", gamesRemaining }` |
-| `PERIOD_END` | `{ period, score: [n,n] }` |
-| `OVERTIME_START` | `{ period }` |
-| `POLICY_FALLBACK` | `{ reason, count }` |
-| `FINAL` | `{ score: [n,n], winner: 0 ou 1 ou null }` |
+| `type`            | `data` (extrait)                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `PERIOD_START`    | `{ period }`                                                                                      |
+| `TIP_OFF`         | `{ winnerId }`                                                                                    |
+| `INBOUND`         | `{ from: [x,y] }`                                                                                 |
+| `PASS`            | `{ complete: boolean, distance: number }`                                                         |
+| `DRIBBLE_MOVE`    | `{ from:[x,y], to:[x,y] }` (agrégé, non émis par tick)                                            |
+| `SCREEN_SET`      | `{ forPlayerId }`                                                                                 |
+| `SHOT`            | `{ shotType, value: 2 ou 3, distance, contested, shooterRating }`                                 |
+| `MAKE`            | `{ shotType, value, assistedBy?, pointsAfter: [n,n] }`                                            |
+| `MISS`            | `{ shotType, value, reboundHint: "short" ou "long" }`                                             |
+| `BLOCK`           | `{ blockedBy }`                                                                                   |
+| `REBOUND`         | `{ offensive: boolean }`                                                                          |
+| `STEAL`           | `{ stolenFrom }`                                                                                  |
+| `TURNOVER`        | `{ kind: "badPass" ou "travel" ou "shotClock" ou "offFoul" ou "lostBall" }`                       |
+| `FOUL`            | `{ kind: "personal" ou "shooting" ou "offensive" ou "technical", onPlayerId, shooting: boolean }` |
+| `FREE_THROW`      | `{ attempt: 1 ou 2 ou 3, made: boolean }`                                                         |
+| `SUBSTITUTION`    | `{ outId, inId }`                                                                                 |
+| `TIMEOUT`         | `{ remaining }`                                                                                   |
+| `INJURY`          | `{ kind, severity: "game" ou "temporary", gamesRemaining }`                                       |
+| `PERIOD_END`      | `{ period, score: [n,n] }`                                                                        |
+| `OVERTIME_START`  | `{ period }`                                                                                      |
+| `POLICY_FALLBACK` | `{ reason, count }`                                                                               |
+| `FINAL`           | `{ score: [n,n], winner: 0 ou 1 ou null }`                                                        |
 
 Règles : `seq` strictement croissant ; au plus un `SHOT` par possession sauf
 rebond offensif ; `MAKE` suit toujours son `SHOT` avec les mêmes `shotType`/`value`.
@@ -341,14 +346,29 @@ Toute écriture en base passe par l'API ZenGM existante (`idb.cache`,
 
 ```ts
 type TrajectoryFrame = {
-  tick: number;            // tick de simulation
-  gameClock: number;       // secondes restantes
-  period: number;
-  score: [number, number];
-  possession: 0 | 1 | null;
-  clockFrozen?: boolean;
-  players: { id: number; team: 0|1; x: number; y: number; vx: number; vy: number; jersey: number; state: PlayerState }[];
-  ball: { x: number; y: number; z: number; holderId: number | null };
+	tick: number; // tick de simulation
+	gameClock: number; // secondes restantes
+	period: number;
+	score: [number, number];
+	possession: 0 | 1 | null;
+	clockFrozen?: boolean;
+	players: {
+		id: number;
+		team: 0 | 1;
+		x: number;
+		y: number;
+		vx: number;
+		vy: number;
+		jersey: number;
+		state: PlayerState;
+		stamina: number;
+		// Télémétrie corporelle optionnelle (moteur 1.15.0, observation seule)
+		action?: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND";
+		actionProgress?: number; // 0..1
+		jumpZ?: number; // mètres, 0 au sol
+		facing?: number; // radians, orientation du corps (défenseur -> ballon, porteur -> panier)
+	}[];
+	ball: { x: number; y: number; z: number; holderId: number | null };
 };
 ```
 
@@ -362,12 +382,12 @@ type TrajectoryFrame = {
 
 ```ts
 interface Playback {
-  frameCount(): number;
-  frameAtTick(tick: number): TrajectoryFrame;
-  sampleAtTime(gameSeconds: number): TrajectoryFrame; // interpolation lineaire
-  eventsInRange(a: number, b: number): MatchEvent[];
-  seekTick(tick: number): void;
-  setSpeed(x: number): void;   // 0.25 a 16
+	frameCount(): number;
+	frameAtTick(tick: number): TrajectoryFrame;
+	sampleAtTime(gameSeconds: number): TrajectoryFrame; // interpolation lineaire
+	eventsInRange(a: number, b: number): MatchEvent[];
+	seekTick(tick: number): void;
+	setSpeed(x: number): void; // 0.25 a 16
 }
 ```
 
@@ -407,10 +427,10 @@ différents => `simHash` différents.
 
 ### 12.1 Tâches d'apprentissage
 
-| Tâche | Entrée (features) | Sortie | Métrique | Baseline |
-|---|---|---|---|---|
+| Tâche                      | Entrée (features)  | Sortie                               | Métrique                   | Baseline                                   |
+| -------------------------- | ------------------ | ------------------------------------ | -------------------------- | ------------------------------------------ |
 | `T1` politique de décision | vecteur d'état 5v5 | distribution sur les actions valides | accuracy top-1, KL moyenne | distribution marginale globale des actions |
-| `T2` valeur de possession | mêmes features | points attendus de la possession | MAE | moyenne globale des points |
+| `T2` valeur de possession  | mêmes features     | points attendus de la possession     | MAE                        | moyenne globale des points                 |
 
 Gain mesurable : `accuracy(T1) >= baseline + 0.05` et `MAE(T2) < MAE(baseline)` (valeur d'action, cf. J6).
 
@@ -435,7 +455,7 @@ engine CLI  --> ml/data/raw/seed-<base>-games-<n>.jsonl   (samples bruts)
 ```
 
 - `manifest.json` : `{ datasetId, engineVersion, featureSchema, games, samples,
-  split: {train, val, test}, seedBase, sha256: {train, val, test}, createdAt }`.
+split: {train, val, test}, seedBase, sha256: {train, val, test}, createdAt }`.
 - Séparation **par match** (jamais par échantillon) pour éliminer toute fuite.
 - `datasetId` est référencé par le modèle entraîné (`model-card.json`).
 
@@ -469,23 +489,26 @@ engine CLI  --> ml/data/raw/seed-<base>-games-<n>.jsonl   (samples bruts)
 
 ```json
 {
-  "schema": "zengm2d.matchrecord.v1",
-  "matchId": "m_2026-09-20_lg42_g118_7f3a91",
-  "createdAt": "2026-09-20T19:30:00.000Z",
-  "seed": "zengm2d:42:118:7f3a91",
-  "engineVersion": "1.0.0",
-  "modelVersion": "policy-v1@2026-09-20",
-  "policyId": "neural-policy-v1",
-  "policyFallbacks": 0,
-  "simHash": "sha256:...",
-  "league": { "lid": 42, "season": 2026, "gid": 118, "day": 91 },
-  "teams": [ { "tid": 0, "abbrev": "HOM", "pts": 112 }, { "tid": 1, "abbrev": "AWY", "pts": 108 } ],
-  "overtimes": 0,
-  "boxScore": { },
-  "advancedStats": { },
-  "events": [ ],
-  "trajectoryRef": "trajectory/m_....json",
-  "performance": { "simMs": 812, "ticks": 178240, "decisions": 1180 }
+	"schema": "zengm2d.matchrecord.v1",
+	"matchId": "m_2026-09-20_lg42_g118_7f3a91",
+	"createdAt": "2026-09-20T19:30:00.000Z",
+	"seed": "zengm2d:42:118:7f3a91",
+	"engineVersion": "1.0.0",
+	"modelVersion": "policy-v1@2026-09-20",
+	"policyId": "neural-policy-v1",
+	"policyFallbacks": 0,
+	"simHash": "sha256:...",
+	"league": { "lid": 42, "season": 2026, "gid": 118, "day": 91 },
+	"teams": [
+		{ "tid": 0, "abbrev": "HOM", "pts": 112 },
+		{ "tid": 1, "abbrev": "AWY", "pts": 108 }
+	],
+	"overtimes": 0,
+	"boxScore": {},
+	"advancedStats": {},
+	"events": [],
+	"trajectoryRef": "trajectory/m_....json",
+	"performance": { "simMs": 812, "ticks": 178240, "decisions": 1180 }
 }
 ```
 
@@ -500,18 +523,18 @@ engine CLI  --> ml/data/raw/seed-<base>-games-<n>.jsonl   (samples bruts)
 
 ## 14. Cas limites et modes dégradés
 
-| Cas | Comportement défini | Événement / code |
-|---|---|---|
-| Prolongation | périodes supplémentaires de 5 min jusqu'à rupture d'égalité | `OVERTIME_START` |
-| Faute éliminatoire (6 NBA / 5 FIBA) | joueur retiré, remplaçant issu du banc ; banc vide => règle de repli explicite | `FOUL` puis `SUBSTITUTION` |
-| Blessure en cours de match | remplacement immédiat, indisponibilité, `injuryAtStart=false` | `INJURY` |
-| Effectif incomplet (< 5 joueurs disponibles) | erreur typée `InsufficientRosterError`, aucun match lancé, aucune écriture | — |
-| Sauvegarde corrompue | validation de forme avant simulation ; `CorruptedLeagueStateError`, message clair, aucune écriture | — |
-| Modèle absent | `HeuristicPolicy` en mode nominal, `policyId="heuristic-v1"` | `POLICY_FALLBACK` |
-| Inférence en échec (> 3 fois ou budget dépassé) | bascule heuristique pour le reste du match, compteur `policyFallbacks` | `POLICY_FALLBACK` |
-| Mode hors ligne | tout fonctionne localement ; le chargement TF.js optionnel peut échouer sans bloquer | — |
-| Onglet inactif (grand deltaTime) | `deltaTime` borné à 250 ms par frame | — |
-| Seed/version incompatibles | `replayMatch` renvoie `UnreplayableMatchError` avec la version attendue | — |
+| Cas                                             | Comportement défini                                                                                | Événement / code           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------- |
+| Prolongation                                    | périodes supplémentaires de 5 min jusqu'à rupture d'égalité                                        | `OVERTIME_START`           |
+| Faute éliminatoire (6 NBA / 5 FIBA)             | joueur retiré, remplaçant issu du banc ; banc vide => règle de repli explicite                     | `FOUL` puis `SUBSTITUTION` |
+| Blessure en cours de match                      | remplacement immédiat, indisponibilité, `injuryAtStart=false`                                      | `INJURY`                   |
+| Effectif incomplet (< 5 joueurs disponibles)    | erreur typée `InsufficientRosterError`, aucun match lancé, aucune écriture                         | —                          |
+| Sauvegarde corrompue                            | validation de forme avant simulation ; `CorruptedLeagueStateError`, message clair, aucune écriture | —                          |
+| Modèle absent                                   | `HeuristicPolicy` en mode nominal, `policyId="heuristic-v1"`                                       | `POLICY_FALLBACK`          |
+| Inférence en échec (> 3 fois ou budget dépassé) | bascule heuristique pour le reste du match, compteur `policyFallbacks`                             | `POLICY_FALLBACK`          |
+| Mode hors ligne                                 | tout fonctionne localement ; le chargement TF.js optionnel peut échouer sans bloquer               | —                          |
+| Onglet inactif (grand deltaTime)                | `deltaTime` borné à 250 ms par frame                                                               | —                          |
+| Seed/version incompatibles                      | `replayMatch` renvoie `UnreplayableMatchError` avec la version attendue                            | —                          |
 
 Chaque cas ci-dessus a un test dédié (`engine/tests/edgecases.test.ts`).
 
@@ -519,12 +542,12 @@ Chaque cas ci-dessus a un test dédié (`engine/tests/edgecases.test.ts`).
 
 ## 15. Performance — budgets et protocole
 
-| Mesure | Budget | Protocole |
-|---|---|---|
-| Simulation headless d'un match complet | **< 3000 ms** | `node engine/cli.ts simulate --games 20` -> médiane |
-| Inférence par décision | **< 8 ms** | `PerfMeter` sur `decide()` |
-| Rendu | **>= 50 fps** à 1920x1080 | harnais Playwright, 600 frames, p95 du delta |
-| Export trajectoire | < 25 Mo par match | taille du fichier `.json` |
+| Mesure                                 | Budget                    | Protocole                                           |
+| -------------------------------------- | ------------------------- | --------------------------------------------------- |
+| Simulation headless d'un match complet | **< 3000 ms**             | `node engine/cli.ts simulate --games 20` -> médiane |
+| Inférence par décision                 | **< 8 ms**                | `PerfMeter` sur `decide()`                          |
+| Rendu                                  | **>= 50 fps** à 1920x1080 | harnais Playwright, 600 frames, p95 du delta        |
+| Export trajectoire                     | < 25 Mo par match         | taille du fichier `.json`                           |
 
 Machine de référence = poste de développement (macOS arm64, Node 24). Le rapport
 de performance enregistre le CPU, la RAM et la version de Node.
@@ -533,16 +556,16 @@ de performance enregistre le CPU, la RAM et la version de Node.
 
 ## 16. Tests et intégration continue
 
-| Suite | Fichier | Contenu |
-|---|---|---|
-| Déterminisme | `engine/tests/determinism.test.ts` | même seed => même `simHash` ; 20 matchs |
-| Règles du jeu | `engine/tests/rules.test.ts` | shot clock, 5 s, 3 s, sortie de terrain, marcher |
-| Cas limites | `engine/tests/edgecases.test.ts` | table section 14 |
-| Box score | `engine/tests/boxscore.test.ts` | sommes joueurs = équipe, points cohérents |
-| Événements | `engine/tests/events.test.ts` | `seq` monotone, schéma, `MAKE` après `SHOT` |
-| Statistique | `engine/tests/realism.test.ts` | sorties dans les tolérances de références |
-| Rendu | `render/tests/*.test.ts` | recorder de contexte 2D, interpolation, resize |
-| ML | `ml/tests/test_pipeline.py` | features, splits sans fuite, manifest, métriques |
+| Suite         | Fichier                            | Contenu                                          |
+| ------------- | ---------------------------------- | ------------------------------------------------ |
+| Déterminisme  | `engine/tests/determinism.test.ts` | même seed => même `simHash` ; 20 matchs          |
+| Règles du jeu | `engine/tests/rules.test.ts`       | shot clock, 5 s, 3 s, sortie de terrain, marcher |
+| Cas limites   | `engine/tests/edgecases.test.ts`   | table section 14                                 |
+| Box score     | `engine/tests/boxscore.test.ts`    | sommes joueurs = équipe, points cohérents        |
+| Événements    | `engine/tests/events.test.ts`      | `seq` monotone, schéma, `MAKE` après `SHOT`      |
+| Statistique   | `engine/tests/realism.test.ts`     | sorties dans les tolérances de références        |
+| Rendu         | `render/tests/*.test.ts`           | recorder de contexte 2D, interpolation, resize   |
+| ML            | `ml/tests/test_pipeline.py`        | features, splits sans fuite, manifest, métriques |
 
 Exécution : `node --test engine/tests/` (natif, sans dépendance) pour le moteur ;
 `vitest` pour les suites intégrées au dépôt ; Playwright pour la vérification
@@ -575,33 +598,33 @@ zengm2d/
 
 ## 18. Critères d'acceptation -> preuves attendues
 
-| Critère | Preuve |
-|---|---|
-| `spec-moteur-validee` | ce document + section 19 |
-| `simulation-deterministe` | `simHash` identiques sur 20 matchs x2 exécutions |
-| `rendu-2d-temps-reel` | captures + relevé fps >= 50 (`reports/performance.json`) |
-| `modele-ia-entraine` | `metrics.json` + `weights.json` + comparaison baseline |
-| `realisme-gameplay` | `reports/validation-statistique.md` |
-| `pipeline-donnees-versionne` | `manifest.json` (sha256, splits) |
-| `integration-zengm` | adaptateur + tests sur fixture de ligue |
-| `persistance-et-journal` | `matchrecord.v1` + rejeu identique |
-| `cas-limites-et-erreurs` | tests `edgecases` verts |
-| `performance-mesuree` | `reports/performance.json` (sim < 3 s) |
-| `tests-et-integration-continue` | sortie `node --test` + workflow CI |
-| `deploiement-et-rollback` | `docs/03-deploiement-rollback.md` |
+| Critère                         | Preuve                                                   |
+| ------------------------------- | -------------------------------------------------------- |
+| `spec-moteur-validee`           | ce document + section 19                                 |
+| `simulation-deterministe`       | `simHash` identiques sur 20 matchs x2 exécutions         |
+| `rendu-2d-temps-reel`           | captures + relevé fps >= 50 (`reports/performance.json`) |
+| `modele-ia-entraine`            | `metrics.json` + `weights.json` + comparaison baseline   |
+| `realisme-gameplay`             | `reports/validation-statistique.md`                      |
+| `pipeline-donnees-versionne`    | `manifest.json` (sha256, splits)                         |
+| `integration-zengm`             | adaptateur + tests sur fixture de ligue                  |
+| `persistance-et-journal`        | `matchrecord.v1` + rejeu identique                       |
+| `cas-limites-et-erreurs`        | tests `edgecases` verts                                  |
+| `performance-mesuree`           | `reports/performance.json` (sim < 3 s)                   |
+| `tests-et-integration-continue` | sortie `node --test` + workflow CI                       |
+| `deploiement-et-rollback`       | `docs/03-deploiement-rollback.md`                        |
 
 ---
 
 ## 19. Journal des décisions et questions ouvertes
 
-| # | Date | Décision | Statut |
-|---|---|---|---|
-| J1 | 2026-09-20 | Spec v1.0 rédigée à partir du plan utilisateur (Canvas/PixiJS, MARL/TF, options A/B d'intégration) | Validée pour développement |
-| J2 | 2026-09-20 | **Option B enrichie** : le moteur 2D est la source de vérité du déroulement, la trajectoire est générée par le moteur et non par le moteur statistique ZenGM | Validée |
-| J3 | 2026-09-20 | Rendu en **Canvas 2D** (pas PixiJS) pour rester sans dépendance et testable hors navigateur ; API de dessin isolée pour un portage PixiJS/WebGL ultérieur | Validée (révisable) |
-| J4 | 2026-09-20 | Apprentissage **imitation + valeur** (T1/T2) plutôt qu'un MARL complet, pour rester entraînable CPU et mesurable ; interface compatible MAPPO | Validée (révisable) |
-| J5 | 2026-09-20 | TF.js optionnel à l'exécution ; JSON de poids pur TS = chemin de secours garanti | Validée |
-| Q1 | 2026-09-20 | Plan joint récupéré (3,5 Ko) et intégré comme base contractuelle | Résolue |
-| Q2 | — | Nombre de fautes éliminatoires NBA (6) vs FIBA (5) : paramétré par `SportConfig.foulOutLimit` | Révisable |
-| Q3 | — | Mode d'intégration : `visual` (option B, défaut) ou `authoritative` (option A) | Révisable |
-| J6 | 2026-09-20 | T2 reformule en **valeur d'action** et seuil ramene a `MAE < baseline` : mesure empirique sur basket-v1 (20 matchs, 12 228 echantillons), ridge + features derivees + action one-hot -> MAE 1.090 vs baseline 1.113 (+2.0 %) ; la variance des issues de tir (~1.1 pt) domine tout modele d'etat, le seuil initial (-10 %) etait arbitraire. Le critere principal reste T1 (+43 pts mesures) | Validee |
+| #   | Date       | Décision                                                                                                                                                                                                                                                                                                                                                                                     | Statut                     |
+| --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| J1  | 2026-09-20 | Spec v1.0 rédigée à partir du plan utilisateur (Canvas/PixiJS, MARL/TF, options A/B d'intégration)                                                                                                                                                                                                                                                                                           | Validée pour développement |
+| J2  | 2026-09-20 | **Option B enrichie** : le moteur 2D est la source de vérité du déroulement, la trajectoire est générée par le moteur et non par le moteur statistique ZenGM                                                                                                                                                                                                                                 | Validée                    |
+| J3  | 2026-09-20 | Rendu en **Canvas 2D** (pas PixiJS) pour rester sans dépendance et testable hors navigateur ; API de dessin isolée pour un portage PixiJS/WebGL ultérieur                                                                                                                                                                                                                                    | Validée (révisable)        |
+| J4  | 2026-09-20 | Apprentissage **imitation + valeur** (T1/T2) plutôt qu'un MARL complet, pour rester entraînable CPU et mesurable ; interface compatible MAPPO                                                                                                                                                                                                                                                | Validée (révisable)        |
+| J5  | 2026-09-20 | TF.js optionnel à l'exécution ; JSON de poids pur TS = chemin de secours garanti                                                                                                                                                                                                                                                                                                             | Validée                    |
+| Q1  | 2026-09-20 | Plan joint récupéré (3,5 Ko) et intégré comme base contractuelle                                                                                                                                                                                                                                                                                                                             | Résolue                    |
+| Q2  | —          | Nombre de fautes éliminatoires NBA (6) vs FIBA (5) : paramétré par `SportConfig.foulOutLimit`                                                                                                                                                                                                                                                                                                | Révisable                  |
+| Q3  | —          | Mode d'intégration : `visual` (option B, défaut) ou `authoritative` (option A)                                                                                                                                                                                                                                                                                                               | Révisable                  |
+| J6  | 2026-09-20 | T2 reformule en **valeur d'action** et seuil ramene a `MAE < baseline` : mesure empirique sur basket-v1 (20 matchs, 12 228 echantillons), ridge + features derivees + action one-hot -> MAE 1.090 vs baseline 1.113 (+2.0 %) ; la variance des issues de tir (~1.1 pt) domine tout modele d'etat, le seuil initial (-10 %) etait arbitraire. Le critere principal reste T1 (+43 pts mesures) | Validee                    |

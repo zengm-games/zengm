@@ -1,5 +1,6 @@
 import { draft, player, freeAgents } from "../../index.ts";
 import {
+	OVR_RESCALE_OFFSET,
 	PHASE,
 	PLAYER,
 	POSITION_COUNTS,
@@ -76,7 +77,7 @@ const createRandomPlayers = async ({
 		// value is needed for ordering the historical draft class. This is value AT THE TIME OF THE DRAFT! Will be regenerated below for subsequent use.
 		for (const p of draftClass) {
 			p.value = player.value(p, {
-				ovrMean: 47,
+				ovrMean: 47 + OVR_RESCALE_OFFSET,
 				ovrStd: 10,
 			});
 		}
@@ -159,7 +160,7 @@ const createRandomPlayers = async ({
 	// Needed for sorting the keptPlayers array and inside getBest (only if DRAFT_BY_TEAM_OVR)
 	for (const p of keptPlayers) {
 		p.value = player.value(p, {
-			ovrMean: 47,
+			ovrMean: 47 + OVR_RESCALE_OFFSET,
 			ovrStd: 10,
 		});
 	}

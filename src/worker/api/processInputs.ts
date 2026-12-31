@@ -492,6 +492,8 @@ const liveGame = (params: RouteParams<"liveGame">, ctxBBGM: any) => {
 		playByPlay?: any[];
 		// Descripteur de rejeu du moteur 2D (basket uniquement)
 		zengm2d?: any;
+		// Session de direct V2 (coaching, snapshot) : payload initial sans DB
+		liveV2?: any;
 	} = {
 		fromAction: !!ctxBBGM.fromAction,
 	};
@@ -499,10 +501,16 @@ const liveGame = (params: RouteParams<"liveGame">, ctxBBGM: any) => {
 	if (ctxBBGM.playByPlay !== undefined) {
 		obj.gid = ctxBBGM.gidOneGame;
 		obj.playByPlay = ctxBBGM.playByPlay;
+	} else if (ctxBBGM.gidOneGame !== undefined) {
+		obj.gid = ctxBBGM.gidOneGame;
 	}
 
 	if (ctxBBGM.zengm2d !== undefined) {
 		obj.zengm2d = ctxBBGM.zengm2d;
+	}
+
+	if (ctxBBGM.liveV2 !== undefined) {
+		obj.liveV2 = ctxBBGM.liveV2;
 	}
 
 	return obj;

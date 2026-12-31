@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SimCast Live — 3 directions UI/UX</title>
+		<style>
+			:root {
+				--ink: #07090c;
+				--panel: #0d1117;
+				--line: rgba(255, 255, 255, 0.1);
+				--amber: #ffb020;
+				--paper: #f4f1e8;
+				--muted: #9aa3ad;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: radial-gradient(circle at 20% 0%, #10161f, #06080b 60%);
+				color: var(--paper);
+				font-family: "Avenir Next", "Sora", system-ui, sans-serif;
+			}
+			header {
+				padding: 34px 44px 8px;
+				max-width: 1360px;
+				margin: 0 auto;
+			}
+			.eyebrow {
+				font:
+					700 11px/1 ui-monospace,
+					monospace;
+				letter-spacing: 0.22em;
+				color: var(--amber);
+				text-transform: uppercase;
+			}
+			h1 {
+				margin: 10px 0 6px;
+				font-family:
+					"DIN Condensed", "Barlow Condensed", "Arial Narrow", sans-serif;
+				font-size: 42px;
+				letter-spacing: 0.01em;
+				text-transform: uppercase;
+			}
+			header p {
+				margin: 0;
+				color: var(--muted);
+				max-width: 860px;
+				font-size: 14px;
+				line-height: 1.55;
+			}
+			main {
+				max-width: 1360px;
+				margin: 0 auto;
+				padding: 24px 44px 70px;
+				display: flex;
+				flex-direction: column;
+				gap: 34px;
+			}
+			.variant-head {
+				display: flex;
+				align-items: baseline;
+				gap: 14px;
+				margin-bottom: 10px;
+			}
+			.variant-tag {
+				font:
+					800 12px/1 ui-monospace,
+					monospace;
+				letter-spacing: 0.16em;
+				color: var(--amber);
+			}
+			.variant-title {
+				font-family:
+					"DIN Condensed", "Barlow Condensed", "Arial Narrow", sans-serif;
+				font-size: 26px;
+				text-transform: uppercase;
+				letter-spacing: 0.02em;
+				margin: 0;
+			}
+			.variant-note {
+				color: var(--muted);
+				font-size: 12.5px;
+				margin: 0 0 0 auto;
+				max-width: 520px;
+				text-align: right;
+				line-height: 1.45;
+			}
+			.mock {
+				position: relative;
+				width: 100%;
+				aspect-ratio: 16/8.2;
+				border-radius: 14px;
+				overflow: hidden;
+				border: 1px solid var(--line);
+				background: #0a0c10;
+				box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+			}
+			.courtfill {
+				position: absolute;
+				inset: 0;
+				background:
+					repeating-linear-gradient(
+						0deg,
+						rgba(255, 255, 255, 0.035) 0 2px,
+						transparent 2px 18px
+					),
+					linear-gradient(90deg, #8d5a35, #c48a5c 35%, #b87c50 65%, #8d5a35);
+			}
+			.paint {
+				position: absolute;
+				top: 22%;
+				bottom: 22%;
+				width: 15%;
+				background: rgba(16, 110, 95, 0.72);
+				border: 2px solid rgba(244, 241, 232, 0.85);
+			}
+			.paint.left {
+				left: 0;
+				border-left: none;
+			}
+			.paint.right {
+				right: 0;
+				border-right: none;
+			}
+			.circle {
+				position: absolute;
+				left: 50%;
+				top: 50%;
+				width: 13%;
+				aspect-ratio: 1;
+				transform: translate(-50%, -50%);
+				border: 2px solid rgba(244, 241, 232, 0.85);
+				border-radius: 50%;
+			}
+			.midline {
+				position: absolute;
+				left: 50%;
+				top: 0;
+				bottom: 0;
+				width: 2px;
+				background: rgba(244, 241, 232, 0.8);
+			}
+			.arc {
+				position: absolute;
+				top: 50%;
+				width: 21%;
+				aspect-ratio: 1;
+				border: 2px solid rgba(244, 241, 232, 0.75);
+				border-radius: 50%;
+				transform: translateY(-50%);
+			}
+			.arc.left {
+				left: -8%;
+			}
+			.arc.right {
+				right: -8%;
+			}
+			.logo {
+				position: absolute;
+				left: 50%;
+				top: 50%;
+				transform: translate(-50%, -50%);
+				font:
+					800 28px/1 "DIN Condensed",
+					"Arial Narrow",
+					sans-serif;
+				color: rgba(255, 255, 255, 0.85);
+				letter-spacing: 0.06em;
+				text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+			}
+			.tok {
+				position: absolute;
+				width: 26px;
+				height: 26px;
+				border-radius: 50%;
+				display: grid;
+				place-items: center;
+				font:
+					800 11px/1 system-ui,
+					sans-serif;
+				color: #fff;
+				box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+				border: 2px solid rgba(10, 13, 18, 0.85);
+			}
+			.tok span {
+				position: absolute;
+				top: 29px;
+				left: 50%;
+				transform: translateX(-50%);
+				background: rgba(8, 10, 13, 0.78);
+				padding: 1px 5px;
+				border-radius: 3px;
+				font:
+					700 8px/1.2 system-ui,
+					sans-serif;
+				white-space: nowrap;
+				letter-spacing: 0.01em;
+			}
+			.tok.red {
+				background: #c63f4b;
+			}
+			.tok.blue {
+				background: #1b7fd4;
+			}
+			.tok.gold {
+				background: #d69a1e;
+			}
+			/* A — Network Broadcast */
+			.dockA {
+				position: absolute;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				height: 19%;
+				display: grid;
+				grid-template-columns: 33% 43% 24%;
+				background: rgba(8, 10, 13, 0.96);
+				border-top: 3px solid var(--amber);
+			}
+			.scoreA {
+				display: flex;
+				align-items: stretch;
+				border-right: 1px solid rgba(255, 255, 255, 0.1);
+			}
+			.teamA {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+				gap: 2px;
+				font:
+					700 10px/1.1 system-ui,
+					sans-serif;
+				letter-spacing: 0.04em;
+			}
+			.teamA.red {
+				background: #a4232e;
+			}
+			.teamA.blue {
+				background: #0e4f86;
+			}
+			.teamA b {
+				font:
+					800 26px/1 "DIN Condensed",
+					"Arial Narrow",
+					sans-serif;
+			}
+			.clockA {
+				flex: 0 0 31%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				background: #0b0e13;
+			}
+			.clockA b {
+				font:
+					800 25px/1 ui-monospace,
+					"SFMono-Regular",
+					monospace;
+				letter-spacing: -0.02em;
+			}
+			.clockA small {
+				margin-top: 4px;
+				font:
+					700 9px/1 ui-monospace,
+					monospace;
+				color: var(--amber);
+				letter-spacing: 0.12em;
+			}
+			.feedA {
+				padding: 10px 16px;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				gap: 5px;
+				border-right: 1px solid rgba(255, 255, 255, 0.1);
+				overflow: hidden;
+			}
+			.feedA div {
+				font-size: 11px;
+				color: #dfe3e8;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.feedA time {
+				color: var(--amber);
+				font:
+					700 10px ui-monospace,
+					monospace;
+				margin-right: 7px;
+			}
+			.sideA {
+				padding: 10px 14px;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				gap: 6px;
+			}
+			.sideA .leader {
+				display: flex;
+				align-items: baseline;
+				gap: 6px;
+				font-size: 10.5px;
+			}
+			.sideA .leader b {
+				color: var(--amber);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+			}
+			.sideA .leader i {
+				color: var(--muted);
+				font:
+					10px ui-monospace,
+					monospace;
+				font-style: normal;
+			}
+			.sideA .ctrls {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				margin-top: 2px;
+			}
+			.miniBtn {
+				width: 24px;
+				height: 22px;
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				border-radius: 4px;
+				background: #151a21;
+				display: grid;
+				place-items: center;
+				font: 700 9px system-ui;
+				color: #e7e3d7;
+			}
+			.miniRange {
+				flex: 1;
+				height: 4px;
+				border-radius: 2px;
+				background: linear-gradient(90deg, var(--amber) 62%, #2a323c 62%);
+			}
+			/* B — Control Room */
+			.railB {
+				position: absolute;
+				right: 0;
+				top: 0;
+				bottom: 0;
+				width: 7.5%;
+				background: linear-gradient(180deg, #0b1119, #0a0d13);
+				border-left: 1px solid rgba(255, 176, 32, 0.35);
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: space-between;
+				padding: 18px 0 16px;
+			}
+			.railB .q {
+				font:
+					800 12px ui-monospace,
+					monospace;
+				color: var(--amber);
+				border: 1px solid rgba(255, 176, 32, 0.45);
+				padding: 5px 7px;
+				border-radius: 3px;
+				clip-path: polygon(0 0, 100% 0, 100% 78%, 82% 100%, 0 100%);
+			}
+			.ring {
+				width: 44px;
+				height: 44px;
+				border-radius: 50%;
+				background: conic-gradient(var(--amber) 0 68%, #1a222d 68% 100%);
+				display: grid;
+				place-items: center;
+				position: relative;
+			}
+			.ring::after {
+				content: "";
+				position: absolute;
+				inset: 5px;
+				border-radius: 50%;
+				background: #0a0f16;
+			}
+			.ring b {
+				position: relative;
+				z-index: 1;
+				font:
+					800 15px ui-monospace,
+					monospace;
+				color: var(--paper);
+			}
+			.railB .pg {
+				font:
+					700 8px ui-monospace,
+					monospace;
+				color: var(--muted);
+				writing-mode: vertical-rl;
+				letter-spacing: 0.18em;
+			}
+			.stripB {
+				position: absolute;
+				left: 0;
+				right: 7.5%;
+				bottom: 0;
+				height: 13.5%;
+				background: rgba(7, 12, 18, 0.95);
+				border-top: 1px solid rgba(255, 176, 32, 0.4);
+				display: flex;
+				align-items: center;
+				padding: 0 18px;
+				gap: 18px;
+			}
+			.scoreB {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-family: "DIN Condensed", "Arial Narrow", sans-serif;
+				font-size: 24px;
+			}
+			.scoreB .dot {
+				width: 9px;
+				height: 9px;
+				border-radius: 2px;
+			}
+			.scoreB b {
+				font:
+					800 26px/1 ui-monospace,
+					monospace;
+			}
+			.scoreB .clk {
+				font:
+					800 20px/1 ui-monospace,
+					monospace;
+				color: var(--amber);
+				padding-left: 10px;
+				border-left: 1px solid rgba(255, 255, 255, 0.14);
+			}
+			.tickerB {
+				flex: 1;
+				overflow: hidden;
+				white-space: nowrap;
+				font:
+					600 11px/1 ui-monospace,
+					monospace;
+				color: #cfd6dc;
+			}
+			.tickerB b {
+				color: var(--amber);
+				margin-right: 8px;
+			}
+			.ctrlB {
+				display: flex;
+				gap: 6px;
+				align-items: center;
+			}
+			.chipB {
+				position: absolute;
+				left: 20px;
+				top: 18px;
+				background: rgba(8, 12, 18, 0.9);
+				border: 1px solid rgba(255, 176, 32, 0.45);
+				border-left: 3px solid var(--amber);
+				padding: 7px 12px;
+				font:
+					700 9px ui-monospace,
+					monospace;
+				letter-spacing: 0.1em;
+				color: #e9e4d8;
+			}
+			.chipB em {
+				color: var(--amber);
+				font-style: normal;
+			}
+			.floatB {
+				position: absolute;
+				left: 20px;
+				bottom: 17%;
+				background: rgba(8, 12, 18, 0.92);
+				border: 1px solid rgba(255, 255, 255, 0.12);
+				padding: 9px 12px;
+				display: flex;
+				gap: 12px;
+				align-items: center;
+			}
+			.floatB .who {
+				font: 700 11px system-ui;
+			}
+			.floatB .num {
+				font:
+					800 15px ui-monospace,
+					monospace;
+				color: var(--amber);
+			}
+			.floatB small {
+				color: var(--muted);
+				font:
+					9px ui-monospace,
+					monospace;
+			}
+			/* C — Courtside Glass */
+			.wrapC {
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					180deg,
+					rgba(4, 6, 9, 0.1),
+					rgba(4, 6, 9, 0.55) 70%,
+					rgba(4, 6, 9, 0.88)
+				);
+			}
+			.glassScoreC {
+				position: absolute;
+				left: 50%;
+				bottom: 4.2%;
+				transform: translateX(-50%);
+				display: flex;
+				align-items: center;
+				gap: 0;
+				background: rgba(10, 13, 18, 0.62);
+				backdrop-filter: blur(14px);
+				border: 1px solid rgba(255, 255, 255, 0.18);
+				border-radius: 999px;
+				padding: 8px 10px;
+				box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+			}
+			.teamC {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 0 14px;
+			}
+			.teamC .crest {
+				width: 26px;
+				height: 26px;
+				border-radius: 50%;
+				display: grid;
+				place-items: center;
+				font: 800 10px system-ui;
+			}
+			.teamC b {
+				font:
+					800 12px "DIN Condensed",
+					"Arial Narrow",
+					sans-serif;
+				letter-spacing: 0.08em;
+			}
+			.teamC span {
+				font:
+					800 24px/1 "DIN Condensed",
+					"Arial Narrow",
+					sans-serif;
+			}
+			.centerC {
+				padding: 0 16px;
+				text-align: center;
+				border-left: 1px solid rgba(255, 255, 255, 0.14);
+				border-right: 1px solid rgba(255, 255, 255, 0.14);
+			}
+			.centerC b {
+				display: block;
+				font:
+					800 22px/1 ui-monospace,
+					monospace;
+			}
+			.centerC small {
+				font:
+					700 8px ui-monospace,
+					monospace;
+				color: #ffcf7a;
+				letter-spacing: 0.14em;
+			}
+			.feedC {
+				position: absolute;
+				left: 26px;
+				bottom: 4.2%;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+			}
+			.feedC .item {
+				background: rgba(10, 13, 18, 0.56);
+				backdrop-filter: blur(10px);
+				border-left: 2px solid rgba(255, 176, 32, 0.85);
+				padding: 5px 10px;
+				font-size: 10px;
+				color: #ece9df;
+				border-radius: 0 6px 6px 0;
+			}
+			.feedC .item time {
+				color: #ffcf7a;
+				font:
+					700 9px ui-monospace,
+					monospace;
+				margin-right: 6px;
+			}
+			.hudC {
+				position: absolute;
+				right: 24px;
+				top: 20px;
+				background: rgba(10, 13, 18, 0.55);
+				backdrop-filter: blur(10px);
+				border: 1px solid rgba(255, 255, 255, 0.15);
+				border-radius: 10px;
+				padding: 8px 12px;
+				font-size: 10px;
+			}
+			.hudC b {
+				color: #ffcf7a;
+			}
+			.hudC small {
+				color: #b9c0c8;
+				font-family: ui-monospace, monospace;
+			}
+			.ctrlsC {
+				position: absolute;
+				right: 24px;
+				bottom: 4.2%;
+				display: flex;
+				gap: 6px;
+				align-items: center;
+				background: rgba(10, 13, 18, 0.5);
+				backdrop-filter: blur(10px);
+				border: 1px solid rgba(255, 255, 255, 0.15);
+				border-radius: 999px;
+				padding: 6px 10px;
+			}
+			.pill {
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				background: rgba(255, 255, 255, 0.06);
+				border-radius: 999px;
+				padding: 4px 10px;
+				font:
+					700 9px ui-monospace,
+					monospace;
+				color: #f0ece1;
+			}
+			.legend {
+				display: flex;
+				gap: 16px;
+				flex-wrap: wrap;
+				margin-top: 10px;
+				font-size: 11.5px;
+				color: var(--muted);
+			}
+			.legend b {
+				color: #e9e4d8;
+				font-weight: 600;
+			}
+		</style>
+
+		<style id="overview">
+			header {
+				padding: 18px 26px 4px;
+			}
+			header h1 {
+				font-size: 30px;
+				margin: 6px 0 2px;
+			}
+			header p {
+				font-size: 12px;
+				max-width: 100%;
+			}
+			main {
+				max-width: 1440px;
+				padding: 12px 20px 24px;
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 16px;
+			}
+			.variant-head {
+				flex-wrap: wrap;
+				margin-bottom: 6px;
+			}
+			.variant-title {
+				font-size: 19px;
+				width: 100%;
+			}
+			.variant-tag {
+				font-size: 11px;
+			}
+			.variant-note {
+				display: none;
+			}
+			.mock {
+				aspect-ratio: auto;
+				height: 340px;
+				border-radius: 10px;
+			}
+			.legend {
+				font-size: 10.5px;
+				gap: 6px 12px;
+				margin-top: 7px;
+			}
+			.tok {
+				width: 20px;
+				height: 20px;
+				font-size: 9px;
+			}
+			.tok span {
+				font-size: 7px;
+				top: 22px;
+			}
+			.dockA {
+				grid-template-columns: 36% 40% 24%;
+			}
+			.scoreA .teamA b {
+				font-size: 20px;
+			}
+			.clockA b {
+				font-size: 19px;
+			}
+			.feedA div {
+				font-size: 9px;
+			}
+			.sideA .leader {
+				font-size: 9px;
+			}
+			.scoreB b {
+				font-size: 20px;
+			}
+			.scoreB {
+				font-size: 18px;
+			}
+			.scoreB .clk {
+				font-size: 16px;
+			}
+			.tickerB {
+				font-size: 9px;
+			}
+			.floatB .who {
+				font-size: 9px;
+			}
+			.floatB .num {
+				font-size: 12px;
+			}
+			.teamC span {
+				font-size: 19px;
+			}
+			.centerC b {
+				font-size: 18px;
+			}
+			.feedC .item {
+				font-size: 8.5px;
+			}
+			.hudC {
+				font-size: 8.5px;
+			}
+			.ctrlsC .pill {
+				font-size: 8px;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="eyebrow">
+				Basketball GM · Vue live 2D · Refonte SimCast Live
+			</div>
+			<h1>3 directions UI/UX — SimCast Live</h1>
+			<p>
+				Le court occupe désormais toute la scène (plus de bandes latérales).
+				Trois pistes pour la console et la hiérarchie d'information. Choisis une
+				direction, je l'implémente sur le match réel.
+			</p>
+		</header>
+		<main>
+			<section>
+				<div class="variant-head">
+					<span class="variant-tag">A</span>
+					<h2 class="variant-title">Network Broadcast</h2>
+					<p class="variant-note">
+						Dock bas 3 zones, typique ESPN/2K : score bug coloré à gauche, flux
+						de 3 actions au centre, stats + contrôles à droite. Conventionnel,
+						lisible, zéro surprise.
+					</p>
+				</div>
+				<div class="mock">
+					<div class="courtfill"></div>
+					<div class="midline"></div>
+					<div class="circle"></div>
+					<div class="logo">NYC</div>
+					<div class="arc left"></div>
+					<div class="arc right"></div>
+					<div class="paint left"></div>
+					<div class="paint right"></div>
+					<div class="tok red" style="left: 23%; top: 25%">
+						7<span>Brunson, PG</span>
+					</div>
+					<div class="tok red" style="left: 34%; top: 42%">
+						11<span>Hart, SF</span>
+					</div>
+					<div class="tok red" style="left: 41%; top: 61%">
+						23<span>Robinson, C</span>
+					</div>
+					<div class="tok blue" style="left: 30%; top: 31%">
+						2<span>Murray, PG</span>
+					</div>
+					<div class="tok blue" style="left: 38%; top: 56%">
+						5<span>Gordon, PF</span>
+					</div>
+					<div class="tok gold" style="left: 58%; top: 37%">
+						15<span>Jokić, C</span>
+					</div>
+					<div class="tok gold" style="left: 66%; top: 66%">
+						27<span>Murray, SG</span>
+					</div>
+					<div class="dockA">
+						<div class="scoreA">
+							<div class="teamA red"><span>NEW YORK</span><b>48</b></div>
+							<div class="clockA"><b>04:12</b><small>Q3 · 24</small></div>
+							<div class="teamA blue"><span>OKC 66ERS</span><b>45</b></div>
+						</div>
+						<div class="feedA">
+							<div>
+								<time>04:12</time>Hart grabs the defensive rebound (5 REB)
+							</div>
+							<div>
+								<time>04:19</time>Brunson makes a pull-up jumper (18 PTS)
+							</div>
+							<div><time>04:31</time>Murray steps out of bounds</div>
+						</div>
+						<div class="sideA">
+							<div class="leader"><b>NYK</b> Brunson <i>18 · 3 · 4</i></div>
+							<div class="leader"><b>OKC</b> Jokić <i>15 · 9 · 6</i></div>
+							<div class="ctrls">
+								<div class="miniBtn">❚❚</div>
+								<div class="miniBtn">▶|</div>
+								<div class="miniBtn">»</div>
+								<div class="miniRange"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="legend">
+					<span
+						><b>Signature :</b> bandeau structuré dense + accents couleur
+						équipe.</span
+					><span><b>Pour :</b> lisibilité maximale, habitués du broadcast.</span
+					><span><b>Force :</b> tout est visible en une seconde.</span>
+				</div>
+			</section>
+			<section>
+				<div class="variant-head">
+					<span class="variant-tag">B</span>
+					<h2 class="variant-title">Control Room Ticker</h2>
+					<p class="variant-note">
+						Rail télémétrie vertical à droite (shot clock, quart, temps forts),
+						strip bas fin avec score et ticker une ligne, carte stats flottante
+						près du jeu. Assumé « Salle de contrôle », denses en données, très
+						typé.
+					</p>
+				</div>
+				<div class="mock">
+					<div class="courtfill"></div>
+					<div class="midline"></div>
+					<div class="circle"></div>
+					<div class="logo">SAC</div>
+					<div class="arc left"></div>
+					<div class="arc right"></div>
+					<div class="paint left"></div>
+					<div class="paint right"></div>
+					<div class="tok blue" style="left: 29%; top: 28%">
+						4<span>Fox, PG</span>
+					</div>
+					<div class="tok blue" style="left: 37%; top: 48%">
+						10<span>Sabonis, C</span>
+					</div>
+					<div class="tok blue" style="left: 45%; top: 68%">
+						9<span>Monk, SG</span>
+					</div>
+					<div class="tok red" style="left: 33%; top: 33%">
+						1<span>Wembanyama, C</span>
+					</div>
+					<div class="tok red" style="left: 40%; top: 58%">
+						3<span>Vassell, SG</span>
+					</div>
+					<div class="tok gold" style="left: 60%; top: 42%">
+						8<span>LaVine, GF</span>
+					</div>
+					<div class="chipB">TIMEOUT <em>SAC</em> · 2 REMAINING</div>
+					<div class="floatB">
+						<span class="who">De'Aaron Fox</span><span class="num">21</span
+						><small>PTS · 4 AST · 3 REB</small>
+					</div>
+					<div class="railB">
+						<div class="q">Q3</div>
+						<div class="ring"><b>17</b></div>
+						<div class="pg">SHOT CLOCK · SAC BALL</div>
+						<div
+							class="q"
+							style="color: #9aa3ad; border-color: rgba(255, 255, 255, 0.2)"
+						>
+							02
+						</div>
+					</div>
+					<div class="stripB">
+						<div class="scoreB">
+							<span class="dot" style="background: #c63f4b"></span
+							><span>SAC</span><b>57</b><span style="opacity: 0.4">–</span
+							><b>54</b><span>SA</span
+							><span class="dot" style="background: #1b7fd4"></span
+							><span class="clk">05:44</span>
+						</div>
+						<div class="tickerB">
+							<b>04:31</b>Fox drills the three from the top · Sabonis +1 assist
+							— SA ball — Monk checks in for Huerter
+						</div>
+						<div class="ctrlB">
+							<div class="miniBtn">❚❚</div>
+							<div class="miniBtn">▶|</div>
+							<div class="miniBtn">»</div>
+						</div>
+					</div>
+				</div>
+				<div class="legend">
+					<span
+						><b>Signature :</b> rail mono + ticker ligne unique + découpes
+						biseautées.</span
+					><span><b>Pour :</b> cohérence DA produit, lecture expert.</span
+					><span
+						><b>Force :</b> shot clock/pression visibles sans quitter le
+						court.</span
+					>
+				</div>
+			</section>
+			<section>
+				<div class="variant-head">
+					<span class="variant-tag">C</span>
+					<h2 class="variant-title">Courtside Glass</h2>
+					<p class="variant-note">
+						Court bord à bord, capsule score translucide flottante en bas, feed
+						d'actions empilé en bas à gauche, contrôles discrets en bas à
+						droite, carte joueur en haut à droite. Minimal, immersion maximale,
+						premium.
+					</p>
+				</div>
+				<div class="mock">
+					<div class="courtfill"></div>
+					<div class="midline"></div>
+					<div class="circle"></div>
+					<div class="logo">BOS</div>
+					<div class="arc left"></div>
+					<div class="arc right"></div>
+					<div class="paint left"></div>
+					<div class="paint right"></div>
+					<div class="wrapC"></div>
+					<div class="tok gold" style="left: 26%; top: 29%">
+						0<span>Tatum, SF</span>
+					</div>
+					<div class="tok gold" style="left: 35%; top: 50%">
+						9<span>White, PG</span>
+					</div>
+					<div class="tok gold" style="left: 43%; top: 69%">
+						8<span>Porziņģis, C</span>
+					</div>
+					<div class="tok blue" style="left: 31%; top: 35%">
+						11<span>Irving, PG</span>
+					</div>
+					<div class="tok blue" style="left: 39%; top: 60%">
+						7<span>Durant, SF</span>
+					</div>
+					<div class="hudC">
+						<b>OKC</b> Shai Gilgeous-Alexander
+						<small>24 PTS · 5 REB · 6 AST</small>
+					</div>
+					<div class="feedC">
+						<div class="item">
+							<time>03:58</time>Tatum buries the turnaround fadeaway (31 PTS)
+						</div>
+						<div class="item">
+							<time>04:11</time>White steals the ball from Irving
+						</div>
+						<div class="item">
+							<time>04:24</time>Porziņģis blocks Durant at the rim
+						</div>
+					</div>
+					<div class="glassScoreC">
+						<div class="teamC">
+							<span class="crest" style="background: #0c7a4d">BOS</span
+							><b>BOSTON</b><span>88</span>
+						</div>
+						<div class="centerC"><b>02:31</b><small>Q4 · 2</small></div>
+						<div class="teamC">
+							<span>93</span><b>OKLAHOMA</b
+							><span class="crest" style="background: #0e4f86">OKC</span>
+						</div>
+					</div>
+					<div class="ctrlsC">
+						<span class="pill">❚❚ Pause</span><span class="pill">▶|</span
+						><span class="pill">1×</span>
+					</div>
+				</div>
+				<div class="legend">
+					<span
+						><b>Signature :</b> verre dépoli, capsule centrée, typographie
+						condensée.</span
+					><span><b>Pour :</b> immersion totale, mise en avant du jeu.</span
+					><span><b>Force :</b> le court reste roi ; l'UI s'efface.</span>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>

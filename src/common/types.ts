@@ -2,6 +2,7 @@ import * as z from "zod";
 import type { FaceConfig } from "facesjs";
 import type { ReactNode } from "react";
 import type processInputs from "../worker/api/processInputs.ts";
+import type { TeamTactics } from "./tactics.ts";
 import type * as views from "../worker/views/index.ts";
 
 import {
@@ -1593,6 +1594,8 @@ export type Team = {
 		number
 	>;
 	strategy: "contending" | "rebuilding";
+	/** Tactiques d'equipe (moteur 2D zengm2d) ; absentes = neutres. */
+	tactics?: TeamTactics;
 	depth?:
 		| {
 				QB: number[];

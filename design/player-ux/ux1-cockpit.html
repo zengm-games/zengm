@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1440" />
+		<title>Player UX 1 — Cockpit · Salle de contrôle</title>
+		<link rel="stylesheet" href="../salle-controle/fonts.css" />
+		<link rel="stylesheet" href="../salle-controle/tokens.css" />
+		<link rel="stylesheet" href="../salle-controle/salle.css" />
+		<link rel="stylesheet" href="shared.css" />
+		<style>
+			.ux-head {
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				min-height: 104px;
+				padding-bottom: 8px;
+				border-bottom: 1px solid var(--sc-line);
+				margin-bottom: 10px;
+			}
+
+			.ux-shirt {
+				width: 70px;
+				height: 82px;
+				flex: none;
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 2px;
+				background: linear-gradient(
+					180deg,
+					var(--sc-panel-hi),
+					var(--sc-panel-lo)
+				);
+				border: 1px solid var(--sc-line-strong);
+				clip-path: polygon(
+					0 0,
+					calc(100% - 12px) 0,
+					100% 12px,
+					100% 100%,
+					0 100%
+				);
+				overflow: hidden;
+			}
+
+			.ux-shirt::before {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background: radial-gradient(
+					circle at 50% 120%,
+					var(--sc-amber-soft),
+					transparent 65%
+				);
+			}
+
+			.ux-shirt .num {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: 42px;
+				line-height: 0.9;
+				color: var(--sc-amber);
+				font-variant-numeric: tabular-nums;
+				position: relative;
+				z-index: 1;
+			}
+
+			.ux-shirt .pos {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				color: var(--sc-muted);
+				position: relative;
+				z-index: 1;
+			}
+
+			.ux-id {
+				min-width: 0;
+			}
+
+			.ux-id .p-h1 {
+				font-size: 46px;
+				margin: 3px 0 4px;
+			}
+
+			.ux-sub {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+
+			.ux-team {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				font-weight: 600;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				color: var(--sc-text);
+			}
+
+			.ux-team img {
+				width: 20px;
+				height: 20px;
+			}
+
+			.ux-tags {
+				display: flex;
+				gap: 6px;
+				margin-top: 8px;
+			}
+
+			.ux-ovr {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				flex: none;
+				padding-left: 8px;
+			}
+
+			.ux-ovr-cell {
+				text-align: center;
+				min-width: 66px;
+			}
+
+			.ux-ovr-cell .k {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+			}
+
+			.ux-ovr-cell .v {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: 54px;
+				line-height: 0.9;
+				letter-spacing: 0.02em;
+				color: var(--sc-text);
+				font-variant-numeric: tabular-nums;
+			}
+
+			.ux-ovr-cell .v.amber {
+				color: var(--sc-amber);
+				text-shadow: 0 0 28px var(--sc-amber-line);
+			}
+
+			.ux-ovr-cell .v.pot {
+				font-size: 40px;
+				color: var(--sc-text);
+			}
+
+			.ux-ovr-rule {
+				width: 1px;
+				height: 46px;
+				background: var(--sc-line);
+			}
+
+			.ux-actions {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				flex: none;
+				width: 152px;
+				margin-left: 8px;
+			}
+
+			.ux-actions .sc-btn {
+				justify-content: center;
+			}
+
+			.ux-grid {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 372px;
+				gap: 14px;
+				align-items: start;
+			}
+
+			.ux-col {
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+				min-width: 0;
+			}
+
+			.ux-rail {
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+				min-width: 0;
+			}
+
+			.ux-attrs {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 8px 24px;
+				padding: 2px 16px 10px;
+			}
+
+			.ux-attr-col {
+				min-width: 0;
+			}
+
+			.ux-attr-col h3 {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: var(--sc-amber);
+				margin: 0 0 6px;
+				padding-bottom: 5px;
+				border-bottom: 1px solid var(--sc-line-soft);
+			}
+
+			.ux-attrs .p-attr {
+				grid-template-columns: 82px minmax(0, 1fr) 20px;
+				height: 19px;
+			}
+
+			.ux-prod-row {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 300px;
+				gap: 18px;
+				padding: 8px 16px 10px;
+				align-items: center;
+			}
+
+			.ux-stat-grid {
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+				gap: 8px;
+			}
+
+			.ux-stat {
+				border: 1px solid var(--sc-line-soft);
+				background: color-mix(in srgb, var(--sc-panel-lo) 60%, transparent);
+				padding: 5px 8px 4px;
+				border-radius: 2px;
+			}
+
+			.ux-stat .k {
+				font-family: var(--sc-font-mono);
+				font-size: 8px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+			}
+
+			.ux-stat .v {
+				font-family: var(--sc-font-mono);
+				font-size: 13px;
+				font-weight: 600;
+				color: var(--sc-text);
+				margin-top: 2px;
+				font-variant-numeric: tabular-nums;
+			}
+
+			.ux-chart {
+				border-left: 1px solid var(--sc-line-soft);
+				padding-left: 16px;
+			}
+
+			.ux-chart-top {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				margin-bottom: 4px;
+			}
+
+			.ux-chart-top .k {
+				font-family: var(--sc-font-mono);
+				font-size: 8px;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+			}
+
+			.ux-chart-top .v {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				color: var(--sc-amber);
+				letter-spacing: 0.04em;
+			}
+
+			.ux-bars {
+				display: flex;
+				align-items: flex-end;
+				gap: 8px;
+				height: 56px;
+				padding-top: 2px;
+			}
+
+			.ux-bar {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 3px;
+				height: 100%;
+				justify-content: flex-end;
+			}
+
+			.ux-bar i {
+				display: block;
+				width: 100%;
+				max-width: 26px;
+				background: linear-gradient(
+					180deg,
+					var(--sc-amber),
+					color-mix(in srgb, var(--sc-amber) 45%, transparent)
+				);
+				border-top: 1px solid var(--sc-amber-fill);
+				border-radius: 1px 1px 0 0;
+			}
+
+			.ux-bar b {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				font-weight: 500;
+				color: var(--sc-muted);
+				font-variant-numeric: tabular-nums;
+			}
+
+			.ux-bar span {
+				font-family: var(--sc-font-mono);
+				font-size: 7.5px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+			}
+
+			.ux-games {
+				width: 100%;
+				border-collapse: collapse;
+			}
+
+			.ux-games th {
+				font-family: var(--sc-font-mono);
+				font-size: 8px;
+				font-weight: 500;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+				text-align: left;
+				padding: 6px 16px;
+				border-top: 1px solid var(--sc-line);
+				border-bottom: 1px solid var(--sc-line);
+				white-space: nowrap;
+			}
+
+			.ux-games td {
+				height: 27px;
+				padding: 0 16px;
+				border-bottom: 1px solid var(--sc-line-soft);
+				font-size: 12px;
+				white-space: nowrap;
+			}
+
+			.ux-games td.num,
+			.ux-games th.num {
+				text-align: right;
+				font-family: var(--sc-font-mono);
+				font-size: 10.5px;
+				font-variant-numeric: tabular-nums;
+			}
+
+			.ux-res {
+				display: inline-flex;
+				width: 18px;
+				height: 18px;
+				align-items: center;
+				justify-content: center;
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 600;
+				border-radius: 1px;
+				margin-right: 7px;
+			}
+
+			.ux-res.w {
+				background: var(--sc-green-soft);
+				color: var(--sc-green);
+				border: 1px solid var(--sc-green-line);
+			}
+
+			.ux-res.l {
+				background: var(--sc-red-soft);
+				color: var(--sc-red);
+				border: 1px solid var(--sc-red-line);
+			}
+
+			.ux-opp {
+				font-family: var(--sc-font-display);
+				font-weight: 600;
+				font-size: 14px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			.ux-opp span {
+				font-family: var(--sc-font-mono);
+				font-size: 9px;
+				font-weight: 500;
+				color: var(--sc-muted);
+				letter-spacing: 0.04em;
+				margin-left: 6px;
+			}
+
+			.ux-contract-big {
+				display: flex;
+				align-items: baseline;
+				gap: 6px;
+				padding: 0 16px 6px;
+			}
+
+			.ux-contract-big .v {
+				font-family: var(--sc-font-display);
+				font-weight: 800;
+				font-size: 40px;
+				line-height: 0.95;
+				color: var(--sc-amber);
+				text-shadow: 0 0 24px var(--sc-amber-line);
+			}
+
+			.ux-contract-big .u {
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--sc-muted);
+			}
+
+			.ux-years {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				margin: 0 16px 10px;
+				border: 1px solid var(--sc-line);
+				border-radius: 2px;
+				overflow: hidden;
+			}
+
+			.ux-year {
+				padding: 5px 10px;
+				background: color-mix(in srgb, var(--sc-panel-lo) 65%, transparent);
+			}
+
+			.ux-year + .ux-year {
+				border-left: 1px solid var(--sc-line);
+			}
+
+			.ux-year .y {
+				font-family: var(--sc-font-mono);
+				font-size: 8.5px;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--sc-dim);
+			}
+
+			.ux-year .a {
+				font-family: var(--sc-font-display);
+				font-weight: 700;
+				font-size: 18px;
+				letter-spacing: 0.03em;
+				color: var(--sc-text);
+				margin-top: 1px;
+			}
+
+			.ux-contract-dl {
+				padding: 0 16px;
+			}
+
+			.ux-contract-dl .p-dl {
+				padding: 4px 0;
+			}
+
+			.ux-full-btn {
+				display: flex;
+				justify-content: center;
+				margin: 8px 16px 12px;
+			}
+
+			.ux-bullets {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+
+			.ux-bullets li {
+				display: flex;
+				gap: 8px;
+				align-items: flex-start;
+				padding: 4px 0;
+				border-top: 1px solid var(--sc-line-soft);
+				font-size: 11.5px;
+				line-height: 1.3;
+				color: color-mix(in srgb, var(--sc-text) 86%, var(--sc-bg));
+			}
+
+			.ux-bullets li:first-child {
+				border-top: none;
+			}
+
+			.ux-bullets .mark {
+				width: 16px;
+				height: 16px;
+				flex: none;
+				display: inline-grid;
+				place-items: center;
+				font-family: var(--sc-font-mono);
+				font-size: 10px;
+				font-weight: 700;
+				border-radius: 1px;
+				margin-top: 1px;
+			}
+
+			.ux-bullets .mark.plus {
+				color: var(--sc-green);
+				background: var(--sc-green-soft);
+				border: 1px solid var(--sc-green-line);
+			}
+
+			.ux-bullets .mark.minus {
+				color: var(--sc-red);
+				background: var(--sc-red-soft);
+				border: 1px solid var(--sc-red-line);
+			}
+
+			.ux-bullets li b {
+				font-weight: 600;
+				color: var(--sc-text);
+			}
+		</style>
+	</head>
+	<body class="sc-ds sc-grid">
+		<!-- Shell -->
+		<header class="app-top">
+			<a class="sc-mark" href="#">
+				<svg viewBox="0 0 32 32" aria-hidden="true">
+					<circle cx="16" cy="16" r="13.5" fill="currentColor" />
+					<path
+						d="M2.5 16h27M16 2.5c-6 4-6 23 0 27M16 2.5c6 4 6 23 0 27M5.5 7.5c3 2.5 6.5 3.8 10.5 3.8s7.5-1.3 10.5-3.8M5.5 24.5c3-2.5 6.5-3.8 10.5-3.8s7.5 1.3 10.5 3.8"
+						fill="none"
+						stroke="var(--sc-bg)"
+						stroke-width="1.6"
+					/>
+				</svg>
+				<span class="sc-mark-word">GM Basket</span>
+			</a>
+			<a class="app-play" href="#">Play</a>
+			<nav class="app-nav">
+				<a href="#">League <i>▾</i></a>
+				<a href="#">Team <i>▾</i></a>
+				<a class="is-active" href="#">Players <i>▾</i></a>
+				<a href="#">Stats <i>▾</i></a>
+			</nav>
+			<div class="app-top-right">
+				<span class="p-meta" style="font-size: 9.5px"
+					>2026 regular season · 4–3</span
+				>
+				<span class="sc-live-dot"><i></i> Live data</span>
+				<span class="sc-avatar">GM</span>
+			</div>
+		</header>
+		<aside class="app-side">
+			<div class="side-head">Team</div>
+			<a class="side-link is-active" href="#">Roster <b>15</b></a>
+			<a class="side-link" href="#">Schedule</a>
+			<a class="side-link" href="#">Finances</a>
+			<a class="side-link" href="#">History</a>
+			<div class="side-head">Players</div>
+			<a class="side-link" href="#">Trade</a>
+			<a class="side-link" href="#">Free agents</a>
+			<a class="side-link" href="#">Draft</a>
+			<a class="side-link" href="#">Compare</a>
+			<div class="side-head">League</div>
+			<a class="side-link" href="#">Standings</a>
+			<a class="side-link" href="#">Playoffs</a>
+			<a class="side-link" href="#">Daily schedule</a>
+		</aside>
+
+		<main class="app-main">
+			<div class="p-crumb">
+				<a href="#">‹ Roster</a><span class="sep">/</span
+				><span>Atlanta Gold Club</span><span class="sep">/</span>
+				<b style="color: var(--sc-text)">#15 Mike Blackshear</b>
+				<div class="right">
+					<a class="is-active" href="#">Overview</a>
+					<a href="#">Game log</a>
+					<a href="#">Ratings</a>
+					<a href="#">Contract</a>
+				</div>
+			</div>
+
+			<!-- Identité + OVR + actions -->
+			<header class="ux-head">
+				<div class="ux-shirt">
+					<span class="num">15</span><span class="pos">F</span>
+				</div>
+				<div class="ux-id">
+					<div class="p-kicker">Forward · Starter</div>
+					<h1 class="p-h1">Mike Blackshear</h1>
+					<div class="ux-sub">
+						<span class="ux-team"
+							><img
+								src="../../public/img/logos-secondary/ATL.svg"
+								alt=""
+							/>Atlanta Gold Club</span
+						>
+						<span class="p-meta"
+							>6'8" · 241 lbs · 27 yrs · draft 2018 r1 #11 (den)</span
+						>
+					</div>
+					<div class="ux-tags">
+						<span class="sc-chip">Starter</span>
+						<span class="sc-chip sc-chip--green">Healthy</span>
+						<span class="sc-chip sc-chip--muted">Contract thru 2027</span>
+					</div>
+				</div>
+				<div class="ux-ovr">
+					<div class="ux-ovr-cell">
+						<div class="k">OVR</div>
+						<div class="v amber">70</div>
+					</div>
+					<div class="ux-ovr-rule"></div>
+					<div class="ux-ovr-cell">
+						<div class="k">POT</div>
+						<div class="v pot">71</div>
+					</div>
+				</div>
+				<div class="ux-actions">
+					<a class="sc-btn sc-btn--ghost" href="#">Compare player</a>
+					<a class="sc-btn sc-btn--ghost" href="#">Trade block</a>
+					<a class="sc-btn" href="#">Add note</a>
+				</div>
+			</header>
+
+			<div class="ux-grid">
+				<!-- Colonne principale -->
+				<div class="ux-col">
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title">Attributes</h2>
+								<span class="p-panel-sub">Current ratings · 2026-27</span>
+								<div class="p-head-right">
+									<div class="sc-seg">
+										<span class="is-on">Attributes</span>
+										<span>Progression</span>
+									</div>
+								</div>
+							</div>
+							<div class="ux-attrs">
+								<div class="ux-attr-col">
+									<h3>Physical</h3>
+									<div class="p-attr">
+										<span class="k">Height</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i></i><i></i><i></i
+											><i></i><i></i></span
+										><span class="v">54</span>
+									</div>
+									<div class="p-attr is-hi">
+										<span class="k">Strength</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i></i><i></i><i></i></span
+										><span class="v">69</span>
+									</div>
+									<div class="p-attr is-hi">
+										<span class="k">Speed</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i></i><i></i><i></i></span
+										><span class="v">69</span>
+									</div>
+									<div class="p-attr">
+										<span class="k">Jumping</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i></i><i></i></span
+										><span class="v">75</span>
+									</div>
+									<div class="p-attr">
+										<span class="k">Endurance</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i></i><i></i><i></i><i></i></span
+										><span class="v">64</span>
+									</div>
+								</div>
+								<div class="ux-attr-col">
+									<h3>Shooting</h3>
+									<div class="p-attr">
+										<span class="k">Inside</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+										><span class="v">39</span>
+									</div>
+									<div class="p-attr is-hi">
+										<span class="k">Dunks / Layups</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i></i><i></i><i></i></span
+										><span class="v">68</span>
+									</div>
+									<div class="p-attr is-hi">
+										<span class="k">Free Throws</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i></i><i></i><i></i></span
+										><span class="v">72</span>
+									</div>
+									<div class="p-attr is-hi">
+										<span class="k">Mid Range</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i></i><i></i><i></i></span
+										><span class="v">69</span>
+									</div>
+									<div class="p-attr is-hi">
+										<span class="k">Three Pointers</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i></i><i></i><i></i></span
+										><span class="v">68</span>
+									</div>
+								</div>
+								<div class="ux-attr-col">
+									<h3>Skill</h3>
+									<div class="p-attr">
+										<span class="k">Offensive IQ</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i></i><i></i><i></i
+											><i></i><i></i></span
+										><span class="v">53</span>
+									</div>
+									<div class="p-attr">
+										<span class="k">Defensive IQ</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i></i><i></i><i></i><i></i></span
+										><span class="v">63</span>
+									</div>
+									<div class="p-attr">
+										<span class="k">Dribbling</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i></i><i></i><i></i><i></i></span
+										><span class="v">64</span>
+									</div>
+									<div class="p-attr">
+										<span class="k">Passing</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i></i><i></i><i></i><i></i></span
+										><span class="v">56</span>
+									</div>
+									<div class="p-attr">
+										<span class="k">Rebounding</span
+										><span class="sc-segs"
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i class="on"></i><i class="on"></i><i class="on"></i
+											><i></i><i></i><i></i><i></i></span
+										><span class="v">59</span>
+									</div>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title">Production</h2>
+								<span class="p-panel-sub"
+									>2026-27 regular season · 7 games</span
+								>
+								<div class="p-head-right">
+									<a class="sc-link" href="#">Full stats →</a>
+								</div>
+							</div>
+							<div class="p-kpi-strip">
+								<div class="p-kpi is-amber">
+									<div class="k">Points</div>
+									<div class="v">23.0</div>
+									<div class="sub">team leader</div>
+								</div>
+								<div class="p-kpi">
+									<div class="k">Rebounds</div>
+									<div class="v">9.4</div>
+									<div class="sub">team leader</div>
+								</div>
+								<div class="p-kpi">
+									<div class="k">Assists</div>
+									<div class="v">5.4</div>
+									<div class="sub">2nd on team</div>
+								</div>
+								<div class="p-kpi">
+									<div class="k">PER</div>
+									<div class="v">27.0</div>
+									<div class="sub">top 15 league</div>
+								</div>
+							</div>
+							<div class="ux-prod-row">
+								<div class="ux-stat-grid">
+									<div class="ux-stat">
+										<div class="k">Minutes</div>
+										<div class="v">36.5</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">FG%</div>
+										<div class="v">47.9</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">3P%</div>
+										<div class="v">37.5</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">FT%</div>
+										<div class="v">82.1</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">TS%</div>
+										<div class="v">60.2</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">USG%</div>
+										<div class="v">29.4</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">+ / −</div>
+										<div class="v">+4.2</div>
+									</div>
+									<div class="ux-stat">
+										<div class="k">Win shares</div>
+										<div class="v">1.8</div>
+									</div>
+								</div>
+								<div class="ux-chart">
+									<div class="ux-chart-top">
+										<span class="k">Points by game</span
+										><span class="v">last 7</span>
+									</div>
+									<div class="ux-bars" aria-hidden="true">
+										<div class="ux-bar">
+											<b>21</b><i style="height: 56%"></i><span>@van</span>
+										</div>
+										<div class="ux-bar">
+											<b>18</b><i style="height: 48%"></i><span>pit</span>
+										</div>
+										<div class="ux-bar">
+											<b>28</b><i style="height: 75%"></i><span>den</span>
+										</div>
+										<div class="ux-bar">
+											<b>20</b><i style="height: 53%"></i><span>bal</span>
+										</div>
+										<div class="ux-bar">
+											<b>25</b><i style="height: 67%"></i><span>@cle</span>
+										</div>
+										<div class="ux-bar">
+											<b>24</b><i style="height: 64%"></i><span>van</span>
+										</div>
+										<div class="ux-bar">
+											<b>25</b><i style="height: 67%"></i><span>nyk</span>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title" style="font-size: 17px">
+									Recent games
+								</h2>
+								<span class="p-panel-sub">Last 5</span>
+								<div class="p-head-right">
+									<a class="sc-link" href="#">Game log →</a>
+								</div>
+							</div>
+							<table class="ux-games">
+								<thead>
+									<tr>
+										<th>Game</th>
+										<th class="num">Min</th>
+										<th class="num">Pts</th>
+										<th class="num">Reb</th>
+										<th class="num">Ast</th>
+										<th class="num">FG</th>
+										<th class="num">3P</th>
+										<th class="num">+/−</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>
+											<span class="ux-res l">L</span
+											><span class="ux-opp">vs Denver<span>85–102</span></span>
+										</td>
+										<td class="num">37</td>
+										<td class="num">28</td>
+										<td class="num">12</td>
+										<td class="num">7</td>
+										<td class="num">10–21</td>
+										<td class="num">3–7</td>
+										<td class="num" style="color: var(--sc-red)">−11</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="ux-res w">W</span
+											><span class="ux-opp"
+												>vs Baltimore<span>107–94</span></span
+											>
+										</td>
+										<td class="num">36</td>
+										<td class="num">20</td>
+										<td class="num">9</td>
+										<td class="num">3</td>
+										<td class="num">8–15</td>
+										<td class="num">2–5</td>
+										<td class="num" style="color: var(--sc-green)">+13</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="ux-res l">L</span
+											><span class="ux-opp"
+												>@ Cleveland<span>103–122</span></span
+											>
+										</td>
+										<td class="num">38</td>
+										<td class="num">25</td>
+										<td class="num">10</td>
+										<td class="num">6</td>
+										<td class="num">9–19</td>
+										<td class="num">2–6</td>
+										<td class="num" style="color: var(--sc-red)">−9</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="ux-res w">W</span
+											><span class="ux-opp"
+												>vs Vancouver<span>100–84</span></span
+											>
+										</td>
+										<td class="num">35</td>
+										<td class="num">24</td>
+										<td class="num">9</td>
+										<td class="num">6</td>
+										<td class="num">9–16</td>
+										<td class="num">2–5</td>
+										<td class="num" style="color: var(--sc-green)">+16</td>
+									</tr>
+									<tr>
+										<td>
+											<span class="ux-res w">W</span
+											><span class="ux-opp">vs New York<span>93–92</span></span>
+										</td>
+										<td class="num">36</td>
+										<td class="num">25</td>
+										<td class="num">11</td>
+										<td class="num">6</td>
+										<td class="num">8–17</td>
+										<td class="num">3–6</td>
+										<td class="num" style="color: var(--sc-green)">+5</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+				</div>
+
+				<!-- Rail droit -->
+				<aside class="ux-rail">
+					<section class="sc-panel">
+						<div class="sc-panel-in">
+							<div class="p-panel-head">
+								<h2 class="p-panel-title" style="font-size: 17px">Contract</h2>
+								<span class="p-panel-sub">Active</span>
+								<div class="p-head-right">
+									<span class="sc-chip">Expiring 2027</span>
+								</div>
+							</div>
+							<div class="ux-contract-big">
+								<span class="v">$43.6M</span><span class="u">/ year</span>
+							</div>
+							<div class="ux-years">
+								<div class="ux-year">
+									<div class="y">2026-27</div>
+									<div class="a">$43.6M</div>
+								</div>
+								<div class="ux-year">
+									<div class="y">2027-28</div>
+									<div class="a">$43.6M</div>
+								</div>
+							</div>
+							<div class="ux-contract-dl">
+								<div class="p-dl">
+									<span>Remaining value</span><b class="amber">$87.2M</b>
+								</div>
+								<div class="p-dl"><span>Cap hit</span><b>29.4%</b></div>
+								<div class="p-dl">
+									<span>Extension eligible</span><b>after season</b>
+								</div>
+							</div>
+							<a class="sc-btn sc-btn--ghost ux-full-btn" href="#"
+								>Negotiate extension</a
+							>
+						</div>
+					</section>
+
+					<section class="sc-panel">
+						<div class="sc-panel-in p-pad">
+							<div class="p-kicker" style="margin-bottom: 8px">
+								Scouting summary
+							</div>
+							<ul class="ux-bullets">
+								<li>
+									<span class="mark plus">+</span
+									><span
+										><b>Finisher in transition</b> — 68 dunk/layup, 75
+										jumping</span
+									>
+								</li>
+								<li>
+									<span class="mark plus">+</span
+									><span
+										><b>Wing rebounder</b> — 9.4 REB, best on the roster</span
+									>
+								</li>
+								<li>
+									<span class="mark plus">+</span
+									><span
+										><b>Switchable defender</b> — 63 defensive IQ, 69
+										speed</span
+									>
+								</li>
+								<li>
+									<span class="mark minus">−</span
+									><span><b>Slow decision-maker</b> — offensive IQ 53</span>
+								</li>
+								<li>
+									<span class="mark minus">−</span
+									><span><b>Limited post game</b> — inside scoring 39</span>
+								</li>
+							</ul>
+						</div>
+					</section>
+
+					<section class="sc-panel">
+						<div class="sc-panel-in p-pad">
+							<div class="p-between" style="margin-bottom: 4px">
+								<div class="p-kicker">GM notes</div>
+								<a class="sc-link" href="#">Add →</a>
+							</div>
+							<div class="p-note">
+								<span class="when">Dec 28 · Extension</span>Eligible after the
+								season — target a 4-year deal around $38M per year.
+							</div>
+							<div class="p-note">
+								<span class="when">Dec 14 · Rotation</span>Keep him in closing
+								lineups; best rebounder on the roster.
+							</div>
+						</div>
+					</section>
+				</aside>
+			</div>
+		</main>
+	</body>
+</html>

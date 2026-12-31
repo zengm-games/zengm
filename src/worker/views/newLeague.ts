@@ -9,6 +9,7 @@ import { defaultInjuries } from "../util/defaultInjuries.ts";
 import { newLeagueGodModeLimits } from "../util/newLeagueGodModeLimits.ts";
 import { getNewLeagueLid } from "../util/getNewLeagueLid.ts";
 import { defaultGameAttributes } from "../../common/defaultGameAttributes.ts";
+import { defaultRealTeamInfo } from "../../common/nbaTeams.ts";
 
 const getDefaultRealStats = () => {
 	return env.mobile ? "none" : "allActiveHOF";
@@ -467,7 +468,9 @@ export const getRealTeamInfo = async () => {
 		| RealTeamInfo
 		| undefined;
 
-	return realTeamInfo;
+	// Noms/couleurs/logos NBA 2026-27 par defaut, surchargeables dans les
+	// reglages Real Data.
+	return realTeamInfo ?? defaultRealTeamInfo;
 };
 
 const updateNewLeague = async ({ lid, type }: ViewInput<"newLeague">) => {

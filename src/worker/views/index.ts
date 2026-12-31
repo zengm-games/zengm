@@ -98,6 +98,7 @@ export { default as teamGraphs } from "./teamGraphs.ts";
 export { default as teamHistory } from "./teamHistory.ts";
 export { default as teamRecords } from "./teamRecords.ts";
 export { default as teamStatDists } from "./teamStatDists.ts";
+export { default as tactics } from "./tactics.ts";
 export { default as teamStats } from "./teamStats.ts";
 export { default as trade } from "./trade.ts";
 export { default as tradeProposals } from "./tradeProposals.ts";

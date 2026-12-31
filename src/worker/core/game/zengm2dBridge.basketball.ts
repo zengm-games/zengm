@@ -33,16 +33,19 @@ import {
 	type SportConfig,
 } from "../../../../zengm2d/engine/src/sportConfig.ts";
 import type {
+	MatchOptions,
 	MatchResult,
 	PlayerInput,
 	TeamInput,
 } from "../../../../zengm2d/engine/src/types.ts";
+import type { CoachingCommand } from "../../../../zengm2d/engine/src/coaching.ts";
 import {
 	createPolicy,
 	selectionForPolicyId,
 } from "../../../../zengm2d/engine/src/policy/selection.ts";
 import type { MatchPolicy } from "../../../../zengm2d/engine/src/policy/policy.ts";
 import type { Zengm2dReplayDescriptor } from "../../../common/zengm2dReplay.basketball.ts";
+import type { TeamTactics } from "../../../common/tactics.ts";
 import { PHASE } from "../../../common/constants.ts";
 import { defaultGameAttributes } from "../../../common/defaultGameAttributes.ts";
 import type { GameResults } from "../../../common/types.ts";
@@ -137,7 +140,7 @@ const playerToRatings = (p: any): number[] => {
 	];
 };
 
-const teamToInput = (team: any): TeamInput => ({
+export const teamToInput = (team: any): TeamInput => ({
 	tid: team.id,
 	abbrev: team.abbrev ?? String(team.id),
 	name: team.region ? `${team.region} ${team.name ?? ""}`.trim() : undefined,
@@ -165,7 +168,7 @@ const teamToInput = (team: any): TeamInput => ({
  * 2D et en natif. Ce que ZenGM ne modelise pas (rayon a 3 points, horloge de
  * tir, taille du terrain, echelle de temps) garde la valeur par defaut du NBA.
  */
-const sportConfigFromLeague = (): SportConfig => {
+export const sportConfigFromLeague = (): SportConfig => {
 	const playoffs = g.get("phase") === PHASE.PLAYOFFS;
 	const overtimeLength = playoffs
 		? (g.get("overtimeLengthPlayoffs", "current") ??
@@ -201,7 +204,7 @@ const sportConfigFromLeague = (): SportConfig => {
  * au reglage par defaut de ZenGM et on ne fait varier que le ratio, afin qu'une
  * ligue sans blessures (ou avec un reglage personnalise) soit respectee.
  */
-const injuryPerPlayerMinuteFromLeague = (): number => {
+export const injuryPerPlayerMinuteFromLeague = (): number => {
 	const defaultRate = unwrapGameAttribute(defaultGameAttributes, "injuryRate");
 	const rate = g.get("injuryRate");
 	const ratio = defaultRate > 0 ? rate / defaultRate : 1;
@@ -321,16 +324,31 @@ const cloneTeamForGame = (input: any) => ({
  * echec retombe sur l'heuristique (mode degrade), ce que le descripteur de
  * rejeu consigne ensuite (`policySelection` derive de `result.policyId`).
  */
-const policyForGame = (): Promise<MatchPolicy> =>
+export const policyForGame = (): Promise<MatchPolicy> =>
 	createPolicy(g.get("zengm2dPolicy"));
 
+export type Zengm2dMatchSetup = {
+	options: Zengm2dResultOptions;
+	config: SportConfig;
+	injuryPerPlayerMinute: number;
+	policy: MatchPolicy;
+	homeInput: TeamInput;
+	awayInput: TeamInput;
+	tacticsOption?: { home?: TeamTactics; away?: TeamTactics };
+	matchOptions: MatchOptions;
+};
+
 /**
- * Simule le match avec le moteur 2D et renvoie un `GameResults` equivalent a
- * celui du moteur natif (meme forme, memes cles de statistiques).
+ * Prepare les entrees du moteur pour un match ZenGM : memes equipes, meme
+ * graine, meme politique que le pont, plus les options de coaching en direct.
+ * Partage par `zengm2dResult` (match simule d'un bloc) et la session live V2.
  */
-export const zengm2dResult = async (
-	options: Zengm2dResultOptions,
-): Promise<GameResults> => {
+export const prepareZengm2dMatch = async (
+	options: Zengm2dResultOptions & {
+		coaching?: CoachingCommand[];
+		timeoutsPerTeam?: number;
+	},
+): Promise<Zengm2dMatchSetup> => {
 	const [homeTeam, awayTeam] = options.teams;
 	const config = sportConfigFromLeague();
 	const injuryPerPlayerMinute = injuryPerPlayerMinuteFromLeague();
@@ -338,6 +356,19 @@ export const zengm2dResult = async (
 
 	const homeInput = teamToInput(homeTeam);
 	const awayInput = teamToInput(awayTeam);
+	const homeTactics = (homeTeam as { tactics?: TeamTactics }).tactics;
+	const awayTactics = (awayTeam as { tactics?: TeamTactics }).tactics;
+	const tactics: { home?: TeamTactics; away?: TeamTactics } = {};
+	if (homeTactics !== undefined) {
+		tactics.home = homeTactics;
+	}
+	if (awayTactics !== undefined) {
+		tactics.away = awayTactics;
+	}
+	const tacticsOption =
+		tactics.home !== undefined || tactics.away !== undefined
+			? tactics
+			: undefined;
 
 	// Avantage du terrain : forme appliquee a l'equipe a domicile. La graine
 	// inclut le facteur, sinon les iterations de "forceWin" (homeCourtFactor qui
@@ -349,7 +380,7 @@ export const zengm2dResult = async (
 		}
 	}
 
-	const simulation = new MatchSimulation({
+	const matchOptions: MatchOptions = {
 		seed: `zengm2d:bridge:${options.gid}:${options.day ?? 0}:${homeTeam.id}:${awayTeam.id}:${options.homeCourtFactor}`,
 		home: homeInput,
 		away: awayInput,
@@ -359,9 +390,51 @@ export const zengm2dResult = async (
 		league: { gid: options.gid, day: options.day, phase: g.get("phase") },
 		neutralSite: options.neutralSite,
 		policy,
-	});
-	const result = simulation.run();
+		...(tacticsOption ? { tactics: tacticsOption } : {}),
+		...(options.coaching ? { coaching: options.coaching } : {}),
+		...(options.timeoutsPerTeam !== undefined
+			? { timeoutsPerTeam: options.timeoutsPerTeam }
+			: {}),
+	};
 
+	return {
+		options,
+		config,
+		injuryPerPlayerMinute,
+		policy,
+		homeInput,
+		awayInput,
+		tacticsOption,
+		matchOptions,
+	};
+};
+
+export type Zengm2dGameResultsInput = {
+	options: Zengm2dResultOptions;
+	config: SportConfig;
+	injuryPerPlayerMinute: number;
+	homeInput: TeamInput;
+	awayInput: TeamInput;
+	tacticsOption?: { home?: TeamTactics; away?: TeamTactics };
+	result: MatchResult;
+	coaching?: CoachingCommand[];
+};
+
+/**
+ * Convertit un resultat moteur (complet ou partiel) en `GameResults` au format
+ * du moteur natif. Le descripteur de rejeu porte les commandes de coaching
+ * eventuelles pour que le rejeu reproduise le match vecu.
+ */
+export const gameResultsFromMatchResult = ({
+	options,
+	config,
+	injuryPerPlayerMinute,
+	homeInput,
+	awayInput,
+	tacticsOption,
+	result,
+	coaching,
+}: Zengm2dGameResultsInput): GameResults => {
 	const counts = playerEventCounts(result);
 	const injuredPids = new Set(
 		result.injuries
@@ -500,9 +573,32 @@ export const zengm2dResult = async (
 			neutralSite: options.neutralSite,
 			home: homeInput,
 			away: awayInput,
+			...(tacticsOption ? { tactics: tacticsOption } : {}),
+			...(coaching && coaching.length > 0 ? { coaching } : {}),
 		} satisfies Zengm2dReplayDescriptor,
 		team: teams as GameResults["team"],
 	} as GameResults;
+};
+
+/**
+ * Simule le match avec le moteur 2D et renvoie un `GameResults` equivalent a
+ * celui du moteur natif (meme forme, memes cles de statistiques).
+ */
+export const zengm2dResult = async (
+	options: Zengm2dResultOptions,
+): Promise<GameResults> => {
+	const setup = await prepareZengm2dMatch(options);
+	const simulation = new MatchSimulation(setup.matchOptions);
+	const result = simulation.run();
+	return gameResultsFromMatchResult({
+		options,
+		config: setup.config,
+		injuryPerPlayerMinute: setup.injuryPerPlayerMinute,
+		homeInput: setup.homeInput,
+		awayInput: setup.awayInput,
+		tacticsOption: setup.tacticsOption,
+		result,
+	});
 };
 
 /**
@@ -527,6 +623,8 @@ export const simulateFromReplay = (
 		injuryPerPlayerMinute: replay.injuryPerPlayerMinute,
 		modelVersion: replay.modelVersion,
 		neutralSite: replay.neutralSite,
+		...(replay.tactics ? { tactics: replay.tactics } : {}),
+		...(replay.coaching ? { coaching: replay.coaching } : {}),
 		...(options.policy ? { policy: options.policy } : {}),
 	});
 	const result = simulation.run();

@@ -1,4 +1,6 @@
+import { OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import playThroughInjuriesFactor from "../../../common/playThroughInjuriesFactor.ts";
+import { isSport } from "../../../common/sportFunctions.ts";
 import type { PlayerInjury } from "../../../common/types.ts";
 import ovrBasketball from "./ovr.basketball.ts";
 
@@ -44,7 +46,14 @@ const ovr = (
 				const injuryFactor = playThroughInjuriesFactor(gamesRemaining);
 				const p2 = { ...p };
 				p2.ratings = { ...p2.ratings };
-				p2.ratings.ovr *= injuryFactor;
+				if (isSport("basketball")) {
+					// ovr.basketball subtracts OVR_RESCALE_OFFSET, so scale the legacy value
+					p2.ratings.ovr =
+						(p2.ratings.ovr - OVR_RESCALE_OFFSET) * injuryFactor +
+						OVR_RESCALE_OFFSET;
+				} else {
+					p2.ratings.ovr *= injuryFactor;
+				}
 				if (p2.ratings.ovrs) {
 					for (const key of Object.keys(p2.ratings.ovrs)) {
 						p2.ratings.ovrs[key]! *= injuryFactor;

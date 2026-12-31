@@ -196,6 +196,21 @@ const updatePlayByPlay = async (
 		return redirectToMenu;
 	}
 
+	if (inputs.liveV2) {
+		return {
+			initialBoxScore: inputs.liveV2.initialBoxScore,
+			events: inputs.playByPlay ?? [],
+			zengm2d: inputs.zengm2d,
+			confetti: inputs.liveV2.confetti,
+			otl: inputs.liveV2.otl,
+			quarterLength: inputs.liveV2.quarterLength,
+			liveV2: {
+				coaching: inputs.liveV2.coaching,
+				info: inputs.liveV2.info,
+			},
+		};
+	}
+
 	if (
 		inputs.gid !== undefined &&
 		inputs.playByPlay !== undefined &&

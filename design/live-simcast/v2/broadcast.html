@@ -1,0 +1,1607 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SimCast Live — Direction A · Broadcast</title>
+		<link rel="stylesheet" href="fonts/fonts.css" />
+		<style>
+			:root {
+				--ink: #060709;
+				--panel: rgba(9, 11, 15, 0.94);
+				--line: rgba(255, 255, 255, 0.14);
+				--paper: #f4f1e8;
+				--muted: #9aa3ad;
+				--amber: #ffb020;
+				--bos: #007a33;
+				--bos-hi: #2fcf7d;
+				--nyk: #006bb6;
+				--nyk-hi: #f58426;
+				--cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+				--body: "Sora", system-ui, sans-serif;
+				--mono: "JetBrains Mono", ui-monospace, monospace;
+			}
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			html,
+			body {
+				height: 100%;
+			}
+			body {
+				background: var(--ink);
+				color: var(--paper);
+				font-family: var(--body);
+				overflow: hidden;
+				-webkit-font-smoothing: antialiased;
+			}
+			button {
+				font: inherit;
+				color: inherit;
+			}
+
+			.stage {
+				position: relative;
+				width: 100vw;
+				height: 100dvh;
+				overflow: hidden;
+				background:
+					radial-gradient(
+						1000px 620px at 8% 108%,
+						rgba(0, 122, 51, 0.3),
+						transparent 62%
+					),
+					radial-gradient(
+						900px 560px at 96% -6%,
+						rgba(0, 107, 182, 0.3),
+						transparent 60%
+					),
+					radial-gradient(
+						600px 420px at 90% 104%,
+						rgba(245, 132, 38, 0.1),
+						transparent 60%
+					),
+					#060709;
+			}
+			.stage.paused .live-dot,
+			.stage.paused .ball,
+			.stage.paused .scorebug .pulse {
+				animation-play-state: paused;
+			}
+
+			/* ---------- Court ---------- */
+			.court-wrap {
+				position: absolute;
+				left: 0;
+				right: 0;
+				top: 50%;
+				transform: translateY(-50%);
+				aspect-ratio: 1600 / 851;
+				width: 100%;
+			}
+			.court-wrap img {
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: fill;
+				filter: saturate(0.94) brightness(0.93) contrast(1.02);
+				user-select: none;
+			}
+			.court-shade {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				background:
+					linear-gradient(
+						180deg,
+						rgba(4, 5, 7, 0.72) 0%,
+						rgba(4, 5, 7, 0.12) 9%,
+						transparent 20%,
+						transparent 80%,
+						rgba(4, 5, 7, 0.46) 94%,
+						rgba(4, 5, 7, 0.86) 100%
+					),
+					radial-gradient(
+						115% 105% at 50% 46%,
+						transparent 52%,
+						rgba(3, 4, 6, 0.62) 100%
+					),
+					linear-gradient(
+						90deg,
+						rgba(3, 4, 6, 0.45),
+						transparent 12%,
+						transparent 88%,
+						rgba(3, 4, 6, 0.45)
+					);
+			}
+
+			/* ---------- Tokens ---------- */
+			.token {
+				position: absolute;
+				left: var(--x);
+				top: var(--y);
+				transform: translate(-50%, -50%);
+				z-index: 5;
+				width: 30px;
+				height: 30px;
+				display: grid;
+				place-items: center;
+			}
+			.token .dot {
+				width: 30px;
+				height: 30px;
+				border-radius: 50%;
+				display: grid;
+				place-items: center;
+				font: 800 11px/1 var(--body);
+				color: #fff;
+				box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+				transition: transform 0.2s;
+			}
+			.token.bos .dot {
+				background: linear-gradient(160deg, #0f9a55, #006b2c);
+				border: 2px solid #eaf7ef;
+			}
+			.token.nyk .dot {
+				background: linear-gradient(160deg, #1a7ed4, #0a4e8a);
+				border: 2px solid #ffd9b8;
+			}
+			.token .name {
+				position: absolute;
+				top: calc(100% + 5px);
+				left: 50%;
+				transform: translateX(-50%);
+				background: rgba(7, 9, 13, 0.86);
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				padding: 2px 7px;
+				border-radius: 3px;
+				font: 700 9px/1.25 var(--body);
+				color: #eef1f4;
+				white-space: nowrap;
+				letter-spacing: 0.01em;
+				backdrop-filter: blur(4px);
+			}
+			.token.handler .dot {
+				outline: 2px solid var(--amber);
+				outline-offset: 2px;
+				box-shadow:
+					0 0 0 4px rgba(255, 176, 32, 0.16),
+					0 3px 12px rgba(0, 0, 0, 0.6);
+			}
+			.token.handler .name {
+				border-color: rgba(255, 176, 32, 0.6);
+				color: #ffe2ad;
+			}
+			.token .tag {
+				position: absolute;
+				bottom: calc(100% + 6px);
+				left: 50%;
+				transform: translateX(-50%);
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.1em;
+				color: #14110a;
+				background: var(--amber);
+				padding: 3px 6px;
+				border-radius: 2px;
+				white-space: nowrap;
+			}
+			.ball {
+				position: absolute;
+				left: 72.2%;
+				top: 25.4%;
+				width: 11px;
+				height: 11px;
+				border-radius: 50%;
+				background: radial-gradient(
+					circle at 34% 30%,
+					#ffd27d,
+					#ef8a1e 62%,
+					#8d3d07
+				);
+				box-shadow:
+					0 0 0 2px rgba(0, 0, 0, 0.3),
+					0 0 16px rgba(255, 150, 40, 0.85);
+				z-index: 6;
+				animation: ballFloat 1.8s ease-in-out infinite alternate;
+			}
+			@keyframes ballFloat {
+				from {
+					transform: translateY(0);
+				}
+				to {
+					transform: translateY(4px);
+				}
+			}
+
+			/* ---------- Top chrome ---------- */
+			.top-bug {
+				position: absolute;
+				top: 20px;
+				left: 30px;
+				z-index: 20;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font: 700 10px/1 var(--mono);
+				letter-spacing: 0.16em;
+				color: #d9dee4;
+				text-transform: uppercase;
+			}
+			.live-dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: #ff4238;
+				box-shadow:
+					0 0 0 3px rgba(255, 66, 56, 0.2),
+					0 0 14px rgba(255, 66, 56, 0.8);
+				animation: livePulse 1.6s ease-in-out infinite;
+			}
+			@keyframes livePulse {
+				50% {
+					opacity: 0.45;
+				}
+			}
+			.top-bug .sep {
+				color: #5b636e;
+			}
+			.top-bug b {
+				color: var(--amber);
+				font-weight: 700;
+			}
+
+			.top-actions {
+				position: absolute;
+				top: 14px;
+				right: 28px;
+				z-index: 30;
+				display: flex;
+				gap: 6px;
+				align-items: center;
+			}
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				background: rgba(11, 14, 19, 0.74);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				color: #e9e6dc;
+				font: 600 11px/1 var(--body);
+				padding: 9px 13px;
+				border-radius: 6px;
+				cursor: pointer;
+				backdrop-filter: blur(10px);
+				transition:
+					background 0.18s,
+					border-color 0.18s,
+					transform 0.12s;
+				white-space: nowrap;
+			}
+			.btn:hover {
+				background: rgba(28, 33, 42, 0.92);
+				border-color: rgba(255, 255, 255, 0.3);
+			}
+			.btn:active {
+				transform: translateY(1px);
+			}
+			.btn:focus-visible {
+				outline: 2px solid var(--amber);
+				outline-offset: 2px;
+			}
+			.btn .key {
+				font: 600 8.5px/1 var(--mono);
+				color: #8d97a3;
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				border-radius: 3px;
+				padding: 2px 4px;
+			}
+			.btn.warm {
+				color: #ffe2ad;
+				border-color: rgba(255, 176, 32, 0.45);
+			}
+			.btn.warm .pip {
+				width: 6px;
+				height: 6px;
+				border-radius: 50%;
+				background: var(--amber);
+			}
+			.btn.ghost {
+				background: rgba(11, 14, 19, 0.5);
+			}
+
+			/* ---------- Score bug ---------- */
+			.scorebug {
+				position: absolute;
+				left: 28px;
+				bottom: 24px;
+				width: 500px;
+				z-index: 25;
+				filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.55));
+				animation: bugIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+			}
+			@keyframes bugIn {
+				from {
+					opacity: 0;
+					transform: translateY(14px);
+				}
+			}
+			.sb-teams {
+				display: flex;
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+			}
+			.sb-teams > div {
+				flex: 1;
+				padding: 7px 13px;
+				color: #fff;
+			}
+			.sb-teams .t-bos {
+				background: linear-gradient(90deg, #006b2c, #00984a);
+			}
+			.sb-teams .t-nyk {
+				background: linear-gradient(90deg, #0a5595, #0074c4);
+				text-align: right;
+			}
+			.sb-body {
+				display: flex;
+				align-items: stretch;
+				background: rgba(8, 10, 14, 0.93);
+				border: 1px solid var(--line);
+				border-top: 0;
+				backdrop-filter: blur(16px);
+				clip-path: polygon(
+					0 0,
+					100% 0,
+					100% calc(100% - 16px),
+					calc(100% - 16px) 100%,
+					0 100%
+				);
+			}
+			.sb-side {
+				flex: 1;
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				padding: 8px 12px 10px 13px;
+				min-width: 0;
+			}
+			.sb-side.nyk {
+				justify-content: flex-end;
+				padding: 8px 13px 10px 12px;
+			}
+			.sb-side img {
+				width: 40px;
+				height: 40px;
+				object-fit: contain;
+				flex: none;
+				filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+			}
+			.sb-side .ab {
+				font: 700 15px/1 var(--cond);
+				letter-spacing: 0.1em;
+				color: #aeb7c1;
+			}
+			.sb-side .score {
+				font: 900 64px/0.82 var(--cond);
+				letter-spacing: -0.01em;
+				color: #fff;
+				font-variant-numeric: tabular-nums;
+			}
+			.sb-side.nyk .score {
+				color: #dfe5eb;
+			}
+			.sb-clock {
+				flex: 0 0 132px;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 6px;
+				border-left: 1px solid rgba(255, 255, 255, 0.1);
+				border-right: 1px solid rgba(255, 255, 255, 0.1);
+				padding: 8px 0 9px;
+				background: rgba(255, 255, 255, 0.02);
+			}
+			.sb-clock .time {
+				font: 700 25px/1 var(--mono);
+				letter-spacing: -0.03em;
+				color: #fff;
+				font-variant-numeric: tabular-nums;
+			}
+			.sb-clock .meta {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.08em;
+				color: var(--amber);
+			}
+			.sc-ring {
+				width: 26px;
+				height: 26px;
+				border-radius: 50%;
+				background: conic-gradient(
+					var(--amber) 0 58%,
+					rgba(255, 255, 255, 0.13) 58% 100%
+				);
+				display: grid;
+				place-items: center;
+				position: relative;
+			}
+			.sc-ring::before {
+				content: "";
+				position: absolute;
+				inset: 3px;
+				border-radius: 50%;
+				background: #0a0c10;
+			}
+			.sc-ring b {
+				position: relative;
+				font: 700 9.5px/1 var(--mono);
+				color: #fff;
+			}
+
+			/* ---------- Lower third player card ---------- */
+			.player-card {
+				position: absolute;
+				right: 28px;
+				bottom: 26px;
+				width: 404px;
+				z-index: 25;
+				display: flex;
+				align-items: stretch;
+				background: rgba(8, 10, 14, 0.93);
+				border: 1px solid var(--line);
+				backdrop-filter: blur(16px);
+				filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.55));
+				clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%, 0 16px);
+				animation: cardIn 0.8s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+			}
+			@keyframes cardIn {
+				from {
+					opacity: 0;
+					transform: translateX(26px);
+				}
+			}
+			.pc-num {
+				flex: none;
+				width: 86px;
+				background: linear-gradient(180deg, #0b8a4b, #006b2c);
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 2px;
+			}
+			.pc-num b {
+				font: 900 46px/0.85 var(--cond);
+				color: #fff;
+			}
+			.pc-num span {
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.14em;
+				color: rgba(255, 255, 255, 0.72);
+			}
+			.pc-body {
+				flex: 1;
+				padding: 11px 14px 10px 15px;
+				min-width: 0;
+			}
+			.pc-kicker {
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.18em;
+				color: var(--amber);
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+			}
+			.pc-kicker em {
+				font-style: normal;
+				color: #8b95a0;
+				letter-spacing: 0.1em;
+			}
+			.pc-name {
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+				margin-top: 5px;
+			}
+			.pc-name b {
+				font: 800 25px/0.95 var(--cond);
+				letter-spacing: 0.03em;
+				text-transform: uppercase;
+				color: #fff;
+			}
+			.pc-name span {
+				font: 700 9px/1 var(--mono);
+				color: #aab3bd;
+				letter-spacing: 0.08em;
+			}
+			.pc-stats {
+				display: flex;
+				gap: 14px;
+				margin-top: 7px;
+				padding-top: 7px;
+				border-top: 1px solid rgba(255, 255, 255, 0.09);
+			}
+			.pc-stats div {
+				display: flex;
+				align-items: baseline;
+				gap: 4px;
+			}
+			.pc-stats b {
+				font: 800 15px/1 var(--mono);
+				color: #fff;
+			}
+			.pc-stats span {
+				font: 700 7.5px/1 var(--mono);
+				letter-spacing: 0.1em;
+				color: #8d97a3;
+			}
+
+			/* ---------- Bottom ticker ---------- */
+			.ticker {
+				position: absolute;
+				left: 542px;
+				right: 448px;
+				bottom: 28px;
+				z-index: 22;
+				height: 42px;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				background: rgba(9, 11, 15, 0.72);
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				border-left: 3px solid var(--amber);
+				padding: 0 14px;
+				backdrop-filter: blur(12px);
+				clip-path: polygon(
+					0 0,
+					100% 0,
+					100% calc(100% - 9px),
+					calc(100% - 9px) 100%,
+					0 100%
+				);
+				overflow: hidden;
+			}
+			.ticker .t {
+				font: 700 10px/1 var(--mono);
+				color: var(--amber);
+				flex: none;
+			}
+			.ticker .line {
+				flex: 1;
+				min-width: 0;
+				font: 600 11px/1.25 var(--body);
+				color: #e8e6dd;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.ticker .line b {
+				color: #fff;
+				font-weight: 700;
+			}
+			.ticker .tdot {
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				flex: none;
+				background: var(--bos-hi);
+			}
+
+			/* ---------- Overlays shared ---------- */
+			.overlay {
+				position: fixed;
+				inset: 0;
+				z-index: 60;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: rgba(3, 4, 6, 0.74);
+				backdrop-filter: blur(10px);
+				opacity: 0;
+				visibility: hidden;
+				transition:
+					opacity 0.25s,
+					visibility 0.25s;
+			}
+			.overlay.open {
+				opacity: 1;
+				visibility: visible;
+			}
+			.overlay .sheet {
+				transform: translateY(10px) scale(0.985);
+				transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+			}
+			.overlay.open .sheet {
+				transform: none;
+			}
+
+			/* Exit dialog */
+			.exit-card {
+				width: min(430px, calc(100vw - 32px));
+				background: #0c0f14;
+				border: 1px solid var(--line);
+				clip-path: polygon(
+					0 0,
+					calc(100% - 20px) 0,
+					100% 20px,
+					100% 100%,
+					0 100%
+				);
+				padding: 26px 26px 22px;
+				box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
+			}
+			.exit-eyebrow {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.2em;
+				color: var(--amber);
+				text-transform: uppercase;
+			}
+			.exit-card h2 {
+				font: 800 32px/1 var(--cond);
+				letter-spacing: 0.02em;
+				text-transform: uppercase;
+				margin: 10px 0 8px;
+			}
+			.exit-sum {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding: 10px 12px;
+				background: rgba(255, 255, 255, 0.035);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				margin: 12px 0 16px;
+			}
+			.exit-sum img {
+				width: 26px;
+				height: 26px;
+				object-fit: contain;
+			}
+			.exit-sum b {
+				font: 700 13px/1 var(--mono);
+				color: #fff;
+			}
+			.exit-sum span {
+				font: 700 9px/1 var(--mono);
+				color: #8d97a3;
+				letter-spacing: 0.08em;
+				margin-left: auto;
+			}
+			.exit-opt {
+				width: 100%;
+				text-align: left;
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				background: rgba(255, 255, 255, 0.03);
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				padding: 12px 14px;
+				margin-top: 8px;
+				cursor: pointer;
+				transition:
+					background 0.18s,
+					border-color 0.18s;
+			}
+			.exit-opt:hover {
+				background: rgba(255, 255, 255, 0.07);
+				border-color: rgba(255, 255, 255, 0.22);
+			}
+			.exit-opt:focus-visible {
+				outline: 2px solid var(--amber);
+				outline-offset: 2px;
+			}
+			.exit-opt .ico {
+				width: 30px;
+				height: 30px;
+				display: grid;
+				place-items: center;
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				font: 700 10px/1 var(--mono);
+				color: var(--amber);
+				flex: none;
+			}
+			.exit-opt b {
+				display: block;
+				font: 600 13px/1.2 var(--body);
+				color: #fff;
+			}
+			.exit-opt small {
+				display: block;
+				font: 400 11px/1.35 var(--body);
+				color: #96a0ab;
+				margin-top: 2px;
+			}
+			.exit-opt.primary {
+				background: var(--amber);
+				border-color: var(--amber);
+			}
+			.exit-opt.primary b {
+				color: #14110a;
+			}
+			.exit-opt.primary small {
+				color: rgba(20, 17, 10, 0.7);
+			}
+			.exit-opt.primary .ico {
+				border-color: rgba(20, 17, 10, 0.3);
+				color: #14110a;
+			}
+			.exit-opt.primary:hover {
+				background: #ffc04a;
+			}
+			.exit-foot {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-top: 14px;
+				font: 600 10px/1 var(--mono);
+				color: #7d8792;
+				letter-spacing: 0.06em;
+			}
+			.exit-foot button {
+				background: transparent;
+				border: 0;
+				color: #b7c0ca;
+				font: inherit;
+				cursor: pointer;
+				padding: 4px 0;
+			}
+			.exit-foot button:hover {
+				color: #fff;
+			}
+
+			/* Timeout takeover */
+			.overlay.timeout {
+				background: #05080a;
+				backdrop-filter: none;
+			}
+			.to-wrap {
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					112deg,
+					rgba(0, 122, 51, 0.96) 0 49.8%,
+					rgba(255, 255, 255, 0.85) 49.8% 49.95%,
+					rgba(0, 107, 182, 0.96) 49.95% 100%
+				);
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+			.to-wrap::before {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background:
+					radial-gradient(
+						900px 500px at 12% 0%,
+						rgba(255, 255, 255, 0.16),
+						transparent 60%
+					),
+					radial-gradient(
+						900px 500px at 92% 100%,
+						rgba(0, 0, 0, 0.34),
+						transparent 60%
+					);
+			}
+			.to-top {
+				position: relative;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 26px 40px 0;
+			}
+			.to-kicker {
+				font: 700 10px/1 var(--mono);
+				letter-spacing: 0.22em;
+				color: rgba(255, 255, 255, 0.8);
+			}
+			.to-clock {
+				font: 700 12px/1 var(--mono);
+				color: #fff;
+				letter-spacing: 0.1em;
+				display: flex;
+				gap: 14px;
+				align-items: center;
+			}
+			.to-clock .q {
+				background: rgba(0, 0, 0, 0.28);
+				padding: 6px 10px;
+				border: 1px solid rgba(255, 255, 255, 0.25);
+			}
+			.to-main {
+				position: relative;
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				padding: 0 40px;
+			}
+			.to-main .to-super {
+				font: 900 clamp(84px, 12.5vw, 172px)/0.82 var(--cond);
+				letter-spacing: 0.005em;
+				text-transform: uppercase;
+				color: #fff;
+				text-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+			}
+			.to-main .to-sub {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				margin-top: 14px;
+				font: 700 11px/1 var(--mono);
+				letter-spacing: 0.16em;
+				color: rgba(255, 255, 255, 0.88);
+				text-transform: uppercase;
+			}
+			.to-main .to-sub img {
+				width: 30px;
+				height: 30px;
+				object-fit: contain;
+				filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+			}
+			.to-plays {
+				position: relative;
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 12px;
+				padding: 0 40px;
+				max-width: 1160px;
+				width: 100%;
+				margin: 0 auto 22px;
+			}
+			.to-play {
+				text-align: left;
+				background: rgba(4, 7, 10, 0.78);
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				padding: 14px 16px;
+				cursor: pointer;
+				color: #fff;
+				transition:
+					background 0.18s,
+					border-color 0.18s,
+					transform 0.18s;
+			}
+			.to-play:hover {
+				background: rgba(4, 7, 10, 0.94);
+				border-color: rgba(255, 255, 255, 0.36);
+				transform: translateY(-2px);
+			}
+			.to-play.sel {
+				border-color: var(--amber);
+				box-shadow: 0 0 0 1px var(--amber) inset;
+				background: rgba(4, 7, 10, 0.94);
+			}
+			.to-play .pk {
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.2em;
+				color: var(--amber);
+			}
+			.to-play b {
+				display: block;
+				font: 700 19px/1.05 var(--cond);
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				margin: 6px 0 4px;
+			}
+			.to-play small {
+				display: block;
+				font: 400 11px/1.4 var(--body);
+				color: #b9c1c9;
+			}
+			.to-actions {
+				position: relative;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: 12px;
+				padding: 0 40px 30px;
+			}
+			.to-actions .btn {
+				padding: 11px 18px;
+				font-size: 12px;
+			}
+			.to-actions .btn.solid {
+				background: var(--amber);
+				border-color: var(--amber);
+				color: #14110a;
+				font-weight: 700;
+			}
+			.to-actions .btn.solid:hover {
+				background: #ffc04a;
+			}
+
+			/* Stats drawer */
+			.drawer {
+				position: fixed;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				width: min(440px, 100vw);
+				z-index: 55;
+				background: rgba(8, 10, 14, 0.96);
+				border-left: 1px solid var(--line);
+				backdrop-filter: blur(18px);
+				transform: translateX(102%);
+				transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+				display: flex;
+				flex-direction: column;
+				box-shadow: -30px 0 80px rgba(0, 0, 0, 0.5);
+			}
+			.drawer.open {
+				transform: none;
+			}
+			.dr-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 18px 20px 14px;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+			}
+			.dr-head .eyebrow {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.2em;
+				color: var(--amber);
+			}
+			.dr-head h3 {
+				font: 800 28px/1 var(--cond);
+				text-transform: uppercase;
+				letter-spacing: 0.03em;
+				margin-top: 5px;
+			}
+			.dr-close {
+				background: transparent;
+				border: 1px solid rgba(255, 255, 255, 0.16);
+				color: #dfe4ea;
+				width: 30px;
+				height: 30px;
+				cursor: pointer;
+				font: 600 13px/1 var(--mono);
+			}
+			.dr-close:hover {
+				background: rgba(255, 255, 255, 0.08);
+			}
+			.dr-body {
+				flex: 1;
+				overflow: auto;
+				padding: 16px 20px 24px;
+			}
+			.dr-teams {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				padding: 12px 14px;
+				background: rgba(255, 255, 255, 0.035);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+			}
+			.dr-team {
+				display: flex;
+				align-items: center;
+				gap: 9px;
+			}
+			.dr-team img {
+				width: 34px;
+				height: 34px;
+				object-fit: contain;
+			}
+			.dr-team span {
+				font: 700 11px/1 var(--cond);
+				letter-spacing: 0.1em;
+				color: #b3bcc6;
+			}
+			.dr-team b {
+				font: 900 38px/1 var(--cond);
+				color: #fff;
+			}
+			.dr-team.r {
+				flex-direction: row-reverse;
+				text-align: right;
+			}
+			.dr-vs {
+				font: 700 9px/1 var(--mono);
+				color: #77818c;
+				letter-spacing: 0.1em;
+			}
+			.dr-sec {
+				margin-top: 18px;
+			}
+			.dr-sec h4 {
+				font: 700 9px/1 var(--mono);
+				letter-spacing: 0.18em;
+				color: #8d97a3;
+				text-transform: uppercase;
+				margin-bottom: 10px;
+			}
+			.cmp {
+				display: grid;
+				grid-template-columns: 1fr 74px 1fr;
+				align-items: center;
+				gap: 8px;
+				margin-bottom: 9px;
+				font: 600 10px/1 var(--mono);
+				color: #dfe4ea;
+			}
+			.cmp .lbl {
+				grid-column: 2;
+				text-align: center;
+				color: #8d97a3;
+				font-size: 8.5px;
+				letter-spacing: 0.08em;
+			}
+			.cmp .bar {
+				height: 6px;
+				background: rgba(255, 255, 255, 0.08);
+				position: relative;
+				overflow: hidden;
+			}
+			.cmp .bar i {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+			}
+			.cmp .bar.l i {
+				right: 0;
+				background: var(--bos-hi);
+			}
+			.cmp .bar.r i {
+				left: 0;
+				background: var(--nyk-hi);
+			}
+			.cmp .vl {
+				text-align: right;
+			}
+			.cmp .vr {
+				text-align: left;
+				color: #cfd6dd;
+			}
+			.dr-table {
+				width: 100%;
+				border-collapse: collapse;
+				font: 500 10.5px/1.2 var(--mono);
+			}
+			.dr-table th {
+				text-align: right;
+				font: 700 8px/1 var(--mono);
+				letter-spacing: 0.08em;
+				color: #7f8994;
+				padding: 0 5px 6px;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+			}
+			.dr-table th:first-child,
+			.dr-table td:first-child {
+				text-align: left;
+			}
+			.dr-table td {
+				padding: 6px 5px;
+				text-align: right;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+				color: #dfe4ea;
+			}
+			.dr-table td:first-child {
+				color: #fff;
+				font-weight: 600;
+			}
+			.dr-table .tm {
+				font: 700 8px/1 var(--mono);
+				color: var(--amber);
+				letter-spacing: 0.1em;
+				padding: 12px 5px 5px;
+				border-bottom: 0;
+				text-align: left;
+			}
+
+			@media (max-width: 1180px) {
+				.ticker {
+					display: none;
+				}
+				.player-card {
+					width: 360px;
+				}
+			}
+			@media (max-width: 900px) {
+				.scorebug {
+					transform: scale(0.86);
+					transform-origin: bottom left;
+				}
+				.player-card {
+					transform: scale(0.86);
+					transform-origin: bottom right;
+				}
+				.top-bug {
+					display: none;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					animation-duration: 0.001ms !important;
+					animation-iteration-count: 1 !important;
+					transition-duration: 0.001ms !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="stage" id="stage">
+			<!-- Court + tokens -->
+			<div
+				class="court-wrap"
+				aria-label="Terrain officiel du TD Garden, Boston attaque à droite"
+			>
+				<img
+					src="assets/bos.webp"
+					alt="Parquet officiel du TD Garden, Boston Celtics"
+					draggable="false"
+				/>
+				<div class="court-shade"></div>
+
+				<div class="token bos handler" style="--x: 70%; --y: 30%">
+					<span class="dot">0</span><span class="tag">BALLE</span
+					><span class="name">Tatum, SF</span>
+				</div>
+				<div class="token nyk" style="--x: 66.2%; --y: 41%">
+					<span class="dot">11</span><span class="name">Brunson, PG</span>
+				</div>
+				<div class="token bos" style="--x: 64.5%; --y: 20%">
+					<span class="dot">4</span><span class="name">Holiday, PG</span>
+				</div>
+				<div class="token nyk" style="--x: 58.8%; --y: 29.5%">
+					<span class="dot">25</span><span class="name">Bridges, SF</span>
+				</div>
+				<div class="token bos" style="--x: 94.5%; --y: 10.5%">
+					<span class="dot">9</span><span class="name">White, PG</span>
+				</div>
+				<div class="token nyk" style="--x: 88.6%; --y: 18.5%">
+					<span class="dot">3</span><span class="name">Hart, SG</span>
+				</div>
+				<div class="token bos" style="--x: 69.5%; --y: 72.5%">
+					<span class="dot">7</span><span class="name">Brown, SG</span>
+				</div>
+				<div class="token nyk" style="--x: 62%; --y: 61.5%">
+					<span class="dot">8</span><span class="name">Anunoby, PF</span>
+				</div>
+				<div class="token bos" style="--x: 87.2%; --y: 52.5%">
+					<span class="dot">8</span><span class="name">Porziņģis, C</span>
+				</div>
+				<div class="token nyk" style="--x: 81.6%; --y: 64.5%">
+					<span class="dot">32</span><span class="name">Towns, C</span>
+				</div>
+				<div class="ball" aria-hidden="true"></div>
+			</div>
+
+			<!-- Top chrome -->
+			<header class="top-bug">
+				<span class="live-dot" aria-hidden="true"></span>
+				<span>SimCast Live</span>
+				<span class="sep">/</span>
+				<span>TD Garden · Boston</span>
+				<span class="sep">/</span>
+				<b>Q4 · 06:42</b>
+			</header>
+
+			<nav class="top-actions" aria-label="Contrôles du direct">
+				<button class="btn ghost" type="button" data-action="exit">
+					<span class="key">ESC</span> ← Quitter
+				</button>
+				<button class="btn warm" type="button" data-action="timeout">
+					<span class="pip"></span> Temps-mort (2)
+				</button>
+				<button class="btn" type="button" data-action="pause" id="pauseBtn">
+					❚❚ Pause
+				</button>
+				<button class="btn" type="button" data-action="stats">Stats</button>
+			</nav>
+
+			<!-- Score bug -->
+			<section
+				class="scorebug"
+				aria-label="Score : Boston 96, New York 93, quatrième quart-temps, 06:42"
+			>
+				<div class="sb-teams">
+					<div class="t-bos">Boston Celtics · 24-8</div>
+					<div class="t-nyk">New York Knicks · 21-11</div>
+				</div>
+				<div class="sb-body">
+					<div class="sb-side bos">
+						<img src="assets/BOS.svg" alt="Logo Boston Celtics" />
+						<span class="ab">BOS</span>
+						<b class="score">96</b>
+					</div>
+					<div class="sb-clock">
+						<b class="time">06:42</b>
+						<div class="meta">
+							<span>Q4</span>
+							<span class="sc-ring" title="Shot clock"><b>14</b></span>
+						</div>
+					</div>
+					<div class="sb-side nyk">
+						<b class="score">93</b>
+						<span class="ab">NYK</span>
+						<img src="assets/NYK.svg" alt="Logo New York Knicks" />
+					</div>
+				</div>
+			</section>
+
+			<!-- Lower third player card -->
+			<aside class="player-card" aria-label="Joueur du moment : Jayson Tatum">
+				<div class="pc-num"><b>0</b><span>BOS</span></div>
+				<div class="pc-body">
+					<div class="pc-kicker">
+						<span>JOUEUR DU MOMENT</span><em>Q4 · 06:42</em>
+					</div>
+					<div class="pc-name"><b>Jayson Tatum</b><span>SF · 31 MIN</span></div>
+					<div class="pc-stats">
+						<div><b>28</b><span>PTS</span></div>
+						<div><b>7</b><span>REB</span></div>
+						<div><b>5</b><span>AST</span></div>
+						<div><b>2</b><span>INT</span></div>
+					</div>
+				</div>
+			</aside>
+
+			<!-- Ticker -->
+			<div class="ticker" role="status">
+				<span class="t">06:42</span>
+				<span class="line"
+					><b>TATUM</b> enfonce un dunk sur la passe de White — 28 PTS</span
+				>
+				<span class="tdot" aria-hidden="true"></span>
+			</div>
+
+			<!-- Exit dialog -->
+			<div
+				class="overlay"
+				id="exitOverlay"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="exitTitle"
+			>
+				<div class="sheet exit-card">
+					<div class="exit-eyebrow">Couper le direct</div>
+					<h2 id="exitTitle">Quitter le match ?</h2>
+					<p style="font-size: 12px; line-height: 1.5; color: #9aa4af">
+						Le direct est en cours. Choisis ce qu'il advient de la rencontre.
+					</p>
+					<div class="exit-sum">
+						<img src="assets/BOS.svg" alt="" /><b>BOS 96</b
+						><span>Q4 · 06:42</span><b>93 NYK</b
+						><img src="assets/NYK.svg" alt="" />
+					</div>
+					<button class="exit-opt primary" type="button" data-close="exit">
+						<span class="ico">↓</span>
+						<span
+							><b>Sauvegarder pour plus tard</b
+							><small
+								>Le match est figé ici. Tu reprends exactement à 06:42.</small
+							></span
+						>
+					</button>
+					<button class="exit-opt" type="button" data-close="exit">
+						<span class="ico">»</span>
+						<span
+							><b>Simuler la fin du match</b
+							><small
+								>Le reste du 4ᵉ quart-temps est joué instantanément.</small
+							></span
+						>
+					</button>
+					<button class="exit-opt" type="button" data-close="exit">
+						<span class="ico">◉</span>
+						<span
+							><b>Continuer à regarder</b
+							><small>Retourner au direct, sans rien changer.</small></span
+						>
+					</button>
+					<div class="exit-foot">
+						<span>SIMCAST LIVE · TD GARDEN</span
+						><button type="button" data-close="exit">Fermer</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- Timeout takeover -->
+			<div
+				class="overlay timeout"
+				id="timeoutOverlay"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="toTitle"
+			>
+				<div class="sheet to-wrap">
+					<div class="to-top">
+						<div class="to-kicker">TEMPS-MORT · BOSTON CELTICS</div>
+						<div class="to-clock">
+							<span class="q">Q4</span><span>06:42</span
+							><span>SHOT CLOCK 14</span>
+						</div>
+					</div>
+					<div class="to-main">
+						<div class="to-super" id="toTitle">Temps-mort</div>
+						<div class="to-sub">
+							<img src="assets/BOS.svg" alt="" />
+							<span>Boston 96 – 93 New York</span>
+							<span>·</span>
+							<span>2 temps-morts restants</span>
+						</div>
+					</div>
+					<div
+						class="to-plays"
+						role="group"
+						aria-label="Système à jouer au retour du temps-mort"
+					>
+						<button class="to-play" type="button">
+							<span class="pk">SYSTÈME 01</span>
+							<b>Jeu rapide</b>
+							<small
+								>Remise directe vers Tatum, écran de Porziņģis et attaque du
+								cercle.</small
+							>
+						</button>
+						<button class="to-play sel" type="button">
+							<span class="pk">SYSTÈME 02</span>
+							<b>Isolation Tatum</b>
+							<small
+								>Espacement 4 extérieurs, Tatum face à Brunson sur l'aile
+								droite.</small
+							>
+						</button>
+						<button class="to-play" type="button">
+							<span class="pk">SYSTÈME 03</span>
+							<b>Corner White</b>
+							<small
+								>Drive de Brown ligne de fond, passe croisée vers White dans le
+								coin.</small
+							>
+						</button>
+					</div>
+					<div class="to-actions">
+						<button class="btn solid" type="button" data-close="timeout">
+							▶ Reprendre le direct
+						</button>
+						<button class="btn" type="button" data-close="timeout">
+							Retour au court
+						</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- Stats drawer -->
+			<aside class="drawer" id="statsDrawer" aria-label="Statistiques du match">
+				<div class="dr-head">
+					<div>
+						<div class="eyebrow">SIMCAST LIVE · Q4 06:42</div>
+						<h3>Statistiques</h3>
+					</div>
+					<button
+						class="dr-close"
+						type="button"
+						data-close="stats"
+						aria-label="Fermer les statistiques"
+					>
+						✕
+					</button>
+				</div>
+				<div class="dr-body">
+					<div class="dr-teams">
+						<div class="dr-team">
+							<img src="assets/BOS.svg" alt="" />
+							<div><span>BOS</span><br /><b>96</b></div>
+						</div>
+						<div class="dr-vs">Q4 · 06:42</div>
+						<div class="dr-team r">
+							<img src="assets/NYK.svg" alt="" />
+							<div><span>NYK</span><br /><b>93</b></div>
+						</div>
+					</div>
+
+					<div class="dr-sec">
+						<h4>Comparaison d'équipe</h4>
+						<div class="cmp">
+							<b class="vl">48%</b
+							><span class="bar l"><i style="width: 48%"></i></span
+							><span class="lbl">FG%</span
+							><span class="bar r"><i style="width: 45%"></i></span
+							><b class="vr">45%</b>
+						</div>
+						<div class="cmp">
+							<b class="vl">14/36</b
+							><span class="bar l"><i style="width: 39%"></i></span
+							><span class="lbl">3PT</span
+							><span class="bar r"><i style="width: 37%"></i></span
+							><b class="vr">11/30</b>
+						</div>
+						<div class="cmp">
+							<b class="vl">34</b
+							><span class="bar l"><i style="width: 68%"></i></span
+							><span class="lbl">REB</span
+							><span class="bar r"><i style="width: 62%"></i></span
+							><b class="vr">31</b>
+						</div>
+						<div class="cmp">
+							<b class="vl">22</b
+							><span class="bar l"><i style="width: 58%"></i></span
+							><span class="lbl">AST</span
+							><span class="bar r"><i style="width: 50%"></i></span
+							><b class="vr">19</b>
+						</div>
+						<div class="cmp">
+							<b class="vl">42</b
+							><span class="bar l"><i style="width: 56%"></i></span
+							><span class="lbl">PTS RAQUETTE</span
+							><span class="bar r"><i style="width: 48%"></i></span
+							><b class="vr">36</b>
+						</div>
+						<div class="cmp">
+							<b class="vl">8</b
+							><span class="bar l"><i style="width: 40%"></i></span
+							><span class="lbl">BALLES PERDUES</span
+							><span class="bar r"><i style="width: 50%"></i></span
+							><b class="vr">10</b>
+						</div>
+					</div>
+
+					<div class="dr-sec">
+						<h4>Meilleurs marqueurs</h4>
+						<table class="dr-table">
+							<thead>
+								<tr>
+									<th>Joueur</th>
+									<th>MIN</th>
+									<th>PTS</th>
+									<th>REB</th>
+									<th>AST</th>
+									<th>%FG</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td class="tm" colspan="6">BOSTON</td>
+								</tr>
+								<tr>
+									<td>J. Tatum</td>
+									<td>31</td>
+									<td>28</td>
+									<td>7</td>
+									<td>5</td>
+									<td>10/19</td>
+								</tr>
+								<tr>
+									<td>J. Brown</td>
+									<td>29</td>
+									<td>19</td>
+									<td>4</td>
+									<td>2</td>
+									<td>7/14</td>
+								</tr>
+								<tr>
+									<td>D. White</td>
+									<td>27</td>
+									<td>14</td>
+									<td>2</td>
+									<td>6</td>
+									<td>5/9</td>
+								</tr>
+								<tr>
+									<td>K. Porziņģis</td>
+									<td>24</td>
+									<td>12</td>
+									<td>8</td>
+									<td>1</td>
+									<td>4/8</td>
+								</tr>
+								<tr>
+									<td>J. Holiday</td>
+									<td>26</td>
+									<td>8</td>
+									<td>3</td>
+									<td>4</td>
+									<td>3/6</td>
+								</tr>
+								<tr>
+									<td class="tm" colspan="6">NEW YORK</td>
+								</tr>
+								<tr>
+									<td>J. Brunson</td>
+									<td>32</td>
+									<td>26</td>
+									<td>3</td>
+									<td>8</td>
+									<td>9/20</td>
+								</tr>
+								<tr>
+									<td>K.-A. Towns</td>
+									<td>30</td>
+									<td>18</td>
+									<td>11</td>
+									<td>2</td>
+									<td>7/12</td>
+								</tr>
+								<tr>
+									<td>M. Bridges</td>
+									<td>31</td>
+									<td>15</td>
+									<td>3</td>
+									<td>2</td>
+									<td>6/13</td>
+								</tr>
+								<tr>
+									<td>O. Anunoby</td>
+									<td>28</td>
+									<td>11</td>
+									<td>4</td>
+									<td>1</td>
+									<td>4/9</td>
+								</tr>
+								<tr>
+									<td>J. Hart</td>
+									<td>29</td>
+									<td>10</td>
+									<td>9</td>
+									<td>4</td>
+									<td>4/7</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</aside>
+		</div>
+
+		<script>
+			const stage = document.getElementById("stage");
+			const openOverlay = (id) =>
+				document.getElementById(id + "Overlay")?.classList.add("open");
+			const closeAll = () => {
+				document
+					.querySelectorAll(".overlay.open")
+					.forEach((o) => o.classList.remove("open"));
+				document.getElementById("statsDrawer").classList.remove("open");
+			};
+			document.querySelectorAll("[data-action]").forEach((btn) => {
+				btn.addEventListener("click", () => {
+					const a = btn.dataset.action;
+					if (a === "exit") openOverlay("exit");
+					if (a === "timeout") openOverlay("timeout");
+					if (a === "stats")
+						document.getElementById("statsDrawer").classList.toggle("open");
+					if (a === "pause") {
+						const paused = stage.classList.toggle("paused");
+						btn.textContent = paused ? "▶ Reprendre" : "❚❚ Pause";
+					}
+				});
+			});
+			document.querySelectorAll("[data-close]").forEach((btn) => {
+				btn.addEventListener("click", (e) => {
+					e.stopPropagation();
+					closeAll();
+				});
+			});
+			document.querySelectorAll(".overlay").forEach((ov) => {
+				ov.addEventListener("click", (e) => {
+					if (e.target === ov) ov.classList.remove("open");
+				});
+			});
+			document.querySelectorAll(".to-play").forEach((p) => {
+				p.addEventListener("click", () => {
+					document
+						.querySelectorAll(".to-play")
+						.forEach((x) => x.classList.remove("sel"));
+					p.classList.add("sel");
+				});
+			});
+			document.addEventListener("keydown", (e) => {
+				if (e.key === "Escape") closeAll();
+				if (e.key.toLowerCase() === "t") openOverlay("timeout");
+				if (e.key.toLowerCase() === "s")
+					document.getElementById("statsDrawer").classList.toggle("open");
+			});
+		</script>
+	</body>
+</html>

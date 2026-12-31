@@ -57,6 +57,7 @@ const makeView = (overrides?: Partial<PolicyView>): PolicyView => {
 		tick: 100,
 		players,
 		ball: { x: 20, y: 4, z: 1, holderId: 1 },
+		ballMode: "held",
 		hoop: { x: 27, y: 7.5 },
 		ownHoop: { x: 1.5, y: 7.5 },
 		possession: 0,

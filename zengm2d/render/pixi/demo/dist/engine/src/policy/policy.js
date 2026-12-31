@@ -10,6 +10,7 @@
                                                      
                                                
                                             
+                                                            
 
                                 
 	            
@@ -24,6 +25,24 @@
 	                
 	                 
 	                              
+  
+
+/** Contexte de transition/contre-attaque, calcule par le moteur (sans RNG). */
+                                 
+	                                                                                   
+	                
+	                                                                      
+	                   
+	                                                                  
+	                         
+	                                                                       
+	                            
+	                              
+	                            
+	                                                                            
+	                                 
+	                                                                
+	                        
   
 
                           
@@ -61,12 +80,28 @@
 	                
 	                                                                             
 	                     
+	                                                                                
+	                                                               
 	                                                     
 	                   
 	                                                                          
 	                                                                    
+	                                                                          
+	                                   
+	                                                                      
+	                      
+	                                                           
+	                     
+	                                                                 
+	                         
+	                                                                
+	                                      
+	                                            
+	                              
 	                                                                       
 	                          
+	                                                               
+	                               
 	                 
 	                                                          
 	         

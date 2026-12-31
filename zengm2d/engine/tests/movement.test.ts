@@ -56,6 +56,7 @@ const makeView = (overrides?: Partial<PolicyView>): PolicyView => {
 		tick: 600,
 		players,
 		ball: { x: OFFENSE_X[0], y: OFFENSE_Y[0], z: 1, holderId: 1 },
+		ballMode: "held",
 		hoop: HOOP,
 		ownHoop: OWN_HOOP,
 		possession: 0,
@@ -88,6 +89,9 @@ const makeView = (overrides?: Partial<PolicyView>): PolicyView => {
 
 const byPid = (intents: MoveIntent[]): Map<number, MoveIntent> =>
 	new Map(intents.map((intent) => [intent.pid, intent]));
+
+const moveOf = (view: PolicyView, pid: number): MoveIntent =>
+	byPid(computeMoveIntents(view)).get(pid)!;
 
 const dist = (
 	a: { x: number; y: number },
@@ -162,10 +166,10 @@ test("mouvement : une coupe a lieu, elle va au panier puis rentre", () => {
 			}
 		}
 	}
-	assert.ok(cutters.size >= 2, `coupeurs observes : ${[...cutters]}`);
+	assert.ok(cutters.size >= 1, `coupeurs observes : ${[...cutters]}`);
 	assert.ok(
-		cutters.size <= 2,
-		`deux coupeurs par possession au plus, vu ${cutters.size}`,
+		cutters.size <= 1,
+		`un coupeur par possession au plus (moteur 1.14.0), vu ${cutters.size}`,
 	);
 	assert.ok(!cutters.has(1), "le porteur ne se coupe pas lui-meme");
 
@@ -329,6 +333,10 @@ test("mouvement : le defenseur sans homme revient vers son panier", () => {
 
 test("mouvement : le porteur reste fidele a la zone de tir prevue", () => {
 	const view = makeView();
+	// Defenseur goal-side : pas de boulevard, le porteur reste sur sa tache.
+	view.players = view.players.map((p) =>
+		p.pid === 6 ? { ...p, x: 23.5, y: 7.5 } : p,
+	);
 	const intents = byPid(computeMoveIntents(view));
 	const handler = intents.get(1)!;
 	assert.equal(handler.state, "HANDLER");
@@ -518,31 +526,75 @@ test("ecran : un seul par possession, jamais sur le porteur, jamais sans partena
 });
 
 /**
- * « Clear out » : le porteur qui entre dans le couloir d'un coequipier doit le
- * deplacer, et seulement lui. C'est la reponse au defaut le plus mesure de la
- * comparaison cinematique : le porteur etait l'homme le plus proche d'un
- * attaquant dans 57 % des frames de demi-terrain pose, a ~0,8 m.
+ * Couloirs de transition (moteur 1.14.0). Le « clear out » continu a ete retire :
+ * avec la carte de spots elargie, les spots peripheriques ne croisent plus la
+ * cible du porteur, et le deplacement permanent du spot d'un coequipier coutait
+ * de la distance sans gain d'enveloppe. A la place : un attaquant encore dans
+ * sa moitie vise le couloir lateral a mi-terrain, a la hauteur de son spot ;
+ * le coureur axial (tete de raquette) attend 1,2 s avant de monter ; un joueur
+ * deja dans la moitie d'attaque vise directement son spot.
  */
-
-const moveOf = (view: PolicyView, pid: number): MoveIntent =>
-	byPid(computeMoveIntents(view)).get(pid)!;
-
-test("spacing : le couloir du porteur degage le coequipier presse", () => {
+test("transition : les ailiers prennent le couloir lateral avant le spot", () => {
 	const view = makeView();
-	const handler = view.players.find((p) => p.pid === 1)!;
-	const crowded = view.spotAssignments[3];
-	handler.x = crowded.x;
-	handler.y = crowded.y;
-	const intent = moveOf(view, 3);
+	// Le corner pid 5 (spot x=24.5, y=13.4) est encore dans sa moitie (x=4).
+	const corner = view.players.find((p) => p.pid === 5)!;
+	corner.x = 4;
+	corner.y = 8;
+	const intent = moveOf(view, 5);
 	assert.equal(intent.state, "SPOT");
 	assert.ok(
-		dist(intent, crowded) > 1.8,
-		`reste a ${dist(intent, crowded).toFixed(2)} m d'un spot tenu par le porteur`,
+		Math.abs(intent.x - NBA_CONFIG.courtLength / 2) < 0.8,
+		`couloir attendu a mi-terrain, recu x=${intent.x.toFixed(1)}`,
 	);
 	assert.ok(
-		dist(intent, handler) > 2,
-		`encore a ${dist(intent, handler).toFixed(2)} m du porteur`,
+		Math.abs(intent.y - view.spotAssignments[5].y) < 0.8,
+		`couloir attendu a la hauteur du spot (${view.spotAssignments[5].y}), recu y=${intent.y.toFixed(1)}`,
 	);
+});
+
+test("transition : le coureur axial attend avant de monter, puis vise son spot", () => {
+	const view = makeView({ possessionElapsed: 0.4 });
+	// pid 2 est non-porteur ; on lui donne un spot axial (y = hoop.y).
+	view.spotAssignments[2] = { x: 21, y: 7.5 };
+	const trailer = view.players.find((p) => p.pid === 2)!;
+	trailer.x = 4;
+	trailer.y = 7.5;
+	const waiting = moveOf(view, 2);
+	assert.equal(waiting.state, "SPOT");
+	assert.ok(
+		Math.abs(waiting.x - trailer.x) < 0.8 &&
+			Math.abs(waiting.y - trailer.y) < 0.8,
+		`le trailer doit attendre pres de sa position, recu (${waiting.x.toFixed(1)}, ${waiting.y.toFixed(1)})`,
+	);
+	const laterView = makeView({ possessionElapsed: 2 });
+	laterView.spotAssignments[2] = { x: 21, y: 7.5 };
+	laterView.players.find((p) => p.pid === 2)!.x = 4;
+	laterView.players.find((p) => p.pid === 2)!.y = 7.5;
+	const later = moveOf(laterView, 2);
+	assert.ok(
+		Math.abs(later.x - 21) < 1 && Math.abs(later.y - 7.5) < 1,
+		`apres 1,2 s le trailer monte vers son spot, recu (${later.x.toFixed(1)}, ${later.y.toFixed(1)})`,
+	);
+});
+
+test("transition : apres un panier marque, la defense part vers les couloirs", () => {
+	const view = makeView({ ballMode: "drop" });
+	const intents = byPid(computeMoveIntents(view));
+	// pid 8 defend pid 3, dont le spot est a y=12 : pendant la chute au filet il
+	// vise le milieu du terrain a cette hauteur.
+	const guard = intents.get(8)!;
+	assert.equal(guard.state, "SAFETY");
+	assert.ok(
+		Math.abs(guard.x - NBA_CONFIG.courtLength / 2) < 0.8,
+		`couloir milieu attendu, recu x=${guard.x.toFixed(1)}`,
+	);
+	assert.ok(
+		Math.abs(guard.y - view.spotAssignments[3].y) < 0.8,
+		`couloir attendu a y=${view.spotAssignments[3].y}, recu ${guard.y.toFixed(1)}`,
+	);
+	// Hors chute au filet, ce n'est pas un etat de replacement.
+	const held = byPid(computeMoveIntents(makeView()));
+	assert.notEqual(held.get(8)!.state, "SAFETY");
 });
 
 test("spacing : un joueur loin du ballon reste tenu a son spot", () => {

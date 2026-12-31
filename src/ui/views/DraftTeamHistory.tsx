@@ -173,9 +173,9 @@ const DraftTeamHistory = ({
 
 			<p>
 				Players currently on your team are{" "}
-				<span className="text-info">highlighted in blue</span>. Players in the
-				Hall of Fame are <span className="text-danger">highlighted in red</span>
-				.
+				<span className="text-primary">highlighted in amber</span>. Players in
+				the Hall of Fame are{" "}
+				<span className="text-danger">highlighted in red</span>.
 			</p>
 
 			<DataTable

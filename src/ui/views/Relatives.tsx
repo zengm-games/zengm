@@ -158,9 +158,10 @@ const Relatives = ({ pid, players, stats }: View<"relatives">) => {
 
 			<p>
 				Players who have played for your team are{" "}
-				<span className="text-info">highlighted in blue</span>. Active players
-				are <span className="text-success">highlighted in green</span>. Hall of
-				Famers are <span className="text-danger">highlighted in red</span>.
+				<span className="text-primary">highlighted in amber</span>. Active
+				players are <span className="text-success">highlighted in green</span>.
+				Hall of Famers are{" "}
+				<span className="text-danger">highlighted in red</span>.
 			</p>
 
 			<DataTable

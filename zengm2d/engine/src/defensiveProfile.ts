@@ -86,6 +86,15 @@ export type ProfileAnchors = {
  * « le cercle vaut 1,122 pt/possession partout » se lirait comme une
  * vulnerabilite de l'adversaire.
  */
+export type DefensiveProfileSnapshot = {
+	byZone: Record<ZoneKey, Counter>;
+	byCoverage: Record<CoverageKind, Counter>;
+	transition: Counter;
+	set: Counter;
+	extended: Counter;
+	anchors: ProfileAnchors;
+};
+
 export class DefensiveProfile {
 	private byZone: Record<ZoneKey, Counter>;
 	private byCoverage: Record<CoverageKind, Counter>;
@@ -93,6 +102,28 @@ export class DefensiveProfile {
 	private set: Counter;
 	private extended: Counter;
 	private readonly anchors: ProfileAnchors;
+
+	/** Etat serialisable (snapshot live). */
+	toSnapshot(): DefensiveProfileSnapshot {
+		return {
+			byZone: structuredClone(this.byZone),
+			byCoverage: structuredClone(this.byCoverage),
+			transition: { ...this.transition },
+			set: { ...this.set },
+			extended: { ...this.extended },
+			anchors: structuredClone(this.anchors),
+		};
+	}
+
+	static fromSnapshot(snapshot: DefensiveProfileSnapshot): DefensiveProfile {
+		const profile = new DefensiveProfile(snapshot.anchors);
+		profile.byZone = structuredClone(snapshot.byZone);
+		profile.byCoverage = structuredClone(snapshot.byCoverage);
+		profile.transition = { ...snapshot.transition };
+		profile.set = { ...snapshot.set };
+		profile.extended = { ...snapshot.extended };
+		return profile;
+	}
 
 	constructor(anchors: ProfileAnchors) {
 		this.anchors = anchors;

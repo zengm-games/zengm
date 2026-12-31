@@ -127,3 +127,9 @@ export declare const inAttackZone: (constraints: TacticConstraints, team: 0 | 1 
     x: number;
     y: number;
 }) => boolean;
+/**
+ * Fusionne plusieurs jeux de contraintes (J8 global + dessins d'equipe) en un
+ * seul objet structurellement identique. `null` si aucun n'est fourni ; un
+ * seul jeu est renvoye tel quel (identite de comportement si neutre).
+ */
+export declare const mergeTacticConstraints: (...parts: Array<TacticConstraints | null | undefined>) => TacticConstraints | null;

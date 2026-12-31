@@ -57,14 +57,58 @@ test("rythme mesure : le curseur suit le play-by-play, pas la vitesse demandee",
 	);
 });
 
-test("rythme mesure : le retard est rattrape mais l'avance reste bornee", () => {
+test("rythme mesure : le rattrapage est progressif (pas de rafale)", () => {
 	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
 	clock.setTargetTick(600);
-	const step = clock.step(1000, 100000);
-	// 600 ticks de retard : rattrapage borne (x6 au maximum), puis plafond a
-	// 6 s de jeu d'avance sur le play-by-play (leadSeconds par defaut).
-	assert.equal(step.tick, 600 + 360);
-	assert.equal(step.pinned, true);
+	// Une seule image ne doit pas bondir a 6x : la vitesse converge vers un
+	// plafond bas (1,6x) et le curseur rattrape ensuite sans a-coup.
+	const first = clock.step(FRAME_MS, 100000);
+	assert.ok(first.tick <= 6, `premiere image : ${first.tick} ticks`);
+	assert.equal(first.pinned, false);
+	const ticks = frames(clock, 300);
+	const deltas = ticks.map(
+		(tick, index) => tick - (index === 0 ? first.tick : ticks[index - 1]!),
+	);
+	assert.ok(
+		Math.max(...deltas) <= 7,
+		`rafale detectee : ${Math.max(...deltas).toFixed(2)} ticks/image`,
+	);
+	// Le retard est bien resorbe, et l'avance reste bornee par maxLeadSeconds
+	// (15 s de jeu) meme sans nouvel arret du play-by-play.
+	assert.ok(clock.cursor >= 600, `curseur ${clock.cursor}`);
+	assert.ok(clock.cursor <= 600 + 15 * 60 + 7);
+});
+
+test("rythme mesure : des arrets irreguliers ne produisent pas de rafale", () => {
+	const clock = new PlaybackClock({ ticksPerSecond: 60, pace: 240 });
+	clock.setTargetTick(0);
+	const rnd = (() => {
+		let seed = 42;
+		return () => {
+			seed = (seed * 1664525 + 1013904223) >>> 0;
+			return seed / 4294967296;
+		};
+	})();
+	let target = 0;
+	let nextStop = 0;
+	let previous = 0;
+	let maxDelta = 0;
+	for (let frame = 0; frame < 1200; frame++) {
+		const wall = frame * FRAME_MS;
+		if (wall >= nextStop) {
+			const interval = 850 + rnd() * 500;
+			const jump = Math.round((240 * interval * (0.65 + 0.7 * rnd())) / 1000);
+			target += jump;
+			clock.setTargetTick(target);
+			nextStop = wall + interval;
+		}
+		const tick = clock.step(FRAME_MS).tick;
+		if (frame > 2) {
+			maxDelta = Math.max(maxDelta, tick - previous);
+		}
+		previous = tick;
+	}
+	assert.ok(maxDelta <= 7, `saut max ${maxDelta.toFixed(2)} ticks/image`);
 });
 
 test("un arret long ne fige plus le rendu (reprise au ralenti bornee)", () => {

@@ -425,3 +425,92 @@ test("le rendu ne modifie jamais la simulation", () => {
 		"le rendu a altere la simulation",
 	);
 });
+
+test("interpolation : les joueurs sont apparies par pid, pas par index (remplacement)", () => {
+	const mk = (
+		tick: number,
+		players: TrajectoryFrame["players"],
+	): TrajectoryFrame => ({
+		tick,
+		gameClock: 720,
+		period: 1,
+		score: [0, 0],
+		possession: 0,
+		shotClock: 14,
+		clockFrozen: false,
+		players,
+		ball: { x: 0, y: 0, z: 0, holderId: null },
+	});
+	const base = (
+		pid: number,
+		x: number,
+		jersey: number,
+	): TrajectoryFrame["players"][number] => ({
+		pid,
+		team: 0,
+		x,
+		y: 5,
+		vx: 0,
+		vy: 0,
+		jersey,
+		state: "SPOT",
+		stamina: 100,
+	});
+	// pid 2 sort, pid 3 entre entre les deux frames.
+	const playback = new RecordedPlayback(
+		[
+			mk(0, [base(1, 4, 1), base(2, 10, 2)]),
+			mk(10, [base(1, 8, 1), base(3, 20, 3)]),
+		],
+		[],
+		meta,
+	);
+	const early = playback.sampleAt(2); // t = 0.2 : roster de la frame A
+	assert.ok(early);
+	assert.deepEqual(
+		early.players.map((p) => p.pid),
+		[1, 2],
+	);
+	const p1e = early.players.find((p) => p.pid === 1)!;
+	const p2e = early.players.find((p) => p.pid === 2)!;
+	assert.ok(Math.abs(p1e.x - 4.8) < 1e-6, `pid1 x=${p1e.x}`);
+	assert.equal(
+		p2e.x,
+		10,
+		"le sortant ne doit pas glisser vers la position de l'entrant",
+	);
+	const late = playback.sampleAt(8); // t = 0.8 : roster de la frame B
+	assert.ok(late);
+	assert.deepEqual(
+		late.players.map((p) => p.pid),
+		[1, 3],
+	);
+	const p1l = late.players.find((p) => p.pid === 1)!;
+	const p3l = late.players.find((p) => p.pid === 3)!;
+	assert.ok(Math.abs(p1l.x - 7.2) < 1e-6, `pid1 x=${p1l.x}`);
+	assert.equal(
+		p3l.x,
+		20,
+		"l'entrant apparait a sa position reelle, sans glissement",
+	);
+});
+
+test("lecture live : advanceTo rattrape une reprise sans plafond de 1200 ticks", () => {
+	const { home, away } = syntheticTeams(7, 60);
+	const sim = new MatchSimulation({
+		seed: "zengm2d:render:resume",
+		home,
+		away,
+		recordTrajectory: "none",
+	});
+	const playback = new LivePlayback(sim, meta);
+	// Un tick de reprise de sauvegarde peut etre loin du debut : l'ancien
+	// plafond de 1200 ticks/frame affichait des bonds de 20 s de jeu.
+	playback.advanceTo(9000);
+	assert.equal(sim.tick, 9000);
+	const frame = playback.sampleAt(9000);
+	assert.ok(
+		frame && Math.abs(frame.tick - 9000) <= 1,
+		`frame a ${frame?.tick} au lieu de 9000`,
+	);
+});

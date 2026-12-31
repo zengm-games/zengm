@@ -5,6 +5,8 @@ import {
 	DEFAULT_TEAM_COLORS,
 	DIFFICULTY,
 	LEAGUE_DATABASE_VERSION,
+	MAX_OVR,
+	OVR_RESCALE_OFFSET,
 	PHASE,
 	PLAYER,
 } from "../../common/constants.ts";
@@ -1740,6 +1742,41 @@ const migrate = async ({
 	if (oldVersion < 73) {
 		slowUpgrade();
 		await migrate73(transaction);
+	}
+
+	if (oldVersion < 74) {
+		// Rescale stored overalls/potentials to the NBA-2K-like scale (see ovr.basketball.ts).
+		// Leagues older than 27 already recomputed ratings with the new formula in the <27 block.
+		if (oldVersion >= 27) {
+			slowUpgrade();
+			for await (const cursor of transaction.objectStore("players")) {
+				const p = cursor.value;
+				let changed = false;
+				for (const r of p.ratings) {
+					if (typeof r.ovr === "number" && r.ovr > 0) {
+						r.ovr = Math.min(MAX_OVR, r.ovr + OVR_RESCALE_OFFSET);
+						changed = true;
+					}
+					if (typeof r.pot === "number" && r.pot > 0) {
+						r.pot = Math.min(MAX_OVR, r.pot + OVR_RESCALE_OFFSET);
+						changed = true;
+					}
+				}
+				if (p.draft) {
+					if (typeof p.draft.ovr === "number" && p.draft.ovr > 0) {
+						p.draft.ovr = Math.min(MAX_OVR, p.draft.ovr + OVR_RESCALE_OFFSET);
+						changed = true;
+					}
+					if (typeof p.draft.pot === "number" && p.draft.pot > 0) {
+						p.draft.pot = Math.min(MAX_OVR, p.draft.pot + OVR_RESCALE_OFFSET);
+						changed = true;
+					}
+				}
+				if (changed) {
+					await cursor.update(p);
+				}
+			}
+		}
 	}
 
 	// Next update - do similar to `oldVersion < 71` above for numPlayoffRounds and draftType, from loadGameAttributes

@@ -234,13 +234,17 @@ export const widestSpotSubset = (
  */
 export const OFFENSE_SPOTS = (hoop      , cfg             )         => {
 	const towardCenter = hoop.x < cfg.courtLength / 2 ? 1 : -1;
-	const cornerY = MIN_PLAYER_MARGIN + 0.85;
+	// Mesure 1.13.0 : l'enveloppe plafonnait a 57 m2 au p90 (reel 76) meme quand
+	// les cinq hommes sont a leurs spots — la carte etait trop rentree. Coins
+	// contre la touche, ailes au-dela de l'arc (8,8 m du panier), tete reculee
+	// a 10,2 m.
+	const cornerY = MIN_PLAYER_MARGIN + 0.35;
 	return [
-		{ x: hoop.x + towardCenter * 2.4, y: hoop.y - 2.2 }, // poste bas, block
+		{ x: hoop.x + towardCenter * 1.9, y: hoop.y - 3.4 }, // poste bas, block
 		{ x: hoop.x + towardCenter * 1.5, y: cornerY }, // corner gauche, sur la ligne de fond
 		{ x: hoop.x + towardCenter * 1.5, y: cfg.courtWidth - cornerY }, // corner droit
-		{ x: hoop.x + towardCenter * 5.2, y: hoop.y - 4.5 }, // slot / aile gauche
-		{ x: hoop.x + towardCenter * 5.2, y: hoop.y + 4.5 }, // slot / aile droite
-		{ x: hoop.x + towardCenter * 8.7, y: hoop.y }, // tete de raquette
+		{ x: hoop.x + towardCenter * 6.8, y: hoop.y - 5.5 }, // slot / aile gauche
+		{ x: hoop.x + towardCenter * 6.8, y: hoop.y + 5.5 }, // slot / aile droite
+		{ x: hoop.x + towardCenter * 10.2, y: hoop.y }, // tete de raquette
 	];
 };

@@ -4,34 +4,53 @@ import type { TrajectoryFrame } from "./engine2d.ts";
 export const lerp = (a: number, b: number, t: number): number =>
 	a + (b - a) * t;
 
+const interpolatePlayers = (
+	a: TrajectoryFrame,
+	b: TrajectoryFrame,
+	t: number,
+): TrajectoryFrame["players"] => {
+	const aByPid = new Map(a.players.map((p) => [p.pid, p]));
+	const bByPid = new Map(b.players.map((p) => [p.pid, p]));
+	const roster = (t < 0.5 ? a : b).players;
+	const players: TrajectoryFrame["players"] = [];
+	for (const reference of roster) {
+		const pa = aByPid.get(reference.pid);
+		const pb = bByPid.get(reference.pid);
+		if (pa && pb) {
+			players.push({
+				...reference,
+				x: lerp(pa.x, pb.x, t),
+				y: lerp(pa.y, pb.y, t),
+				vx: lerp(pa.vx, pb.vx, t),
+				vy: lerp(pa.vy, pb.vy, t),
+			});
+		} else if (pa ?? pb) {
+			players.push({ ...(pa ?? pb)! });
+		}
+	}
+	return players;
+};
+
 export const interpolate = (
 	a: TrajectoryFrame,
 	b: TrajectoryFrame,
 	t: number,
-): TrajectoryFrame => ({
-	...a,
-	tick: lerp(a.tick, b.tick, t),
-	gameClock: lerp(a.gameClock, b.gameClock, t),
-	shotClock: lerp(a.shotClock, b.shotClock, t),
-	players: a.players.map((player, index) => {
-		const next = b.players[index] ?? player;
-		// La vitesse est interpolée aussi : c'est elle qui donne le cap et la
-		// foulée des avatars, une vitesse en marches d'escalier se verrait.
-		return {
-			...player,
-			x: lerp(player.x, next.x, t),
-			y: lerp(player.y, next.y, t),
-			vx: lerp(player.vx, next.vx, t),
-			vy: lerp(player.vy, next.vy, t),
-		};
-	}),
-	ball: {
-		x: lerp(a.ball.x, b.ball.x, t),
-		y: lerp(a.ball.y, b.ball.y, t),
-		z: lerp(a.ball.z, b.ball.z, t),
-		holderId: t < 0.5 ? a.ball.holderId : b.ball.holderId,
-	},
-});
+): TrajectoryFrame => {
+	const reference = t < 0.5 ? a : b;
+	return {
+		...reference,
+		tick: lerp(a.tick, b.tick, t),
+		gameClock: lerp(a.gameClock, b.gameClock, t),
+		shotClock: lerp(a.shotClock, b.shotClock, t),
+		players: interpolatePlayers(a, b, t),
+		ball: {
+			x: lerp(a.ball.x, b.ball.x, t),
+			y: lerp(a.ball.y, b.ball.y, t),
+			z: lerp(a.ball.z, b.ball.z, t),
+			holderId: t < 0.5 ? a.ball.holderId : b.ball.holderId,
+		},
+	};
+};
 
 export class RecordedSource {
 	frames: TrajectoryFrame[];

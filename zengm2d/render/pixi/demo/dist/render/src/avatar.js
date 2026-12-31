@@ -20,6 +20,12 @@ export const SPRINT_SPEED = 7;
 const HEADING_TAU = 0.11;
 /** Constante de temps du filtre d'acceleration (s de jeu). */
 const ACCEL_TAU = 0.16;
+/**
+ * Au-dela de cet ecart entre la vitesse et l'orientation du corps, le joueur
+ * glisse ou recule : il garde son buste vers son objectif (ballon, panier)
+ * au lieu de tourner le dos — un defenseur qui slide regarde le ballon.
+ */
+const FACE_STRAFE_ANGLE = (75 * Math.PI) / 180;
 /** Acceleration donnant une inclinaison a fond (m/s^2). */
 const ACCEL_REF = 4.2;
 /** Longueur de pas modele (m) : s'allonge avec la vitesse. */
@@ -35,6 +41,9 @@ const BALL_HAND_FORWARD = 0.3;
 const BALL_HAND_SIDE = 0.34;
 const BALL_DRIBBLE_LOW = 0.22;
 const BALL_DRIBBLE_HIGH = 0.92;
+/** Main du porteur dans le repere du cap, en fraction de rayon de dessin. */
+const HAND_BALL_FORWARD = 0.58;
+const HAND_BALL_SIDE = 0.64;
 /** Dribble : periode au sol, legerement plus rapide en course. */
 const DRIBBLE_BASE_HZ = 2.3;
 const DRIBBLE_SLOPE_HZ = 0.1;
@@ -73,6 +82,15 @@ const FATIGUE_LEAN_BIAS = 0.3;
 	                                                                         
 	   
 	                 
+	                                                                              
+	                                                  
+	                        
+	                                                 
+	               
+	                                                                  
+	                
+	                                                                           
+	               
   
 
                           
@@ -93,6 +111,17 @@ const FATIGUE_LEAN_BIAS = 0.3;
 	            
 	                                 
 	                  
+	                                                          
+	                                                           
+	                                  
+	                     
+	                                                   
+	             
+	                                                                          
+	               
+	                                                                               
+	                                
+	                                
 	                                                                     
 	                                                 
   
@@ -224,9 +253,14 @@ export class AvatarAnimator {
 			sample.focusX !== undefined && sample.focusY !== undefined
 				? Math.atan2(sample.focusY - sample.y, sample.focusX - sample.x)
 				: null;
+		const moveHeading = Math.atan2(sample.vy, sample.vx);
+		const face = sample.facing;
 		const heading = moving
-			? Math.atan2(sample.vy, sample.vx)
-			: (focus ?? (previous ? previous.heading : 0));
+			? face !== undefined &&
+				Math.abs(angleDelta(moveHeading, face)) > FACE_STRAFE_ANGLE
+				? face
+				: moveHeading
+			: (face ?? focus ?? (previous ? previous.heading : 0));
 		const joint        = previous ?? {
 			heading,
 			speed,
@@ -244,17 +278,30 @@ export class AvatarAnimator {
 				footR: 0,
 				bob: 0,
 				handling: sample.handling === true,
+				gesture: "none",
+				gesturePhase: 0,
+				jump: 0,
+				stance: 0,
+				handL: { f: 0, s: -0.42 },
+				handR: { f: 0, s: 0.42 },
 				ball: null,
 			},
 		};
 
-		// Cap : suit la vitesse en course ; a l'arret on regarde la balle, sauf le
-		// porteur, qui reste tourne vers le panier qu'il attaque.
+		// Cap : suit la vitesse en course ; quand le moteur publie une orientation
+		// (`facing`), un slalom/backpedal > 75 deg la conserve (buste vers le
+		// ballon ou le panier). A l'arret sans `facing` : on regarde la balle, sauf
+		// le porteur, qui reste tourne vers le panier qu'il attaque.
 		const target = moving
-			? Math.atan2(sample.vy, sample.vx)
-			: sample.handling === true || focus === null
-				? joint.heading
-				: focus;
+			? face !== undefined &&
+				Math.abs(angleDelta(moveHeading, face)) > FACE_STRAFE_ANGLE
+				? face
+				: moveHeading
+			: face !== undefined
+				? face
+				: sample.handling === true || focus === null
+					? joint.heading
+					: focus;
 		const turn = 1 - Math.exp(-step / HEADING_TAU);
 		joint.heading = normalizeAngle(
 			joint.heading + angleDelta(joint.heading, target) * turn,
@@ -326,6 +373,61 @@ export class AvatarAnimator {
 			joint.dribble = 0;
 		}
 
+		// Geste et mains : le squelette se lit d'abord par les bras. Un tireur
+		// monte les deux mains au-dessus de la tete, un passeur tend les bras vers
+		// l'avant, un porteur tient le ballon cote fort ; en course les bras
+		// balancent a contre-sens des appuis.
+		let gesture                        = "none";
+		let gesturePhase = 0;
+		let jump = clamp((sample.jumpZ ?? 0) / 0.45, 0, 1);
+		const swing = wave * (0.25 + 0.45 * duty);
+		let handL = { f: -swing, s: -0.42 };
+		let handR = { f: swing, s: 0.42 };
+		if (sample.action === "SHOOT") {
+			gesture = "shoot";
+			gesturePhase = clamp(sample.actionProgress ?? 0, 0, 1);
+			const up = 0.5 + 0.28 * Math.sin(Math.PI * gesturePhase);
+			handL = { f: up, s: -0.24 };
+			handR = { f: up, s: 0.24 };
+		} else if (sample.action === "PASS") {
+			gesture = "pass";
+			gesturePhase = clamp(sample.actionProgress ?? 0, 0, 1);
+			const extend = 0.42 + 0.38 * gesturePhase;
+			handL = { f: extend, s: -0.18 };
+			handR = { f: extend, s: 0.18 };
+		} else if (sample.action === "RECEIVE") {
+			// Reception : les deux mains sortent devant pour attraper le ballon,
+			// puis se ramenent legerement pendant le vol (progress 0 -> 1).
+			gesture = "receive";
+			gesturePhase = clamp(sample.actionProgress ?? 0, 0, 1);
+			const catchReach = 0.5 - 0.14 * gesturePhase;
+			handL = { f: catchReach, s: -0.26 };
+			handR = { f: catchReach, s: 0.26 };
+		} else if (sample.action === "REBOUND") {
+			gesture = "rebound";
+			gesturePhase = clamp(sample.actionProgress ?? 0, 0, 1);
+			const reach = 0.32 + 0.22 * Math.sin(Math.PI * gesturePhase);
+			handL = { f: reach, s: -0.32 };
+			handR = { f: reach, s: 0.32 };
+		} else if (sample.handling === true) {
+			handR = { f: HAND_BALL_FORWARD, s: HAND_BALL_SIDE };
+			handL = { f: -swing * 0.4, s: -0.42 };
+		}
+		// Posture de role : un poseur d'ecran (halo) ou un defenseur qui conteste
+		// (anneau de pression) elargit ses appuis et ses bras ; un joueur en
+		// course ou porteur garde la posture neutre.
+		const role = roleVisual(sample.state);
+		const stance =
+			gesture === "none" && sample.handling !== true
+				? Math.min(1, role.halo ? 1 : role.outline)
+				: 0;
+		if (stance > 0 && gesture === "none" && sample.handling !== true) {
+			const spread = 0.42 + 0.18 * stance;
+			const forward = 0.06 + 0.1 * stance;
+			handL = { f: forward, s: -spread };
+			handR = { f: forward, s: spread };
+		}
+
 		const pose             = {
 			speed,
 			heading: joint.heading,
@@ -336,6 +438,12 @@ export class AvatarAnimator {
 			footR: -wave * reach,
 			bob,
 			handling: sample.handling === true,
+			gesture,
+			gesturePhase,
+			jump,
+			stance,
+			handL,
+			handR,
 			ball,
 		};
 		joint.pose = pose;

@@ -51,7 +51,7 @@ test("neural : poids charges, politique identifiee et mise en cache", async () =
 	assert.equal(again, policy);
 });
 
-test("neural : le modele embarque (policy-v4, schema v3) est valide et deterministe", async () => {
+test("neural : le modele embarque (policy-v6, schema v3) est valide et deterministe", async () => {
 	const weights = await loadNeuralWeights();
 	assert.equal(weights.schema, "zengm2d.nn.v1");
 	assert.equal(weights.inputSize, FEATURE_COUNT);

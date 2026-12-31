@@ -22,7 +22,7 @@ export const DIFFICULTY = {
 
 export const DRAFT_BY_TEAM_OVR: boolean = false;
 
-export const LEAGUE_DATABASE_VERSION = 73;
+export const LEAGUE_DATABASE_VERSION = 74;
 
 export const NO_LOTTERY_DRAFT_TYPES = new Set<DraftType>([
 	"freeAgents",
@@ -123,6 +123,9 @@ export const PLAYER_STATS_TABLES: {
 } = constantsBasketball.PLAYER_STATS_TABLES;
 
 export const RATINGS: any[] = constantsBasketball.RATINGS;
+
+export const OVR_RESCALE_OFFSET = constantsBasketball.OVR_RESCALE_OFFSET;
+export const MAX_OVR = constantsBasketball.MAX_OVR;
 
 export const POSITION_COUNTS: Record<string, number> =
 	constantsBasketball.POSITION_COUNTS;

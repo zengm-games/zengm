@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SimCast Live — Court officiel + scoreboard coulissable</title>
+		<style>
+			:root {
+				--ink: #07090c;
+				--panel: rgba(8, 11, 15, 0.92);
+				--panel2: #0d1117;
+				--line: rgba(255, 255, 255, 0.12);
+				--amber: #ffb020;
+				--paper: #f4f1e8;
+				--muted: #95a0ab;
+				--green: #12a05c;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				background: #05070a;
+				color: var(--paper);
+				font-family: "Avenir Next", "Sora", system-ui, sans-serif;
+				overflow-x: hidden;
+			}
+			.cond {
+				font-family:
+					"DIN Condensed", "Barlow Condensed", "Arial Narrow", sans-serif;
+				letter-spacing: 0.03em;
+			}
+			.mono {
+				font-family: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+			}
+			header {
+				height: 62px;
+				display: flex;
+				align-items: center;
+				gap: 18px;
+				padding: 0 24px;
+				border-bottom: 1px solid var(--line);
+				background: #080b0f;
+			}
+			header .eyebrow {
+				font:
+					700 10px/1 ui-monospace,
+					monospace;
+				letter-spacing: 0.2em;
+				color: var(--amber);
+			}
+			header h1 {
+				margin: 0;
+				font-size: 24px;
+				text-transform: uppercase;
+			}
+			header .sub {
+				color: var(--muted);
+				font-size: 11.5px;
+				margin-left: 4px;
+			}
+			header .spacer {
+				flex: 1;
+			}
+			.seg {
+				display: flex;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				overflow: hidden;
+			}
+			.seg button {
+				background: #0f141b;
+				color: #cfd6dd;
+				border: 0;
+				padding: 7px 12px;
+				font:
+					700 10px ui-monospace,
+					monospace;
+				letter-spacing: 0.08em;
+				cursor: pointer;
+			}
+			.seg button.on {
+				background: var(--amber);
+				color: #15120a;
+			}
+			.toggle {
+				background: #f4f1e8;
+				color: #0b0e12;
+				border: 0;
+				border-radius: 6px;
+				padding: 8px 14px;
+				font:
+					800 11px ui-monospace,
+					monospace;
+				letter-spacing: 0.08em;
+				cursor: pointer;
+			}
+			main {
+				position: relative;
+				max-width: 1440px;
+				margin: 0 auto;
+				padding: 14px 20px 22px;
+			}
+			.stage {
+				position: relative;
+				height: 770px;
+				border-radius: 12px;
+				overflow: hidden;
+				background: #0b0d10;
+				border: 1px solid var(--line);
+			}
+			.court-wrap {
+				position: absolute;
+				inset: 0 0 62px 0;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: #0b0d10;
+			}
+			.court-wrap img {
+				width: 100%;
+				height: 100%;
+				object-fit: fill;
+				display: block;
+			}
+			.court-dim {
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					180deg,
+					rgba(0, 0, 0, 0.08),
+					rgba(0, 0, 0, 0.18)
+				);
+				pointer-events: none;
+			}
+			/* live tokens on official court */
+			.tok {
+				position: absolute;
+				width: 28px;
+				height: 28px;
+				border-radius: 50%;
+				display: grid;
+				place-items: center;
+				font:
+					800 11px/1 system-ui,
+					sans-serif;
+				color: #fff;
+				border: 2px solid rgba(8, 10, 13, 0.9);
+				box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+			}
+			.tok span {
+				position: absolute;
+				top: 31px;
+				left: 50%;
+				transform: translateX(-50%);
+				background: rgba(7, 10, 14, 0.82);
+				padding: 2px 6px;
+				border-radius: 3px;
+				font:
+					700 9px/1.2 system-ui,
+					sans-serif;
+				white-space: nowrap;
+			}
+			.tok.green {
+				background: #0c7a4d;
+			}
+			.tok.blue {
+				background: #1766be;
+			}
+			.tok.active {
+				outline: 3px solid #ffb020;
+				outline-offset: 2px;
+			}
+			/* bottom score strip */
+			.strip {
+				position: absolute;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				height: 62px;
+				background: rgba(7, 9, 13, 0.96);
+				border-top: 2px solid var(--amber);
+				display: flex;
+				align-items: center;
+				padding: 0 16px;
+				gap: 14px;
+			}
+			.team-strip {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding: 6px 14px;
+				height: 100%;
+			}
+			.team-strip.bos {
+				background: linear-gradient(90deg, #0c7a4d, #0a5f3c);
+			}
+			.team-strip.nyk {
+				background: linear-gradient(90deg, #134f8c, #0f3a68);
+			}
+			.team-strip img {
+				width: 28px;
+				height: 28px;
+				object-fit: contain;
+			}
+			.team-strip .ab {
+				font-size: 18px;
+				line-height: 1;
+			}
+			.team-strip .sc {
+				font:
+					800 26px/1 "DIN Condensed",
+					"Arial Narrow",
+					sans-serif;
+			}
+			.clock-block {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding: 0 8px;
+			}
+			.clock-block .clock {
+				font:
+					800 25px/1 ui-monospace,
+					monospace;
+				letter-spacing: -0.02em;
+			}
+			.clock-block .q {
+				font:
+					700 9px ui-monospace,
+					monospace;
+				color: var(--amber);
+				letter-spacing: 0.12em;
+			}
+			.sc-ring {
+				width: 38px;
+				height: 38px;
+				border-radius: 50%;
+				border: 3px solid #26303b;
+				border-top-color: var(--amber);
+				display: grid;
+				place-items: center;
+				font:
+					800 13px/1 ui-monospace,
+					monospace;
+			}
+			.strip .mid {
+				flex: 1;
+				min-width: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 3px;
+				padding-left: 8px;
+			}
+			.strip .mid .lead {
+				font-size: 11.5px;
+				color: #e9e6dc;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.strip .mid .lead b {
+				color: var(--amber);
+				font-weight: 700;
+			}
+			.strip .mid .lead .t {
+				color: var(--amber);
+				font:
+					700 10px ui-monospace,
+					monospace;
+				margin-right: 6px;
+			}
+			.strip .lead + .lead {
+				color: #a7b0ba;
+				font-size: 10.5px;
+			}
+			.strip .ctrl {
+				display: flex;
+				gap: 6px;
+				align-items: center;
+			}
+			.btn-ico {
+				width: 32px;
+				height: 32px;
+				border: 1px solid var(--line);
+				border-radius: 5px;
+				background: #121821;
+				color: #ece7da;
+				display: grid;
+				place-items: center;
+				font-size: 11px;
+				cursor: pointer;
+			}
+			.stats-toggle {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				border: 1px solid rgba(255, 176, 32, 0.65);
+				background: #1a1408;
+				color: var(--amber);
+				padding: 8px 12px;
+				border-radius: 6px;
+				font:
+					800 10px ui-monospace,
+					monospace;
+				letter-spacing: 0.08em;
+				cursor: pointer;
+			}
+			/* drawer A bottom */
+			.drawer {
+				position: absolute;
+				background: var(--panel);
+				backdrop-filter: blur(16px);
+				border: 1px solid var(--line);
+				transition:
+					transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+					opacity 0.2s;
+				z-index: 20;
+			}
+			.drawer.bottom {
+				left: 0;
+				right: 0;
+				bottom: 62px;
+				height: 390px;
+				border-bottom: 0;
+				border-left: 0;
+				border-right: 0;
+				transform: translateY(calc(100% + 62px));
+			}
+			.drawer.bottom.open {
+				transform: translateY(0);
+			}
+			.strip {
+				z-index: 30;
+			}
+			.drawer.right {
+				top: 0;
+				right: 0;
+				bottom: 62px;
+				width: 530px;
+				max-width: 52%;
+				border-top: 0;
+				border-bottom: 0;
+				border-right: 0;
+				transform: translateX(100%);
+			}
+			.drawer.right.open {
+				transform: translateX(0);
+			}
+			.drawer-head {
+				height: 46px;
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				padding: 0 16px;
+				border-bottom: 1px solid var(--line);
+				background: rgba(12, 16, 22, 0.85);
+			}
+			.drawer-head .title {
+				font-size: 19px;
+				text-transform: uppercase;
+				color: var(--paper);
+			}
+			.drawer-head .chev {
+				margin-left: auto;
+				background: transparent;
+				border: 1px solid var(--line);
+				color: #dfe3e8;
+				border-radius: 5px;
+				padding: 5px 10px;
+				font:
+					700 10px ui-monospace,
+					monospace;
+				cursor: pointer;
+			}
+			.tabs {
+				display: flex;
+				gap: 4px;
+			}
+			.tabs button {
+				border: 1px solid transparent;
+				background: transparent;
+				color: #9eabb7;
+				padding: 6px 12px;
+				font:
+					700 11px ui-monospace,
+					monospace;
+				letter-spacing: 0.04em;
+				border-radius: 4px;
+				cursor: pointer;
+			}
+			.tabs button.on {
+				color: var(--amber);
+				border-color: rgba(255, 176, 32, 0.45);
+				background: rgba(255, 176, 32, 0.08);
+			}
+			.drawer-body {
+				height: calc(100% - 46px);
+				overflow: auto;
+				padding: 12px 16px 16px;
+			}
+			.team-summary {
+				display: grid;
+				grid-template-columns: 170px 1fr;
+				gap: 12px;
+				margin-bottom: 12px;
+			}
+			.team-card {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				padding: 8px 12px;
+				background: rgba(255, 255, 255, 0.025);
+			}
+			.team-card img {
+				width: 34px;
+				height: 34px;
+				object-fit: contain;
+			}
+			.team-card .nm {
+				font-size: 17px;
+				line-height: 1;
+				text-transform: uppercase;
+			}
+			.team-card .rec {
+				color: var(--muted);
+				font:
+					10px ui-monospace,
+					monospace;
+				margin-top: 3px;
+			}
+			.team-card .big {
+				margin-left: auto;
+				font:
+					800 28px/1 "DIN Condensed",
+					"Arial Narrow",
+					sans-serif;
+			}
+			.adv-grid {
+				display: grid;
+				grid-template-columns: repeat(6, minmax(0, 1fr));
+				gap: 7px;
+			}
+			.metric {
+				border: 1px solid rgba(255, 255, 255, 0.075);
+				border-radius: 5px;
+				padding: 6px 8px;
+				background: rgba(255, 255, 255, 0.022);
+			}
+			.metric .k {
+				font:
+					700 8.5px ui-monospace,
+					monospace;
+				color: var(--muted);
+				letter-spacing: 0.08em;
+			}
+			.metric .v {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				font:
+					800 15px/1.2 ui-monospace,
+					monospace;
+				margin-top: 2px;
+			}
+			.metric .v span:first-child {
+				color: var(--paper);
+			}
+			.metric .v span:last-child {
+				color: var(--amber);
+				font-size: 12px;
+			}
+			table.box {
+				width: 100%;
+				border-collapse: collapse;
+				font:
+					600 10.5px/1.2 ui-monospace,
+					monospace;
+			}
+			table.box th {
+				position: sticky;
+				top: 0;
+				background: #0d1218;
+				color: #8e9aa6;
+				font-weight: 700;
+				text-align: right;
+				padding: 5px 6px;
+				border-bottom: 1px solid var(--line);
+				font-size: 8.5px;
+				letter-spacing: 0.04em;
+				white-space: nowrap;
+				z-index: 1;
+			}
+			table.box th:first-child,
+			table.box td:first-child {
+				text-align: left;
+				position: sticky;
+				left: 0;
+				background: #0c1016;
+			}
+			table.box td {
+				padding: 4px 6px;
+				text-align: right;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+				white-space: nowrap;
+				color: #e4e7ea;
+			}
+			table.box td.nm {
+				font-family: "Avenir Next", system-ui, sans-serif;
+				font-weight: 600;
+				font-size: 11px;
+			}
+			table.box tr.on td {
+				background: rgba(255, 176, 32, 0.07);
+				color: #fff;
+			}
+			table.box td.pos {
+				color: var(--muted);
+				font-size: 8.5px;
+			}
+			table.box td.hi {
+				color: var(--amber);
+			}
+			.drawer.right .adv-grid {
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+			}
+			.drawer.right .team-summary {
+				grid-template-columns: 1fr;
+			}
+			.note {
+				color: var(--muted);
+				font-size: 11px;
+				margin-top: 8px;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div>
+				<div class="eyebrow">BASKETBALL GM · SIMCAST LIVE · PROPOSITION</div>
+				<h1 class="cond">Court officiel + scoreboard coulissable</h1>
+			</div>
+			<span class="sub"
+				>Vrai parquet NBA 2026-27 · panneau stats avancées escamotable</span
+			>
+			<div class="spacer"></div>
+			<div class="seg" id="posSeg">
+				<button data-pos="bottom" class="on">A · Tiroir bas</button
+				><button data-pos="right">B · Tiroir latéral</button>
+			</div>
+			<button class="toggle" id="toggleBtn">▲ Ouvrir les stats</button>
+		</header>
+		<main>
+			<div class="stage" id="stage">
+				<div class="court-wrap">
+					<img
+						src="assets/bos.webp"
+						alt="Parquet officiel des Boston Celtics (TD Garden, NBA 2026-27)"
+					/>
+					<div class="court-dim"></div>
+					<div class="tok green active" style="left: 28%; top: 29%">
+						9<span>White, PG</span>
+					</div>
+					<div class="tok green" style="left: 37%; top: 43%">
+						7<span>Brown, SF</span>
+					</div>
+					<div class="tok green" style="left: 45%; top: 66%">
+						8<span>Porziņģis, C</span>
+					</div>
+					<div class="tok blue" style="left: 32%; top: 35%">
+						11<span>Brunson, PG</span>
+					</div>
+					<div class="tok blue" style="left: 40%; top: 56%">
+						8<span>Anunoby, SF</span>
+					</div>
+					<div class="tok blue" style="left: 51%; top: 47%">
+						32<span>Towns, C</span>
+					</div>
+				</div>
+
+				<div class="drawer bottom open" id="drawer">
+					<div class="drawer-head">
+						<span class="title cond">Box score avancé</span>
+						<div class="tabs" id="tabs">
+							<button data-team="NYK" class="on">Knicks</button>
+							<button data-team="BOS">Celtics</button>
+							<button data-team="TEAM">Équipe</button>
+						</div>
+						<button class="chev" id="closeBtn">▼ Replier</button>
+					</div>
+					<div class="drawer-body" id="drawerBody"></div>
+				</div>
+
+				<div class="strip">
+					<div class="team-strip bos">
+						<img src="assets/BOS.svg" alt="Celtics" /><span class="ab cond"
+							>BOS</span
+						><span class="sc">108</span>
+					</div>
+					<div class="clock-block">
+						<span class="clock">03:42</span><span class="q">Q4 · BOS BALL</span>
+					</div>
+					<div class="sc-ring">16</div>
+					<div class="team-strip nyk">
+						<img src="assets/NYK.svg" alt="Knicks" /><span class="ab cond"
+							>NYK</span
+						><span class="sc">104</span>
+					</div>
+					<div class="mid">
+						<div class="lead">
+							<span class="t">03:42</span><b>Tatum</b> buries the fadeaway — 29
+							PTS (assist White)
+						</div>
+						<div class="lead">
+							<span class="t">03:55</span>Brunson draws the shooting foul ·
+							Towns defensive rebound
+						</div>
+					</div>
+					<div class="ctrl">
+						<button class="btn-ico" title="Pause">❚❚</button>
+						<button class="btn-ico" title="Action suivante">▶|</button>
+						<button class="btn-ico" title="Vitesse">1×</button>
+					</div>
+					<button class="stats-toggle" id="stripToggle">▲ STATS</button>
+				</div>
+			</div>
+			<p class="note">
+				Démonstration interactive : « Ouvrir les stats » fait coulisser la
+				planche ; « A / B » change le sens d'ouverture (bas ou latéral). Le
+				strip score reste toujours visible, le court officiel reste affiché
+				derrière.
+			</p>
+		</main>
+		<script>
+			const NYK = [
+				[
+					"J. Brunson",
+					"PG",
+					36,
+					31,
+					4,
+					7,
+					1,
+					0,
+					3,
+					2,
+					11,
+					21,
+					4,
+					7,
+					5,
+					6,
+					61.2,
+					33.4,
+					36.1,
+					2.1,
+					8.4,
+					18.2,
+					14.0,
+				],
+				[
+					"O. Anunoby",
+					"SF",
+					34,
+					19,
+					6,
+					3,
+					2,
+					1,
+					1,
+					1,
+					7,
+					14,
+					3,
+					6,
+					2,
+					2,
+					64.9,
+					21.0,
+					12.8,
+					4.6,
+					14.1,
+					11.2,
+					9.4,
+				],
+				[
+					"M. Bridges",
+					"SG",
+					35,
+					16,
+					5,
+					4,
+					1,
+					1,
+					2,
+					0,
+					6,
+					13,
+					2,
+					5,
+					2,
+					2,
+					57.3,
+					19.8,
+					17.4,
+					3.2,
+					11.8,
+					12.6,
+					11.0,
+				],
+				[
+					"K. Towns",
+					"C",
+					32,
+					22,
+					13,
+					4,
+					0,
+					2,
+					2,
+					1,
+					8,
+					15,
+					3,
+					5,
+					3,
+					4,
+					68.1,
+					26.1,
+					21.0,
+					9.8,
+					27.4,
+					8.4,
+					12.5,
+				],
+				[
+					"J. Hart",
+					"SG",
+					30,
+					8,
+					7,
+					5,
+					2,
+					0,
+					1,
+					0,
+					3,
+					7,
+					1,
+					3,
+					1,
+					2,
+					55.9,
+					12.4,
+					24.3,
+					8.1,
+					16.2,
+					14.0,
+					8.0,
+				],
+				[
+					"M. McBride",
+					"PG",
+					18,
+					7,
+					2,
+					3,
+					1,
+					0,
+					0,
+					0,
+					3,
+					6,
+					1,
+					2,
+					0,
+					0,
+					59.4,
+					17.2,
+					30.1,
+					2.4,
+					7.0,
+					15.1,
+					6.2,
+				],
+				[
+					"M. Robinson",
+					"C",
+					16,
+					6,
+					9,
+					1,
+					0,
+					2,
+					1,
+					0,
+					3,
+					4,
+					0,
+					0,
+					0,
+					0,
+					60.2,
+					13.1,
+					7.8,
+					14.6,
+					29.8,
+					7.2,
+					5.1,
+				],
+				[
+					"P. Achiuwa",
+					"PF",
+					14,
+					5,
+					5,
+					1,
+					0,
+					1,
+					0,
+					0,
+					2,
+					4,
+					1,
+					1,
+					0,
+					1,
+					53.7,
+					15.4,
+					9.2,
+					10.4,
+					23.1,
+					9.0,
+					3.2,
+				],
+			];
+			const BOS = [
+				[
+					"D. White",
+					"PG",
+					37,
+					24,
+					5,
+					8,
+					2,
+					1,
+					2,
+					1,
+					8,
+					16,
+					5,
+					10,
+					3,
+					4,
+					66.2,
+					27.8,
+					35.5,
+					2.8,
+					10.1,
+					16.4,
+					12.2,
+				],
+				[
+					"J. Brown",
+					"SF",
+					36,
+					27,
+					7,
+					4,
+					1,
+					0,
+					3,
+					1,
+					10,
+					22,
+					4,
+					8,
+					3,
+					4,
+					61.7,
+					31.2,
+					21.2,
+					4.0,
+					14.8,
+					12.0,
+					11.8,
+				],
+				[
+					"J. Tatum",
+					"PF",
+					38,
+					31,
+					9,
+					6,
+					1,
+					1,
+					2,
+					0,
+					11,
+					23,
+					4,
+					9,
+					5,
+					6,
+					63.4,
+					32.5,
+					25.4,
+					5.1,
+					21.6,
+					9.8,
+					14.2,
+				],
+				[
+					"P. Pritchard",
+					"SG",
+					30,
+					14,
+					3,
+					5,
+					1,
+					0,
+					1,
+					0,
+					5,
+					12,
+					4,
+					8,
+					0,
+					0,
+					58.3,
+					20.4,
+					28.7,
+					2.2,
+					8.9,
+					14.2,
+					8.8,
+				],
+				[
+					"N. Queta",
+					"C",
+					26,
+					11,
+					12,
+					2,
+					1,
+					2,
+					1,
+					2,
+					5,
+					8,
+					0,
+					0,
+					1,
+					2,
+					61.8,
+					16.2,
+					10.4,
+					12.8,
+					24.4,
+					8.1,
+					5.6,
+				],
+				[
+					"S. Hauser",
+					"SF",
+					22,
+					9,
+					4,
+					2,
+					0,
+					0,
+					0,
+					1,
+					3,
+					7,
+					3,
+					6,
+					0,
+					0,
+					68.4,
+					14.0,
+					11.2,
+					4.2,
+					11.0,
+					10.4,
+					5.2,
+				],
+				[
+					"J. Minott",
+					"PF",
+					15,
+					6,
+					4,
+					1,
+					1,
+					1,
+					0,
+					0,
+					2,
+					4,
+					1,
+					1,
+					1,
+					1,
+					59.0,
+					15.2,
+					8.7,
+					8.1,
+					17.2,
+					9.8,
+					3.4,
+				],
+				[
+					"B. Scheierman",
+					"SG",
+					14,
+					5,
+					3,
+					2,
+					0,
+					0,
+					1,
+					0,
+					2,
+					5,
+					1,
+					3,
+					0,
+					0,
+					56.1,
+					16.4,
+					18.2,
+					4.0,
+					12.4,
+					11.6,
+					3.0,
+				],
+			];
+			const TEAM = [
+				["ORTG", "122.4", "118.1"],
+				["DRTG", "112.6", "110.8"],
+				["NET", "+9.8", "+7.3"],
+				["PACE", "99.8", "101.2"],
+				["eFG%", "57.6", "56.4"],
+				["TS%", "61.2", "60.1"],
+				["TOV%", "12.4", "13.1"],
+				["ORB%", "26.8", "29.4"],
+				["FTR", "24.1", "21.6"],
+				["AST%", "64.2", "61.8"],
+				["PITP", "42", "48"],
+				["FB PTS", "14", "11"],
+				["BENCH", "27", "31"],
+				["REB%", "50.8", "52.2"],
+			];
+			let currentTeam = "NYK";
+			let currentPos = "bottom";
+			function render() {
+				const body = document.getElementById("drawerBody");
+				if (currentTeam === "TEAM") {
+					body.innerHTML = `
+      <div class="team-summary">
+        <div class="team-card"><img src="assets/BOS.svg"><div><div class="nm cond">Celtics</div><div class="rec">BOS · 108 PTS</div></div><span class="big">108</span></div>
+        <div class="team-card"><img src="assets/NYK.svg"><div><div class="nm cond">Knicks</div><div class="rec">NYK · 104 PTS</div></div><span class="big">104</span></div>
+      </div>
+      <div class="team-summary" style="grid-template-columns:1fr 1fr">
+        <div><div class="note" style="margin:0 0 6px">BOSTON — stats d'équipe avancées</div><div class="adv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${TEAM.slice(
+					0,
+					7,
+				)
+					.map(
+						([k, a, b]) =>
+							`<div class="metric"><div class="k">${k}</div><div class="v"><span>${a}</span><span>${b}</span></div></div>`,
+					)
+					.join("")}</div></div>
+        <div><div class="note" style="margin:0 0 6px">NEW YORK — stats d'équipe avancées</div><div class="adv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${TEAM.slice(
+					7,
+				)
+					.map(
+						([k, a, b]) =>
+							`<div class="metric"><div class="k">${k}</div><div class="v"><span>${b}</span><span>${a}</span></div></div>`,
+					)
+					.join("")}</div></div>
+      </div>`;
+					return;
+				}
+				const rows = currentTeam === "NYK" ? NYK : BOS;
+				body.innerHTML = `
+    <div class="team-summary">
+      <div class="team-card"><img src="assets/${currentTeam}.svg"><div><div class="nm cond">${currentTeam === "NYK" ? "Knicks" : "Celtics"}</div><div class="rec">${currentTeam} · Q4 03:42</div></div><span class="big">${currentTeam === "NYK" ? 104 : 108}</span></div>
+      <div class="adv-grid">${TEAM.slice(0, 6)
+				.map(
+					([k, a, b]) =>
+						`<div class="metric"><div class="k">${k}</div><div class="v"><span>${currentTeam === "NYK" ? b : a}</span><span>${currentTeam === "NYK" ? a : b}</span></div></div>`,
+				)
+				.join("")}</div>
+    </div>
+    <table class="box">
+      <thead><tr><th>JOUEUR</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>+/-</th><th>FG</th><th>3P</th><th>FT</th><th>TS%</th><th>USG%</th><th>AST%</th><th>ORB%</th><th>DRB%</th><th>STL%</th><th>BLK%</th><th>NET</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr class="${i === 0 ? "on" : ""}"><td class="nm">${r[0]} <span class="pos">${r[1]}</span></td><td>${r[2]}</td><td class="hi">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${r[9] >= 0 ? "+" : ""}${r[9]}</td><td>${r[10]}/${r[11]}</td><td>${r[12]}/${r[13]}</td><td>${r[14]}/${r[15]}</td><td>${r[16]}</td><td>${r[17]}</td><td>${r[18]}</td><td>${r[19]}</td><td>${r[20]}</td><td>${r[21]}</td><td>${r[22]}</td><td class="hi">${r[9] >= 0 ? "+" : ""}${(r[9] * 0.7 + 1.8).toFixed(1)}</td></tr>`).join("")}</tbody>
+    </table>`;
+			}
+			function setPos(pos) {
+				currentPos = pos;
+				document
+					.querySelectorAll("#posSeg button")
+					.forEach((b) => b.classList.toggle("on", b.dataset.pos === pos));
+				const d = document.getElementById("drawer");
+				d.classList.remove("bottom", "right", "open");
+				d.classList.add(pos);
+				d.classList.add("open");
+				document.getElementById("toggleBtn").textContent = "▼ Fermer les stats";
+			}
+			function setOpen(open) {
+				const d = document.getElementById("drawer");
+				d.classList.toggle("open", open);
+				document.getElementById("toggleBtn").textContent = open
+					? "▼ Fermer les stats"
+					: "▲ Ouvrir les stats";
+			}
+			document.getElementById("tabs").addEventListener("click", (e) => {
+				const b = e.target.closest("button");
+				if (!b) return;
+				currentTeam = b.dataset.team;
+				document
+					.querySelectorAll("#tabs button")
+					.forEach((x) => x.classList.toggle("on", x === b));
+				render();
+			});
+			document.getElementById("posSeg").addEventListener("click", (e) => {
+				const b = e.target.closest("button");
+				if (!b) return;
+				setPos(b.dataset.pos);
+			});
+			document
+				.getElementById("toggleBtn")
+				.addEventListener("click", () =>
+					setOpen(
+						!document.getElementById("drawer").classList.contains("open"),
+					),
+				);
+			document
+				.getElementById("stripToggle")
+				.addEventListener("click", () =>
+					setOpen(
+						!document.getElementById("drawer").classList.contains("open"),
+					),
+				);
+			document
+				.getElementById("closeBtn")
+				.addEventListener("click", () => setOpen(false));
+			render();
+			const d0 = document.getElementById("drawer");
+			d0.classList.add("bottom");
+			setOpen(false);
+		</script>
+	</body>
+</html>

@@ -7,7 +7,7 @@
  * la teinte du bois est eclaircie/assombie vers une fourchette de luminance
  * [0.55, 0.78] et desatiree vers le bois naturel.
  */
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, Sprite,              } from "pixi.js";
 import { COURT } from "./courtTheme.js";
 import {
 	BACKBOARD_HALF,
@@ -97,25 +97,29 @@ export const deriveParquet = (
 )                 => {
 	const home = hexToRgb(homeHex);
 	const away = hexToRgb(awayHex);
-	const woodBase = { r: 184, g: 136, b: 88 };
-	const tinted = desaturate(mix(woodBase, home, 0.42), 0.35);
-	const light = toLuminance(tinted, 0.62);
+	const woodBase = { r: 188, g: 138, b: 86 };
+	// Bois naturel legerement teinte par l'equipe a domicile (jamais gris) :
+	// la teinte reste chaude, la peinture porte la couleur d'equipe.
+	const tinted = desaturate(mix(woodBase, home, 0.16), 0.12);
+	const light = toLuminance(tinted, 0.68);
 	const mid = toLuminance(
-		mix(light, desaturate(mix(woodBase, home, 0.55), 0.3), 0.5),
-		0.55,
+		mix(light, desaturate(mix(woodBase, home, 0.24), 0.18), 0.5),
+		0.57,
 	);
-	const dark = toLuminance(mix(light, { r: 60, g: 40, b: 20 }, 0.25), 0.46);
-	const paintTint = desaturate(mix(mid, away, 0.5), 0.25);
+	const dark = toLuminance(mix(light, { r: 72, g: 44, b: 20 }, 0.24), 0.47);
+	const paintBase = desaturate(mix(home, { r: 24, g: 24, b: 28 }, 0.25), 0.08);
+	const paintTint = toLuminance(paintBase, 0.4);
 	const toNum = ({ r, g, b }     )         =>
 		(Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
 	return {
 		planks: [toNum(light), toNum(mid), toNum(dark)],
-		paintZone: toNum(toLuminance(paintTint, 0.5)),
+		paintZone: toNum(paintTint),
 		centerCircle: toNum(
-			toLuminance(mix(paintTint, { r: 248, g: 248, b: 8 }, 0.18), 0.58),
+			toLuminance(mix(paintTint, { r: 245, g: 240, b: 225 }, 0.22), 0.5),
 		),
-		lineBright: REF_THEME.lineBright,
-		apron: toNum(toLuminance(mix(dark, { r: 20, g: 16, b: 12 }, 0.5), 0.3)),
+		// Marquage blanc casse (broadcast NBA) sur le parquet derive.
+		lineBright: 0xf4f1e8,
+		apron: toNum(toLuminance(mix(dark, home, 0.35), 0.26)),
 		textDark: toNum(toLuminance(mix(dark, { r: 0, g: 0, b: 0 }, 0.55), 0.18)),
 		homeColor: toNum(toLuminance(home, 0.5)),
 		awayColor: toNum(toLuminance(away, 0.5)),
@@ -130,11 +134,13 @@ export const buildParquet = (
 	layer           ,
 	scale        ,
 	palette                ,
+	logoTexture          ,
 )       => {
 	layer.removeChildren();
 	const apron = new Graphics();
+	// Pourtour large : remplit aussi les marges du canvas 16:9 (pas de barres noires).
 	apron
-		.rect(-scale, -scale, (COURT.length + 2) * scale, (COURT.width + 2) * scale)
+		.rect(-60 * scale, -60 * scale, (COURT.length + 120) * scale, (COURT.width + 120) * scale)
 		.fill(palette.apron);
 	const board = new Graphics();
 	const plankCount = 22;
@@ -159,7 +165,7 @@ export const buildParquet = (
 				COURT.paintDepth * scale,
 				COURT.paintWidth * scale,
 			)
-			.fill({ color: palette.paintZone, alpha: 0.55 });
+			.fill({ color: palette.paintZone, alpha: 0.72 });
 	}
 	const lines = new Graphics();
 	const lineWidth = Math.max(1.5, scale * 0.06);
@@ -208,4 +214,43 @@ export const buildParquet = (
 			.stroke({ color: palette.textDark, width: Math.max(2, scale * 0.1) });
 	}
 	layer.addChild(apron, board, paint, lines);
+	// Logo de l'equipe au rond central (parquet derive, ligues fictives).
+	if (logoTexture) {
+		const logo = new Sprite(logoTexture);
+		const maxSide = Math.max(1, logoTexture.width, logoTexture.height);
+		const target = COURT.centerCircle * scale * 1.5;
+		logo.scale.set(target / maxSide);
+		logo.anchor.set(0.5);
+		logo.position.set(
+			(COURT.length * scale) / 2,
+			(COURT.width * scale) / 2,
+		);
+		logo.alpha = 0.9;
+		layer.addChild(logo);
+	}
+};
+
+/**
+ * Parquet officiel NBA (texture 2026-27 de l'equipe a domicile) : le terrain
+ * — bois, peinture, lignes, logos et textes — est la texture elle-meme,
+ * etiree aux dimensions logiques exactes ; le pourtour est peint avec la
+ * couleur d'apron relevee sur la bordure officielle. Aucun marquage
+ * vectoriel n'est superpose (les lignes reelles sont deja dans l'image).
+ */
+export const buildParquetFromTexture = (
+	layer           ,
+	scale        ,
+	texture         ,
+	apronHex        ,
+)       => {
+	const apron = new Graphics();
+	apron
+		.rect(-60 * scale, -60 * scale, (COURT.length + 120) * scale, (COURT.width + 120) * scale)
+		.fill(apronHex);
+	const court = new Sprite(texture);
+	court.x = 0;
+	court.y = 0;
+	court.width = COURT.length * scale;
+	court.height = COURT.width * scale;
+	layer.addChild(apron, court);
 };

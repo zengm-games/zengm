@@ -1,3 +1,4 @@
+import { OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import { RATINGS } from "../../../common/constants.basketball.ts";
 import type { RatingKey } from "../../../common/types.basketball.ts";
 import player from "../player/index.ts";
@@ -34,7 +35,12 @@ const getValue = (ratings: Record<RatingKey, number>, age: number) => {
 	const ovr = player.ovr(ratings as any);
 	const pot = potEstimator(ovr, age);
 
-	return player.valueCombineOvrPot(ovr, pot, age);
+	// VALUE_BY_PICK is calibrated on the legacy ovr/pot scale
+	return player.valueCombineOvrPot(
+		ovr - OVR_RESCALE_OFFSET,
+		pot - OVR_RESCALE_OFFSET,
+		age,
+	);
 };
 
 const setDraftProspectRatingsBasedOnDraftPosition = (

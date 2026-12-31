@@ -6,6 +6,9 @@
 import type { SportConfig } from "./sportConfig.ts";
 export declare const HOOP_X_INSET = 1.575;
 export declare const RIM_HEIGHT = 3.05;
+export declare const RIM_RADIUS = 0.2286;
+export declare const BACKBOARD_OFFSET = 0.375;
+export declare const BACKBOARD_HALF_WIDTH = 0.9;
 export declare const BALL_RADIUS = 0.12;
 export declare const PAINT_WIDTH = 4.9;
 export declare const PAINT_DEPTH = 5.8;

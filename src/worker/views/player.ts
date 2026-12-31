@@ -1,5 +1,6 @@
 import {
 	PLAYER,
+	PLAYER_GAME_STATS,
 	PLAYER_STATS_TABLES,
 	RATINGS,
 	PLAYER_SUMMARY,
@@ -27,6 +28,8 @@ import { getTeamColors } from "../util/getTeamColors.ts";
 import { getTeamInfoBySeason } from "../util/getTeamInfoBySeason.ts";
 import { processPlayersHallOfFame } from "../util/processPlayersHallOfFame.ts";
 import { getGroupPrefix } from "../core/awards/prefixes.ts";
+import getWinner from "../../common/getWinner.ts";
+import { processPlayerStats } from "../util/processPlayerStats.ts";
 import type { LeagueUrlParts } from "../../ui/router/types.ts";
 
 export const getPlayerProfileStats = () => {
@@ -595,12 +598,105 @@ const updatePlayer = async (
 
 		const leaders = await player.getLeaders(topStuff.pRaw);
 
+		// Last regular season games, used by the player page "Recent games" panel
+		const recentGames: {
+			gid: number;
+			season: number;
+			oppAbbrev: string;
+			oppTid: number;
+			home: boolean;
+			result: "W" | "L" | "T";
+			teamPts: number;
+			oppPts: number;
+			diff: number;
+			min: number;
+			pts: number;
+			trb: number;
+			ast: number;
+			fg: number;
+			fga: number;
+			tp: number;
+			tpa: number;
+			pm: number;
+		}[] = [];
+		if (isSport("basketball") && p.stats.length > 0) {
+			const lastSeason = Math.max(...p.stats.map((row) => row.season));
+			const games = await idb.getCopies.games(
+				{ season: lastSeason },
+				"noCopyCache",
+			);
+			const allGameStats = Array.from(
+				new Set(Object.values(PLAYER_GAME_STATS).flatMap((x) => x.stats)),
+			);
+			for (let i = games.length - 1; i >= 0 && recentGames.length < 10; i--) {
+				const game = games[i]!;
+				if (game.playoffs) {
+					continue;
+				}
+
+				let t0: 0 | 1 | undefined;
+				let row;
+				for (const idx of [0, 1] as const) {
+					const found = game.teams[idx].players.find(
+						(p2: any) => p2.pid === p.pid,
+					);
+					if (found) {
+						t0 = idx;
+						row = found;
+						break;
+					}
+				}
+				if (t0 === undefined || !row) {
+					continue;
+				}
+
+				const t1 = t0 === 0 ? 1 : 0;
+				const teamPts = game.teams[t0].pts;
+				const oppPts = game.teams[t1].pts;
+				if (teamPts === undefined || oppPts === undefined) {
+					continue;
+				}
+
+				const winner = getWinner(game.teams);
+				const result = winner === t0 ? "W" : winner === t1 ? "L" : "T";
+				const processed = processPlayerStats(row, allGameStats) as Record<
+					string,
+					number
+				>;
+				const oppInfo = await getTeamInfoBySeason(
+					game.teams[t1].tid,
+					lastSeason,
+				);
+				recentGames.push({
+					gid: game.gid,
+					season: lastSeason,
+					oppAbbrev: oppInfo?.abbrev ?? "???",
+					oppTid: game.teams[t1].tid,
+					home: t0 === 0,
+					result,
+					teamPts,
+					oppPts,
+					diff: teamPts - oppPts,
+					min: processed.min ?? 0,
+					pts: processed.pts ?? 0,
+					trb: processed.trb ?? 0,
+					ast: processed.ast ?? 0,
+					fg: processed.fg ?? 0,
+					fga: processed.fga ?? 0,
+					tp: processed.tp ?? 0,
+					tpa: processed.tpa ?? 0,
+					pm: processed.pm ?? 0,
+				});
+			}
+		}
+
 		return {
 			...topStuff,
 			events,
 			feats,
 			leaders,
 			ratings: RATINGS,
+			recentGames,
 		};
 	}
 };

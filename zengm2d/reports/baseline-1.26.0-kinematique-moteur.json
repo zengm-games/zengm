@@ -1,0 +1,262 @@
+{
+	"schema": "zengm2d.kinematics.v1",
+	"side": "engine",
+	"source": "moteur zengm2d (trajectoires `cli.ts simulate --trajectory \u2026`)",
+	"method": "decoupage en possessions (changement de possession ou reset du shot clock), reechantillonnage a 25 Hz, pourcentiles par possession puis mediane inter-possessions \u2014 meme unite et meme filtre que le cote reel",
+	"games": 6,
+	"possessions": 1258,
+	"seconds": 17869.7,
+	"frames": 448000,
+	"metrics": {
+		"speed_mps": {
+			"p50": {
+				"median": 1.7782,
+				"min": 0.1387,
+				"max": 3.435
+			},
+			"p90": {
+				"median": 3.2593,
+				"min": 2.0669,
+				"max": 4.3829
+			},
+			"p99": {
+				"median": 4.0864,
+				"min": 2.9698,
+				"max": 4.8266
+			},
+			"max": {
+				"median": 4.3873,
+				"min": 3.1688,
+				"max": 4.8694
+			},
+			"mean": {
+				"median": 1.7585,
+				"min": 0.6087,
+				"max": 3.1873
+			}
+		},
+		"accel_mps2": {
+			"p50": {
+				"median": 0.0,
+				"min": 0.0,
+				"max": 1.7788
+			},
+			"p90": {
+				"median": 1.8739,
+				"min": 0.4469,
+				"max": 3.0063
+			},
+			"p99": {
+				"median": 3.2638,
+				"min": 2.6556,
+				"max": 4.281
+			},
+			"max": {
+				"median": 4.0236,
+				"min": 3.118,
+				"max": 6.4525
+			},
+			"mean": {
+				"median": 0.5086,
+				"min": 0.2073,
+				"max": 1.4727
+			}
+		},
+		"decel_mps2": {
+			"p50": {
+				"median": 0.0455,
+				"min": 0.0,
+				"max": 0.4279
+			},
+			"p90": {
+				"median": 1.2902,
+				"min": 0.311,
+				"max": 4.0132
+			},
+			"p99": {
+				"median": 3.613,
+				"min": 1.0742,
+				"max": 6.3863
+			},
+			"max": {
+				"median": 5.2022,
+				"min": 1.1922,
+				"max": 7.7284
+			},
+			"mean": {
+				"median": 0.501,
+				"min": 0.1007,
+				"max": 1.0274
+			}
+		},
+		"turn_rate_radps": {
+			"p50": {
+				"median": 0.3406,
+				"min": 0.0025,
+				"max": 0.9544
+			},
+			"p90": {
+				"median": 1.3241,
+				"min": 0.2719,
+				"max": 4.8285
+			},
+			"p99": {
+				"median": 4.6159,
+				"min": 1.4232,
+				"max": 9.8105
+			},
+			"max": {
+				"median": 14.1224,
+				"min": 1.6226,
+				"max": 15.7065
+			},
+			"mean": {
+				"median": 0.6057,
+				"min": 0.097,
+				"max": 1.8765
+			}
+		},
+		"distance_per_minute_m": {
+			"p50": {
+				"median": 109.3399,
+				"min": 31.7465,
+				"max": 202.6327
+			},
+			"p90": {
+				"median": 135.7366,
+				"min": 57.1147,
+				"max": 239.5229
+			},
+			"p99": {
+				"median": 136.6696,
+				"min": 57.1147,
+				"max": 239.5229
+			},
+			"max": {
+				"median": 136.6696,
+				"min": 57.1147,
+				"max": 239.5229
+			},
+			"mean": {
+				"median": 105.9073,
+				"min": 36.5231,
+				"max": 191.2398
+			}
+		},
+		"nearest_teammate_m": {
+			"p50": {
+				"median": 3.6441,
+				"min": 1.1546,
+				"max": 5.818
+			},
+			"p90": {
+				"median": 6.4498,
+				"min": 2.1898,
+				"max": 10.9336
+			},
+			"p99": {
+				"median": 8.1596,
+				"min": 2.6051,
+				"max": 13.4787
+			},
+			"max": {
+				"median": 8.5634,
+				"min": 2.8049,
+				"max": 14.7309
+			},
+			"mean": {
+				"median": 3.8584,
+				"min": 1.4947,
+				"max": 5.2562
+			}
+		},
+		"offense_hull_area_m2": {
+			"p50": {
+				"median": 39.3904,
+				"min": 4.7172,
+				"max": 78.3747
+			},
+			"p90": {
+				"median": 64.1503,
+				"min": 8.3854,
+				"max": 94.954
+			},
+			"p99": {
+				"median": 68.6884,
+				"min": 8.8865,
+				"max": 113.713
+			},
+			"max": {
+				"median": 69.0468,
+				"min": 8.8888,
+				"max": 114.3379
+			},
+			"mean": {
+				"median": 39.3571,
+				"min": 5.4171,
+				"max": 67.8637
+			}
+		},
+		"containment_m": {
+			"p50": {
+				"median": 2.1304,
+				"min": 1.1143,
+				"max": 3.2796
+			},
+			"p90": {
+				"median": 4.0649,
+				"min": 2.0252,
+				"max": 5.8976
+			},
+			"p99": {
+				"median": 5.4909,
+				"min": 2.5234,
+				"max": 11.6584
+			},
+			"max": {
+				"median": 5.9345,
+				"min": 2.5288,
+				"max": 14.14
+			},
+			"mean": {
+				"median": 2.3107,
+				"min": 1.2828,
+				"max": 3.3586
+			}
+		},
+		"ball_handler_separation_m": {
+			"p50": {
+				"median": 0.0,
+				"min": 0.0,
+				"max": 0.0
+			},
+			"p90": {
+				"median": 0.7464,
+				"min": 0.0,
+				"max": 6.739
+			},
+			"p99": {
+				"median": 2.2084,
+				"min": 0.0,
+				"max": 7.2325
+			},
+			"max": {
+				"median": 2.7063,
+				"min": 0.0,
+				"max": 7.5079
+			},
+			"mean": {
+				"median": 0.182,
+				"min": 0.0,
+				"max": 1.3339
+			}
+		}
+	},
+	"clipped": {
+		"samples": 4352595,
+		"speed": 0,
+		"accel": 0,
+		"speedPct": 0.0,
+		"accelPct": 0.0
+	}
+}

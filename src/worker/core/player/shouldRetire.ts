@@ -1,4 +1,9 @@
-import { PHASE, PLAYER, REAL_PLAYERS_INFO } from "../../../common/constants.ts";
+import {
+	OVR_RESCALE_OFFSET,
+	PHASE,
+	PLAYER,
+	REAL_PLAYERS_INFO,
+} from "../../../common/constants.ts";
 import { g } from "../../util/index.ts";
 import type { Player } from "../../../common/types.ts"; // Players meeting one of these cutoffs might retire
 import { last, range } from "../../../common/utils.ts";
@@ -155,8 +160,9 @@ const shouldRetire = async (p: Player): Promise<boolean> => {
 
 			// Second condition, for aging stars who are still pretty good, but clearly past their prime
 			if (age > maxAge) {
-				const maxOvr = Math.max(...p.ratings.map((row) => row.ovr));
-				const ovrFraction = ovr / maxOvr;
+				const maxOvr =
+					Math.max(...p.ratings.map((row) => row.ovr)) - OVR_RESCALE_OFFSET;
+				const ovrFraction = (ovr - OVR_RESCALE_OFFSET) / maxOvr;
 				if (ovrFraction < 0.7) {
 					const prob2 = 0.2 + (0.7 - ovrFraction);
 					if (prob2 > Math.random()) {

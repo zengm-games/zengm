@@ -1,4 +1,5 @@
 import {
+	MAX_OVR,
 	NOT_REAL_POSITIONS,
 	PLAYER,
 	POSITIONS,
@@ -67,7 +68,7 @@ export const monteCarloPot = async ({
 			return ovr;
 		}
 
-		return helpers.bound(Math.round(pot), 0, 100);
+		return helpers.bound(Math.round(pot), 0, MAX_OVR);
 	}
 
 	const maxOvrs = [];

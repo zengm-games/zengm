@@ -18,7 +18,16 @@ import {
 	zengm2dResult,
 	type Zengm2dReplayDescriptor,
 } from "./zengm2dBridge.basketball.ts";
-import { buildPlayByPlay } from "./zengm2dPlayByPlay.basketball.ts";
+import {
+	buildPlayByPlay,
+	PlayByPlayTranslator,
+} from "./zengm2dPlayByPlay.basketball.ts";
+import { MatchSimulation } from "../../../../zengm2d/engine/src/simulation.ts";
+import type { CoachingCommand } from "../../../../zengm2d/engine/src/coaching.ts";
+import {
+	gameResultsFromMatchResult,
+	prepareZengm2dMatch,
+} from "./zengm2dBridge.basketball.ts";
 
 const makePlayer = (pid: number, strength: number) => {
 	const stat: Record<string, number> = {};
@@ -317,4 +326,117 @@ test("les titulaires sont marques sur le terrain et le +/- s'equilibre", () => {
 			);
 		}
 	}
+});
+
+test("direct segmente avec temps-mort et tactiques : le box score live reste exact", async () => {
+	resetG();
+	const teams: [any, any] = [makeTeam(0, 0.1), makeTeam(1, 0)];
+	const commands: CoachingCommand[] = [
+		{ tick: 500, kind: "timeout", team: 0 },
+		{
+			tick: 500,
+			kind: "tactics",
+			team: 0,
+			tactics: {
+				offense: { tempo: 90, shotProfile: { threePointer: 1.5, atRim: 0.8 } },
+				defense: { pressure: 85, coverage: { switch: 80, drop: 20, ice: 20 } },
+			},
+		},
+		{ tick: 4000, kind: "timeout", team: 1 },
+	];
+	const setup = await prepareZengm2dMatch({
+		gid: 92,
+		day: 5,
+		teams,
+		homeCourtFactor: 1,
+		neutralSite: false,
+		coaching: commands,
+	});
+	const sim = new MatchSimulation(setup.matchOptions);
+	const translator = new PlayByPlayTranslator(setup.config);
+	const allPlays: any[] = [];
+	let baseEventIndex = 0;
+	let guard = 0;
+	while (!sim.finished && guard++ < 12) {
+		sim.runToPeriodEnd();
+		const events = sim.log.events;
+		let endIndex = events.length;
+		if (!sim.finished) {
+			for (let i = events.length - 1; i >= 0; i--) {
+				if (events[i]?.type === "PERIOD_END") {
+					endIndex = i + 1;
+					break;
+				}
+			}
+		}
+		const partial = sim.resultSoFar();
+		const segment = translator.translate(
+			events.slice(baseEventIndex, endIndex),
+			partial.boxScore,
+			{ init: baseEventIndex === 0, reconcile: true },
+		);
+		allPlays.push(...segment);
+		baseEventIndex = endIndex;
+	}
+	const finalResult = sim.resultSoFar();
+	assert.ok(
+		finalResult.events.some((e) => e.type === "TIMEOUT"),
+		"le temps-mort apparait dans le journal moteur",
+	);
+
+	// 1. Traduction segmentee = traduction complete (box score exact).
+	const boxScore = makeInitialBoxScore(finalResult);
+	let overtimes = 0;
+	const quarters: string[] = [];
+	for (const play of allPlays) {
+		const out = processLiveGameEvents({
+			events: [play],
+			boxScore,
+			overtimes,
+			quarters,
+			sportState: undefined,
+		}) as any;
+		overtimes = out.overtimes;
+	}
+	for (const engineSide of [0, 1] as const) {
+		const uiSide = engineSide === 0 ? 1 : 0;
+		const engineTeam = finalResult.boxScore.teams[engineSide];
+		const uiTeam = boxScore.teams[uiSide];
+		for (const key of STAT_KEYS) {
+			const expected =
+				key === "min"
+					? engineTeam.players.reduce((acc, p) => acc + p.min, 0)
+					: key === "ba"
+						? engineTeam.players.reduce((acc, p) => {
+								let blocked = 0;
+								for (const event of finalResult.events) {
+									if (event.type === "BLOCK" && event.targetId === p.pid) {
+										blocked += 1;
+									}
+								}
+								return acc + blocked;
+							}, 0)
+						: engineTeam[key];
+			assert.ok(
+				Math.abs(uiTeam[key] - expected) < 1e-6,
+				`segment ${key} UI=${uiTeam[key]} moteur=${expected}`,
+			);
+		}
+	}
+
+	// 2. Le descripteur avec timeline de coaching se rejoue a l'identique.
+	const results = gameResultsFromMatchResult({
+		options: setup.options,
+		config: setup.config,
+		injuryPerPlayerMinute: setup.injuryPerPlayerMinute,
+		homeInput: setup.homeInput,
+		awayInput: setup.awayInput,
+		tacticsOption: setup.tacticsOption,
+		result: finalResult,
+		coaching: commands,
+	});
+	const descriptor = results.zengm2d as Zengm2dReplayDescriptor;
+	assert.deepStrictEqual(descriptor.coaching, commands);
+	const replayed = simulateFromReplay(descriptor);
+	assert.strictEqual(replayed.simHash, finalResult.simHash);
 });

@@ -60,6 +60,13 @@ const SUCCESS_GAIN = 0.4;
  * n'ait ete observe. L'ancre par plan rend la memoire incapable de deplacer la
  * moyenne de ligue : elle ne peut que signaler un ecart LOCAL.
  */
+                                        
+	                                
+	                                  
+	                               
+	              
+  
+
 export class PossessionMemory {
 	        byZone                         ;
 	        baseline                         ;
@@ -70,6 +77,25 @@ export class PossessionMemory {
 		this.baseline = { ...baselinePointsPerPossession };
 		this.byZone = { ...baselinePointsPerPossession };
 		this.plays = { threePointer: 0, atRim: 0, lowPost: 0, midRange: 0 };
+	}
+
+	/** Etat serialisable (snapshot live). */
+	toSnapshot()                           {
+		return {
+			byZone: { ...this.byZone },
+			baseline: { ...this.baseline },
+			plays: { ...this.plays },
+			total: this.total,
+		};
+	}
+
+	static fromSnapshot(snapshot                          )                   {
+		const memory = new PossessionMemory(snapshot.baseline);
+		memory.byZone = { ...snapshot.byZone };
+		memory.baseline = { ...snapshot.baseline };
+		memory.plays = { ...snapshot.plays };
+		memory.total = snapshot.total;
+		return memory;
 	}
 
 	record(entry                  )       {

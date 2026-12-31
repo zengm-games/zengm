@@ -94,7 +94,11 @@ test("physique : le joueur freine avant sa cible au lieu d'y debouler", () => {
 	const p = player({ pid: 1, x: 6, y: 7.6, targetX: 20, targetY: 7.6 });
 	let reversals = 0;
 	let previousSign = 0;
-	for (let i = 0; i < 240; i++) {
+	// 7 s : depuis 1.14.0 la vitesse d'approche est plafonnee par une
+	// deceleration confortable (1,2 m/s^2) et non plus par l'acceleration
+	// maximale du joueur — le freinage commence plus tot, l'arrivee est plus
+	// douce et plus lente (vitesse mediane reelle 1,42 m/s au lieu de 1,88).
+	for (let i = 0; i < 420; i++) {
 		steerPlayer(p, DT, NBA_CONFIG);
 		const sign = Math.sign(p.vy);
 		if (sign !== 0 && previousSign !== 0 && sign !== previousSign) {
@@ -104,11 +108,11 @@ test("physique : le joueur freine avant sa cible au lieu d'y debouler", () => {
 			previousSign = sign;
 		}
 	}
-	// En 4 s il atteint sa cible et il ne s'y installe pas en aller-retour :
+	// En 7 s il atteint sa cible et il ne s'y installe pas en aller-retour :
 	// c'etait exactement le defaut mesure (demi-tour au p99 a 11,5 rad/s contre
 	// 5,1 sur trajectoire reelle).
 	const rest = Math.hypot(p.targetX - p.x, p.targetY - p.y);
-	assert.ok(rest < 0.6, `reste a ${rest.toFixed(2)} m de sa cible apres 4 s`);
+	assert.ok(rest < 0.6, `reste a ${rest.toFixed(2)} m de sa cible apres 7 s`);
 	assert.ok(reversals <= 1, `${reversals} demi-tours sur la meme trajectoire`);
 });
 

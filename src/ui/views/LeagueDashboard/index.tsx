@@ -8,6 +8,7 @@ import TeamStats from "./TeamStats.tsx";
 import type { View } from "../../../common/types.ts";
 import Headlines from "./Headlines.tsx";
 import { useLocal } from "../../util/local.ts";
+import { SavedLiveGameBanner } from "../LiveGame/SavedLiveGameBanner.tsx";
 
 const LeagueDashboard = ({
 	att,
@@ -52,6 +53,7 @@ const LeagueDashboard = ({
 
 	return (
 		<>
+			<SavedLiveGameBanner />
 			<div className="row">
 				<div className="col-xl-7 col-lg-8">
 					<div className="row">
@@ -87,14 +89,14 @@ const LeagueDashboard = ({
 							</div>
 						</div>
 						<div className="col-sm-8">
-							<div className="text-center mb-3">
-								<span style={{ fontSize: "3rem" }}>
+							<div className="text-center mb-3 sc-record">
+								<span className="sc-record-score">
 									{won}-{lost}
 									{otl > 0 ? <>-{otl}</> : null}
 									{tied > 0 ? <>-{tied}</> : null}
 								</span>
 								<br />
-								<span style={{ fontSize: "1.5rem" }}>
+								<span className="sc-record-rank">
 									{playoffRoundsWon < 0 ? (
 										<span>
 											{helpers.ordinal(rank)} in{" "}

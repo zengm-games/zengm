@@ -36,7 +36,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const makePlayer = (pid: number, tid: number, ovr = 60, draftYear = 2010) => ({
+const makePlayer = (pid: number, tid: number, ovr = 80, draftYear = 2010) => ({
 	id: pid,
 	pid,
 	tid,
@@ -70,7 +70,7 @@ const makeTeamSeason = (tid: number, won: number, lost: number) => ({
 test("detectCandidates : big game, triple-double, breakout rookie et negligé", async () => {
 	await resetCache({
 		teams: [makeTeam(1), makeTeam(2)],
-		players: [makePlayer(100, 1, 70, 2016)],
+		players: [makePlayer(100, 1, 90, 2016)],
 		teamSeasons: [makeTeamSeason(1, 40, 20), makeTeamSeason(2, 20, 40)],
 	});
 
@@ -196,7 +196,7 @@ test("runGmNarrative : serveur absent -> aucun article, aucune exception", async
 test("runGmNarrative : article publie via logEvent quand le serveur note le candidat", async () => {
 	await resetCache({
 		teams: [makeTeam(1), makeTeam(2)],
-		players: [makePlayer(100, 1, 70)],
+		players: [makePlayer(100, 1, 90)],
 		teamSeasons: [makeTeamSeason(1, 40, 20), makeTeamSeason(2, 20, 40)],
 	});
 	Object.assign(g, { phase: PHASE.REGULAR_SEASON });
@@ -276,7 +276,7 @@ test("runGmDay : laya off -> strictement no-op", async () => {
 test("runGmDay : serveur absent -> comportement natif preserve", async () => {
 	await resetCache({
 		teams: [makeTeam(0), makeTeam(1)],
-		players: [makePlayer(100, 1, 60)],
+		players: [makePlayer(100, 1, 80)],
 		teamSeasons: [makeTeamSeason(1, 12, 58)],
 	});
 	Object.assign(g, { laya: "on", phase: PHASE.REGULAR_SEASON });
@@ -293,10 +293,10 @@ test("runGmDay : decisions laya appliquees (strategie + hints)", async () => {
 	await resetCache({
 		teams: [makeTeam(0), makeTeam(1), makeTeam(2)],
 		players: [
-			makePlayer(100, 1, 55),
-			makePlayer(101, 1, 60),
-			makePlayer(200, 2, 62),
-			makePlayer(201, 2, 58),
+			makePlayer(100, 1, 75),
+			makePlayer(101, 1, 80),
+			makePlayer(200, 2, 82),
+			makePlayer(201, 2, 78),
 		],
 		teamSeasons: [makeTeamSeason(1, 12, 58), makeTeamSeason(2, 12, 58)],
 	});
@@ -398,7 +398,7 @@ test("runGmDay : decisions laya appliquees (strategie + hints)", async () => {
 test("runGmDay : garde-fou metier rejoue cote moteur (rebuild a 74% refuse)", async () => {
 	await resetCache({
 		teams: [makeTeam(0), makeTeam(1)],
-		players: [makePlayer(100, 1, 70)],
+		players: [makePlayer(100, 1, 90)],
 		teamSeasons: [makeTeamSeason(1, 50, 18)],
 	});
 	Object.assign(g, { laya: "on", phase: PHASE.REGULAR_SEASON });
@@ -473,7 +473,7 @@ test("runGmDay : garde-fou metier rejoue cote moteur (rebuild a 74% refuse)", as
 test("contexte franchise : conforme au contrat gm-context.v1", async () => {
 	await resetCache({
 		teams: [makeTeam(1)],
-		players: [makePlayer(100, 1, 70)],
+		players: [makePlayer(100, 1, 90)],
 		teamSeasons: [makeTeamSeason(1, 50, 18)],
 	});
 	Object.assign(g, { phase: PHASE.REGULAR_SEASON });

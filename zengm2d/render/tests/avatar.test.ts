@@ -245,6 +245,7 @@ test("le ballon porte est dans la main et rebondit au sol", () => {
 		focusY: 2,
 	});
 	const heights: number[] = [];
+	const offsets: number[] = [];
 	for (let i = 0; i < 240; i++) {
 		const at = sample(i);
 		const pose = animator.update(8, at, DT);
@@ -253,14 +254,20 @@ test("le ballon porte est dans la main et rebondit au sol", () => {
 		// A portee de main, jamais colle au centre du torse ni a 1 m.
 		assert.ok(offset > 0.2 && offset < 0.8, `distance main=${offset}`);
 		assert.ok(
-			pose.ball.z >= 0.22 && pose.ball.z <= 0.92,
+			pose.ball.z >= 0.04 && pose.ball.z <= 1.06,
 			`hauteur=${pose.ball.z}`,
 		);
 		heights.push(pose.ball.z);
+		offsets.push(offset);
 	}
-	// Ca rebondit : la balle descend presque au sol et remonte.
-	assert.ok(Math.min(...heights) < 0.35, `plus basse=${Math.min(...heights)}`);
-	assert.ok(Math.max(...heights) > 0.7, `plus haute=${Math.max(...heights)}`);
+	// Ca rebondit : la balle descend presque au sol et remonte franchement,
+	// et s'ecarte du jeton (rayon visuel 0,46 m) au sommet du dribble.
+	assert.ok(Math.min(...heights) < 0.15, `plus basse=${Math.min(...heights)}`);
+	assert.ok(Math.max(...heights) > 0.9, `plus haute=${Math.max(...heights)}`);
+	assert.ok(
+		Math.max(...offsets) > 0.6,
+		`ballon trop colle au jeton : ${Math.max(...offsets).toFixed(2)} m`,
+	);
 
 	// Sans ballon, plus de dribble : le rendu suit la balle reelle du moteur.
 	assert.equal(
@@ -496,4 +503,141 @@ test("les couvertures sur ecran ont chacune sa marque, et l'inconnu reste neutre
 		halo: false,
 		trail: 0,
 	});
+});
+
+test("geste : le tir monte les mains et le saut, la passe tend les bras", () => {
+	const shooter = new AvatarAnimator().update(
+		1,
+		{
+			x: 5,
+			y: 5,
+			vx: 0,
+			vy: 0,
+			handling: false,
+			action: "SHOOT",
+			actionProgress: 0.5,
+			jumpZ: 0.38,
+		},
+		DT,
+	);
+	assert.equal(shooter.gesture, "shoot");
+	assert.ok(shooter.handL.f > 0.4 && shooter.handR.f > 0.4);
+	assert.ok(shooter.jump > 0.7, `jump=${shooter.jump}`);
+	const passer = new AvatarAnimator().update(
+		2,
+		{ x: 5, y: 5, vx: 0, vy: 0, action: "PASS", actionProgress: 0.9 },
+		DT,
+	);
+	assert.equal(passer.gesture, "pass");
+	assert.ok(passer.handL.f > 0.6 && passer.handR.f > 0.6);
+	assert.equal(passer.jump, 0);
+	// Un porteur tient la main forte sur le ballon (cote +).
+	const handler = new AvatarAnimator().update(
+		3,
+		{ x: 5, y: 5, vx: 0, vy: 0, handling: true },
+		DT,
+	);
+	assert.ok(handler.handR.f > 0.4 && handler.handR.s > 0.4);
+});
+
+test("facing : un defenseur qui glisse garde le buste vers le ballon, un coureur suit sa vitesse", () => {
+	// Vitesse vers -y (sud), corps tourne vers +x (est) : ecart 90 deg > 75 ->
+	// le buste reste vers le ballon (sliding defense), pas vers le deplacement.
+	const slider = new AvatarAnimator().update(
+		1,
+		{ x: 5, y: 5, vx: 0, vy: -4, facing: 0 },
+		1 / 60,
+	);
+	assert.ok(
+		Math.abs(turnDeg(0, slider.heading)) < 5,
+		`glissement : buste ${slider.heading.toFixed(2)} rad au lieu de 0`,
+	);
+	// Meme cap, mais direction a 30 deg de l'orientation : on suit la course.
+	const runner = new AvatarAnimator().update(
+		2,
+		{
+			x: 5,
+			y: 5,
+			vx: Math.cos(Math.PI / 6) * 4,
+			vy: Math.sin(Math.PI / 6) * 4,
+			facing: 0,
+		},
+		1 / 60,
+	);
+	assert.ok(
+		Math.abs(turnDeg(Math.PI / 6, runner.heading)) < 5,
+		`course : buste ${runner.heading.toFixed(2)} rad`,
+	);
+	// A l'arret, `facing` remplace le focus (le porteur regarde le panier).
+	const idle = new AvatarAnimator().update(
+		3,
+		{ x: 5, y: 5, vx: 0, vy: 0, handling: true, facing: Math.PI / 2 },
+		1 / 60,
+	);
+	assert.ok(Math.abs(turnDeg(Math.PI / 2, idle.heading)) < 5);
+});
+
+test("geste : un rebondeur monte les deux mains larges et saute", () => {
+	const pose = new AvatarAnimator().update(
+		1,
+		{
+			x: 5,
+			y: 5,
+			vx: 0,
+			vy: 0,
+			action: "REBOUND",
+			actionProgress: 0.5,
+			jumpZ: 0.3,
+		},
+		DT,
+	);
+	assert.equal(pose.gesture, "rebound");
+	assert.ok(pose.handL.s < -0.2 && pose.handR.s > 0.2);
+	assert.ok(pose.jump > 0.5);
+});
+
+test("posture : un poseur d'ecran et un defenseur qui conteste elargissent la base", () => {
+	const neutral = new AvatarAnimator().update(
+		1,
+		{ x: 5, y: 5, vx: 0, vy: 0, state: "SPOT" },
+		DT,
+	);
+	assert.equal(neutral.stance, 0);
+	const screen = new AvatarAnimator().update(
+		2,
+		{ x: 5, y: 5, vx: 0, vy: 0, state: "SCREEN" },
+		DT,
+	);
+	assert.equal(screen.stance, 1);
+	assert.ok(Math.abs(screen.handL.s) > Math.abs(neutral.handL.s));
+	const contest = new AvatarAnimator().update(
+		3,
+		{ x: 5, y: 5, vx: 0, vy: 0, state: "CONTEST" },
+		DT,
+	);
+	assert.ok(contest.stance >= 0.5 && contest.stance <= 1);
+	// Un porteur garde la posture neutre meme si l'etat est defensif.
+	const handler = new AvatarAnimator().update(
+		4,
+		{ x: 5, y: 5, vx: 0, vy: 0, handling: true, state: "SCREEN" },
+		DT,
+	);
+	assert.equal(handler.stance, 0);
+});
+
+test("geste : le receveur tend les mains vers le ballon pendant le vol", () => {
+	const early = new AvatarAnimator().update(
+		1,
+		{ x: 5, y: 5, vx: 0, vy: 0, action: "RECEIVE", actionProgress: 0.1 },
+		DT,
+	);
+	assert.equal(early.gesture, "receive");
+	assert.ok(early.handL.f > 0.4 && early.handR.f > 0.4);
+	assert.ok(early.handL.s < -0.15 && early.handR.s > 0.15);
+	const late = new AvatarAnimator().update(
+		2,
+		{ x: 5, y: 5, vx: 0, vy: 0, action: "RECEIVE", actionProgress: 0.9 },
+		DT,
+	);
+	assert.ok(late.handL.f < early.handL.f, "les mains se ramenent a l'arrivee");
 });

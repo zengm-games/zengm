@@ -10,19 +10,25 @@
  *  - le rendu ne lit jamais l'etat interne du moteur (spec zengm2d section 10).
  *
  * Rendu : habillage broadcast PixiJS (`pixiRenderer.ts`, chunk lazy charge
- * uniquement quand une visionneuse 2D s'ouvre) — parquet aux couleurs des
- * equipes, scoreboard avec logos, banniere de commentaire. Si WebGL ou pixi
- * est indisponible, repli automatique sur le renderer Canvas.
+ * uniquement quand une visionneuse 2D s'ouvre) — parquet officiel NBA 2026-27
+ * de l'equipe a domicile (repli : teinte aux couleurs des equipes), scoreboard
+ * avec logos, banniere de commentaire. Si WebGL ou pixi est indisponible,
+ * repli automatique sur le renderer Canvas.
  *
  * Le moteur et le rendu sont importes dynamiquement : ils partent dans des
  * chunks separe, charges a l'ouverture de la visionneuse.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	DEFAULT_TRAJECTORY_DECIMATION,
 	engineOptionsFromReplay,
 	type Zengm2dReplayDescriptor,
 } from "../../../common/zengm2dReplay.basketball.ts";
+import {
+	normalizeTeamTactics,
+	type TeamTactics,
+} from "../../../common/tactics.ts";
+import type { CoachingCommand } from "../../../../zengm2d/engine/src/coaching.ts";
 
 type Match2DProps = {
 	descriptor: Zengm2dReplayDescriptor;
@@ -38,6 +44,15 @@ type Match2DProps = {
 	/** Logos des equipes (imgURL) affiches dans le scoreboard. */
 	homeLogo?: string;
 	awayLogo?: string;
+	/** Parquet officiel NBA 2026-27 de l'equipe a domicile (si connue). */
+	homeCourtUrl?: string;
+	homeCourtApron?: string;
+	/** Masque la barre de position (le direct est pilote par le play-by-play). */
+	hideScrubber?: boolean;
+	/** Masque le bloc repliable d'infos techniques (console broadcast). */
+	hideInfo?: boolean;
+	/** Remonte l'etat du chrono/score dessine pour le bandeau DOM. */
+	onLiveState?: (state: LiveFrameInfo) => void;
 	paused?: boolean;
 	speed?: number;
 	/** Vitesse de base du rendu (multiplicateur de temps de jeu). */
@@ -53,10 +68,23 @@ type Match2DProps = {
 	 * play-by-play en une ou deux images et reste fige jusqu'a l'arret suivant.
 	 */
 	tickPace?: number | null;
+	/** Commandes de coaching du direct (temps-morts, tactiques), synchronisees avec le worker. */
+	coaching?: CoachingCommand[];
 	className?: string;
 };
 
+type LiveFrameInfo = {
+	score: [number, number];
+	gameClock: number;
+	period: number;
+	shotClock: number;
+	possession: number | null;
+	/** Joueurs sur le terrain (pid, camp 0=dom/1=ext, numero, energie 0-100). */
+	players?: { pid: number; team: number; jersey: number; stamina: number }[];
+};
+
 type Renderer = {
+	getFrameInfo?(): LiveFrameInfo | null;
 	destroy(): void;
 	setSpeed(speed: number): void;
 	play(): void;
@@ -73,6 +101,22 @@ type Renderer = {
 
 const CANVAS_STYLE = { width: "100%", height: "auto", display: "block" };
 
+const describeTactics = (label: string, raw?: TeamTactics): string | null => {
+	if (!raw) {
+		return null;
+	}
+	const tactics = normalizeTeamTactics(raw);
+	const offense = tactics.offense!;
+	const coverage = tactics.defense!.coverage!;
+	const primary =
+		coverage.drop! >= coverage.switch! && coverage.drop! >= coverage.ice!
+			? "drop"
+			: coverage.switch! >= coverage.ice!
+				? "switch"
+				: "ice";
+	return `${label}: ${offense.activeSet ?? "adaptive"} · tempo ${offense.tempo} · ${primary}`;
+};
+
 const Match2D = ({
 	descriptor,
 	homeAbbrev,
@@ -83,15 +127,60 @@ const Match2D = ({
 	awayColor,
 	homeLogo,
 	awayLogo,
+	homeCourtUrl,
+	homeCourtApron,
+	hideScrubber = false,
+	hideInfo = false,
+	onLiveState,
 	paused = false,
 	speed = 1,
 	baseSpeed = 4,
 	targetTick,
 	tickPace,
+	coaching = [],
 	className,
 }: Match2DProps) => {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const rendererRef = useRef<Renderer | null>(null);
+	const simRef = useRef<any | null>(null);
+	const appliedCoachingRef = useRef(0);
+	const coachingRef = useRef<CoachingCommand[]>(coaching);
+	coachingRef.current = coaching;
+	const targetTickRef = useRef<number | undefined>(targetTick);
+	targetTickRef.current = targetTick;
+	// Rejoue localement depuis zero quand une commande arrive pour un tick deja
+	// depasse par l'avance autorisee du rendu (le rejeu est deterministe).
+	const [resyncKey, setResyncKey] = useState(0);
+	// Meme timeline de commandes que le worker : chaque commande est posee sur
+	// la simulation locale, qui l'applique au tick prevu (meme contrat moteur).
+	const syncCoaching = useCallback(() => {
+		const sim = simRef.current;
+		if (!sim) {
+			return;
+		}
+		const commands = coachingRef.current ?? [];
+		for (let i = appliedCoachingRef.current; i < commands.length; i++) {
+			const command = commands[i];
+			if (command && command.tick < sim.tick) {
+				// Le play-by-play est en retard sur le moteur local (lead du
+				// rendu) : la commande devrait s'appliquer dans le passe. On
+				// reconstruit la simulation avec la timeline complete.
+				setResyncKey((n) => n + 1);
+				return;
+			}
+		}
+		while (appliedCoachingRef.current < commands.length) {
+			const command = commands[appliedCoachingRef.current];
+			if (!command) {
+				break;
+			}
+			sim.addCoachingCommand(command);
+			appliedCoachingRef.current += 1;
+		}
+	}, []);
+	// Tick initial (reprise de sauvegarde) : positionne le curseur avant le
+	// premier rendu pour ne pas afficher une frame a tick 0 puis sauter.
+	const initialTargetTickRef = useRef(targetTick);
 	// Le rythme du play-by-play est lu a la creation du renderer (avant le
 	// premier dessin) puis suivi par l'effet dedie : il change lentement.
 	const paceRef = useRef<number | null | undefined>(tickPace);
@@ -99,6 +188,8 @@ const Match2D = ({
 	const [status, setStatus] = useState("Preparation du match 2D...");
 	const [progress, setProgress] = useState(0);
 	const [ready, setReady] = useState(false);
+	const onLiveStateRef = useRef(onLiveState);
+	onLiveStateRef.current = onLiveState;
 
 	/** Duree totale de jeu (ticks), prolongations non comprises. */
 	const regulationTicks =
@@ -136,13 +227,24 @@ const Match2D = ({
 			}
 
 			// `LivePlayback` fait avancer le moteur a la demande du rendu : la
-			// trajectoire n'est jamais materialisee (spec section 10.2).
-			const sim = new MatchSimulation(
-				engineOptionsFromReplay(descriptor, {
-					recordTrajectory: "none",
-					policy,
-				}),
-			);
+			// trajectoire n'est jamais materialisee (spec section 10.2). Les
+			// commandes de coaching connues sont fournies des la construction
+			// (option `coaching`), ce qui rend une reconstruction identique a une
+			// application en cours de route.
+			const replayOptions = engineOptionsFromReplay(descriptor, {
+				recordTrajectory: "none",
+				policy,
+			});
+			const extraCoaching = coachingRef.current ?? [];
+			const baseCoaching = replayOptions.coaching ?? [];
+			const sim = new MatchSimulation({
+				...replayOptions,
+				...(extraCoaching.length > 0
+					? { coaching: [...baseCoaching, ...extraCoaching] }
+					: {}),
+			});
+			simRef.current = sim;
+			appliedCoachingRef.current = extraCoaching.length;
 			const source = new LivePlayback(sim, {
 				seed: descriptor.seed,
 				engineVersion: descriptor.engineVersion,
@@ -155,11 +257,28 @@ const Match2D = ({
 			// Noms des joueurs pour la banniere de commentaire (present dans le
 			// descripteur, ~30 joueurs, aucune requete supplementaire).
 			const playerNames = new Map<number, string>();
+			// Etiquettes SimCast sous les jetons : « Nom, POSTE ».
+			const playerLabels = new Map<number, string>();
+			const SUFFIXES = new Set(["jr", "jr.", "sr", "sr.", "ii", "iii", "iv"]);
 			for (const p of [
 				...descriptor.home.players,
 				...descriptor.away.players,
 			]) {
 				playerNames.set(p.pid, p.name);
+				const raw = (p.name ?? "").trim();
+				let last = `#${(p as { jerseyNumber?: number }).jerseyNumber ?? p.pid}`;
+				if (raw) {
+					const parts = raw.split(/\s+/);
+					const tail = parts.at(-1) ?? raw;
+					// « GG Jackson II » : le suffixe generationnel fait partie du nom,
+					// sinon l'etiquette affichait « II, PG ».
+					last =
+						parts.length >= 2 && SUFFIXES.has(tail.toLowerCase())
+							? `${parts.at(-2)} ${tail}`
+							: tail;
+				}
+				const pos = (p as { pos?: string }).pos;
+				playerLabels.set(p.pid, pos ? `${last}, ${pos}` : last);
 			}
 
 			let renderer: Renderer;
@@ -182,6 +301,8 @@ const Match2D = ({
 							name: homeName,
 							color: homeColor,
 							logoUrl: homeLogo,
+							courtUrl: homeCourtUrl,
+							courtApron: homeCourtApron,
 						},
 						away: {
 							abbrev: awayAbbrev,
@@ -191,6 +312,13 @@ const Match2D = ({
 						},
 					},
 					playerNames,
+					playerLabels,
+					// Console broadcast : panneau score en bas du canvas, sans
+					// banniere jaune (le bandeau DOM sous le canvas porte les
+					// stats, les 3 dernieres actions et les controles).
+					hudLayout: "bottom",
+					commentary: false,
+					hideHud: true,
 				})) as unknown as Renderer;
 			} catch {
 				// Repli Canvas 2D si WebGL/pixi est indisponible (degrade gracieux).
@@ -221,6 +349,11 @@ const Match2D = ({
 			}
 
 			rendererRef.current = renderer;
+			const initialTick =
+				resyncKey > 0 ? targetTickRef.current : initialTargetTickRef.current;
+			if (initialTick !== undefined && renderer.setTargetTick) {
+				renderer.setTargetTick(initialTick);
+			}
 			// Correction cle : la boucle de rendu doit etre demarree explicitement,
 			// sinon le canvas reste vide (le moteur n'est jamais avance).
 			renderer.start();
@@ -254,6 +387,8 @@ const Match2D = ({
 			}
 			rendererRef.current?.destroy();
 			rendererRef.current = null;
+			simRef.current = null;
+			appliedCoachingRef.current = 0;
 			setReady(false);
 		};
 	}, [
@@ -266,9 +401,31 @@ const Match2D = ({
 		awayColor,
 		homeLogo,
 		awayLogo,
+		homeCourtUrl,
+		homeCourtApron,
 		baseSpeed,
 		regulationTicks,
+		resyncKey,
 	]);
+
+	// Nouvelles commandes de coaching (temps-mort, tactiques) : posees sur la
+	// simulation locale du rendu pour rester identique au match officiel.
+	useEffect(() => {
+		syncCoaching();
+	}, [coaching, ready, syncCoaching]);
+
+	useEffect(() => {
+		if (!ready) {
+			return;
+		}
+		const id = window.setInterval(() => {
+			const info = rendererRef.current?.getFrameInfo?.();
+			if (info) {
+				onLiveStateRef.current?.(info);
+			}
+		}, 200);
+		return () => window.clearInterval(id);
+	}, [ready]);
 
 	// Pause/reprise pilotees par la vue parente (une seule horloge de reference).
 	useEffect(() => {
@@ -313,7 +470,7 @@ const Match2D = ({
 			{status ? (
 				<p className="text-body-secondary small mt-2 mb-0">{status}</p>
 			) : null}
-			{ready ? (
+			{ready && !hideScrubber ? (
 				<input
 					aria-label="Position du match"
 					className="form-range mt-2"
@@ -334,12 +491,29 @@ const Match2D = ({
 					}}
 				/>
 			) : null}
-			{ready ? (
-				<p className="text-body-secondary small mb-0">
-					Moteur 2D zengm2d {descriptor.engineVersion} · politique{" "}
-					{descriptor.policyId} · 1 image /{DEFAULT_TRAJECTORY_DECIMATION} ticks
-					· rejeu deterministe ({descriptor.simHash.slice(0, 14)}...)
-				</p>
+			{ready && !hideInfo ? (
+				// Details techniques replies par defaut : la vue live reste une
+				// retransmission immersive, pas une page de diagnostic.
+				<details className="small text-body-secondary mb-0 mt-1">
+					<summary>Infos simulation</summary>
+					{descriptor.tactics &&
+					(descriptor.tactics.home || descriptor.tactics.away) ? (
+						<p className="mb-0">
+							Tactics —{" "}
+							{[
+								describeTactics(homeAbbrev, descriptor.tactics.home),
+								describeTactics(awayAbbrev, descriptor.tactics.away),
+							]
+								.filter(Boolean)
+								.join(" · ")}
+						</p>
+					) : null}
+					<p className="mb-0">
+						Moteur 2D zengm2d {descriptor.engineVersion} · politique{" "}
+						{descriptor.policyId} · 1 image /{DEFAULT_TRAJECTORY_DECIMATION}{" "}
+						ticks · rejeu deterministe ({descriptor.simHash.slice(0, 14)}...)
+					</p>
+				</details>
 			) : null}
 		</div>
 	);

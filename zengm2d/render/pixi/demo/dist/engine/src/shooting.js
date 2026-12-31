@@ -19,12 +19,12 @@ export const SHOT_VALUE = (shotType          )        =>
 	shotType === "threePointer" ? 3 : 2;
 
 export const SHOT_BASE = {
-	atRim: 0.67,
-	lowPost: 0.5,
-	midRange: 0.445,
-	threePointer: 0.4,
-	putBack: 0.56,
-	tipIn: 0.58,
+	atRim: 0.72,
+	lowPost: 0.54,
+	midRange: 0.49,
+	threePointer: 0.393,
+	putBack: 0.61,
+	tipIn: 0.63,
 };
 
 /** Poids de la contestation par zone (plus faible sur les tirs exterieurs). */
@@ -129,7 +129,7 @@ export const blockProbability = (
 	// des tirs pris dans la raquette, donc se re-mesure quand le mouvement des
 	// attaquants change (voir tools/calibrate.mjs).
 	// Recale apres le fix defensif 1.10.0 (contrees plus contestees) : ~5/match.
-	const base = shotType === "threePointer" ? 0.02 : 0.089;
+	const base = shotType === "threePointer" ? 0.02 : 0.105;
 	const skill = (blocker.blocking - 50) / 50;
 	return Math.max(0, Math.min(0.22, base * (1 + skill) * contest));
 };
@@ -140,7 +140,7 @@ export const shootingFoulProbability = (
 	defender                         ,
 	contest        ,
 )         => {
-	const base = shotType === "threePointer" ? 0.058 : 0.135;
+	const base = shotType === "threePointer" ? 0.062 : 0.15;
 	const fouling = defender ? (defender.fouling - 50) / 50 : 0;
 	return Math.max(
 		0.01,

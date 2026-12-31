@@ -542,6 +542,23 @@ const wireExports = () => {
 			setStatus(`Export PNG impossible : ${(error         ).message}`, true);
 		}
 	});
+	$("btn-export-json").addEventListener("click", () => {
+		try {
+			const board = engineRef .board;
+			const blob = new Blob([JSON.stringify(board, null, 2)], {
+				type: "application/json",
+			});
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.download = `${board.name || "tactique"}.json`;
+			link.href = url;
+			link.click();
+			URL.revokeObjectURL(url);
+			setStatus("Schéma exporté en JSON (à importer dans Tactics).");
+		} catch (error) {
+			setStatus(`Export JSON impossible : ${(error         ).message}`, true);
+		}
+	});
 	$("btn-export-pdf").addEventListener("click", () => {
 		// PDF via la fenetre d'impression (sans dependance) : le navigateur
 		// propose "Enregistrer au format PDF".

@@ -50,7 +50,7 @@ export const drawPlayers = (
 		if (pose) {
 			const cos = Math.cos(pose.heading);
 			const sin = Math.sin(pose.heading);
-			const rise = pose.bob * radius;
+			const rise = (pose.bob + pose.jump * 0.7) * radius;
 			// Etirement du torse : le cap et l'effort, pas la monte — les appuis
 			// restent poses au sol (sinon un joueur arrete glisserait).
 			const stretch = 1 + 0.12 * pose.duty + 0.1 * pose.lean;
@@ -59,13 +59,13 @@ export const drawPlayers = (
 
 			// Ombre portee : allongee dans le sens du deplacement, elle se
 			// dissocie quand le joueur monte (appui franchi).
-			ctx.globalAlpha = 0.32;
+			ctx.globalAlpha = 0.32 - 0.1 * pose.jump;
 			ctx.beginPath();
 			ctx.ellipse(
 				sx,
 				sy + radius * 0.45 + rise * 0.4,
-				radius * 0.95 * (1 + 0.22 * pose.duty),
-				radius * 0.5,
+				radius * 0.95 * (1 + 0.22 * pose.duty) * (1 - 0.15 * pose.jump),
+				radius * 0.5 * (1 - 0.15 * pose.jump),
 				pose.heading,
 				0,
 				TAU,
@@ -74,14 +74,40 @@ export const drawPlayers = (
 			ctx.fill();
 			ctx.globalAlpha = 1;
 
+			// Jambes : hanche -> appui, en capsule sombre sous le maillot. Les
+			// appuis oscillent le long de l'axe du cap (lecture de la foulee) ;
+			// la hanche reste au centre du bassin.
+			const footSpread = radius * (0.38 + 0.18 * pose.stance);
+			ctx.strokeStyle = style.dark;
+			ctx.lineWidth = Math.max(1, radius * 0.17);
+			ctx.lineCap = "round";
+			for (const [hipPerp, footAlong, footPerp] of [
+				[-radius * 0.2, pose.footL * radius, -footSpread],
+				[radius * 0.2, pose.footR * radius, footSpread],
+			]         ) {
+				const [hx, hy] = project(sx, sy, cos, sin, 0, hipPerp);
+				const [fx, fy] = project(
+					sx,
+					sy,
+					cos,
+					sin,
+					footAlong,
+					footPerp,
+				);
+				ctx.beginPath();
+				ctx.moveTo(hx, hy);
+				ctx.lineTo(fx, fy);
+				ctx.stroke();
+			}
+
 			// Appuis : ils oscillent le long de l'axe du cap, d'ou la lecture de la
 			// foulee. Petits et proches : a l'echelle du parquet, des appuis epais
 			// devoreraient le maillot. Leurs positions viennent de la distance
 			// parcourue, pas du temps.
 			ctx.fillStyle = style.dark;
 			for (const [along, perp] of [
-				[pose.footL * radius, -radius * 0.38],
-				[pose.footR * radius, radius * 0.38],
+				[pose.footL * radius, -footSpread],
+				[pose.footR * radius, footSpread],
 			]         ) {
 				const [fx, fy] = project(sx, sy, cos, sin, along, perp);
 				ctx.beginPath();
@@ -108,12 +134,55 @@ export const drawPlayers = (
 			ctx.strokeStyle = style.dark;
 			ctx.stroke();
 
+			// Bras : epaule -> main. Course = balancement a contre-sens des appuis,
+			// porteur = main forte sur le ballon, tir = deux mains au-dessus de la
+			// tete (le saut monte le buste), passe = deux bras tendus vers l'avant.
+			ctx.strokeStyle = style.dark;
+			ctx.fillStyle = style.dark;
+			ctx.lineWidth = Math.max(1, radius * 0.17);
+			for (const [hand, shoulderPerp] of [
+				[pose.handL, -radius * 0.36],
+				[pose.handR, radius * 0.36],
+			]         ) {
+				const [shx, shy] = project(
+					sx,
+					sy,
+					cos,
+					sin,
+					radius * 0.18 * stretch,
+					shoulderPerp * squeeze,
+				);
+				const [hx, hy] = project(
+					sx,
+					sy,
+					cos,
+					sin,
+					hand.f * radius * stretch,
+					hand.s * radius * squeeze,
+				);
+				ctx.beginPath();
+				ctx.moveTo(shx, shy);
+				ctx.lineTo(hx, hy);
+				ctx.stroke();
+				ctx.beginPath();
+				ctx.arc(hx, hy, radius * 0.13, 0, TAU);
+				ctx.fill();
+			}
+
 			// Tete decalee vers l'avant du cap : c'est ce qui rend l'orientation
 			// lisible a petite echelle. Elle reste dans la couleur de l'equipe (le
 			// maillot doit rester une surface pleine, pas un anneau).
-			const [hx, hy] = project(sx, sy, cos, sin, radius * 0.2 * stretch, 0);
+			const headLift = 1 + 0.7 * pose.jump;
+			const [hx, hy] = project(
+				sx,
+				sy,
+				cos,
+				sin,
+				radius * 0.2 * stretch * headLift,
+				0,
+			);
 			ctx.beginPath();
-			ctx.arc(hx, hy, radius * 0.3, 0, TAU);
+			ctx.arc(hx, hy, radius * 0.3 * headLift, 0, TAU);
 			ctx.fillStyle = style.color;
 			ctx.fill();
 			ctx.lineWidth = Math.max(1, s * 0.025);

@@ -48,18 +48,46 @@ export const ZONE_ATTACK_BONUS_M = 0.8;
 
 export type TacticConstraints = {
 	/** Courses de deplacement : pid (ou index de spot) -> suite de points metres. */
-	runs: Array<{ pid: string | null; team: 0 | 1 | null; points: Array<{ x: number; y: number }> }>;
+	runs: Array<{
+		pid: string | null;
+		team: 0 | 1 | null;
+		points: Array<{ x: number; y: number }>;
+	}>;
 	/** Dribbles preferentiels du porteur. */
-	dribbles: Array<{ team: 0 | 1 | null; points: Array<{ x: number; y: number }> }>;
+	dribbles: Array<{
+		team: 0 | 1 | null;
+		points: Array<{ x: number; y: number }>;
+	}>;
 	/** Ecrans : segment + position d'immobilisation. */
-	screens: Array<{ team: 0 | 1 | null; from: { x: number; y: number }; to: { x: number; y: number } }>;
+	screens: Array<{
+		team: 0 | 1 | null;
+		from: { x: number; y: number };
+		to: { x: number; y: number };
+	}>;
 	/** Zones d'attaque (bonus de qualite si le tir part de la zone). */
-	zones: Array<{ team: 0 | 1 | null; x: number; y: number; w: number; h: number }>;
+	zones: Array<{
+		team: 0 | 1 | null;
+		x: number;
+		y: number;
+		w: number;
+		h: number;
+	}>;
 	/** Passes privilegiees (depart -> arrivee, en metres). */
-	passes: Array<{ team: 0 | 1 | null; from: { x: number; y: number }; to: { x: number; y: number } }>;
+	passes: Array<{
+		team: 0 | 1 | null;
+		from: { x: number; y: number };
+		to: { x: number; y: number };
+	}>;
 	/** Consignes textuelles (journalisees). */
 	instructions: string[];
-	stats: { runs: number; dribbles: number; screens: number; zones: number; passes: number; instructions: number };
+	stats: {
+		runs: number;
+		dribbles: number;
+		screens: number;
+		zones: number;
+		passes: number;
+		instructions: number;
+	};
 };
 
 /**
@@ -77,7 +105,14 @@ export const constraintsFromDrawings = (
 		zones: [],
 		passes: [],
 		instructions: [],
-		stats: { runs: 0, dribbles: 0, screens: 0, zones: 0, passes: 0, instructions: 0 },
+		stats: {
+			runs: 0,
+			dribbles: 0,
+			screens: 0,
+			zones: 0,
+			passes: 0,
+			instructions: 0,
+		},
 	};
 	for (const element of drawings) {
 		if (element.kind === "fleche") {
@@ -95,11 +130,24 @@ export const constraintsFromDrawings = (
 					from: element.points[0],
 					to: element.points[element.points.length - 1],
 				});
-			} else if (element.arrow === "deplacement" && element.points.length >= 2) {
-				result.runs.push({ pid: null, team: element.team, points: element.points });
+			} else if (
+				element.arrow === "deplacement" &&
+				element.points.length >= 2
+			) {
+				result.runs.push({
+					pid: null,
+					team: element.team,
+					points: element.points,
+				});
 			}
 		} else if (element.kind === "zone") {
-			result.zones.push({ team: element.team, x: element.x, y: element.y, w: element.w, h: element.h });
+			result.zones.push({
+				team: element.team,
+				x: element.x,
+				y: element.y,
+				w: element.w,
+				h: element.h,
+			});
 		} else if (element.kind === "texte") {
 			result.instructions.push(element.text);
 		}
@@ -152,3 +200,55 @@ export const inAttackZone = (
 			point.y >= zone.y &&
 			point.y <= zone.y + zone.h,
 	);
+
+/**
+ * Fusionne plusieurs jeux de contraintes (J8 global + dessins d'equipe) en un
+ * seul objet structurellement identique. `null` si aucun n'est fourni ; un
+ * seul jeu est renvoye tel quel (identite de comportement si neutre).
+ */
+export const mergeTacticConstraints = (
+	...parts: Array<TacticConstraints | null | undefined>
+): TacticConstraints | null => {
+	const valid = parts.filter(
+		(part): part is TacticConstraints => part !== null && part !== undefined,
+	);
+	if (valid.length === 0) {
+		return null;
+	}
+	if (valid.length === 1) {
+		return valid[0];
+	}
+	const merged: TacticConstraints = {
+		runs: [],
+		dribbles: [],
+		screens: [],
+		zones: [],
+		passes: [],
+		instructions: [],
+		stats: {
+			runs: 0,
+			dribbles: 0,
+			screens: 0,
+			zones: 0,
+			passes: 0,
+			instructions: 0,
+		},
+	};
+	for (const part of valid) {
+		merged.runs.push(...part.runs);
+		merged.dribbles.push(...part.dribbles);
+		merged.screens.push(...part.screens);
+		merged.zones.push(...part.zones);
+		merged.passes.push(...part.passes);
+		merged.instructions.push(...part.instructions);
+	}
+	merged.stats = {
+		runs: merged.runs.length,
+		dribbles: merged.dribbles.length,
+		screens: merged.screens.length,
+		zones: merged.zones.length,
+		passes: merged.passes.length,
+		instructions: merged.instructions.length,
+	};
+	return merged;
+};

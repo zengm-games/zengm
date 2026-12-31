@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1440" />
+		<title>GM Basket — C · SLAM</title>
+		<link rel="stylesheet" href="../fonts/fonts.css" />
+		<style>
+			:root {
+				--cream: #f4ede0;
+				--paper: #efe6d5;
+				--ink: #121212;
+				--green: #0e5a46;
+				--orange: #f26b22;
+				--orange-deep: #b8440f;
+				--yellow: #f5c518;
+				--parquet: #d9a15b;
+				--display: "Anton", "Impact", sans-serif;
+				--sans: "Space Grotesk", "Avenir Next", sans-serif;
+				--mono: "Space Mono", Menlo, monospace;
+			}
+
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			html,
+			body {
+				width: 1440px;
+				height: 900px;
+				overflow: hidden;
+			}
+
+			body {
+				background: var(--cream);
+				color: var(--ink);
+				font-family: var(--sans);
+				font-size: 13px;
+				line-height: 1.35;
+				-webkit-font-smoothing: antialiased;
+				position: relative;
+			}
+
+			/* grain imprimé */
+			body::after {
+				content: "";
+				position: fixed;
+				inset: 0;
+				pointer-events: none;
+				z-index: 60;
+				opacity: 0.4;
+				mix-blend-mode: multiply;
+				background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.07 0 0 0 0 0.05 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+			}
+
+			.page {
+				position: relative;
+				z-index: 1;
+				width: 1440px;
+				height: 900px;
+				display: flex;
+				flex-direction: column;
+			}
+
+			/* ---------- top bar ---------- */
+			.topbar {
+				height: 62px;
+				flex: none;
+				background: var(--ink);
+				color: var(--cream);
+				display: flex;
+				align-items: center;
+				gap: 28px;
+				padding: 0 28px;
+			}
+
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				flex: none;
+			}
+
+			.brand-star {
+				width: 24px;
+				height: 24px;
+				color: var(--orange);
+			}
+
+			.brand-word {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 26px;
+				letter-spacing: 0.02em;
+				line-height: 1;
+				text-transform: uppercase;
+				white-space: nowrap;
+			}
+
+			.brand-word em {
+				font-style: normal;
+				color: var(--orange);
+			}
+
+			.nav {
+				display: flex;
+				align-items: center;
+				gap: 4px;
+				margin-left: 8px;
+			}
+
+			.nav a {
+				font-family: var(--sans);
+				font-weight: 700;
+				font-size: 11px;
+				letter-spacing: 0.09em;
+				text-transform: uppercase;
+				color: rgba(244, 237, 224, 0.72);
+				text-decoration: none;
+				padding: 8px 11px 7px;
+				white-space: nowrap;
+			}
+
+			.nav a:hover {
+				color: var(--cream);
+			}
+
+			.nav a.active {
+				background: var(--orange);
+				color: var(--ink);
+				clip-path: polygon(
+					0 0,
+					100% 0,
+					100% calc(100% - 6px),
+					calc(100% - 6px) 100%,
+					0 100%
+				);
+			}
+
+			.top-right {
+				margin-left: auto;
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				white-space: nowrap;
+			}
+
+			.season-sticker {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 10px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				background: var(--yellow);
+				color: var(--ink);
+				padding: 5px 9px 4px;
+				transform: rotate(-1.5deg);
+				box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+			}
+
+			.top-date {
+				font-family: var(--mono);
+				font-size: 10px;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				color: rgba(244, 237, 224, 0.7);
+			}
+
+			.avatar {
+				width: 32px;
+				height: 32px;
+				display: grid;
+				place-items: center;
+				background: var(--cream);
+				color: var(--ink);
+				font-family: var(--display);
+				font-size: 15px;
+				letter-spacing: 0.03em;
+				clip-path: polygon(
+					0 0,
+					calc(100% - 8px) 0,
+					100% 8px,
+					100% 100%,
+					0 100%
+				);
+			}
+
+			/* ---------- main ---------- */
+			.main {
+				flex: 1;
+				min-height: 0;
+				padding: 16px 28px 0;
+				display: flex;
+				flex-direction: column;
+			}
+
+			/* ---------- hero ---------- */
+			.hero {
+				display: grid;
+				grid-template-columns: 1.12fr 0.88fr;
+				gap: 22px;
+				flex: none;
+				position: relative;
+			}
+
+			.hero-left {
+				position: relative;
+				padding-top: 2px;
+				min-width: 0;
+			}
+
+			.hero-eyebrow {
+				display: inline-flex;
+				align-items: center;
+				gap: 10px;
+				background: var(--ink);
+				color: var(--cream);
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 10px;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				padding: 6px 11px 5px;
+				margin-bottom: 8px;
+			}
+
+			.hero-eyebrow i {
+				width: 7px;
+				height: 7px;
+				background: var(--orange);
+				border-radius: 50%;
+				flex: none;
+			}
+
+			.hero-title {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 126px;
+				line-height: 0.82;
+				letter-spacing: 0.005em;
+				text-transform: uppercase;
+				position: relative;
+				z-index: 1;
+				margin-left: -4px;
+			}
+
+			.hero-title .l1 {
+				display: block;
+				color: var(--ink);
+			}
+
+			.hero-title .l2 {
+				display: block;
+				color: var(--orange);
+				-webkit-text-stroke: 2.5px var(--ink);
+				text-shadow: 6px 6px 0 var(--ink);
+				letter-spacing: 0.01em;
+			}
+
+			.halftone-sun {
+				position: absolute;
+				left: 452px;
+				top: 42px;
+				width: 190px;
+				height: 190px;
+				border-radius: 50%;
+				background-image: radial-gradient(
+					circle,
+					rgba(242, 107, 34, 0.55) 1.6px,
+					transparent 1.8px
+				);
+				background-size: 8px 8px;
+				z-index: 0;
+			}
+
+			.hero-stickers {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				margin-top: 18px;
+				position: relative;
+				z-index: 1;
+			}
+
+			.sticker {
+				display: inline-flex;
+				align-items: baseline;
+				gap: 6px;
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 22px;
+				line-height: 1;
+				letter-spacing: 0.02em;
+				text-transform: uppercase;
+				padding: 7px 11px 5px;
+				border: 2.5px solid var(--ink);
+				box-shadow: 3px 3px 0 var(--ink);
+				white-space: nowrap;
+			}
+
+			.sticker small {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 8.5px;
+				letter-spacing: 0.08em;
+			}
+
+			.sticker.ink {
+				background: var(--ink);
+				color: var(--cream);
+			}
+
+			.sticker.green {
+				background: var(--green);
+				color: var(--cream);
+			}
+
+			.sticker.yellow {
+				background: var(--yellow);
+				color: var(--ink);
+				transform: rotate(-2deg);
+			}
+
+			.sticker.orange {
+				background: var(--orange);
+				color: var(--ink);
+				transform: rotate(1.2deg);
+			}
+
+			/* ---------- match card ---------- */
+			.match-wrap {
+				position: relative;
+				min-width: 0;
+			}
+
+			.cut-frame {
+				--cut: 28px;
+				display: flex;
+				padding: 3px;
+				background: var(--ink);
+				clip-path: polygon(
+					0 0,
+					calc(100% - var(--cut)) 0,
+					100% var(--cut),
+					100% 100%,
+					var(--cut) 100%,
+					0 calc(100% - var(--cut))
+				);
+				height: 100%;
+			}
+
+			.cut-frame > .cut-in {
+				--cut: 25px;
+				flex: 1;
+				clip-path: polygon(
+					0 0,
+					calc(100% - var(--cut)) 0,
+					100% var(--cut),
+					100% 100%,
+					var(--cut) 100%,
+					0 calc(100% - var(--cut))
+				);
+				position: relative;
+				overflow: hidden;
+			}
+
+			.match-frame {
+				height: 100%;
+			}
+
+			.match-frame > .cut-in {
+				background: var(--green);
+				color: var(--cream);
+				display: flex;
+				flex-direction: column;
+			}
+
+			.match-card {
+				flex: 1;
+				height: 100%;
+				display: flex;
+				flex-direction: column;
+				padding: 15px 20px 15px;
+				position: relative;
+				overflow: hidden;
+			}
+
+			.match-card::before {
+				content: "";
+				position: absolute;
+				right: -40px;
+				top: 26px;
+				width: 190px;
+				height: 190px;
+				border-radius: 50%;
+				background-image: radial-gradient(
+					circle,
+					rgba(244, 237, 224, 0.2) 1.4px,
+					transparent 1.6px
+				);
+				background-size: 8px 8px;
+				pointer-events: none;
+				z-index: 0;
+			}
+
+			.match-top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				position: relative;
+				z-index: 1;
+			}
+
+			.match-live {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				background: var(--yellow);
+				color: var(--ink);
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 10px;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				padding: 5px 9px 4px;
+				transform: rotate(-1.5deg);
+				box-shadow: 2px 2px 0 var(--ink);
+				border: 2px solid var(--ink);
+			}
+
+			.match-live i {
+				width: 6px;
+				height: 6px;
+				border-radius: 50%;
+				background: var(--orange-deep);
+			}
+
+			.match-venue {
+				font-family: var(--mono);
+				font-size: 9.5px;
+				font-weight: 700;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				color: rgba(244, 237, 224, 0.85);
+				text-align: right;
+			}
+
+			.match-teams {
+				display: grid;
+				grid-template-columns: 1fr auto 1fr;
+				align-items: center;
+				gap: 14px;
+				margin: 14px 0 10px;
+				position: relative;
+				z-index: 1;
+			}
+
+			.mt {
+				min-width: 0;
+			}
+
+			.mt.away {
+				text-align: right;
+			}
+
+			.mt-code {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 58px;
+				line-height: 0.9;
+				letter-spacing: 0.015em;
+				text-transform: uppercase;
+				color: var(--cream);
+			}
+
+			.mt-name {
+				font-family: var(--sans);
+				font-weight: 700;
+				font-size: 11px;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--cream);
+				margin-top: 3px;
+			}
+
+			.mt-sub {
+				font-family: var(--mono);
+				font-size: 9px;
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				color: rgba(244, 237, 224, 0.75);
+				margin-top: 2px;
+			}
+
+			.mt-vs {
+				width: 52px;
+				height: 52px;
+				border-radius: 50%;
+				background: var(--yellow);
+				color: var(--ink);
+				display: grid;
+				place-items: center;
+				font-family: var(--display);
+				font-size: 22px;
+				border: 2.5px solid var(--ink);
+				box-shadow: 3px 3px 0 var(--ink);
+				transform: rotate(-6deg);
+			}
+
+			.match-time-row {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				border-top: 2px dashed rgba(244, 237, 224, 0.35);
+				padding-top: 9px;
+				position: relative;
+				z-index: 1;
+			}
+
+			.match-time {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 34px;
+				line-height: 1;
+				letter-spacing: 0.02em;
+				color: var(--yellow);
+			}
+
+			.match-time-lab {
+				font-family: var(--mono);
+				font-size: 9px;
+				font-weight: 700;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: rgba(244, 237, 224, 0.85);
+				line-height: 1.5;
+			}
+
+			.match-actions {
+				margin-top: auto;
+				display: flex;
+				align-items: center;
+				gap: 9px;
+				padding-top: 12px;
+				position: relative;
+				z-index: 1;
+			}
+
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				font-family: var(--sans);
+				font-weight: 700;
+				font-size: 11px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				text-decoration: none;
+				border: 2.5px solid var(--ink);
+				padding: 9px 14px 8px;
+				white-space: nowrap;
+				clip-path: polygon(
+					0 0,
+					100% 0,
+					100% calc(100% - 7px),
+					calc(100% - 7px) 100%,
+					0 100%
+				);
+			}
+
+			.btn.primary {
+				background: var(--orange);
+				color: var(--ink);
+				box-shadow: 3px 3px 0 var(--ink);
+				margin-left: auto;
+			}
+
+			.btn.secondary {
+				background: transparent;
+				color: var(--cream);
+				border-color: rgba(244, 237, 224, 0.75);
+				padding: 8px 11px 7px;
+			}
+
+			.match-tape {
+				position: absolute;
+				bottom: -9px;
+				left: 50%;
+				z-index: 4;
+				background: var(--cream);
+				color: var(--ink);
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 9px;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				border: 2px solid var(--ink);
+				padding: 4px 10px 3px;
+				transform: translateX(-58%) rotate(-2deg);
+				box-shadow: 2px 2px 0 rgba(18, 18, 18, 0.55);
+				white-space: nowrap;
+			}
+
+			/* ---------- section: starting five ---------- */
+			.five {
+				margin-top: 14px;
+				flex: none;
+			}
+
+			.five-head {
+				display: flex;
+				align-items: baseline;
+				gap: 12px;
+				border-bottom: 3px solid var(--ink);
+				padding-bottom: 6px;
+				margin-bottom: 12px;
+			}
+
+			.five-title {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 32px;
+				line-height: 1;
+				letter-spacing: 0.015em;
+				text-transform: uppercase;
+				display: flex;
+				align-items: center;
+				gap: 9px;
+			}
+
+			.five-title svg {
+				width: 22px;
+				height: 22px;
+				color: var(--orange);
+				flex: none;
+			}
+
+			.five-meta {
+				margin-left: auto;
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 9.5px;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				color: var(--ink);
+				white-space: nowrap;
+			}
+
+			.cards {
+				display: flex;
+				gap: 13px;
+			}
+
+			.pcard {
+				flex: 1;
+				min-width: 0;
+			}
+
+			.pcard.feature {
+				flex: 1.38;
+			}
+
+			.pcard .cut-frame {
+				--cut: 19px;
+				padding: 2.5px;
+			}
+
+			.pcard .cut-frame > .cut-in {
+				--cut: 16.5px;
+				height: 224px;
+				padding: 12px 13px 10px;
+				display: flex;
+				flex-direction: column;
+				position: relative;
+			}
+
+			.pcard.flip .cut-frame {
+				clip-path: polygon(
+					var(--cut) 0,
+					100% 0,
+					100% calc(100% - var(--cut)),
+					calc(100% - var(--cut)) 100%,
+					0 100%,
+					0 var(--cut)
+				);
+			}
+
+			.pcard.flip .cut-frame > .cut-in {
+				clip-path: polygon(
+					var(--cut) 0,
+					100% 0,
+					100% calc(100% - var(--cut)),
+					calc(100% - var(--cut)) 100%,
+					0 100%,
+					0 var(--cut)
+				);
+			}
+
+			.pcard-in {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				position: relative;
+				z-index: 1;
+			}
+
+			.pc-orange .cut-in {
+				background: var(--orange);
+				color: var(--ink);
+			}
+
+			.pc-green .cut-in {
+				background: var(--green);
+				color: var(--cream);
+			}
+
+			.pc-parquet .cut-in {
+				background: var(--parquet);
+				color: var(--ink);
+			}
+
+			.pc-yellow .cut-in {
+				background: var(--yellow);
+				color: var(--ink);
+			}
+
+			.pc-ink .cut-in {
+				background: var(--ink);
+				color: var(--cream);
+			}
+
+			.pc-halftone .cut-in::before {
+				content: "";
+				position: absolute;
+				right: -34px;
+				bottom: 16px;
+				width: 150px;
+				height: 150px;
+				border-radius: 50%;
+				background-image: radial-gradient(
+					circle,
+					rgba(18, 18, 18, 0.24) 1.5px,
+					transparent 1.7px
+				);
+				background-size: 7px 7px;
+				pointer-events: none;
+				z-index: 0;
+			}
+
+			.pc-green.pc-halftone .cut-in::before,
+			.pc-ink.pc-halftone .cut-in::before {
+				background-image: radial-gradient(
+					circle,
+					rgba(244, 237, 224, 0.24) 1.5px,
+					transparent 1.7px
+				);
+			}
+
+			.pc-top {
+				display: flex;
+				align-items: center;
+				gap: 7px;
+				position: relative;
+				z-index: 2;
+			}
+
+			.pc-pos {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 9.5px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				border: 2px solid currentColor;
+				padding: 2px 6px 1px;
+			}
+
+			.pc-num {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 9.5px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				opacity: 0.85;
+			}
+
+			.pc-ovr {
+				margin-left: auto;
+				display: inline-flex;
+				align-items: baseline;
+				gap: 4px;
+				font-family: var(--display);
+				font-size: 23px;
+				line-height: 1;
+				padding: 4px 7px 3px;
+				border: 2px solid var(--ink);
+				box-shadow: 2px 2px 0 var(--ink);
+				transform: rotate(-4deg);
+				white-space: nowrap;
+			}
+
+			.pc-ovr small {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 7.5px;
+				letter-spacing: 0.1em;
+				position: relative;
+				top: -2px;
+			}
+
+			.ovr-yellow {
+				background: var(--yellow);
+				color: var(--ink);
+			}
+
+			.ovr-orange {
+				background: var(--orange);
+				color: var(--ink);
+			}
+
+			.ovr-cream {
+				background: var(--cream);
+				color: var(--ink);
+			}
+
+			.pc-ghost {
+				position: absolute;
+				left: -10px;
+				bottom: -24px;
+				font-family: var(--display);
+				font-size: 172px;
+				line-height: 1;
+				letter-spacing: 0;
+				color: currentColor;
+				opacity: 0.13;
+				z-index: 0;
+				pointer-events: none;
+			}
+
+			.pc-name {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 40px;
+				line-height: 0.92;
+				letter-spacing: 0.015em;
+				text-transform: uppercase;
+				margin-top: 20px;
+				position: relative;
+				z-index: 2;
+			}
+
+			.pcard.feature .pc-name {
+				font-size: 50px;
+			}
+
+			.pc-sub {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 9px;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+				opacity: 0.85;
+				margin-top: 4px;
+				position: relative;
+				z-index: 2;
+			}
+
+			.pc-stats {
+				margin-top: auto;
+				display: flex;
+				gap: 12px;
+				position: relative;
+				z-index: 2;
+				border-top: 2px solid currentColor;
+				padding-top: 6px;
+			}
+
+			.pc-stat {
+				line-height: 1;
+			}
+
+			.pc-stat .v {
+				font-family: var(--display);
+				font-size: 20px;
+				letter-spacing: 0.02em;
+			}
+
+			.pc-stat .k {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 7.5px;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				margin-top: 2px;
+				opacity: 0.8;
+			}
+
+			.pc-tag {
+				display: inline-block;
+				align-self: flex-start;
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 8px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				background: var(--yellow);
+				color: var(--ink);
+				padding: 2px 5px;
+				transform: rotate(-2deg);
+				margin-top: 6px;
+				position: relative;
+				z-index: 2;
+				border: 1.5px solid var(--ink);
+			}
+
+			/* ---------- bottom row ---------- */
+			.bottom {
+				margin-top: 14px;
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 372px;
+				gap: 16px;
+				flex: 1;
+				min-height: 0;
+			}
+
+			.news .cut-frame,
+			.standings .cut-frame {
+				--cut: 20px;
+				padding: 3px;
+			}
+
+			.news .cut-frame > .cut-in,
+			.standings .cut-frame > .cut-in {
+				--cut: 17px;
+				padding: 12px 16px 10px;
+			}
+
+			.news .cut-in {
+				background: var(--paper);
+				color: var(--ink);
+				display: flex;
+				flex-direction: column;
+			}
+
+			.standings .cut-in {
+				background: var(--ink);
+				color: var(--cream);
+				padding: 12px 16px 8px;
+			}
+
+			.b-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				margin-bottom: 5px;
+			}
+
+			.b-title {
+				font-family: var(--display);
+				font-weight: 400;
+				font-size: 24px;
+				line-height: 1;
+				letter-spacing: 0.02em;
+				text-transform: uppercase;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+
+			.b-title svg {
+				width: 17px;
+				height: 17px;
+				color: var(--orange);
+			}
+
+			.b-meta {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 8.5px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				opacity: 0.75;
+				white-space: nowrap;
+			}
+
+			.nrow {
+				display: grid;
+				grid-template-columns: 66px minmax(0, 1fr) auto;
+				align-items: center;
+				gap: 11px;
+				padding: 7px 0;
+				border-top: 2px dashed rgba(18, 18, 18, 0.28);
+				flex: 1;
+			}
+
+			.nrow:first-of-type {
+				border-top: none;
+			}
+
+			.ntag {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 8px;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				text-align: center;
+				padding: 4px 5px 3px;
+				border: 2px solid var(--ink);
+				background: var(--yellow);
+				white-space: nowrap;
+			}
+
+			.ntag.orange {
+				background: var(--orange);
+			}
+
+			.ntag.green {
+				background: var(--green);
+				color: var(--cream);
+			}
+
+			.nheadline {
+				font-weight: 700;
+				font-size: 13px;
+				line-height: 1.25;
+				letter-spacing: -0.01em;
+			}
+
+			.nheadline span {
+				font-weight: 500;
+				color: var(--orange-deep);
+			}
+
+			.nmeta {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 8.5px;
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+				opacity: 0.65;
+				white-space: nowrap;
+			}
+
+			.st-row {
+				display: grid;
+				grid-template-columns: 24px minmax(0, 1fr) auto 26px;
+				align-items: center;
+				gap: 8px;
+				padding: 5px 0;
+				border-top: 1px solid rgba(244, 237, 224, 0.16);
+			}
+
+			.st-row:first-of-type {
+				border-top: none;
+			}
+
+			.st-rank {
+				font-family: var(--display);
+				font-size: 18px;
+				line-height: 1;
+				color: var(--yellow);
+			}
+
+			.st-team {
+				font-family: var(--sans);
+				font-weight: 700;
+				font-size: 11.5px;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				white-space: nowrap;
+			}
+
+			.st-rec {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 10.5px;
+				letter-spacing: 0.02em;
+				color: rgba(244, 237, 224, 0.85);
+			}
+
+			.st-gb {
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 9.5px;
+				color: rgba(244, 237, 224, 0.55);
+				text-align: right;
+			}
+
+			.st-row.me {
+				background: var(--orange);
+				color: var(--ink);
+				margin: 2px -8px;
+				padding: 5px 8px;
+			}
+
+			.st-row.me .st-rank,
+			.st-row.me .st-rec,
+			.st-row.me .st-gb {
+				color: var(--ink);
+			}
+
+			/* ---------- footer ---------- */
+			.page-foot {
+				flex: none;
+				height: 24px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-top: 6px;
+				font-family: var(--mono);
+				font-weight: 700;
+				font-size: 8.5px;
+				letter-spacing: 0.09em;
+				text-transform: uppercase;
+				color: rgba(18, 18, 18, 0.72);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="page">
+			<header class="topbar">
+				<div class="brand">
+					<svg class="brand-star" viewBox="0 0 24 24" aria-hidden="true">
+						<path
+							d="M12 .8 15.1 8l7.8.6-5.9 5.1 1.8 7.6L12 17.3 5.2 21.3l1.8-7.6L1.1 8.6 8.9 8Z"
+							fill="currentColor"
+						/>
+					</svg>
+					<div class="brand-word">GM <em>Basket</em></div>
+				</div>
+				<nav class="nav">
+					<a class="active" href="#">Accueil</a>
+					<a href="#">Effectif</a>
+					<a href="#">Matchs</a>
+					<a href="#">Marché</a>
+					<a href="#">Draft</a>
+					<a href="#">Finances</a>
+				</nav>
+				<div class="top-right">
+					<span class="top-date">Mer. 12 fév. 2027 · J53</span>
+					<span class="season-sticker">Saison 26-27</span>
+					<span class="avatar">GM</span>
+				</div>
+			</header>
+
+			<main class="main">
+				<!-- HERO -->
+				<section class="hero">
+					<div class="hero-left">
+						<div class="halftone-sun"></div>
+						<div class="hero-eyebrow">
+							<i></i> Journée 53 · Conférence Est · Paris
+						</div>
+						<h1 class="hero-title">
+							<span class="l1">Paris</span>
+							<span class="l2">Comets</span>
+						</h1>
+						<div class="hero-stickers">
+							<span class="sticker ink">38–14 <small>BILAN</small></span>
+							<span class="sticker green">1<sup>er</sup> à l'Est</span>
+							<span class="sticker yellow">Série V4</span>
+							<span class="sticker orange">Domicile 21–4</span>
+						</div>
+					</div>
+
+					<div class="match-wrap">
+						<div class="match-tape">Diff. attendu +6,4</div>
+						<div class="cut-frame match-frame">
+							<div class="cut-in match-card">
+								<div class="match-top">
+									<span class="match-live"><i></i> Ce soir · 20:30</span>
+									<span class="match-venue">Accor Arena<br />Paris · J53</span>
+								</div>
+								<div class="match-teams">
+									<div class="mt">
+										<div class="mt-code">PAR</div>
+										<div class="mt-name">Paris Comets</div>
+										<div class="mt-sub">1<sup>er</sup> Est · 38–14 · V4</div>
+									</div>
+									<div class="mt-vs">VS</div>
+									<div class="mt away">
+										<div class="mt-code">LYO</div>
+										<div class="mt-name">Lyon Aigles</div>
+										<div class="mt-sub">2<sup>e</sup> Est · 35–17 · V5</div>
+									</div>
+								</div>
+								<div class="match-time-row">
+									<span class="match-time">20:30</span>
+									<span class="match-time-lab"
+										>Coup d'envoi<br />dans 16 min</span
+									>
+								</div>
+								<div class="match-actions">
+									<a class="btn secondary" href="#">Compo</a>
+									<a class="btn primary" href="#">Simuler le match →</a>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<!-- STARTING FIVE -->
+				<section class="five">
+					<div class="five-head">
+						<h2 class="five-title">
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path
+									d="M12 .8 15.1 8l7.8.6-5.9 5.1 1.8 7.6L12 17.3 5.2 21.3l1.8-7.6L1.1 8.6 8.9 8Z"
+									fill="currentColor"
+								/>
+							</svg>
+							Le cinq majeur
+						</h2>
+						<span class="five-meta">Effectif · 15 joueurs · 5 titulaires</span>
+					</div>
+					<div class="cards">
+						<!-- Diallo -->
+						<article class="pcard feature pc-orange pc-halftone">
+							<div class="cut-frame">
+								<div class="cut-in">
+									<div class="pcard-in">
+										<div class="pc-ghost">23</div>
+										<div class="pc-top">
+											<span class="pc-pos">AR</span>
+											<span class="pc-num">N° 23</span>
+											<span class="pc-ovr ovr-yellow"
+												><small>OVR</small> 89</span
+											>
+										</div>
+										<div class="pc-name">Diallo</div>
+										<div class="pc-sub">Malik · 26 ans · 1,96 m</div>
+										<span class="pc-tag">★ Star de l'équipe</span>
+										<div class="pc-stats">
+											<div class="pc-stat">
+												<div class="v">24,6</div>
+												<div class="k">Pts</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">5,8</div>
+												<div class="k">Pds</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">4,1</div>
+												<div class="k">Reb</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</article>
+						<!-- Carter -->
+						<article class="pcard flip pc-green pc-halftone">
+							<div class="cut-frame">
+								<div class="cut-in">
+									<div class="pcard-in">
+										<div class="pc-ghost">07</div>
+										<div class="pc-top">
+											<span class="pc-pos">AI</span>
+											<span class="pc-num">N° 07</span>
+											<span class="pc-ovr ovr-yellow"
+												><small>OVR</small> 84</span
+											>
+										</div>
+										<div class="pc-name">Carter</div>
+										<div class="pc-sub">Jonah · 29 ans · 2,01 m</div>
+										<div class="pc-stats">
+											<div class="pc-stat">
+												<div class="v">18,2</div>
+												<div class="k">Pts</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">6,9</div>
+												<div class="k">Reb</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">3,1</div>
+												<div class="k">Pds</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</article>
+						<!-- Moreau -->
+						<article class="pcard pc-parquet pc-halftone">
+							<div class="cut-frame">
+								<div class="cut-in">
+									<div class="pcard-in">
+										<div class="pc-ghost">11</div>
+										<div class="pc-top">
+											<span class="pc-pos">AF</span>
+											<span class="pc-num">N° 11</span>
+											<span class="pc-ovr ovr-cream"
+												><small>OVR</small> 81</span
+											>
+										</div>
+										<div class="pc-name">Moreau</div>
+										<div class="pc-sub">Théo · 24 ans · 2,04 m</div>
+										<div class="pc-stats">
+											<div class="pc-stat">
+												<div class="v">14,8</div>
+												<div class="k">Pts</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">8,7</div>
+												<div class="k">Reb</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">2,2</div>
+												<div class="k">Pds</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</article>
+						<!-- Petrov -->
+						<article class="pcard flip pc-yellow pc-halftone">
+							<div class="cut-frame">
+								<div class="cut-in">
+									<div class="pcard-in">
+										<div class="pc-ghost">55</div>
+										<div class="pc-top">
+											<span class="pc-pos">PI</span>
+											<span class="pc-num">N° 55</span>
+											<span class="pc-ovr ovr-orange"
+												><small>OVR</small> 79</span
+											>
+										</div>
+										<div class="pc-name">Petrov</div>
+										<div class="pc-sub">Andre · 31 ans · 2,13 m</div>
+										<div class="pc-stats">
+											<div class="pc-stat">
+												<div class="v">11,3</div>
+												<div class="k">Pts</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">10,2</div>
+												<div class="k">Reb</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">1,4</div>
+												<div class="k">Ctr</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</article>
+						<!-- Ndiaye -->
+						<article class="pcard pc-ink pc-halftone">
+							<div class="cut-frame">
+								<div class="cut-in">
+									<div class="pcard-in">
+										<div class="pc-ghost">03</div>
+										<div class="pc-top">
+											<span class="pc-pos">AR</span>
+											<span class="pc-num">N° 03</span>
+											<span class="pc-ovr ovr-orange"
+												><small>OVR</small> 76</span
+											>
+										</div>
+										<div class="pc-name">Ndiaye</div>
+										<div class="pc-sub">Kofi · 21 ans · 1,91 m</div>
+										<span class="pc-tag">+3 OVR ce mois-ci</span>
+										<div class="pc-stats">
+											<div class="pc-stat">
+												<div class="v">9,6</div>
+												<div class="k">Pts</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">2,8</div>
+												<div class="k">Pds</div>
+											</div>
+											<div class="pc-stat">
+												<div class="v">2,1</div>
+												<div class="k">Reb</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</article>
+					</div>
+				</section>
+
+				<!-- BOTTOM -->
+				<section class="bottom">
+					<div class="news">
+						<div class="cut-frame">
+							<div class="cut-in">
+								<div class="b-head">
+									<h3 class="b-title">
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path
+												d="M12 .8 15.1 8l7.8.6-5.9 5.1 1.8 7.6L12 17.3 5.2 21.3l1.8-7.6L1.1 8.6 8.9 8Z"
+												fill="currentColor"
+											/>
+										</svg>
+										À la une
+									</h3>
+									<span class="b-meta"
+										>Journal de la franchise · 12 fév. 2027</span
+									>
+								</div>
+								<div class="nrow">
+									<span class="ntag">Perf</span>
+									<div class="nheadline">
+										Diallo élu joueur de la semaine : 24,6 pts de moyenne sur 4
+										victoires
+										<span>→ son 4<sup>e</sup> titre cette saison.</span>
+									</div>
+									<span class="nmeta">14:32</span>
+								</div>
+								<div class="nrow">
+									<span class="ntag orange">Marché</span>
+									<div class="nheadline">
+										Marseille sonde Lucas Fontaine : un second tour 2028 + 1,2
+										M€ sur la table <span>→ décision avant la deadline.</span>
+									</div>
+									<span class="nmeta">10:48</span>
+								</div>
+								<div class="nrow">
+									<span class="ntag green">Vestiaire</span>
+									<div class="nheadline">
+										Lyon arrive avec 5 victoires de suite et la meilleure
+										défense de l'Est <span>→ choc au sommet ce soir.</span>
+									</div>
+									<span class="nmeta">09:15</span>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="standings">
+						<div class="cut-frame">
+							<div class="cut-in">
+								<div class="b-head">
+									<h3 class="b-title">
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path
+												d="M12 .8 15.1 8l7.8.6-5.9 5.1 1.8 7.6L12 17.3 5.2 21.3l1.8-7.6L1.1 8.6 8.9 8Z"
+												fill="currentColor"
+											/>
+										</svg>
+										Classement
+									</h3>
+									<span class="b-meta">Conférence Est</span>
+								</div>
+								<div class="st-row me">
+									<span class="st-rank">1</span>
+									<span class="st-team">Paris Comets</span>
+									<span class="st-rec">38–14</span>
+									<span class="st-gb">—</span>
+								</div>
+								<div class="st-row">
+									<span class="st-rank">2</span>
+									<span class="st-team">Lyon Aigles</span>
+									<span class="st-rec">35–17</span>
+									<span class="st-gb">3</span>
+								</div>
+								<div class="st-row">
+									<span class="st-rank">3</span>
+									<span class="st-team">Bordeaux Bisons</span>
+									<span class="st-rec">32–20</span>
+									<span class="st-gb">6</span>
+								</div>
+								<div class="st-row">
+									<span class="st-rank">4</span>
+									<span class="st-team">Lille Nord</span>
+									<span class="st-rec">29–23</span>
+									<span class="st-gb">9</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<footer class="page-foot">
+					<span>GM Basket · Saison 2026-27 · Paris Comets — 38–14</span>
+					<span>Le basket, en grand format · Journée 53</span>
+				</footer>
+			</main>
+		</div>
+	</body>
+</html>

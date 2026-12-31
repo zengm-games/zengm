@@ -336,6 +336,79 @@ describe("PixiMatchRenderer (vue injectee)", () => {
 		renderer.destroy();
 	});
 
+	test("continuite : un saut moteur est lisse au lieu d'etre affiche en une image", async () => {
+		const base = makeSource([]);
+		const jumpSource: PlaybackSource = {
+			...base,
+			maxTick: 800,
+			seekMaxTick: 800,
+			frameAtTick: (tick) => {
+				const f = frameAt(tick);
+				const x = tick < 600 ? 5 : 13;
+				return {
+					...f,
+					players: f.players.map((p) => (p.pid === 1 ? { ...p, x } : p)),
+				};
+			},
+			sampleAt: (tick) => {
+				const f = frameAt(tick);
+				const x = tick < 600 ? 5 : 13;
+				return {
+					...f,
+					players: f.players.map((p) => (p.pid === 1 ? { ...p, x } : p)),
+				};
+			},
+		};
+		const view = makeStubView();
+		const renderer = await PixiMatchRenderer.create({
+			canvas: { clientWidth: 960 } as unknown as HTMLCanvasElement,
+			source: jumpSource,
+			cfg,
+			speed: 1,
+			pace: 240,
+			teams,
+			view,
+			playerNames: names,
+		});
+		renderer.start();
+		let previous: { x: number; y: number } | null = null;
+		let maxStep = 0;
+		for (let i = 0; i < 180; i++) {
+			const target = Math.min(700, i * 4);
+			renderer.setTargetTick(target);
+			renderer.update(1000 / 60);
+			const current = renderer.getVisualPositions().get(1);
+			if (previous && current) {
+				maxStep = Math.max(
+					maxStep,
+					Math.hypot(current.x - previous.x, current.y - previous.y),
+				);
+			}
+			if (current) {
+				previous = { ...current };
+			}
+		}
+		expect(maxStep).toBeLessThan(0.8);
+		expect(renderer.getVisualPositions().get(1)?.x).toBeGreaterThan(12);
+		renderer.destroy();
+	});
+
+	test("debut de periode : la pastille de situation ne double pas le quart-temps du chrono", async () => {
+		const { view, renderer } = await setup([
+			event({
+				tick: 30,
+				clock: 720,
+				period: 2,
+				type: "PERIOD_START",
+				data: { period: 2 },
+			}),
+		]);
+		renderer.start();
+		renderer.update(1000);
+		expect(view.hudSpies.setSituation).not.toHaveBeenCalledWith("Q2");
+		renderer.destroy();
+	});
+
 	test("substitution : l'entrant est construit, le sortant masque — pas fige sur le parquet", async () => {
 		// Defaut trouve en capturant le quatrieme quart-temps : les sprites
 		// etaient construits une seule fois, sur la premiere frame. Sortants

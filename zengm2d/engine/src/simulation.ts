@@ -23,15 +23,20 @@ import {
 } from "./boxscore.ts";
 import {
 	attackHoop,
+	attackHoopIndex,
 	clampPosition,
 	defensiveHoop,
 	distance,
 	freeThrowSpot,
+	BACKBOARD_HALF_WIDTH,
+	BACKBOARD_OFFSET,
+	BALL_RADIUS,
 	OFFENSE_SPOTS,
+	RIM_RADIUS,
 	reboundSpot,
 	widestSpotSubset,
 } from "./court.ts";
-import { InsufficientRosterError } from "./errors.ts";
+import { InsufficientRosterError, UnreplayableMatchError } from "./errors.ts";
 import { EventLog } from "./events.ts";
 import { ACTIONS, buildFeatureVector, PASS_SLOT_COUNT } from "./features.ts";
 import {
@@ -50,11 +55,14 @@ import {
 	type ZoneKey,
 } from "./possessionMemory.ts";
 import { HeuristicPolicy } from "./policy/heuristic.ts";
+import { screenCoordination } from "./policy/movement.ts";
+import { computeOpenSpace } from "./policy/space.ts";
 import type {
 	MatchPolicy,
 	MoveIntent,
 	PolicyPlayerView,
 	PolicyView,
+	TransitionContext,
 } from "./policy/policy.ts";
 import { passTargets } from "./policy/policy.ts";
 import {
@@ -78,15 +86,38 @@ import {
 } from "./shooting.ts";
 import { NBA_CONFIG, type SportConfig } from "./sportConfig.ts";
 import {
+	constraintsFromDrawings,
 	inAttackZone,
+	mergeTacticConstraints,
 	ZONE_ATTACK_BONUS_M,
 	type TacticConstraints,
 } from "./tacticConstraints.ts";
+import {
+	CLUTCH_ZONE_GAIN,
+	coverageTacticsTilt,
+	PLAN_ZONE_GAIN,
+	pickAndRollFactor,
+	resolveTeamTactics,
+	roleZoneBias,
+	SET_ZONE_GAIN,
+	shotProfileLogFactors,
+	tempoFactor,
+	threatScore,
+	type PlaySet,
+	type ResolvedTacticsRule,
+	type ResolvedTeamTactics,
+	type TeamTactics,
+} from "./tactics.ts";
 import {
 	parseTrajectoryMode,
 	shouldRecordFrame,
 	type TrajectoryMode,
 } from "./trajectory.ts";
+import {
+	DEFAULT_TIMEOUTS_PER_TEAM,
+	TIMEOUT_STAMINA_RECOVERY,
+	type CoachingCommand,
+} from "./coaching.ts";
 import type {
 	AdvancedStats,
 	InjuryReport,
@@ -173,8 +204,123 @@ import type {
  * boucle attaque↔defense devient bidirectionnelle. Facteur unique ajoute a ce
  * palier — `transitionBias` reste calcule et non consomme, pour que la calibration
  * n'impute qu'une loi.
+ * 1.14.0 : realisme cinematique (phases 1 a 3 du plan). La reference SportVU etait
+ * restee au moteur 1.3.0 : la porte mesurait 9/15 clauses et l'enveloppe offensive
+ * etait tombee a 14,6 m2 (0,32x). Correctifs de mouvement : echange des cibles au
+ * pass (l'ancien porteur ne reste plus plante pres du cercle), carte des spots
+ * elargie, couloirs de transition et trailer axial, profondeur defensive reelle
+ * (deny 2,4 m, aide 3,6 m / pas 1,2 m), un seul coupeur par possession, retrait du
+ * « clear out » continu devenu inutile, frein d'approche a deceleration confortable
+ * (1,2 m/s2) au lieu de l'acceleration maximale, frottement 0,975 -> 0,985 et
+ * bareme `speed` 4,0-5,9 m/s (spec 6.1). Recalibration des leviers statistiques
+ * (`shooting.SHOT_BASE`, `blockProbability`, `shootingFoulProbability`,
+ * `TUNING.assistRate`). Porte cinematique 15/15, stats 0/17 hors tolerance.
+ * 1.15.0 : phase 4 (comportements collectifs) + phase 5 (telemetrie corporelle).
+ * Securite sur tir : pendant le vol (`ballMode === "shot"`), les defenseurs dont
+ * l'homme est a un spot eloigne (> 7,5 m) percent vers le milieu du terrain
+ * (`state = "SAFETY"`) — la nouvelle attaque retrouve deux coureurs deja avances
+ * au changement de possession. Drive courbe : le porteur decale sa cible autour
+ * d'un defenseur present dans son couloir (arc, pas ligne droite). Telemetrie de
+ * trajectoire additive (`action`, `actionProgress`, `jumpZ`) : tir, passe,
+ * reception, hauteur de saut — observation seule, hors simHash.
+ * 1.16.0 : anticipation de la remise en jeu apres panier marque. Pendant la chute
+ * au filet (`ballMode === "drop"`), la defense qui va prendre le ballon part deja
+ * vers les couloirs de transition, a la hauteur des spots de ses hommes
+ * (`state = "SAFETY"`) — elle ne reste plus plantee sous le cercle jusqu'a la
+ * remise en jeu. Effet mesure : enveloppe p50 38,5 -> 40,5 m2 (0,90x du reel),
+ * plus-proche-coequipier 3,59 -> 3,74 m, distance/min 112,8 -> 110,1 ; porte 15/15.
+ * 1.17.0 : phase 7 — politique neuronale reentrainee. Poids `policy-v6` sur le
+ * dataset `basket-v8` (moteur 1.16.0, 60 matchs) : la politique `neural` passe de
+ * 8/17 hors bornes documentees a 0/17 sur 200 matchs ; l'heuristique est
+ * inchangee, seuls les matchs joues en mode neural changent.
+ * 1.18.0 : tactiques d'equipe (`tactics.ts`, `MatchOptions.tactics`). Neutres,
+ * elles reproduisent la baseline au bit pres (memes `simHash`) ; actives, elles
+ * deplacent des log-facteurs bornes : rythme (plannedShotAt), profil de tir
+ * (zone), volume PnR, transition, circulation (marge de passe heuristique),
+ * roles (porteur/poseur/coupeur/poste/tireur), priorite de couverture
+ * (drop/switch/ice), profondeur d'aide, pression et appariements (stopper
+ * adverse / pids). Un systeme nomme (playbook) ajoute un biais de zone, force
+ * ou non l'ecran sur ballon et designe porteur/poseur. Les dessins tactiques
+ * (J8) alimentent aussi le mouvement (courses, ecrans).
+ * 1.19.0 : plans de fin de match (`clutchSet`, `clutchZone`, `clutchCoverage`).
+ * Dans les deux dernieres minutes (period >= numPeriods, clock <= lateClock),
+ * le systeme actif et la priorite de couverture peuvent etre surcharges et une
+ * zone cible peut etre ajoutee. Neutres par defaut : comportement 1.18.0 inchange.
+ * 1.20.0 : `TeamTactics.drawings` (dessins du tableau tactique rattaches a une
+ * equipe) compiles en contraintes J8 par cote et fusionnes avec le `tactic`
+ * global ; la politique neuronale lit `ballMovement` par un biais multiplicatif
+ * post-softmax sur PASS_TO_* (neutre 50 = identique, aucun reentrainement).
+ * 1.21.0 : plan de match (`TeamTactics.plans`) — regles situationnelles (periode,
+ * ecart de score) evaluees a chaque possession : systeme, zone, tempo, priorite
+ * de couverture ; la surcharge clutch des 2 dernieres minutes reste prioritaire.
+ * Neutre (plans vide) : comportement 1.20.0 inchange.
+ * 1.22.0 : placement d'entre-deux realiste (sauteurs au rond central, les
+ * quatre autres espaces dans leur propre moitie) ; l'ancien cercle unique de
+ * 2,4 m empilait les dix joueurs au centre.
+ * 1.23.0 : continuite des positions (lancers francs joues en marchant vers
+ * leurs spots, remplacants qui entrent depuis le banc, ballon au tireur) et
+ * contre-attaque consciente (contexte de transition expose a la politique et
+ * au mouvement, porteur avance, passes arriere interdites en contre-attaque).
+ * 1.24.0 : coaching en direct — snapshot/restore complet de MatchSimulation
+ * (RNG, joueurs, fatigue, memoires, tactiques resolues, journal, file de
+ * commandes), pauses de fin de periode (`runToPeriodEnd`), temps-morts
+ * (`timeoutsLeft`, `TIMEOUT_STAMINA_RECOVERY`, evenement TIMEOUT, remise en jeu
+ * par l'equipe en possession) et changement de tactiques en cours de match
+ * (`setTeamTactics`). Les commandes (`MatchOptions.coaching` /
+ * `addCoachingCommand`) portent leur tick et se rejouent a l'identique ; une
+ * commande de tactiques neutres laisse le match identique au bit pres et un
+ * match sans commande garde le deroulement de la 1.23.0.
+ * 1.25.0 : coordination decision/mouvement issue de la revue du plan de
+ * possession. `PolicyView` expose `coordination` (phase d'ecran, poseur,
+ * mismatch apres switch) ; l'heuristique lit le couloir de passe en attaque
+ * placee (penalite 0,12), la qualite du defenseur sur un coequipier
+ * (`defenseIQ`), evalue `lowPost` pour un partenaire (et `lowPost` cote tir
+ * utilise `insideShooting`), consomme l'avantage de transition
+ * (`numbersAdvantage`/`clearPathToRim`), recompense le mismatch petit-sur-grand
+ * et ne force une passe dessinee que si le porteur est au depart du trace.
+ * Mouvement : poseur d'ecran choisi par score multicritere (taille, mobilite,
+ * QI, finition, proximite), drop PnR dynamique sur la ligne de drive courante,
+ * aide defensive modulee par la menace du porteur au cercle, course dessinee
+ * deviee par un defenseur sur le trace, jitter 0,20 -> 0,07 m, lacet de course
+ * sur les courses longues et acceleration de proximite plafonnee dans
+ * `steerPlayer` (`maxPlayerAcceleration` 4+5x -> 2,5+3,15x pour tenir la porte
+ * cinematique). Recalibration 200 matchs des deux politiques : zonePriors
+ * 0.355/0.38/0.09/0.175, possessionShotAt 16,2 s, deadBallReboundRate 0,15,
+ * assistRate 0,73, turnoverPerDecision 0,00176, block base 0,112,
+ * stealCreditRate 0,66, stealSkillLever 0,90, stealReachSkill 0,85,
+ * shootingFoul base 0,152 / trois 0,064 ; seuil de tir a trois heuristique
+ * 0,97, risque de passe de base 0,34 (+ marge de passe 0,34), bonus mismatch
+ * 0,62, penalite sans avantage en contre-attaque 1,20.
+ * 1.26.0 : lecture de l'espace libre et fin des tirs sans cerceau.
+ * - `OpenSpace` (couloir vers le cercle, raquette, isolement 1v1) est expose
+ *   dans `PolicyView.space` ; `EngineAttributes.ballHandling` est derive du
+ *   dribble + vitesse.
+ * - Decision : boulevard ouvert (couloir >= 3,5 m, porteur a >= 3 m de son
+ *   defenseur, raquette vide, <= 9 m du panier) -> le porteur prend le
+ *   boulevard au dribble ; un fort dribbleur isole elimine son defenseur vers
+ *   le cote oppose pour creer de l'espace ; en transition active (`active`,
+ *   pas seulement `fastBreak`), la passe en arriere est interdite (heuristique
+ *   et masque) ; les coupes evitent une raquette avec >= 2 defenseurs.
+ * - Mouvement : cibles de drive vers le cercle sur boulevard/contre-attaque
+ *   et cible de creation d'espace laterale en isolement (ancre sur le spot).
+ * - Tir : l'arc vise le cerceau PEINT au sol (z de projection 0 a l'arrivee,
+ *   fini le panier 3 m au-dessus du dessin) ; un tir manque touche le bord du
+ *   cerceau ou la planche (`missContactPoint`), et le rebond part du point
+ *   d'impact au lieu du centre du panier.
+ * - Rendu : dribble lisible (ballon z 0,04 -> 1,06 m, offset main 0,46/0,56,
+ *   sans lissage du ballon tenu).
+ * - Recalibration 200 matchs des deux politiques : offensiveReboundBase
+ *   0,229 -> 0,232, assistRate 0,73 -> 0,68, turnoverPerDecision 0,00176 ->
+ *   0,00195, block base 0,112 -> 0,105 avec facteur concave
+ *   `0,25 + 0,75 x contest` (l'heuristique prend 48 % de tirs contestes contre
+ *   61 % pour la neurale), stealSkillLever 0,90 -> 0,95, stealReachSkill 0,85
+ *   -> 0,90, shootingFoul base 0,152/0,064 -> 0,141/0,058 ; zonePriors et
+ *   possessionShotAt inchanges depuis 1.25.0.
  */
-export const ENGINE_VERSION = "1.13.0";
+export const ENGINE_VERSION = "1.26.0";
+
+/** Distance max qu'une nouvelle cible de zone peut imposer au receveur (m). */
+const MAX_RETARGET_MOVE_M = 5;
 
 /**
  * Constantes de calibrage statistique (regroupees volontairement ici).
@@ -182,7 +328,7 @@ export const ENGINE_VERSION = "1.13.0";
  * tolerance de `references/league-references.json` (voir tools/calibrate.mjs).
  */
 export const TUNING = {
-	possessionShotAt: { mean: 15.7, sigma: 3.8, min: 5, max: 22 },
+	possessionShotAt: { mean: 16.2, sigma: 3.8, min: 5, max: 22 },
 	/** Pente de la preference temporelle : plus elle est forte, plus la
 	 *  possession est longue (le tir doit etre vraiment bon pour partir tot). */
 	// 0,098 (recale apres l'ouverture du jeu de passe) : le swing cree des
@@ -202,11 +348,13 @@ export const TUNING = {
 	 * points/possession concede PAR couverture, lus par `tools/defensive-profile.mjs`.
 	 */
 	coveragePriors: { drop: 0.68, switch: 0.2, ice: 0.12 },
+	// 1.25.0 : 0.41/0.33/0.095/0.165 -> 0.355/0.38/0.09/0.175 (recalibre avec
+	// le rythme 16,2 s et les nouveaux mouvements, deux politiques).
 	zonePriors: {
-		threePointer: 0.41,
-		atRim: 0.33,
-		lowPost: 0.095,
-		midRange: 0.165,
+		threePointer: 0.355,
+		atRim: 0.38,
+		lowPost: 0.09,
+		midRange: 0.175,
 	},
 	/**
 	 * Plan de possession conditionne (`possessionMemory.ts`) : le choix de zone
@@ -264,10 +412,9 @@ export const TUNING = {
 	},
 
 	// 0.136 ballon perdu par possession (~99 possessions) reparti sur les ~50
-	// points de decision d'une possession de 12,8 s. Recale avec le mouvement
-	// reel des attaquants (coupes + defense) : la circulation de balle etait
-	// trop sure, mesurer avec `tools/calibrate.mjs` avant d'y toucher.
-	turnoverPerDecision: 0.00162,
+	// points de decision d'une possession de 12,8 s. 1.25.0 : 0,00162 -> 0,00176
+	// avec le rythme 16,2 s ; mesurer avec `tools/calibrate.mjs` avant d'y toucher.
+	turnoverPerDecision: 0.00195,
 	turnoverMix: { badPass: 0.55, lostBall: 0.16, travel: 0.15, offFoul: 0.14 },
 	nonShootingFoulPerDecision: 0.00175,
 	reboundDelayTicks: 30,
@@ -305,7 +452,7 @@ export const TUNING = {
 	// cercle, donc plus de remises offensives. 0.215 etait une correction trop
 	// forte (orb -8,8% / drb +8%) : le partage est conservatif, baisser l'un monte
 	// l'autre.
-	offensiveReboundBase: 0.229,
+	offensiveReboundBase: 0.232,
 	/**
 	 * Sens avec lequel la force relative des deux cinq sur le parquet deplace le
 	 * partage offensif/defensif du rebond. 0.35 fait passer la part offensive de
@@ -313,7 +460,7 @@ export const TUNING = {
 	 * l'etalement reel des OR% d'equipe (~0,18 a ~0,27). Mesure avec
 	 * `tools/sensitivity.mjs`, pas au juger.
 	 */
-	reboundSkillLever: 0.35,
+	reboundSkillLever: 0.5,
 	/** Bornes de raison : aucun equipage ne domine au point de vider la raquette. */
 	reboundSkillFloor: 0.12,
 	reboundSkillCeil: 0.4,
@@ -321,7 +468,7 @@ export const TUNING = {
 	 * Part des rebonds non credites a un joueur (rebond d'equipe, balle morte) :
 	 * cale les rebonds individuels sur les references de ligue.
 	 */
-	deadBallReboundRate: 0.12,
+	deadBallReboundRate: 0.15,
 	/**
 	 * Probabilite qu'une perte de balle soit creditee a un intercepteur. Monte
 	 * avec le mouvement defensife reel (talonnage des coupes, aide cote faible) :
@@ -330,18 +477,17 @@ export const TUNING = {
 	 * morte echappe au credit. A re-mesurer avec toute evolution de
 	 * `policy/movement.ts`.
 	 */
-	// Recale apres le fix defensif 1.10.0 : les pertes de balle surviennent
-	// plus souvent a portee d'un defenseur goal-side, le credit d'interception
-	// baisse pour tenir le ratio stl/tov de la ligue de reference.
-	stealCreditRate: 0.42,
+	// Recale apres le fix defensif 1.10.0, puis 1.25.0 : 0,62 -> 0,66 pour que
+	// le credit suive les nouvelles trajectoires (coupes, aide, lacet).
+	stealCreditRate: 0.66,
 	/** Portee (m) d'une interception : au-dela, aucun defenseur ne peut etre credite. */
 	stealRadius: 2.4,
 	/**
 	 * Part de `stealing` dans le choix de l'intercepteur, le reste allant a la
-	 * proximite. 0.6 laisse un voleur a 90 battre un mollasson a 20 deux fois plus
-	 * souvent a distance egale, sans jamais faire gagner un grand bras a 5 m.
+	 * proximite. 1.25.0 : 0,85 -> 0,90 (le specialist doit rester au-dessus de
+	 * 1,5x ses coequipiers apres le nouveau mouvement defensif).
 	 */
-	stealSkillLever: 0.85,
+	stealSkillLever: 0.95,
 	/**
 	 * Portee de lecture par point de `stealing` : un voleur d'elite intercepte
 	 * des couloirs PLUS LARGES (grandes mains, anticipation), un mollasson ne
@@ -350,7 +496,7 @@ export const TUNING = {
 	 * systematiquement et le test d'atution (elite >= 1,5x par minute) ne
 	 * passait plus — le credit revenait au plus proche, pas au plus adroit.
 	 */
-	stealReachSkill: 0.8,
+	stealReachSkill: 0.9,
 	/**
 	 * Taux d'echec d'une passe, loi multiplicative (`passFailProbability`).
 	 * L'ancienne loi ajoutait des points de pourcentage absolus a une base de
@@ -366,7 +512,7 @@ export const TUNING = {
 	// Recale apres l'ouverture du jeu de passe (2,69 passes/possession contre
 	// 1,81 avant) : le total d'echecs par MATCH doit rester constant, la
 	// probabilite par passe baisse d'autant (sinon tov +37 %, possessions +19 %).
-	passFailBase: 0.0088,
+	passFailBase: 0.0066,
 	// 0,7 (recale au fix defensif 1.10.0) : la part de pression dans l'echec
 	// de passe a baisse (le defenseur presse est reellement proche desormais),
 	// le poids du talent suit pour garder le ratio d'echec par passe ~2,6x
@@ -380,7 +526,7 @@ export const TUNING = {
 	passPressureCost: 0.012,
 	// 0,57 (recale) : la circulation donne plus de tirs assistables, le taux
 	// d'accreditation baisse pour tenir les ~26 passes decisives de reference.
-	assistRate: 0.66,
+	assistRate: 0.68,
 	madeBasketStoppageSeconds: 0.55,
 	decisionIntervalTicks: 15,
 	moveRefreshTicks: 6,
@@ -524,6 +670,8 @@ type FlightInfo = {
 	/** Marqueur et position au release : le MAKE n'est journalise qu'a l'arrivee. */
 	defenderId?: number;
 	releasePos?: [number, number, number];
+	/** Point d'impact visuel d'un tir manque (cerceau ou panneau), en repere de jeu. */
+	contact?: { x: number; y: number; kind: "rim" | "backboard" };
 };
 
 type FreeThrowState = {
@@ -545,6 +693,52 @@ type ReboundState = {
 	resolveTick: number;
 	x: number;
 	y: number;
+};
+
+/**
+ * Point d'impact d'un tir manque (moteur 1.26.0) : bord du cerceau ou planche.
+ * Repere jeu, z de projection a 0 (les cerceaux sont peints au sol dans le
+ * rendu). Fonction pure pour les tests et pour `executeShot`.
+ */
+export const missContactPoint = (
+	hoop: { x: number; y: number },
+	shooter: { x: number; y: number },
+	cfg: SportConfig,
+	rng: Rng,
+): { x: number; y: number; kind: "rim" | "backboard" } => {
+	const baselineDir = hoop.x < cfg.courtLength / 2 ? -1 : 1;
+	if (rng.bool(0.72)) {
+		const angle =
+			Math.atan2(shooter.y - hoop.y, shooter.x - hoop.x) +
+			rng.float(-1.15, 1.15);
+		const radius = RIM_RADIUS + BALL_RADIUS * 0.65;
+		return {
+			x: Math.max(
+				0.4,
+				Math.min(cfg.courtLength - 0.4, hoop.x + Math.cos(angle) * radius),
+			),
+			y: Math.max(
+				0.4,
+				Math.min(cfg.courtWidth - 0.4, hoop.y + Math.sin(angle) * radius),
+			),
+			kind: "rim",
+		};
+	}
+	return {
+		x: Math.max(
+			0.4,
+			Math.min(cfg.courtLength - 0.4, hoop.x + baselineDir * BACKBOARD_OFFSET),
+		),
+		y: Math.max(
+			0.4,
+			Math.min(
+				cfg.courtWidth - 0.4,
+				hoop.y +
+					rng.float(-BACKBOARD_HALF_WIDTH * 0.9, BACKBOARD_HALF_WIDTH * 0.9),
+			),
+		),
+		kind: "backboard",
+	};
 };
 
 export const shotActionNameOf = (shotType: ShotType): string => {
@@ -572,12 +766,79 @@ const OVERALL_WEIGHTS: Array<
 	["speed", 0.08],
 ];
 
+/** Un systeme nomme peut imposer ou retirer l'ecran sur ballon. */
+const setBallScreenFor = (set: PlaySet, rolled: boolean): boolean => {
+	switch (set.action) {
+		case "pickAndRoll":
+			return true;
+		case "fiveOut":
+		case "postUp":
+		case "iso":
+			return false;
+		default:
+			return rolled;
+	}
+};
+
+/**
+ * Applique un appariement explicite defenseur -> homme en conservant une
+ * bijection : si l'homme etait tenu par un autre defenseur, celui-ci herite de
+ * l'ancien homme du defenseur designe (echange, comme un switch).
+ */
+const applyMatchup = (
+	map: Record<number, number>,
+	defense: SimPlayer[],
+	offense: SimPlayer[],
+	defenderPid: number,
+	manPid: number,
+): void => {
+	if (
+		!defense.some((p) => p.pid === defenderPid) ||
+		!offense.some((p) => p.pid === manPid)
+	) {
+		return;
+	}
+	const previousMan = map[defenderPid];
+	if (previousMan === manPid) {
+		return;
+	}
+	for (const d of defense) {
+		if (d.pid !== defenderPid && map[d.pid] === manPid) {
+			if (previousMan !== undefined) {
+				map[d.pid] = previousMan;
+			}
+		}
+	}
+	map[defenderPid] = manPid;
+};
+
 export const overallRating = (p: SimPlayer): number => {
 	let total = 0;
 	for (const [key, weight] of OVERALL_WEIGHTS) {
 		total += (p.attrs[key] as number) * weight;
 	}
 	return total;
+};
+
+/**
+ * Snapshot serialisable d'une simulation en cours (round-trip JSON sur).
+ * Contient tout l'etat mutable : RNG, joueurs (stamina comprise), memoires,
+ * tactiques resolues, journal d'evenements et file de commandes de coaching.
+ */
+export type MatchSnapshot = {
+	schema: "zengm2d.snapshot.v1";
+	engineVersion: string;
+	seed: string;
+	tick: number;
+	period: number;
+	state: Record<string, unknown>;
+};
+
+const cloneSnapshotValue = <T>(value: T): T => {
+	if (value === undefined) {
+		return value;
+	}
+	return JSON.parse(JSON.stringify(value)) as T;
 };
 
 export class MatchSimulation {
@@ -649,6 +910,8 @@ export class MatchSimulation {
 	coveragePlanned: CoverageKind | null;
 	/** La possession en cours est-elle nee d'une contre-attaque ? */
 	possessionWasTransition: boolean;
+	/** La possession a-t-elle ete planifiee en fin de match (clutch) ? */
+	possessionWasClutch: boolean;
 	/**
 	 * L'ecran sur ballon VouLU par le plan de possession. `ballScreenPlanned` est
 	 * remise a false des que le tir part (`resolveShot`), ce qui ferait passer une
@@ -663,6 +926,8 @@ export class MatchSimulation {
 		screened: boolean;
 		coverage: CoverageKind | null;
 		transition: boolean;
+		/** Planifiee dans les deux dernieres minutes (clutch) ? */
+		clutch: boolean;
 		extended: boolean;
 		points: number;
 	}[];
@@ -672,6 +937,8 @@ export class MatchSimulation {
 	passArriveTick: number;
 	freeThrows: FreeThrowState | null;
 	rebound: ReboundState | null;
+	/** Dernier rebondeur credite : geste de saut a l'ecran (18 ticks, 0,3 s). */
+	reboundAnim: { pid: number; startTick: number; endTick: number } | null;
 	moveIntents: Record<number, MoveIntent>;
 	lastDecisionTick: number;
 	lastMoveTick: number;
@@ -695,7 +962,14 @@ export class MatchSimulation {
 	started: boolean;
 	lastInjuryCheckTick: number;
 	/** Contraintes tactiques actives (J8), fournies via MatchOptions.tactic. */
-	tacticConstraints: TacticConstraints | null;
+	tacticConstraints: TacticConstraints | null = null;
+	/** Tactiques d'equipe par camp (moteur 1.18.0), toujours resolues. */
+	private teamTactics: [ResolvedTeamTactics, ResolvedTeamTactics];
+	/** Temps-morts restants par camp (coaching en direct, 1.24.0). */
+	timeoutsLeft: [number, number];
+	/** Commandes de coaching en attente, triees par tick puis ordre d'arrivee. */
+	private coachingQueue: Array<{ command: CoachingCommand; order: number }>;
+	private coachingOrder: number;
 
 	constructor(opts: MatchOptions) {
 		this.opts = opts;
@@ -761,6 +1035,7 @@ export class MatchSimulation {
 		];
 		this.coveragePlanned = null;
 		this.possessionWasTransition = false;
+		this.possessionWasClutch = false;
 		this.possessionScreenPlanned = false;
 		this.coverageIdentity = [
 			coverageIdentityForTeam(opts.home.tid),
@@ -771,6 +1046,7 @@ export class MatchSimulation {
 		this.passArriveTick = 0;
 		this.freeThrows = null;
 		this.rebound = null;
+		this.reboundAnim = null;
 		this.moveIntents = {};
 		this.lastDecisionTick = -999;
 		this.lastMoveTick = -999;
@@ -792,7 +1068,21 @@ export class MatchSimulation {
 		this.passCount = 0;
 		this.started = false;
 		this.lastInjuryCheckTick = 0;
-		this.tacticConstraints = opts.tactic ?? null;
+		this.teamTactics = [
+			resolveTeamTactics(opts.tactics?.home),
+			resolveTeamTactics(opts.tactics?.away),
+		];
+		const timeouts = Math.max(
+			0,
+			Math.floor(opts.timeoutsPerTeam ?? DEFAULT_TIMEOUTS_PER_TEAM),
+		);
+		this.timeoutsLeft = [timeouts, timeouts];
+		this.coachingQueue = [];
+		this.coachingOrder = 0;
+		this.rebuildTacticConstraints();
+		for (const command of opts.coaching ?? []) {
+			this.addCoachingCommand(command);
+		}
 	}
 
 	// ------------------------------------------------------------------
@@ -855,8 +1145,7 @@ export class MatchSimulation {
 				(q) => q.team === p.team && !q.onCourt && !q.injured,
 			);
 			if (replacement) {
-				replacement.onCourt = true;
-				replacement.secondsThisStint = 0;
+				this.enterFromBench(replacement);
 				this.log.emit({
 					tick: this.tick,
 					clock: this.clock,
@@ -868,9 +1157,7 @@ export class MatchSimulation {
 					data: { outId: p.pid, inId: replacement.pid, reason: "injury" },
 				});
 			}
-			if (this.handlerPid === p.pid) {
-				this.handlerPid = replacement ? replacement.pid : null;
-			}
+			this.reassignHandlerAfterRemoval(p, replacement);
 			this.matchupCache = null;
 			break;
 		}
@@ -1055,6 +1342,229 @@ export class MatchSimulation {
 		}
 	}
 
+	/**
+	 * Avance jusqu'a la prochaine fin de periode (ou la fin du match) : c'est
+	 * la pause naturelle du direct (quart-temps / prolongations).
+	 */
+	runToPeriodEnd(): "period" | "final" {
+		if (!this.started) {
+			this.startGame();
+		}
+		const startPeriod = this.period;
+		const maxTicks =
+			60 * (Math.max(this.cfg.periodSeconds, this.cfg.overtimeSeconds) + 3600);
+		let guard = 0;
+		while (!this.finished && this.period === startPeriod && guard < maxTicks) {
+			this.advanceTick();
+			guard++;
+		}
+		return this.finished ? "final" : "period";
+	}
+
+	/**
+	 * Resultat partiel a l'instant courant (box score et stats cumulees). Le
+	 * `simHash` n'est une identite de rejeu qu'une fois le match termine.
+	 */
+	resultSoFar(): MatchResult {
+		return this.finalize();
+	}
+
+	/**
+	 * Ajoute une commande de coaching en attente. Les commandes sont appliquees
+	 * a leur tick (bornes par l'ordre d'arrivee), avant le tick suivant ; une
+	 * commande dont le tick est deja atteint s'applique au prochain tick.
+	 */
+	addCoachingCommand(command: CoachingCommand): void {
+		const cloned = cloneSnapshotValue(command);
+		cloned.tick = Math.max(0, Math.floor(cloned.tick));
+		this.coachingQueue.push({ command: cloned, order: this.coachingOrder++ });
+		this.coachingQueue.sort(
+			(a, b) => a.command.tick - b.command.tick || a.order - b.order,
+		);
+	}
+
+	/** Applique les commandes de coaching dues (tick atteint, etat sur pour un temps-mort). */
+	private processCoaching(): void {
+		while (this.coachingQueue.length > 0) {
+			const next = this.coachingQueue[0];
+			if (next.command.tick > this.tick) {
+				break;
+			}
+			if (next.command.kind === "timeout" && !this.canApplyTimeout()) {
+				// Temps-mort demande pendant un tir/passe/rebond : il attend le
+				// premier etat de jeu sur, comme un temps-mort appele au banc.
+				break;
+			}
+			this.coachingQueue.shift();
+			if (next.command.kind === "timeout") {
+				this.applyTimeoutCommand(next.command.team);
+			} else {
+				this.setTeamTactics(next.command.team, next.command.tactics);
+			}
+		}
+	}
+
+	private canApplyTimeout(): boolean {
+		return (
+			!this.finished &&
+			this.started &&
+			this.ballMode === "held" &&
+			this.freeThrows === null &&
+			this.rebound === null
+		);
+	}
+
+	private applyTimeoutCommand(team: TeamSide): void {
+		if (this.timeoutsLeft[team] <= 0) {
+			return;
+		}
+		this.timeoutsLeft[team] -= 1;
+		for (const p of this.players) {
+			if (p.onCourt && !p.injured) {
+				p.staminaNow = Math.min(100, p.staminaNow + TIMEOUT_STAMINA_RECOVERY);
+			}
+		}
+		// L'evenement porte l'equipe qui garde le ballon (possession apres le
+		// temps-mort, comme le moteur natif) ; `calledBy` garde qui l'a demande.
+		this.log.emit({
+			tick: this.tick,
+			clock: this.clock,
+			period: this.period,
+			type: "TIMEOUT",
+			team: this.possession,
+			data: { numLeft: this.timeoutsLeft[team], calledBy: team },
+		});
+		// Remise en jeu : l'equipe qui avait le ballon le conserve (regle NBA),
+		// la contre-attaque et le deuxieme chance sont eteints, le plan repart.
+		this.fastBreak = false;
+		this.secondChance = false;
+		this.ballMode = "dead";
+		this.holderId = null;
+		this.flight = null;
+		this.rebound = null;
+		this.passTarget = null;
+		this.startPossession(this.possession, "timeout");
+	}
+
+	/** Change les tactiques d'un camp en cours de match (effet immediat). */
+	setTeamTactics(team: TeamSide, tactics: TeamTactics): void {
+		this.teamTactics[team] = resolveTeamTactics(tactics);
+		this.rebuildTacticConstraints();
+	}
+
+	private rebuildTacticConstraints(): void {
+		const sideConstraints = this.teamTactics.map((tactics, index) =>
+			tactics.drawings.length > 0
+				? constraintsFromDrawings(
+						tactics.drawings.map((drawing) => ({
+							...drawing,
+							team: index as TeamSide,
+						})),
+					)
+				: null,
+		);
+		this.tacticConstraints = mergeTacticConstraints(
+			this.opts.tactic ?? null,
+			sideConstraints[0],
+			sideConstraints[1],
+		);
+	}
+
+	/**
+	 * Etat complet et serialisable a l'instant courant. `MatchSimulation.restore`
+	 * reconstruit une simulation qui reprend exactement au tick courant (meme
+	 * RNG, memes joueurs/fatigue, memes memoires, memes tactiques).
+	 */
+	snapshot(): MatchSnapshot {
+		const skip = new Set([
+			"opts",
+			"cfg",
+			"policy",
+			"policyHome",
+			"policyAway",
+			"fallbackPolicy",
+			"trajectoryMode",
+			"rng",
+			"log",
+			"possessionMemory",
+			"defensiveProfiles",
+			"coachingQueue",
+			"coachingOrder",
+		]);
+		const state: Record<string, unknown> = {};
+		for (const key of Object.keys(this)) {
+			if (skip.has(key)) {
+				continue;
+			}
+			state[key] = cloneSnapshotValue((this as any)[key]);
+		}
+		state.rng = { ...this.rng.state(), calls: this.rng.calls };
+		state.log = {
+			events: cloneSnapshotValue(this.log.events),
+			seq: this.log.seq,
+		};
+		state.possessionMemory = this.possessionMemory.map((memory) =>
+			memory.toSnapshot(),
+		);
+		state.defensiveProfiles = this.defensiveProfiles.map((profile) =>
+			profile.toSnapshot(),
+		);
+		state.coachingQueue = this.coachingQueue.map((entry) => ({
+			command: cloneSnapshotValue(entry.command),
+			order: entry.order,
+		}));
+		state.coachingOrder = this.coachingOrder;
+		return {
+			schema: "zengm2d.snapshot.v1",
+			engineVersion: ENGINE_VERSION,
+			seed: this.opts.seed,
+			tick: this.tick,
+			period: this.period,
+			state,
+		};
+	}
+
+	static restore(opts: MatchOptions, snapshot: MatchSnapshot): MatchSimulation {
+		if (snapshot?.schema !== "zengm2d.snapshot.v1") {
+			throw new Error("Snapshot zengm2d invalide");
+		}
+		if (snapshot.engineVersion !== ENGINE_VERSION) {
+			throw new UnreplayableMatchError(
+				`Snapshot moteur ${snapshot.engineVersion} different de ${ENGINE_VERSION}`,
+			);
+		}
+		const sim = new MatchSimulation(opts);
+		const state = snapshot.state as Record<string, any>;
+		for (const key of Object.keys(state)) {
+			if (
+				key === "rng" ||
+				key === "log" ||
+				key === "possessionMemory" ||
+				key === "defensiveProfiles" ||
+				key === "coachingQueue"
+			) {
+				continue;
+			}
+			(sim as any)[key] = cloneSnapshotValue(state[key]);
+		}
+		sim.rng = new Rng(state.rng);
+		sim.rng.calls = state.rng.calls ?? 0;
+		sim.log = new EventLog();
+		sim.log.events = cloneSnapshotValue(state.log.events);
+		sim.log.seq = state.log.seq;
+		sim.possessionMemory = state.possessionMemory.map((item: any) =>
+			PossessionMemory.fromSnapshot(item),
+		);
+		sim.defensiveProfiles = state.defensiveProfiles.map((item: any) =>
+			DefensiveProfile.fromSnapshot(item),
+		);
+		sim.coachingQueue = state.coachingQueue.map((entry: any) => ({
+			command: cloneSnapshotValue(entry.command),
+			order: entry.order,
+		}));
+		return sim;
+	}
+
 	startGame(): void {
 		this.started = true;
 		this.log.emit({
@@ -1082,32 +1592,98 @@ export class MatchSimulation {
 		this.startPossession(this.possession, "tip");
 	}
 
+	/** Position de banc deterministe (sur la touche, etalee autour du milieu). */
+	private benchSpot(p: SimPlayer): { x: number; y: number } {
+		const sideY = p.team === 0 ? 0.55 : this.cfg.courtWidth - 0.55;
+		const slot = p.idx % 10;
+		const x = this.cfg.courtLength / 2 + (slot - 4.5) * 1.05;
+		return { x, y: sideY };
+	}
+
+	private seatOnBench(p: SimPlayer): void {
+		const spot = this.benchSpot(p);
+		p.x = spot.x;
+		p.y = spot.y;
+		p.vx = 0;
+		p.vy = 0;
+		p.targetX = spot.x;
+		p.targetY = spot.y;
+		p.state = "IDLE";
+	}
+
+	/** Un entrant vient du banc, pas de son ancienne position perimee. */
+	private enterFromBench(p: SimPlayer): void {
+		this.seatOnBench(p);
+		p.onCourt = true;
+		p.secondsThisStint = 0;
+	}
+
+	/** Apres sortie du porteur (faute elim., blessure), le ballon reste sur le
+	 * terrain : on designe le coequipier le plus proche plutot que l'entrant
+	 * encore au banc. */
+	private reassignHandlerAfterRemoval(
+		out: SimPlayer,
+		replacement: SimPlayer | undefined,
+	): void {
+		if (this.handlerPid !== out.pid) {
+			return;
+		}
+		const candidates = this.players.filter(
+			(p) =>
+				p.onCourt && p.team === out.team && p.pid !== out.pid && !p.injured,
+		);
+		const ball = { x: this.ballX, y: this.ballY };
+		candidates.sort(
+			(a, b) => distance(a, ball) - distance(b, ball) || a.pid - b.pid,
+		);
+		const next = candidates[0] ?? replacement;
+		this.handlerPid = next ? next.pid : null;
+		if (next && this.ballMode === "held") {
+			this.ballX = next.x;
+			this.ballY = next.y;
+			this.ballZ = 1.05;
+		}
+	}
+
 	private placeForTip(): void {
 		const center = { x: this.cfg.courtLength / 2, y: this.cfg.courtWidth / 2 };
-		const leftHoop = attackHoop(0, this.period, this.cfg);
+		// Mise en place d'entre-deux : les deux sauteurs se font face sur la
+		// ligne mediane, les quatre autres de chaque equipe sont espaces dans
+		// leur propre moitie (rayon de centre + fer a cheval). L'ancien cercle
+		// unique de 2,4 m autour du centre empilait les dix joueurs dans le
+		// rond central (1,5 m entre adversaires, collisions et amas au saut).
+		// Positions relatives au centre, le long de l'axe x vers la moitie de
+		// l'equipe (dir = -1 a gauche, +1 a droite).
+		const offsets: Record<number, { x: number; y: number }> = {
+			0: { x: 0.7, y: 0 }, // sauteur, face au rond central
+			1: { x: 2.3, y: 0 }, // meneur derriere le sauteur
+			2: { x: 3.5, y: -3.0 }, // ailier gauche
+			3: { x: 3.5, y: 3.0 }, // ailier droit
+			4: { x: 4.9, y: 0 }, // interieur, tete de raquette
+		};
 		for (const p of this.players) {
 			if (!p.onCourt) {
+				// Les remplacants attendent au banc (jamais a (0,0) ni a leur
+				// derniere position lorsqu'ils entrent plus tard).
+				this.seatOnBench(p);
 				continue;
 			}
-			const hoop =
-				p.team === 0 ? leftHoop : defensiveHoop(0, this.period, this.cfg);
-			const isCenter = p.idx % this.cfg.numPlayersOnCourt === 0;
-			const angle = (p.idx / this.cfg.numPlayersOnCourt) * Math.PI * 2;
-			if (isCenter) {
-				p.x = center.x;
-				p.y = center.y;
-			} else {
-				p.x = center.x + Math.cos(angle) * 2.4 * (p.team === 0 ? 1 : -1);
-				p.y = center.y + Math.sin(angle) * 2.4;
-			}
-			void hoop;
+			const attacksRight = attackHoopIndex(p.team, this.period) === 1;
+			const dir = attacksRight ? -1 : 1;
+			const rem = p.idx % this.cfg.numPlayersOnCourt;
+			const spot = offsets[rem] ?? offsets[1]!;
+			p.x = center.x + dir * spot.x;
+			p.y = center.y + spot.y;
 			p.vx = 0;
 			p.vy = 0;
+			p.targetX = p.x;
+			p.targetY = p.y;
 		}
 		this.possession = this.rng.channel("tip", this.tick).bool(0.5) ? 0 : 1;
 	}
 
 	private advanceTick(): void {
+		this.processCoaching();
 		this.tick++;
 		// 1. horloge
 		if (
@@ -1318,6 +1894,31 @@ export class MatchSimulation {
 			map[defenseSorted[i].pid] = offenseSorted[i % offenseSorted.length].pid;
 		}
 
+		// Tactiques defensives (moteur 1.18.0) : stopper sur le meilleur
+		// attaquant adverse s'il est en jeu, puis appariements explicites.
+		const defenseSide: TeamSide = this.possession === 0 ? 1 : 0;
+		const defTactics = this.teamTactics[defenseSide].defense;
+		if (defTactics.stopperPid !== null) {
+			const stopper = defense.find((p) => p.pid === defTactics.stopperPid);
+			if (stopper) {
+				let target: SimPlayer | null = null;
+				let bestThreat = -Infinity;
+				for (const man of offense) {
+					const threat = threatScore(man.attrs);
+					if (threat > bestThreat) {
+						bestThreat = threat;
+						target = man;
+					}
+				}
+				if (target) {
+					applyMatchup(map, defense, offense, stopper.pid, target.pid);
+				}
+			}
+		}
+		for (const matchup of defTactics.matchups) {
+			applyMatchup(map, defense, offense, matchup.defenderPid, matchup.manPid);
+		}
+
 		this.matchupCache = { tick: this.possStartedTick, map, spots };
 		return { map, spots };
 	}
@@ -1404,6 +2005,80 @@ export class MatchSimulation {
 	// Decisions
 	// ------------------------------------------------------------------
 
+	/** Contexte de contre-attaque : purement geometrique, sans RNG. */
+	private transitionContext(
+		handler: PolicyPlayerView | null,
+		hoop: { x: number; y: number },
+		players: PolicyPlayerView[],
+	): TransitionContext {
+		const inactive: TransitionContext = {
+			active: false,
+			fastBreak: false,
+			numbersAdvantage: 0,
+			defendersBehindBall: 0,
+			handlerDistanceToHoop: 0,
+			nearestDefenderDist: 99,
+			handlerAheadOfTeammates: false,
+			clearPathToRim: false,
+		};
+		if (
+			!this.possessionWasTransition ||
+			this.possElapsed > TUNING.fastBreakSeconds ||
+			!handler
+		) {
+			return inactive;
+		}
+		const hDist = Math.hypot(handler.x - hoop.x, handler.y - hoop.y);
+		const offense = players.filter((p) => p.team === handler.team);
+		const defense = players.filter((p) => p.team !== handler.team);
+		const distToHoop = (p: { x: number; y: number }) =>
+			Math.hypot(p.x - hoop.x, p.y - hoop.y);
+		const defendersBehindBall = defense.filter(
+			(d) => distToHoop(d) > hDist + 3.0,
+		).length;
+		const defendersInFront = defense.length - defendersBehindBall;
+		const mates = offense.filter((p) => p.pid !== handler.pid);
+		const handlerAheadOfTeammates = mates.every(
+			(m) => distToHoop(m) >= hDist + 1.0,
+		);
+		// Avantage numerique : attaquants nettement devant le ballon (ou porteur)
+		// contre defenseurs encore devant. Au rebond defensif, tout le monde est
+		// regroupe pres du meme panier : exiger une avance nette (1 m / 3 m) et
+		// etre entre dans la moitie adverse (hDist <= 14 m) evite de declarer
+		// chaque remontee de balle comme un contre-attaque.
+		const attackersAhead =
+			1 + mates.filter((m) => distToHoop(m) < hDist - 1.0).length;
+		const numbersAdvantage = attackersAhead - defendersInFront;
+		let nearestDefenderDist = 99;
+		let nearestToPath = 99;
+		for (const d of defense) {
+			nearestDefenderDist = Math.min(
+				nearestDefenderDist,
+				Math.hypot(d.x - handler.x, d.y - handler.y),
+			);
+			nearestToPath = Math.min(
+				nearestToPath,
+				distToLane(d.x, d.y, handler.x, handler.y, hoop.x, hoop.y),
+			);
+		}
+		const clearPathToRim =
+			hDist <= 12 && nearestToPath > 2.2 && nearestDefenderDist > 1.5;
+		const fastBreak =
+			hDist <= 14 &&
+			(numbersAdvantage >= 2 ||
+				(numbersAdvantage >= 1 && (handlerAheadOfTeammates || clearPathToRim)));
+		return {
+			active: true,
+			fastBreak,
+			numbersAdvantage,
+			defendersBehindBall,
+			handlerDistanceToHoop: hDist,
+			nearestDefenderDist,
+			handlerAheadOfTeammates,
+			clearPathToRim,
+		};
+	}
+
 	private buildView(): PolicyView | null {
 		const hoop = this.attackHoopNow(this.possession);
 		const ownHoop = this.ownHoopNow(this.possession);
@@ -1417,7 +2092,14 @@ export class MatchSimulation {
 				? null
 				: (players.find((p) => p.pid === this.handlerPid) ?? null);
 		const contest = handler ? this.contestLevel(handler.pid, handler.team) : 0;
-		const actionMask = this.computeActionMask(handler, hoop, contest, players);
+		const transition = this.transitionContext(handler, hoop, players);
+		const actionMask = this.computeActionMask(
+			handler,
+			hoop,
+			contest,
+			players,
+			transition,
+		);
 		const featurePlayers = players
 			.slice()
 			.sort((a, b) => a.team - b.team || a.pid - b.pid)
@@ -1476,7 +2158,7 @@ export class MatchSimulation {
 					? ZONE_ATTACK_BONUS_M
 					: 0
 				: 0;
-		return {
+		const view: PolicyView = {
 			tick: this.tick,
 			players,
 			ball: {
@@ -1485,6 +2167,7 @@ export class MatchSimulation {
 				z: this.ballZ,
 				holderId: this.holderId,
 			},
+			ballMode: this.ballMode,
 			hoop,
 			ownHoop,
 			possession: this.possession,
@@ -1506,10 +2189,23 @@ export class MatchSimulation {
 			actionMask,
 			features,
 			tactic: this.tacticConstraints,
+			roles: this.teamTactics[this.possession].offense.roles,
+			ballMovement: this.teamTactics[this.possession].offense.ballMovement,
+			defenseHelp:
+				this.teamTactics[this.possession === 0 ? 1 : 0].defense.helpDepth,
+			defensePressure:
+				this.teamTactics[this.possession === 0 ? 1 : 0].defense.pressure,
+			designatedScreenerPid:
+				this.activeSetFor(this.possession)?.screenerPid ?? null,
+			setAction: this.activeSetFor(this.possession)?.action ?? null,
 			inAttackZoneBonus,
+			transition,
 			cfg: this.cfg,
 			rng: this.rng.channel("policy", this.tick, this.handlerPid ?? -1),
 		};
+		view.coordination = screenCoordination(view);
+		view.space = computeOpenSpace(players, this.handlerPid, hoop);
+		return view;
 	}
 
 	private computeActionMask(
@@ -1517,6 +2213,7 @@ export class MatchSimulation {
 		hoop: { x: number; y: number },
 		contest: number,
 		players: PolicyPlayerView[],
+		transition?: TransitionContext,
 	): number[] {
 		const mask = new Array(ACTIONS.length).fill(0);
 		if (!handler) {
@@ -1571,6 +2268,19 @@ export class MatchSimulation {
 					slot < Math.min(targets.length, PASS_SLOT_COUNT);
 					slot++
 				) {
+					const targetPid = targets[slot]!;
+					if (transition?.active) {
+						// En transition, pas de passe vers l'arriere : le masque retire
+						// les cibles plus loin du panier que le porteur (s'applique aussi
+						// au modele neuronal sans reentrainement).
+						const target = players.find((p) => p.pid === targetPid);
+						if (
+							target &&
+							Math.hypot(target.x - hoop.x, target.y - hoop.y) > dist - 0.5
+						) {
+							continue;
+						}
+					}
 					mask[indexOf(`PASS_TO_${slot}`)] = 1;
 				}
 			}
@@ -1639,7 +2349,8 @@ export class MatchSimulation {
 			const earlyShot =
 				this.possElapsed < this.plannedShotAt - 4 &&
 				this.shotClock > 8 &&
-				activePolicy.kind === "neural";
+				activePolicy.kind === "neural" &&
+				!view.transition?.fastBreak;
 			if (earlyShot) {
 				return;
 			}
@@ -1793,19 +2504,98 @@ export class MatchSimulation {
 			: TUNING.possessionShotAt;
 	}
 
+	/** Fin de match : dernier(s) periode(s) et deux dernieres minutes reglementaires. */
+	private isClutchTime(): boolean {
+		return (
+			this.period >= this.cfg.numPeriods &&
+			this.clock <= TUNING.planMemory.lateClockSeconds
+		);
+	}
+
+	/** La regle de plan de match matche-t-elle l'etat courant pour ce camp ? */
+	private ruleMatches(rule: ResolvedTacticsRule, team: TeamSide): boolean {
+		const other: TeamSide = team === 0 ? 1 : 0;
+		const diff = this.score[team] - this.score[other];
+		return (
+			this.period >= rule.when.periodMin &&
+			this.period <= rule.when.periodMax &&
+			diff >= rule.when.scoreDiffMin &&
+			diff <= rule.when.scoreDiffMax
+		);
+	}
+
+	/** Systeme actif d'un camp : plans de match, puis surcharge clutch. */
+	private activeSetFor(team: TeamSide): PlaySet | null {
+		const tactics = this.teamTactics[team].offense;
+		let set: PlaySet | null = tactics.activeSet;
+		for (const rule of this.teamTactics[team].plans) {
+			if (
+				this.ruleMatches(rule, team) &&
+				rule.offense.activeSet !== undefined
+			) {
+				set = rule.offense.activeSet;
+			}
+		}
+		if (this.isClutchTime() && tactics.clutchSet) {
+			return tactics.clutchSet;
+		}
+		return set;
+	}
+
+	/** Tempo effectif (plan de match), neutre = reglage d'equipe. */
+	private tempoFor(team: TeamSide): number {
+		let tempo = this.teamTactics[team].offense.tempo;
+		for (const rule of this.teamTactics[team].plans) {
+			if (this.ruleMatches(rule, team) && rule.offense.tempo !== null) {
+				tempo = rule.offense.tempo;
+			}
+		}
+		return tempo;
+	}
+
+	/** Priorites de couverture effectives (plan de match, puis clutch). */
+	private coverageFor(team: TeamSide): Record<CoverageKind, number> {
+		const defense = this.teamTactics[team].defense;
+		let coverage = defense.coverage;
+		for (const rule of this.teamTactics[team].plans) {
+			if (this.ruleMatches(rule, team) && rule.defense.coverage) {
+				coverage = rule.defense.coverage;
+			}
+		}
+		if (this.isClutchTime() && defense.clutchCoverage) {
+			return defense.clutchCoverage;
+		}
+		return coverage;
+	}
+
 	private pickHandler(team: TeamSide, rng: Rng): number | null {
 		const onCourt = this.players.filter((p) => p.onCourt && p.team === team);
 		if (onCourt.length === 0) {
 			return null;
 		}
+		const tactics = this.teamTactics[team].offense;
+		// Systeme nomme : le porteur designe mene la possession s'il est en jeu.
+		const designated = this.activeSetFor(team)?.handlerPid;
+		if (designated !== undefined) {
+			const found = onCourt.find((p) => p.pid === designated);
+			if (found) {
+				return found.pid;
+			}
+		}
 		let best = onCourt[0];
 		let bestScore = -Infinity;
 		for (const p of onCourt) {
-			const score =
+			let score =
 				p.attrs.passing * 0.5 +
 				p.attrs.offenseIQ * 0.3 +
 				p.attrs.speed * 0.2 +
 				rng.float(-4, 4);
+			// Role createur : le porteur designe concentre les possessions
+			// (+12 sur un score ~50 : surclasse les ecarts de passing/IQ
+			// ordinaires sans rendre le choix mecanique).
+			if (tactics.roles[p.pid] === "creator") {
+				score += 12;
+			}
 			if (score > bestScore) {
 				bestScore = score;
 				best = p;
@@ -1821,12 +2611,34 @@ export class MatchSimulation {
 	 * meme canal RNG, meme suite de consommation, pour qu'un match avant/apres
 	 * reste comparable et que la recalibration ne lise que le changement de loi.
 	 */
-	private planPossession(team: TeamSide): void {
+	private planPossession(
+		team: TeamSide,
+		preferredHandlerPid?: number | null,
+	): void {
 		const rng = this.rng.channel("poss", this.possStartedTick, team);
-		this.handlerPid = this.pickHandler(team, rng);
+		const tactics = this.teamTactics[team].offense;
+		// Le tirage est toujours consomme (meme flux RNG qu'avant) ; en
+		// transition, le porteur reel (voleur, rebondeur) est ensuite prefere.
+		const drawnHandler = this.pickHandler(team, rng);
+		let preferred =
+			preferredHandlerPid === undefined || preferredHandlerPid === null
+				? null
+				: (this.players.find(
+						(p) =>
+							p.pid === preferredHandlerPid && p.onCourt && p.team === team,
+					) ?? null);
+		// Un createur designe garde la balle meme apres une recuperation : son
+		// role est prioritaire sur le porteur de transition par defaut.
+		const creator = this.players.find(
+			(p) => p.onCourt && p.team === team && tactics.roles[p.pid] === "creator",
+		);
+		if (preferred && creator && tactics.roles[preferred.pid] !== "creator") {
+			preferred = creator;
+		}
+		this.handlerPid = preferred ? preferred.pid : drawnHandler;
 		const plan = this.plannedShotAtRange();
 		this.plannedShotAt = rng.truncGauss(
-			plan.mean,
+			plan.mean * tempoFactor(this.tempoFor(team)),
 			plan.sigma,
 			plan.min,
 			plan.max,
@@ -1841,8 +2653,21 @@ export class MatchSimulation {
 		this.lastPassTick = this.tick - TUNING.passCooldownTicks;
 		// PnR : l'existence du plan est tiree au plan de possession (meme canal
 		// que plannedShotAt — deterministe par match), le mouvement reste
-		// deterministe (spec J4).
-		this.ballScreenPlanned = rng.bool(TUNING.ballScreenRate);
+		// deterministe (spec J4). Le systeme nomme peut imposer/retirer l'ecran
+		// sans changer la consommation RNG (tirage toujours effectue).
+		const pnrRate = Math.min(
+			0.85,
+			Math.max(
+				0,
+				TUNING.ballScreenRate * pickAndRollFactor(tactics.pickAndRollRate),
+			),
+		);
+		const rolledScreen = rng.bool(pnrRate);
+		const activeSet = this.activeSetFor(team);
+		this.ballScreenPlanned =
+			activeSet === null
+				? rolledScreen
+				: setBallScreenFor(activeSet, rolledScreen);
 		// Couverture sur ecran (moteur 1.12.0) : prior de ligue x tilt d'identite.
 		// La couverture est celle de la DEFENSE, donc du camp qui n'a pas le ballon.
 		// Le tirage est consomme MEME sans ecran : la consommation du RNG reste
@@ -1856,11 +2681,36 @@ export class MatchSimulation {
 		const defenceTeam = team === 0 ? 1 : 0;
 		const defenceProfile = this.defensiveProfiles[defenceTeam];
 		const identity = this.coverageIdentity[defenceTeam];
-		const coverage = pickCoverage(rng, TUNING.coveragePriors, {
-			drop: identity.drop + defenceProfile.coverageBias("drop"),
-			switch: identity.switch + defenceProfile.coverageBias("switch"),
-			ice: identity.ice + defenceProfile.coverageBias("ice"),
-		});
+		const defenceTactics = this.teamTactics[defenceTeam].defense;
+		const defenceTilt = coverageTacticsTilt(this.coverageFor(defenceTeam));
+		const tiltActive =
+			defenceTilt.drop !== 0 ||
+			defenceTilt.switch !== 0 ||
+			defenceTilt.ice !== 0;
+		const coverage = pickCoverage(
+			rng,
+			TUNING.coveragePriors,
+			tiltActive
+				? {
+						drop:
+							identity.drop +
+							defenceProfile.coverageBias("drop") +
+							defenceTilt.drop,
+						switch:
+							identity.switch +
+							defenceProfile.coverageBias("switch") +
+							defenceTilt.switch,
+						ice:
+							identity.ice +
+							defenceProfile.coverageBias("ice") +
+							defenceTilt.ice,
+					}
+				: {
+						drop: identity.drop + defenceProfile.coverageBias("drop"),
+						switch: identity.switch + defenceProfile.coverageBias("switch"),
+						ice: identity.ice + defenceProfile.coverageBias("ice"),
+					},
+		);
 		// ICE n'existe que sur un ecran lateral ; sur un pick central, drop.
 		const handlerPlayer =
 			this.handlerPid === null
@@ -1876,9 +2726,10 @@ export class MatchSimulation {
 					);
 		this.coveragePlanned = this.ballScreenPlanned ? resolvedCoverage : null;
 		this.possessionScreenPlanned = this.ballScreenPlanned;
-		// Soldee par le prochain `flushPossession`, remise a zero ici : une
-		// possession ne peut pas emprunter la transition de la precedente.
-		this.possessionWasTransition = false;
+		// `possessionWasTransition` est posee par l'appelant AVANT le plan
+		// (changePossession/startPossession) pour que le plan et le mouvement
+		// sachent qu'il s'agit d'une transition.
+		this.possessionWasClutch = this.isClutchTime();
 		this.possessionStartScore[team] = this.score[team];
 		this.possessionLive = true;
 	}
@@ -1921,6 +2772,7 @@ export class MatchSimulation {
 			screened: this.possessionScreenPlanned,
 			coverage: this.coveragePlanned,
 			transition: this.possessionWasTransition,
+			clutch: this.possessionWasClutch,
 			extended,
 			points,
 		});
@@ -1987,6 +2839,49 @@ export class MatchSimulation {
 		const identity = this.teamIdentity[team];
 		for (const zone of ZONE_KEYS) {
 			factors[zone] += identity[zone];
+		}
+		// Tactiques d'equipe (moteur 1.18.0). Tous les termes sont exactement nuls
+		// quand la tactique est neutre : la baseline reste identique au bit pres.
+		const tactics = this.teamTactics[team].offense;
+		const profile = shotProfileLogFactors(tactics.shotProfile);
+		for (const zone of ZONE_KEYS) {
+			if (profile[zone] !== 0) {
+				factors[zone] += profile[zone];
+			}
+		}
+		for (const p of unit) {
+			const role = tactics.roles[p.pid];
+			if (role) {
+				const bias = roleZoneBias(role);
+				for (const zone of ZONE_KEYS) {
+					const value = bias[zone];
+					if (value !== undefined && value !== 0) {
+						factors[zone] += value;
+					}
+				}
+			}
+		}
+		if (tactics.transition !== 50) {
+			const weight = (tactics.transition - 50) / 50;
+			const value = defence.transitionBias() * weight;
+			if (value !== 0) {
+				factors.atRim += value * 0.6;
+				factors.threePointer += value * 0.4;
+			}
+		}
+		const late = this.isClutchTime();
+		const activeSet =
+			late && tactics.clutchSet ? tactics.clutchSet : tactics.activeSet;
+		if (activeSet?.zone) {
+			factors[activeSet.zone] += SET_ZONE_GAIN;
+		}
+		if (late && tactics.clutchZone) {
+			factors[tactics.clutchZone] += CLUTCH_ZONE_GAIN;
+		}
+		for (const rule of this.teamTactics[team].plans) {
+			if (this.ruleMatches(rule, team) && rule.offense.zone) {
+				factors[rule.offense.zone] += PLAN_ZONE_GAIN;
+			}
 		}
 		for (const zone of ZONE_KEYS) {
 			factors[zone] = Math.max(
@@ -2146,6 +3041,12 @@ export class MatchSimulation {
 			return;
 		}
 
+		// Convention visuelle 1.26.0 : le repere vertical de la balle est un
+		// repere de projection ecran (0 = sol du terrain, la ou sont peints les
+		// cerceaux des parquets). Le tir est un arc dont l'arrivee est au sol
+		// peint du panier : la balle rentre dans le cerceau dessine ou tape son
+		// bord / la planche, au lieu de finir ~3 m au-dessus.
+		const RELEASE_Z = 0.32;
 		if (made) {
 			shooter.stat.fga++;
 			shooter.stat.fg++;
@@ -2163,8 +3064,8 @@ export class MatchSimulation {
 			this.holderId = null;
 			const ft = shotFlightTime(dist);
 			const vel = solveBallisticVelocity(
-				{ x: shooter.x, y: shooter.y, z: 2.05 },
-				{ x: hoop.x, y: hoop.y, z: 3.05 },
+				{ x: shooter.x, y: shooter.y, z: RELEASE_Z },
+				{ x: hoop.x, y: hoop.y, z: 0 },
 				ft,
 			);
 			this.ballVx = vel.vx;
@@ -2188,13 +3089,13 @@ export class MatchSimulation {
 			this.ballMode = "shot";
 			this.holderId = null;
 			const ft = shotFlightTime(dist);
+			// Tir manque : contact reel avec le cerceau ou la planche. Le bord
+			// vise est choisi du cote du tireur (ou du cote oppose), jamais le
+			// centre du panier : la balle doit toucher quelque chose.
+			const contact = missContactPoint(hoop, shooter, this.cfg, rng);
 			const vel = solveBallisticVelocity(
-				{ x: shooter.x, y: shooter.y, z: 2.05 },
-				{
-					x: hoop.x + (rng.bool(0.5) ? 0.25 : -0.25),
-					y: hoop.y + rng.float(-0.3, 0.3),
-					z: 3.05,
-				},
+				{ x: shooter.x, y: shooter.y, z: RELEASE_Z },
+				{ x: contact.x, y: contact.y, z: 0 },
 				ft,
 			);
 			this.ballVx = vel.vx;
@@ -2211,6 +3112,7 @@ export class MatchSimulation {
 				assistedCandidate: null,
 				secondChance: this.secondChance,
 				fastBreak: this.fastBreak,
+				contact,
 			};
 		}
 	}
@@ -2425,15 +3327,40 @@ export class MatchSimulation {
 		if (complete) {
 			this.lastPasserId = pid;
 			this.passCount++;
-			this.handlerPid = target.pid;
 			const cache = this.matchupCache;
 			if (cache) {
-				cache.spots[target.pid] = this.zoneTarget(
+				// Echange des cibles : le receveur herite de la cible de zone, le
+				// passeur reprend le spot de spacing que le receveur occupait. Sans
+				// l'echange, chaque passe laissait l'ancien porteur sur une cible de
+				// tir (pres du cercle) et empilait les attaquants dans la raquette
+				// pendant que les spots peripheriques se vidaient (moteur 1.13.0 :
+				// enveloppe offensive p50 14,6 m2 contre 45,1 reels).
+				const receiverSpot = cache.spots[target.pid];
+				if (receiverSpot) {
+					cache.spots[pid] = receiverSpot;
+				}
+				// La nouvelle cible de zone est tiree comme avant (meme flux RNG),
+				// mais plafonnee a MAX_RETARGET_MOVE_M du receveur : un receveur de
+				// coin renvoye vers un tir a 9 m de l'autre cote de l'arc courait
+				// 10 m pour rien a chaque passe. La cible reste sur le segment
+				// receveur -> point tire, donc dans la zone si le tirage y etait.
+				const drawn = this.zoneTarget(
 					this.plannedZone,
 					this.attackHoopNow(passer.team),
 					rng.channel("retarget", target.pid),
 				);
+				const rdx = drawn.x - target.x;
+				const rdy = drawn.y - target.y;
+				const rd = Math.hypot(rdx, rdy);
+				cache.spots[target.pid] =
+					rd > MAX_RETARGET_MOVE_M
+						? {
+								x: target.x + (rdx / rd) * MAX_RETARGET_MOVE_M,
+								y: target.y + (rdy / rd) * MAX_RETARGET_MOVE_M,
+							}
+						: drawn;
 			}
+			this.handlerPid = target.pid;
 			this.ballMode = "pass";
 			this.holderId = null;
 			this.passTarget = target.pid;
@@ -2460,12 +3387,14 @@ export class MatchSimulation {
 			});
 			passer.stat.tov++;
 			this.teamStats[passer.team].tov++;
-			const stealer = this.pickLaneInterceptor(
+			let stealer: SimPlayer | null = null;
+			const interceptor = this.pickLaneInterceptor(
 				passer,
 				target,
 				this.rng.channel("steal", this.tick, pid),
 			);
-			if (stealer) {
+			if (interceptor) {
+				stealer = interceptor;
 				stealer.stat.stl++;
 				this.teamStats[stealer.team].stl++;
 				this.log.emit({
@@ -2480,12 +3409,11 @@ export class MatchSimulation {
 					data: { stolenFrom: pid },
 				});
 			}
-			this.changePossession();
-			this.fastBreak = true;
-			// La possession qui commence est une contre-attaque : le profil adverse
-			// doit la compter comme telle (le flag est pose APRES le changement de
-			// ballon par le moteur, cf. `changePossession`).
-			this.possessionWasTransition = true;
+			this.changePossession({
+				fastBreak: true,
+				transition: true,
+				handlerPid: stealer ? stealer.pid : undefined,
+			});
 		}
 	}
 
@@ -2524,11 +3452,10 @@ export class MatchSimulation {
 		});
 		handler.stat.tov++;
 		this.teamStats[team].tov++;
-		if (
-			(kind === "badPass" || kind === "lostBall") &&
-			rng.bool(TUNING.stealCreditRate)
-		) {
-			const stealer = this.pickInterceptor(
+		let stealer: SimPlayer | null = null;
+		const liveBallTurnover = kind === "badPass" || kind === "lostBall";
+		if (liveBallTurnover && rng.bool(TUNING.stealCreditRate)) {
+			stealer = this.pickInterceptor(
 				handler,
 				rng.channel("steal", this.tick, handler.pid),
 			);
@@ -2550,9 +3477,11 @@ export class MatchSimulation {
 		} else if (kind === "offFoul") {
 			this.commitFoul(handler.pid, team, "offensive", handler.pid);
 		}
-		this.changePossession();
-		this.fastBreak = true;
-		this.possessionWasTransition = true;
+		this.changePossession({
+			fastBreak: liveBallTurnover,
+			transition: liveBallTurnover,
+			handlerPid: stealer ? stealer.pid : undefined,
+		});
 	}
 
 	private commitNonShootingFoul(
@@ -2649,8 +3578,7 @@ export class MatchSimulation {
 			return;
 		}
 		p.onCourt = false;
-		replacement.onCourt = true;
-		replacement.secondsThisStint = 0;
+		this.enterFromBench(replacement);
 		this.log.emit({
 			tick: this.tick,
 			clock: this.clock,
@@ -2661,9 +3589,7 @@ export class MatchSimulation {
 			targetId: p.pid,
 			data: { outId: p.pid, inId: replacement.pid, reason: "foulOut" },
 		});
-		if (this.handlerPid === p.pid) {
-			this.handlerPid = replacement.pid;
-		}
+		this.reassignHandlerAfterRemoval(p, replacement);
 		this.matchupCache = null;
 	}
 
@@ -2676,40 +3602,80 @@ export class MatchSimulation {
 		if (!shooter) {
 			return;
 		}
+		const hoop = this.attackHoopNow(shooter.team);
+		const line = freeThrowSpot(hoop, 0);
+		const dir = line.x >= hoop.x ? 1 : -1;
+		const laneY = 2.45;
+		// Positions de lancers francs : tireur sur la ligne, deux attaquants et
+		// deux defenseurs sur les couloirs (cote a cote, pas empiles), les
+		// autres derriere la ligne. Aucune ecriture directe de x/y : les joueurs
+		// recoivent une cible et se placent en courant pendant l'arret de jeu.
+		const laneSpots = [
+			{ x: line.x - dir * 0.9, y: hoop.y - laneY },
+			{ x: line.x - dir * 0.9, y: hoop.y + laneY },
+			{ x: line.x - dir * 2.1, y: hoop.y - laneY },
+			{ x: line.x - dir * 2.1, y: hoop.y + laneY },
+		];
+		const backSpots = [
+			{ x: line.x + dir * 1.7, y: hoop.y },
+			{ x: line.x + dir * 2.5, y: hoop.y - 3.1 },
+			{ x: line.x + dir * 2.5, y: hoop.y + 3.1 },
+			{ x: line.x + dir * 3.3, y: hoop.y - 2.4 },
+			{ x: line.x + dir * 3.3, y: hoop.y + 2.4 },
+		];
+		const onCourt = this.players.filter((p) => p.onCourt);
+		const sortBySize = (list: SimPlayer[]) =>
+			list.sort((a, b) => b.attrs.height - a.attrs.height || a.pid - b.pid);
+		const offense = sortBySize(
+			onCourt.filter((p) => p.team === shooter.team && p.pid !== shooterPid),
+		);
+		const defense = sortBySize(onCourt.filter((p) => p.team !== shooter.team));
+		const targets = new Map<number, { x: number; y: number }>();
+		targets.set(shooterPid, { x: line.x, y: hoop.y });
+		// Les interieurs prennent les couloirs pres du panier.
+		offense.slice(0, 2).forEach((p, i) => targets.set(p.pid, laneSpots[i]!));
+		defense
+			.slice(0, 2)
+			.forEach((p, i) => targets.set(p.pid, laneSpots[2 + i]!));
+		offense.slice(2).forEach((p, i) => {
+			const spot = backSpots[i === 0 ? 0 : 3 + (i % 2)]!;
+			targets.set(p.pid, spot);
+		});
+		defense.slice(2).forEach((p, i) => {
+			const spot = backSpots[1 + (i % 2)]!;
+			targets.set(p.pid, spot);
+		});
+
+		let maxDist = 0;
+		for (const p of onCourt) {
+			const target = targets.get(p.pid) ?? { x: line.x, y: hoop.y };
+			const clamped = clampPosition(target.x, target.y, this.cfg);
+			p.targetX = clamped.x;
+			p.targetY = clamped.y;
+			p.state = "IDLE";
+			maxDist = Math.max(maxDist, distance(p, clamped));
+		}
+		// Laisse le temps de rejoindre les positions (chrono deja arrete) :
+		// le premier lancer part une fois le placement termine, dans une borne
+		// raisonnable pour ne pas allonger artificiellement le match.
+		const setupTicks = Math.max(
+			40,
+			Math.min(300, Math.ceil((maxDist / 5.5) * this.cfg.ticksPerSecond) + 10),
+		);
 		this.freeThrows = {
 			shooterId: shooterPid,
 			team: shooter.team,
 			attempts,
 			index: 0,
 			made: 0,
-			nextTick: this.tick + 40,
+			nextTick: this.tick + setupTicks,
 			andOne,
 		};
 		this.ballMode = "dead";
 		this.holderId = null;
-		// Placement des joueurs pour les lancers francs.
-		const hoop = this.attackHoopNow(shooter.team);
-		const spot = freeThrowSpot(hoop, 0);
-		shooter.x = spot.x;
-		shooter.y = spot.y;
-		shooter.vx = 0;
-		shooter.vy = 0;
-		let laneIndex = 0;
-		for (const p of this.players) {
-			if (!p.onCourt || p.pid === shooterPid) {
-				continue;
-			}
-			const isOffense = p.team === shooter.team;
-			const entryCount = Math.min(3, 6);
-			if (laneIndex < entryCount) {
-				const laneSpot = freeThrowSpot(hoop, laneIndex % 3);
-				p.x = laneSpot.x + (isOffense ? 0.9 : 1.6);
-				p.y = hoop.y + (laneIndex % 2 === 0 ? -1.2 : 1.2);
-				p.vx = 0;
-				p.vy = 0;
-			}
-			laneIndex++;
-		}
+		this.ballX = shooter.x;
+		this.ballY = shooter.y;
+		this.ballZ = 1.2;
 	}
 
 	private updateFreeThrows(): void {
@@ -2789,6 +3755,17 @@ export class MatchSimulation {
 	// ------------------------------------------------------------------
 
 	private updateBall(): void {
+		if (this.ballMode === "dead") {
+			if (this.freeThrows) {
+				const shooter = this.findPlayer(this.freeThrows.shooterId);
+				if (shooter) {
+					this.ballX = shooter.x;
+					this.ballY = shooter.y;
+					this.ballZ = 1.2;
+				}
+			}
+			return;
+		}
 		if (this.ballMode === "drop") {
 			this.ballX += this.ballVx * this.cfg.dt;
 			this.ballY += this.ballVy * this.cfg.dt;
@@ -2871,12 +3848,14 @@ export class MatchSimulation {
 		this.holderId = null;
 		this.ballX = hoop.x;
 		this.ballY = hoop.y;
-		this.ballZ = 3.05;
+		// Repere de projection : 0 = sol du terrain (cerceau peint). Le ballon
+		// traverse le cerceau et retombe sous l'arceau.
+		this.ballZ = 0.18;
 		// Legere derivee vers la ligne de fond : le ballon retombe sous l'arceau.
 		const towardBaseline = hoop.x < this.cfg.courtLength / 2 ? -0.35 : 0.35;
 		this.ballVx = towardBaseline;
 		this.ballVy = 0;
-		this.ballVz = -1.6;
+		this.ballVz = -0.5;
 		this.dropEndTick = this.tick + TUNING.madeDropTicks;
 	}
 
@@ -2932,6 +3911,7 @@ export class MatchSimulation {
 				hoop,
 				flight.secondChance,
 				flight.fastBreak,
+				flight.contact,
 			);
 		}
 	}
@@ -2943,18 +3923,35 @@ export class MatchSimulation {
 		hoop: { x: number; y: number },
 		secondChance: boolean,
 		fastBreak: boolean,
+		contact?: { x: number; y: number; kind: "rim" | "backboard" },
 	): void {
 		const rng = this.rng.channel("reboundspot", this.tick, shooterId);
 		const short = rng.bool(0.5);
 		const spot = reboundSpot(shotType, hoop, short, this.cfg);
 		this.ballMode = "loose";
 		this.holderId = null;
-		this.ballX = hoop.x;
-		this.ballY = hoop.y;
-		this.ballZ = 3.05;
-		this.ballVx = (spot.x - hoop.x) * 1.6;
-		this.ballVy = (spot.y - hoop.y) * 1.6;
-		this.ballVz = 1.2;
+		// Point d'impact reel (bord du cerceau ou planche) ; a defaut (lancer
+		// franc manque), le centre du panier.
+		const impactX = contact ? contact.x : hoop.x;
+		const impactY = contact ? contact.y : hoop.y;
+		const towardCenter = hoop.x < this.cfg.courtLength / 2 ? 1 : -1;
+		let nx = towardCenter;
+		let ny = 0;
+		if (contact?.kind === "rim") {
+			const dx = contact.x - hoop.x;
+			const dy = contact.y - hoop.y;
+			const len = Math.hypot(dx, dy) || 1;
+			nx = dx / len;
+			ny = dy / len;
+		}
+		this.ballX = impactX;
+		this.ballY = impactY;
+		this.ballZ = 0.25;
+		// Rebond : impulsion vers l'exterieur (normale au bord touche) + course
+		// vers le point de rebond, avec un arc visible qui repart du cercle.
+		this.ballVx = (spot.x - impactX) * 1.2 + nx * 1.8;
+		this.ballVy = (spot.y - impactY) * 1.2 + ny * 1.4;
+		this.ballVz = 3.0;
 		this.rebound = {
 			shooterId,
 			shotType,
@@ -3050,6 +4047,11 @@ export class MatchSimulation {
 		if (!winner) {
 			return;
 		}
+		this.reboundAnim = {
+			pid: winner.pid,
+			startTick: this.tick,
+			endTick: this.tick + 18,
+		};
 		if (winner.team === rb.offenseTeam) {
 			winner.stat.orb++;
 			this.teamStats[winner.team].orb++;
@@ -3087,7 +4089,12 @@ export class MatchSimulation {
 			});
 			this.ballX = winner.x;
 			this.ballY = winner.y;
-			this.changePossession();
+			// Rebond defensif : le rebondeur porte la balle et lance la transition.
+			this.changePossession({
+				fastBreak: true,
+				transition: true,
+				handlerPid: winner.pid,
+			});
 		}
 	}
 
@@ -3117,18 +4124,31 @@ export class MatchSimulation {
 		return best;
 	}
 
-	private changePossession(options?: { fastBreak?: boolean }): void {
+	private changePossession(options?: {
+		fastBreak?: boolean;
+		transition?: boolean;
+		handlerPid?: number | null;
+	}): void {
 		this.flushPossession(this.possession);
 		this.possession = this.possession === 0 ? 1 : 0;
 		this.secondChance = false;
-		this.fastBreak = options?.fastBreak ?? false;
+		const transition = options?.transition ?? options?.fastBreak ?? false;
+		this.fastBreak = options?.fastBreak ?? transition;
+		this.possessionWasTransition = transition;
 		this.shotClock = this.cfg.shotClock;
 		this.possStartedTick = this.tick + 1;
 		this.possElapsed = 0;
 		this.matchupCache = null;
-		this.planPossession(this.possession);
+		this.planPossession(this.possession, options?.handlerPid);
 		this.ballMode = "held";
 		this.holderId = this.handlerPid;
+		const holder =
+			this.handlerPid === null ? null : this.findPlayer(this.handlerPid);
+		if (holder) {
+			this.ballX = holder.x;
+			this.ballY = holder.y;
+			this.ballZ = 1.1;
+		}
 		this.log.emit({
 			tick: this.tick,
 			clock: this.clock,
@@ -3343,7 +4363,7 @@ export class MatchSimulation {
 				b.rotationTarget > 0 ? b.secondsPlayed / 60 / b.rotationTarget : 0;
 			return ra - rb;
 		});
-		const out = onCourt[0];
+		const out = onCourt.find((p) => p.pid !== this.handlerPid) ?? onCourt[0];
 		const targetRatio =
 			out.rotationTarget > 0 ? out.secondsPlayed / 60 / out.rotationTarget : 0;
 		const incoming = bench[0];
@@ -3354,13 +4374,17 @@ export class MatchSimulation {
 		if (targetRatio - inRatio < 0.06 || out.secondsThisStint < 45) {
 			return;
 		}
+		if (out.pid === this.handlerPid) {
+			// Pas d'autre sortant possible : on differe le remplacement plutot
+			// que de faire sauter le ballon au banc avec l'entrant.
+			return;
+		}
 		this.substitute(out, incoming);
 	}
 
 	private substitute(out: SimPlayer, incoming: SimPlayer): void {
 		out.onCourt = false;
-		incoming.onCourt = true;
-		incoming.secondsThisStint = 0;
+		this.enterFromBench(incoming);
 		this.log.emit({
 			tick: this.tick,
 			clock: this.clock,
@@ -3371,9 +4395,7 @@ export class MatchSimulation {
 			targetId: out.pid,
 			data: { outId: out.pid, inId: incoming.pid },
 		});
-		if (this.handlerPid === out.pid) {
-			this.handlerPid = incoming.pid;
-		}
+		this.reassignHandlerAfterRemoval(out, incoming);
 		this.matchupCache = null;
 	}
 
@@ -3498,9 +4520,65 @@ export class MatchSimulation {
 
 	currentFrame(): TrajectoryFrame {
 		const players: TrajectoryPlayer[] = [];
+		const shotFlight = this.ballMode === "shot" ? this.flight : null;
+		const passSpan =
+			this.ballMode === "pass"
+				? Math.max(1, this.passArriveTick - this.lastPassTick)
+				: 1;
 		for (const p of this.players) {
 			if (!p.onCourt) {
 				continue;
+			}
+			let action: "SHOOT" | "PASS" | "RECEIVE" | "REBOUND" | undefined;
+			let actionProgress: number | undefined;
+			let jumpZ: number | undefined;
+			let facing: number | undefined;
+			if (p.team !== this.possession) {
+				facing = Math.atan2(this.ballY - p.y, this.ballX - p.x);
+			} else if (this.handlerPid === p.pid) {
+				const attack = this.attackHoopNow(p.team);
+				facing = Math.atan2(attack.y - p.y, attack.x - p.x);
+			}
+			if (shotFlight && shotFlight.shooterId === p.pid) {
+				const span = Math.max(
+					1,
+					shotFlight.arriveTick - shotFlight.releaseTick,
+				);
+				const k = Math.max(
+					0,
+					Math.min(1, (this.tick - shotFlight.releaseTick) / span),
+				);
+				action = "SHOOT";
+				actionProgress = Math.round(k * 1000) / 1000;
+				jumpZ = Math.round(0.38 * Math.sin(Math.PI * k) * 1000) / 1000;
+			} else if (this.ballMode === "pass") {
+				const k = Math.max(
+					0,
+					Math.min(1, (this.tick - this.lastPassTick) / passSpan),
+				);
+				if (this.lastPasserId === p.pid) {
+					action = "PASS";
+					actionProgress = Math.round(k * 1000) / 1000;
+				} else if (this.passTarget === p.pid) {
+					action = "RECEIVE";
+					actionProgress = Math.round(k * 1000) / 1000;
+				}
+			} else if (
+				this.reboundAnim &&
+				this.reboundAnim.pid === p.pid &&
+				this.tick <= this.reboundAnim.endTick
+			) {
+				const span = Math.max(
+					1,
+					this.reboundAnim.endTick - this.reboundAnim.startTick,
+				);
+				const k = Math.max(
+					0,
+					Math.min(1, (this.tick - this.reboundAnim.startTick) / span),
+				);
+				action = "REBOUND";
+				actionProgress = Math.round(k * 1000) / 1000;
+				jumpZ = Math.round(0.3 * Math.sin(Math.PI * k) * 1000) / 1000;
 			}
 			players.push({
 				pid: p.pid,
@@ -3512,6 +4590,10 @@ export class MatchSimulation {
 				jersey: p.jersey,
 				state: p.state,
 				stamina: Math.round(p.staminaNow),
+				...(facing !== undefined
+					? { facing: Math.round(facing * 1000) / 1000 }
+					: {}),
+				...(action !== undefined ? { action, actionProgress, jumpZ } : {}),
 			});
 		}
 		players.sort((a, b) => a.team - b.team || a.pid - b.pid);

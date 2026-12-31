@@ -1,4 +1,9 @@
-import { PHASE, PLAYER } from "../../../common/constants.ts";
+import {
+	MAX_OVR,
+	OVR_RESCALE_OFFSET,
+	PHASE,
+	PLAYER,
+} from "../../../common/constants.ts";
 import develop, { monteCarloPot } from "./develop.ts";
 import generate from "./generate.ts";
 import heightToRating from "./heightToRating.ts";
@@ -280,6 +285,32 @@ const augmentPartialPlayer = async (
 					p.draft.skills = r.skills;
 					p.draft.pot = r.pot;
 				}
+			}
+		}
+	}
+
+	// Version 74: rescale stored ovr/pot from the legacy scale to the shifted NBA-2K-like scale.
+	// Versions 27+ stored the old formula output; older files were just recomputed above.
+	if (
+		isSport("basketball") &&
+		version !== undefined &&
+		version >= 27 &&
+		version < 74
+	) {
+		for (const r of p.ratings) {
+			if (typeof r.ovr === "number" && r.ovr > 0) {
+				r.ovr = Math.min(MAX_OVR, r.ovr + OVR_RESCALE_OFFSET);
+			}
+			if (typeof r.pot === "number" && r.pot > 0) {
+				r.pot = Math.min(MAX_OVR, r.pot + OVR_RESCALE_OFFSET);
+			}
+		}
+		if (p.draft) {
+			if (typeof p.draft.ovr === "number" && p.draft.ovr > 0) {
+				p.draft.ovr = Math.min(MAX_OVR, p.draft.ovr + OVR_RESCALE_OFFSET);
+			}
+			if (typeof p.draft.pot === "number" && p.draft.pot > 0) {
+				p.draft.pot = Math.min(MAX_OVR, p.draft.pot + OVR_RESCALE_OFFSET);
 			}
 		}
 	}

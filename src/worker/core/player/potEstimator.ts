@@ -1,3 +1,4 @@
+import { OVR_RESCALE_OFFSET } from "../../../common/constants.ts";
 import { randInt } from "../../../common/random.ts";
 import { bySport, isSport } from "../../../common/sportFunctions.ts";
 
@@ -230,13 +231,19 @@ if (!isSport("basketball")) {
 	};
 } else {
 	// See analysis/pot-estimator-basketball
+	// Regression was fit on the legacy ovr scale. With ovrNew = ovrOld + offset and
+	// potNew = potOld + offset, the intercept becomes A + offset * (1 - 0.83308748).
 	potEstimator = (ovr: number, age: number) => {
 		if (age >= 29) {
 			return ovr;
 		}
 
 		return (
-			72.31428908571982 + -2.33062761 * age + 0.83308748 * ovr + randInt(-2, 2)
+			72.31428908571982 +
+			OVR_RESCALE_OFFSET * (1 - 0.83308748) +
+			-2.33062761 * age +
+			0.83308748 * ovr +
+			randInt(-2, 2)
 		);
 	};
 }

@@ -77,6 +77,15 @@ export class PlaybackClock {
 	creepFactor: number;
 	/** Duree cumulee passee au plafond (ms). */
 	pinnedMs = 0;
+	/**
+	 * Debit effectif lisse (ticks/s). Le rattrapage ne saute plus d'un facteur
+	 * 1 a 6 d'une image a l'autre : la vitesse converge vers le debit souhaite
+	 * avec une constante de temps ~0.25 s, ce qui evite les bonds de positions
+	 * a chaque arret du play-by-play.
+	 */
+	private smoothRate: number | null = null;
+	/** Constante de temps du lissage de vitesse (s murales). */
+	private readonly rateTauSeconds = 0.25;
 
 	constructor(options: PlaybackClockOptions) {
 		this.ticksPerSecond = Math.max(1, options.ticksPerSecond);
@@ -86,7 +95,9 @@ export class PlaybackClock {
 		this.maxLeadSeconds = options.maxLeadSeconds ?? 15;
 		this.seekSeconds = options.seekSeconds ?? 20;
 		this.catchUpSeconds = options.catchUpSeconds ?? 2;
-		this.maxCatchUpFactor = options.maxCatchUpFactor ?? 6;
+		// Plafond de rattrapage volontairement bas (1,6x) : au-dela, le rendu
+		// bondissait de 9-13 ticks par image a chaque arret du play-by-play.
+		this.maxCatchUpFactor = options.maxCatchUpFactor ?? 1.6;
 		// Aucun maintien au plafond par defaut : mesure faite sur le moteur 2D,
 		// chaque maintien (meme 250 ms) est percu comme un arret du jeu. Le
 		// ralenti (`creepFactor`) prend le relais immediatement.
@@ -127,6 +138,7 @@ export class PlaybackClock {
 	seek(tick: number): void {
 		this.cursor = Math.max(0, tick);
 		this.pinnedMs = 0;
+		this.smoothRate = this.rate;
 	}
 
 	/**
@@ -157,28 +169,46 @@ export class PlaybackClock {
 		const dt = Math.max(0, deltaMs) / 1000;
 		const target = this.targetTick;
 
+		const base = this.rate;
+		if (this.smoothRate === null) {
+			this.smoothRate = base;
+		}
+
 		if (target === null) {
 			this.pinnedMs = 0;
-			this.cursor = Math.min(maxTick, this.cursor + dt * this.rate);
+			this.smoothRate = base;
+			this.cursor = Math.min(maxTick, this.cursor + dt * base);
 			return { tick: this.cursor, seek: false, pinned: false };
 		}
 
-		const base = this.rate;
 		const error = target - this.cursor;
-		let rate = base;
+		let desiredRate = base;
 		if (error > this.catchUpTicks) {
-			// En retard (image lente, onglet en arriere-plan…) : rattrapage borne.
-			rate =
+			// En retard (image lente, onglet en arriere-plan…) : rattrapage borne,
+			// mais lisse plus bas par la regulation de vitesse.
+			desiredRate =
 				base * Math.min(this.maxCatchUpFactor, 1 + error / this.catchUpTicks);
+		} else if (error > Math.max(2, this.ticksPerSecond * 0.5)) {
+			// Petit retard (fin d'un arret du play-by-play) : legere acceleration
+			// progressive au lieu d'un bond, avec une zone morte de 0,5 s de jeu
+			// pour ne pas osciller sur une derive normale.
+			const excess = error - this.ticksPerSecond * 0.5;
+			desiredRate = base * (1 + 0.5 * (excess / this.catchUpTicks));
 		} else if (error < 0) {
 			// En avance sur le play-by-play : on ralentit, mais jamais sous
 			// `creepFactor` du rythme. Un ralenti reste du mouvement continu,
 			// un arret (l'ancien comportement) est ce qu'on veut eviter.
-			rate = Math.max(
+			desiredRate = Math.max(
 				base * this.creepFactor,
 				base * (1 + error / this.leadTicks),
 			);
 		}
+		const blend = dt > 0 ? 1 - Math.exp(-dt / this.rateTauSeconds) : 0;
+		this.smoothRate += (desiredRate - this.smoothRate) * blend;
+		const rate = Math.max(
+			base * this.creepFactor,
+			Math.min(base * this.maxCatchUpFactor, this.smoothRate),
+		);
 
 		const ceiling = Math.min(maxTick, target + this.leadTicks);
 		let next = this.cursor + dt * rate;

@@ -1,0 +1,139 @@
+/* ==========================================================================
+   DA « Salle de contrôle » — Design tokens v1.0
+   Thème par défaut de l'app : clair « Day game » (craie + ardoise).
+   Thème sombre (.dark / [data-theme="dark"]) : la salle de contrôle, encre
+   nuit + ambre LED — c'est la déclinaison signature de la DA.
+   Toutes les paires texte/fond sont ≥ 4.5:1 (WCAG AA).
+   ========================================================================== */
+
+:root {
+	/* Typographie */
+	--sc-font-display:
+		"Barlow Condensed", "DIN Condensed", "Arial Narrow", sans-serif;
+	--sc-font-body: "Sora", "Avenir Next", system-ui, sans-serif;
+	--sc-font-mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+
+	--sc-text-2xs: 10px;
+	--sc-text-xs: 11px;
+	--sc-text-sm: 12px;
+	--sc-text-base: 13px;
+	--sc-text-md: 15px;
+	--sc-text-lg: 19px;
+	--sc-text-xl: 24px;
+	--sc-text-2xl: 32px;
+	--sc-text-3xl: 44px;
+	--sc-text-display: 96px;
+
+	/* Espacement, découpes, mouvement */
+	--sc-space-1: 4px;
+	--sc-space-2: 8px;
+	--sc-space-3: 12px;
+	--sc-space-4: 16px;
+	--sc-space-5: 20px;
+	--sc-space-6: 24px;
+	--sc-space-7: 32px;
+	--sc-cut: 16px;
+	--sc-r-sm: 2px;
+	--sc-r-md: 4px;
+	--sc-dur-fast: 120ms;
+	--sc-dur-base: 200ms;
+	--sc-dur-slow: 380ms;
+	--sc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--sc-ease-led: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* --------------------------------------------------------------------------
+   « Day game » — lumière du jour dans la salle (thème clair)
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+	color-scheme: light;
+
+	--sc-bg: #e8eae3;
+	--sc-bg-deep: #dde1d8;
+	--sc-panel-hi: #fbfaf5;
+	--sc-panel-lo: #f3f1e8;
+	--sc-line: #c9c6b8;
+	--sc-line-soft: #dfdbce;
+	--sc-line-strong: #7c7f76;
+
+	--sc-text: #0f1620; /* 16.65:1 sur panneau */
+	--sc-muted: #4f5c6b; /* 6.26:1 */
+	--sc-dim: #5a6572; /* 5.44:1 */
+
+	--sc-amber: #8a5200; /* texte/jauges — 5.86:1 */
+	--sc-amber-fill: #ffb020; /* boutons, aplats */
+	--sc-amber-fill-hover: #ffc04a;
+	--sc-on-accent: #0b0f14; /* texte sur aplat vif — 10.51:1 */
+
+	--sc-orange: #a63f0a; /* 5.77:1 */
+	--sc-green: #0b6a42; /* 6.1:1 */
+	--sc-red: #b42318; /* 6.03:1 */
+	--sc-blue: #1b5e9e; /* 6.13:1 */
+	--sc-wood: #b0763f; /* décor */
+
+	--sc-on-strong: #fbf6ea; /* texte sur aplat foncé (vert, rouge, bleu) côté clair */
+	--sc-amber-soft: rgba(138, 82, 0, 0.08);
+	--sc-amber-line: rgba(138, 82, 0, 0.45);
+	--sc-green-soft: rgba(11, 106, 66, 0.1);
+	--sc-green-line: rgba(11, 106, 66, 0.42);
+	--sc-red-soft: rgba(180, 35, 24, 0.09);
+	--sc-red-line: rgba(180, 35, 24, 0.42);
+	--sc-blue-soft: rgba(27, 94, 158, 0.09);
+	--sc-blue-line: rgba(27, 94, 158, 0.42);
+
+	--sc-star-bg: rgba(138, 82, 0, 0.07);
+	--sc-grid-line: rgba(15, 22, 32, 0.045);
+	--sc-glow-amber: rgba(255, 176, 32, 0.08);
+	--sc-glow-blue: rgba(78, 161, 232, 0.05);
+	--sc-noise-opacity: 0.32;
+	--sc-shadow: rgba(15, 22, 32, 0.16);
+}
+
+/* --------------------------------------------------------------------------
+   « Salle de contrôle » — la déclinaison signature (thème sombre)
+   -------------------------------------------------------------------------- */
+[data-theme="dark"],
+.dark {
+	color-scheme: dark;
+
+	--sc-bg: #0b0f14;
+	--sc-bg-deep: #080c10;
+	--sc-panel-hi: #121b25;
+	--sc-panel-lo: #0d141c;
+	--sc-line: #1d2a37;
+	--sc-line-soft: #17222d;
+	--sc-line-strong: #587086;
+
+	--sc-text: #ede6d6; /* 14.23:1 sur panneau */
+	--sc-muted: #93a3b3; /* 6.85:1 */
+	--sc-dim: #8394a6; /* 5.69:1 */
+
+	--sc-amber: #ffb020; /* 9.67:1 */
+	--sc-amber-fill: #ffb020;
+	--sc-amber-fill-hover: #ffc24a;
+	--sc-on-accent: #0b0f14;
+
+	--sc-orange: #ff7f2a; /* 7.01:1 */
+	--sc-green: #35d07f; /* 8.83:1 */
+	--sc-red: #f0533f; /* 5.07:1 */
+	--sc-blue: #7db8f0; /* 8.41:1 */
+	--sc-wood: #c98a4b;
+
+	--sc-on-strong: #0b0f14; /* sur aplat vif côté sombre */
+	--sc-amber-soft: rgba(255, 176, 32, 0.08);
+	--sc-amber-line: rgba(255, 176, 32, 0.45);
+	--sc-green-soft: rgba(53, 208, 127, 0.14);
+	--sc-green-line: rgba(53, 208, 127, 0.42);
+	--sc-red-soft: rgba(240, 83, 63, 0.13);
+	--sc-red-line: rgba(240, 83, 63, 0.42);
+	--sc-blue-soft: rgba(125, 184, 240, 0.12);
+	--sc-blue-line: rgba(125, 184, 240, 0.42);
+
+	--sc-star-bg: rgba(255, 176, 32, 0.08);
+	--sc-grid-line: rgba(255, 255, 255, 0.024);
+	--sc-glow-amber: rgba(255, 176, 32, 0.075);
+	--sc-glow-blue: rgba(78, 161, 232, 0.055);
+	--sc-noise-opacity: 0.35;
+	--sc-shadow: rgba(0, 0, 0, 0.55);
+}
